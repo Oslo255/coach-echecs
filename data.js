@@ -1,0 +1,237 @@
+/* Données : répertoires, problèmes (vérifiés Stockfish), finales */
+// Répertoires : chaque ligne = suite de coups SAN depuis la position initiale
+const REP = {
+  w_e4: { name: "1.e4 — Italienne & lignes actives", side: "w", lines: [
+    ["Italienne – Giuoco Piano", "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3"],
+    ["Italienne – Deux cavaliers", "e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O Re1 d6 c3 Na5 Bb5 a6 Ba4 b5 Bc2"],
+    ["Italienne – contre ...Be7", "e4 e5 Nf3 Nc6 Bc4 Be7 d4 d6 d5 Nb8 Bd3 Nf6 c4 O-O Nc3"],
+    ["Philidor", "e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 Be2 O-O O-O Re8 Bf4"],
+    ["Petrov", "e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Nc6 O-O Be7 c4 Nb4 Be2"],
+    ["Sicilienne Alapin – ...d5", "e4 c5 c3 d5 exd5 Qxd5 d4 Nf6 Nf3 e6 Be2 Nc6 O-O cxd4 cxd4 Be7 Nc3 Qd6"],
+    ["Sicilienne Alapin – ...Nf6", "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 Nc6 cxd4 d6 Bc4 Nb6 Bb5 dxe5 Nxe5"],
+    ["Sicilienne Alapin – ...e6", "e4 c5 c3 e6 d4 d5 exd5 exd5 Nf3 Nc6 Be2 Nf6 O-O Be7 Be3"],
+    ["Française Avance", "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 a3 c4 Nbd2 Na5 Be2 Bd7 O-O"],
+    ["Caro-Kann Avance", "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 Be3 Nd7 O-O Ne7 c4"],
+    ["Scandinave", "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6 Qe2"],
+    ["Pirc / Moderne", "e4 d6 d4 Nf6 Nc3 g6 Be3 Bg7 Qd2 O-O f3 c6 O-O-O b5 h4"],
+    ["Alekhine", "e4 Nf6 e5 Nd5 d4 d6 Nf3 Bg4 Be2 e6 O-O Be7 c4 Nb6 h3 Bh5 Nc3"]
+  ]},
+  w_d4: { name: "1.d4 — Système de Londres", side: "w", lines: [
+    ["Londres – contre ...d5 ...c5", "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3 O-O Bd3 b6 Ne5"],
+    ["Londres – contre ...Bf5", "d4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Nc3 c6 Qb3 Qb6 c5 Qxb3 axb3"],
+    ["Londres – contre ...Qb6", "d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4 Qc2 Nf6 Nd2 Bg4 Ngf3"],
+    ["Londres – contre Est-Indienne", "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 c5 c3 Nc6 O-O"],
+    ["Londres – contre ...e6 ...b6", "d4 Nf6 Bf4 e6 e3 b6 Nf3 Bb7 h3 Be7 Bd3 c5 c3 O-O Nbd2 d6 O-O"],
+    ["Contre la Hollandaise", "d4 f5 Bf4 Nf6 e3 e6 Nf3 b6 Bd3 Bb7 Nbd2 Be7 h3 O-O O-O"],
+    ["Contre ...c5 Benoni", "d4 c5 d5 Nf6 Nc3 d6 e4 g6 Nf3 Bg7 Be2 O-O O-O"]
+  ]},
+  b_e5: { name: "Contre 1.e4 : 1...e5", side: "b", lines: [
+    ["Italienne – Giuoco Piano", "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O a6 a4 O-O Re1 Ba7 h3 h6"],
+    ["Italienne – d4 central", "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 e5 d5 Bb5 Ne4 cxd4 Bb6"],
+    ["Contre Ng5 prématuré", "e4 e5 Nf3 Nc6 Bc4 Bc5 Ng5 Nh6 Nxf7 Nxf7 Bxf7+ Kxf7 Qh5+ g6 Qf3+ Qf6 Qxf6+ Kxf6"],
+    ["Espagnole – Berlin", "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 Re1 Nd6 Nxe5 Be7 Bf1 Nxe5 Rxe5 O-O d4 Bf6 Re1 Re8"],
+    ["Espagnole – d3", "e4 e5 Nf3 Nc6 Bb5 Nf6 d3 Bc5 c3 O-O O-O d6 h3 a6 Ba4 Ba7"],
+    ["Écossaise", "e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3 Nge7 Bc4 Ne5 Be2 Qg6"],
+    ["Viennoise", "e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7 d3 Nxc3 bxc3 c5"],
+    ["Gambit du Roi refusé", "e4 e5 f4 Bc5 Nf3 d6 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2"],
+    ["Coup du Berger", "e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6 Ne2 Bg7 Nbc3 d6 d3 Bg4"]
+  ]},
+  b_caro: { name: "Contre 1.e4 : Caro-Kann", side: "b", lines: [
+    ["Avance", "e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 Be3 Nd7 O-O Ne7 c4 dxc4"],
+    ["Avance – Short", "e4 c6 d4 d5 e5 Bf5 Nc3 e6 g4 Bg6 Nge2 c5 h4 h5 Nf4 Bh7"],
+    ["Classique", "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7 h5 Bh7 Bd3 Bxd3 Qxd3 e6"],
+    ["Échange", "e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 Bg4 Qb3 Qd7 Nd2 e6"],
+    ["Panov", "e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Be7 cxd5 Nxd5 Bd3 Nc6 O-O O-O"],
+    ["Deux cavaliers", "e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 e6 d4 Nf6 Bd3 dxe4 Nxe4 Qxd4"],
+    ["Fantaisie", "e4 c6 d4 d5 f3 e6 Nc3 Nd7 Be3 Qb6 Qd2 Ngf6"]
+  ]},
+  b_sic: { name: "Contre 1.e4 : Sicilienne", side: "b", lines: [
+    ["Ouverte – Najdorf Be2", "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be2 e5 Nb3 Be7 O-O O-O Be3 Be6"],
+    ["Ouverte – Najdorf Be3", "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6 f3 Be7 Qd2 O-O"],
+    ["Alapin", "e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 e6 cxd4 d6 Bc4 Nc6 O-O Be7"],
+    ["Rossolimo-type (Bb5+)", "e4 c5 Nf3 d6 Bb5+ Bd7 Bxd7+ Qxd7 O-O Nc6 c3 Nf6 Re1 e6 d4 cxd4 cxd4 d5"],
+    ["Fermée", "e4 c5 Nc3 d6 g3 Nc6 Bg2 g6 d3 Bg7 f4 e6 Nf3 Nge7 O-O O-O"],
+    ["Grand Prix", "e4 c5 Nc3 d6 f4 Nc6 Nf3 g6 Bc4 Bg7 O-O e6 d3 Nge7"],
+    ["Gambit Smith-Morra", "e4 c5 d4 cxd4 c3 Nf6 e5 Nd5 cxd4 d6 Nf3 Nc6 Bc4 Nb6 Bb5 dxe5"]
+  ]},
+  b_fr: { name: "Contre 1.e4 : Française", side: "b", lines: [
+    ["Avance", "e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 a3 c4 Nbd2 Na5 Be2 Bd7 O-O Ne7"],
+    ["Échange", "e4 e6 d4 d5 exd5 exd5 Nf3 Bd6 Bd3 Ne7 O-O O-O Re1 Bg4"],
+    ["Tarrasch", "e4 e6 d4 d5 Nd2 c5 exd5 Qxd5 Ngf3 cxd4 Bc4 Qd6 O-O Nf6 Nb3 Nc6 Nbxd4 Nxd4 Nxd4"],
+    ["Winawer", "e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7 Qg4 O-O Nf3 Nbc6 Bd3 f5"]
+  ]},
+  b_scan: { name: "Contre 1.e4 : Scandinave", side: "b", lines: [
+    ["Principale Qa5", "e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6 Qe2 Bb4"],
+    ["Contre d4 direct", "e4 d5 exd5 Qxd5 d4 Nf6 Nf3 Bg4 Be2 e6 O-O Nc6 c4 Qd7"]
+  ]},
+  b_qgd: { name: "Contre 1.d4 : Gambit Dame refusé", side: "b", lines: [
+    ["Orthodoxe", "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 b6 cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5"],
+    ["Échange", "d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 c6 e3 Be7 Bd3 Nbd7 Qc2 O-O Nge2 Re8"],
+    ["Bf4", "d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3 c5 dxc5 Bxc5 a3 Nc6"],
+    ["Contre le Londres", "d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 e6 Ngf3 Bd6 Bg3 O-O Bd3 Qe7"],
+    ["Colle", "d4 d5 Nf3 Nf6 e3 e6 Bd3 c5 c3 Nc6 Nbd2 Bd6 O-O O-O dxc5 Bxc5 e4 Qc7"],
+    ["Catalane", "d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O dxc4 Qc2 a6 Qxc4 b5 Qc2 Bb7"]
+  ]},
+  b_slav: { name: "Contre 1.d4 : Slave", side: "b", lines: [
+    ["Principale a4", "d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4 O-O O-O Qe2 Nbd7"],
+    ["e3 calme", "d4 d5 c4 c6 Nf3 Nf6 e3 Bf5 Nc3 e6 Nh4 Bg6 Nxg6 hxg6 Bd3 Nbd7"],
+    ["Échange", "d4 d5 c4 c6 cxd5 cxd5 Nc3 Nf6 Bf4 Nc6 e3 Bf5 Nf3 e6 Bb5 Nd7"],
+    ["Contre le Londres", "d4 d5 Bf4 Nf6 e3 c6 Nf3 Bf5 c4 e6 Nc3 Nbd7 Qb3 Qb6"]
+  ]},
+  b_kid: { name: "Contre 1.d4 : Est-Indienne", side: "b", lines: [
+    ["Classique", "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7 Ne1 Nd7"],
+    ["Sämisch", "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f3 O-O Be3 e5 d5 Nh5 Qd2 f5"],
+    ["Fianchetto", "d4 Nf6 c4 g6 Nf3 Bg7 g3 O-O Bg2 d6 O-O Nbd7 Nc3 e5 e4 c6"],
+    ["Contre le Londres", "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 c5 c3 Nc6 O-O"],
+    ["Quatre pions", "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 f4 O-O Nf3 c5 d5 e6 Be2 exd5 cxd5"]
+  ]}
+};
+
+
+const PUZ=[["4rrk1/Q4ppp/2p5/8/3p1q2/3P1N2/PP2PP1n/4RRK1 w - - 0 24","f3h2 e8e6 e2e3 f4g5 g1h1",1055,"Morozevich, Alexander – Naiditsch, Arkadij, 2009",0],["r3r1k1/pp1qppb1/2p3p1/7p/3PpP2/BPP1P1Pb/P3Q1BP/3R1RK1 b - - 4 17","h3g4 e2c2 g4d1",925,"Bartel, Mateusz – Malakhov, V, 2015",0],["r3r1k1/pp3p2/3p1npQ/1P1P3p/P2Pp1b1/6R1/3NBP1q/2K3R1 w - - 0 23","e2g4 h2g1 g3g1",1590,"Timmermans, Mark – Van Wely, Loek, 2016",0],["r1bq2k1/1pp2ppp/5n2/4r3/2p5/pP1BP3/P2QNPPP/R4RK1 w - - 0 16","d3h7 g8h7 d2d8",925,"Nakamura, Hikaru – Carlsen, Magnus, 2018",0],["2r2bk1/pp3ppp/2r5/1q2P3/3P1P2/PP1R2PP/1B5K/2RQ4 b - - 2 27","c6c1 b2c1 c8c1",1305,"Vachier-Lagrave, Maxime – Nakamura, Hikaru, 2018",0],["r2q1rk1/p5bp/1pn1b1p1/3npp2/1p6/P1NPP1P1/1B2NPBP/2RQ1RK1 w - - 0 15","c3d5 e6d5 e3e4 f5e4 d3e4 d5e6 c1c6 d8d1 f1d1",1885,"Nielsen, Peter Heine – Svidler, Peter, 2010",0],["r4r2/p5k1/2p3p1/2Rqpb2/4N2R/1P2P3/P2P1P2/3QK3 b - - 0 22","d5d8 h4h2 f5e4",925,"Jobava, Baadur – Stephan, Victor, 2019",0],["r2qr3/2pp1pkp/b1p3p1/p7/P7/1PnBPQ2/2PN1PPP/R4RK1 w - - 4 15","d3a6 a8a6 e3e4 d8f6 f3d3 c6c5 e4e5 e8e5 d3c3",1790,"Bellon Lopez, Juan Manuel – Ljubojevic, Ljubomir, 1972",0],["rnbqk1nr/ppp2ppp/3b4/8/3P4/8/PPP1P1PP/RNBQKBNR b KQkq - 0 4","d8h4 g2g3 d6g3 h2g3 h4h1",1340,"Bird, Henry – Steinitz, Wilhelm, 1866",0],["b4rk1/5pbp/1p2pnp1/QP1pn3/2pP1P2/2P1PN2/1BB3PP/5RK1 b - - 0 22","e5f3 g2f3 b6a5",925,"Bird, Henry – Lasker, Emanuel, 1890",0],["4r1k1/p3bp1p/1p4p1/3q1p2/8/1P2PR1Q/PBr3PP/R5K1 w - - 2 27","h3h7 g8h7 f3h3 e7h4 h3h4 h7g8 h4h8",2135,"Van Vliet, Louis – Passmore, S., 1900",1],["3qr2r/1b4k1/pn1pp1p1/3n1BNp/1p1P3P/5RN1/PPP2PP1/1KQ1R3 b - - 0 24","e6f5 g3f5 g6f5",925,"Kramnik, Vladimir – McShane, Luke J, 2012",0],["2rn2k1/p3q2p/3pp3/3p2p1/1r1Pp3/R1P1P1P1/3N1P1P/2Q1R1K1 w - - 0 24","c3b4 c8c1 e1c1",1685,"Urkedal, Frode Olav Olsen – Ivanchuk, Vassily, 2014",0],["3rr1k1/1q4bp/p3p1p1/Q1B1p3/2P1N3/6PP/1Pn2PK1/3RR3 b - - 2 25","d8d1 e1d1 b7e4",925,"Danielian, Elina – Hou, Yifan, 2012",0],["r4rk1/ppN3pp/2n1pnq1/8/2B2P2/4P1b1/PP4P1/R1BQ1R1K w - - 5 19","c4e6 g8h8 c7a8",925,"Kaidanov, Gregory – Umetsubo, Cesar Hidemitsu, 2017",0],["5rk1/5ppp/b1p1p3/2PnP3/1q1B4/6P1/4rP1P/1BQRR1K1 w - - 9 29","e1e2 a6e2 c1c2 f8b8 c2e2 b4b1 d1b1 b8b1 g1g2",2075,"Wojtkiewicz, Aleksander – Privman, Boris, 2003",0],["r4rk1/pp1b2bp/1q2ppp1/1PnpP3/3Q1P2/2N1P1P1/P5BP/1RB2RK1 w - - 0 18","c1a3 f6e5 d4c5 f8c8 c5b6",1055,"Timman, Jan H – Borm, Frans, 1975",0],["1rbq1r1k/ppn3bp/3p2P1/2p1p3/2Pn3N/3PN1PB/PP3P1P/1RBQR1K1 b - - 0 17","c8h3 d1h5 h7h6",1875,"Iba – Soltis, Andrew, 1988",0],["r1bq1rk1/ppp1npbp/3p2p1/4p3/3nP3/3PBNP1/PPPQNPBP/R3K2R b KQ - 8 9","c8h3 e1g1 d4f3 g2f3 h3f1",1150,"Barcza, Gedeon – Tal, Mikhail, 1971",0],["5rk1/p2rqppp/bp2pn2/4B3/2p5/PP2P1P1/3Q1PBP/R2R2K1 w - - 2 19","e5f6 d7d2 f6e7 d2d1 a1d1",1910,"Nakamura, Hikaru – Kramnik, Vladimir, 2018",0],["1r3rk1/ppp2pbp/3p2p1/3Nn2q/2P2P2/1P2R1PP/PB1Q4/R5K1 b - - 0 18","e5f3 e3f3 h5f3 d5e7 g8h8 b2g7 h8g7",1185,"Meier, Georg – Korobov, A, 2014",0],["3rr1k1/pp3pb1/nqb2npp/2p5/8/1PN1PNP1/PBQ2PBP/R2R2K1 b - - 4 18","a6b4 c2e2 f6e4 c3e4 c6b5 e2e1 b4c2 d1d8 c2e1 d8e8 b5e8 f3e1 g7b2",1575,"Ehlvest, Jaan – Howell, David W L, 2016",0],["2br2k1/2p2pnp/ppNq1bp1/8/3PrP2/PQN3P1/1P5P/3RR1K1 w - - 0 23","c3e4 d6c6 d4d5 c6c5 e4c5",1055,"Sasikiran, Krishnan – Shabalov, A, 2015",0],["r4k2/pp1b1p1p/6p1/2np4/3N4/2P3P1/PP1rBP1P/1R2R1K1 w - - 6 21","d4f3 d2e2 e1e2",1780,"Stefanova, Antoaneta – Dornbusch, Tatiana, 2019",0],["rnbqnrk1/pp3pbp/2pp2p1/4p3/2P5/1P1P1NP1/PB1NPPBP/R2Q1RK1 b - - 2 9","e5e4 b2g7 e4f3 g7f8 f3g2 g1g2 g8f8",2135,"Malakhov, Vladimir – Ab Rahman, M., 1992",0],["3r1rk1/p4ppp/1p2p3/q2n4/NnpP1P2/PP4P1/1Q3PBP/2RR2K1 b - - 0 20","b4d3 d1d3 c4d3",925,"Eljanov, Pavel – Najer, Evgeniy, 2017",0],["4k3/1p3p1p/p3pqr1/7Q/4P3/1P6/PpP2P1P/3R1K2 w - - 2 24","h5c5 f6d8 d1d8",925,"Jones, G – Bacrot, Etienne, 2018",0],["4r1k1/pp2qp1p/6p1/2P2p2/QP6/P1b1rN1P/6P1/2R1R2K w - - 1 26","e1e3 e7e3 c1c3",1590,"Nakamura, Hikaru – Kacheishvili, Giorgi, 2009",0],["1rrb4/3k1ppp/p2Pp3/4P2b/5P2/2N3P1/Pn4BP/R1B2RK1 w - - 0 23","c1b2 b8b2 c3a4 b2g2 g1g2",1720,"Pelletier, Yannick – Morozevich, Alexander, 2012",0],["r2qr1k1/pp4pp/2nb1p2/1N1pN2b/8/3PB1PP/PP3PB1/2RQ1RK1 b - - 0 16","h5d1 g2d5 g8f8",1590,"Maiwald, Jens-Uwe – Sokolov, I, 2003",0],["r3k2r/pp1nnppp/4b3/3pb1q1/8/BPN1NBP1/P2PP2P/R2Q1RK1 b kq - 2 15","e5c3 d2c3 g5e3",925,"Belous, Vladimir – Dreev, Aleksey, 2013",0],["5r2/pp1kq1p1/2pbp3/3n2P1/1P2Q1B1/8/P2PP2P/2B1K2R b K - 4 23","f8f4 e4e6 e7e6 g4e6 d7e6",1340,"Dizdarevic, Emir – Vaganian, Rafael A, 1999",0],["2b1q3/2p2p1k/6pp/1P3B2/Q1Nb4/3P2P1/nP3P1P/3R2K1 b - - 0 27","e8e2 d1f1 c8f5",1780,"Mammadov, Z – Sokolov, Ivan, 2016",0],["3rr1k1/2p2pbp/bpnq2p1/p2np1N1/P7/2PP1QP1/1P3PBP/R1B1R1K1 w - - 0 16","f3f7 g8h8 f7e8 d8e8 g5f7 h8g8 f7d6",1850,"Vasiukov, Evgeni – Alburt, Lev, 1972",0],["4r1k1/1p3ppb/3q3p/Q2p1P2/Pb1n4/BP1P1N2/2P3BP/5R1K b - - 1 28","d4f3 g2f3 b4a3",925,"Gomes, Mary Ann – Van Wely, Loek, 2016",0],["r2r1k2/1p3pp1/1pp1q3/4p2R/1PP1PbP1/P4Q2/5PK1/R1B5 b - - 10 26","d8d3 c1f4 d3f3",1495,"Phillips, Roy – Timman, Jan H, 1998",0],["2k4r/pp3p2/2p2qr1/2bnpN1R/4P3/1P3PP1/PBP1Q2K/3R4 w - - 1 28","f3f4 g6g8 b2e5 f6e5 f4e5",1720,"Miles, Anthony J – Perecz, Laszlo, 1979",0],["3r2k1/ppq1prb1/2p3pp/4Nb2/8/2n3P1/PP2QPBP/R1B1R1K1 w - - 0 20","b2c3 g7e5 e2e5 c7e5 e1e5 d8d1 g2f1",1185,"Stein, Leonid – Berger, Bela, 1964",0],["r1b2rk1/ppq1npp1/2nbp2p/2pp4/4P3/3P1NP1/PPPNQPBP/R1B1R1K1 w - - 0 10","e4e5 d6e5 f3e5 c7e5 e2e5 c6e5 e1e5",1280,"Kiik, Kalle – Psakhis, Lev, 1988",0],["r1b2rk1/p1q1npp1/1pnbp2p/2pp4/4P3/3P1NP1/PPP1QPBP/R1B1RNK1 w - - 0 11","e4e5 c6e5 f3e5",1020,"Kiik, Kalle – Psakhis, Lev, 1988",0],["1rb2rk1/p1q1npp1/1pnbp2p/2pp4/4P2P/3P1NP1/PPP1QPB1/R1B1RNK1 w - - 1 12","e4e5 c6e5 f3e5",1020,"Kiik, Kalle – Psakhis, Lev, 1988",0],["3qrrk1/pb3ppp/1p2p1n1/2p1n1P1/3p1P2/3P2PB/PPPB3N/R2QR1K1 w - - 0 19","f4e5 d8d5 e1e4",925,"Botvinnik, Mikhail URS – Letzelter, Jean-Claude, 1968",0],["3rbr1k/pp4p1/1bn1pp1p/1Nq5/2B2PQ1/PPB1P3/6PP/3R1R1K b - - 0 27","e8h5 d1d8 h5g4 d8f8 c5f8",1055,"Adly, A – Sokolov, Ivan1, 2008",0],["2r1r1k1/2b2ppp/2p3q1/p1np4/P2P4/4BB1P/4QPP1/1R3RK1 w - - 0 24","d4c5 d5d4 f3g4 d4e3 g4c8 e3f2 e2f2",1185,"Yu, Yangyi – Lin Chen, 2015",0],["3q2k1/pp1r2b1/2p1r1p1/2P1ppnp/8/3PP1Q1/P4PPP/B1R1RBK1 b - - 0 28","h5h4 g3g5 d8g5",1685,"Tate, Alan – Abel, D, 2019",0],["r4Nk1/pbp3pp/1p1p1n2/4n3/2P1P3/1P2b1qP/P3NPB1/R2Q1RK1 b - - 1 17","e5f3 g1h1 g3h2",925,"Smejkal, Jan – Kavalek, Lubomir, 1997",1],["r1b2rk1/pp2qppp/8/4n3/2B1p3/1P2P1P1/PBQP3P/R4RK1 b - - 2 18","e5f3 f1f3 e4f3",1305,"Popov, Val – Inarkiev, Ernesto, 2011",0],["rbbq1rk1/pp3ppp/5n2/1N1p4/8/1P1BPQ2/PB3PPP/R4RK1 b - - 0 13","c8g4 b2f6 d8d7 f3g4 d7g4",2290,"Mikhalevski, Victor – Motylev, Alexander, 2015",0],["3r2k1/1p3ppp/1Bp2n2/4N3/1b2PP2/1bNn2P1/1P4BP/2R3K1 b - - 4 24","b4c5 b6c5 d3c1",925,"Ostermeyer, Peter, Dr. – Pachman, Ludek, 1975",0],["qr4k1/1b3ppp/r4n2/p3B3/1pp5/1Q4P1/4PPBP/R2R2K1 w - - 0 20","e5b8 a8b8 b3c4",1780,"Szabo, Laszlo – Felmeri, Janos, 1963",0],["3rr1k1/ppb2pp1/2p1qnbp/2P1p3/1Pn1P3/P1N1N1P1/1B3PBP/2QRR1K1 w - - 1 22","c3d5 c4e3 d5c7 d8d1 e1d1 e6b3 f2e3",2135,"Reti, Richard – Villegas, Benito, 1924",0],["q1r3k1/1b2bppp/4p3/1Nn3B1/6n1/5NP1/1PQ1PPBP/2R3K1 b - - 3 18","c5e4 c2c8 b7c8",2065,"Li Chao – Giri, Anish, 2013",0],["5rk1/pb1n3p/1p1r2p1/2pPqp2/2P1p1P1/PP2P1Q1/1R4BP/3R1NK1 b - - 6 26","f5f4 e3f4 e5b2",925,"Granda Zuniga, Julio E – Narciso Dublan, Marc, 2013",0],["2r3k1/1qr2pp1/1p2pn1p/p2bQ3/8/1P2PN1P/P3BPP1/2R2RK1 w - - 4 23","e2a6 c7c1 a6b7",925,"Alekseev, Evgeny – Rusanov, Michail, 2014",0],["2r2rk1/1b2bppp/pp2p3/2n5/P2RPB2/2q2NP1/5PBP/1R1Q2K1 w - - 4 19","f4d2 c3a3 d2b4 a3a2 d4d2 a2a4 d1a4 c5a4 b4e7",1980,"Bu, Xiangzhi – Li, Wenliang, 2002",0],["rnbqr1k1/pp3ppp/5n2/2p5/2PpPR1N/1P1P2P1/PB4BP/R2Q2K1 b - - 0 15","g7g5 f4f5 g5h4",1115,"Heimann, Al – Wolff, Patrick, 2017",0],["r2r2k1/p4ppp/5n2/3q1b2/2QN4/3P2P1/P2N1P1P/R3R1K1 w - - 1 22","d4c6 d5d3 c6d8",1685,"Flohr, Salo – Estrin, Yakov, 1955",0],["r2q1rk1/pbpnbppp/1p6/4N3/2p5/1P2P1P1/PB3PBP/R2Q1RK1 b - - 1 13","b7g2 e5d7 g2f1",925,"Chatalbashev, Boris – Georgiev, Ki, 2015",0],["1rb2rk1/p6p/1p1N1p2/2p1n3/2Pp1R2/3P2qP/PP1Q2B1/4R1K1 w - - 0 23","d6c8 b8c8 e1e5 f6e5 f4g4 g3g4 h3g4",2400,"Kramnik, Vladimir – Ivanchuk, Vassily, 2009",0],["r1q1k2r/p3ppb1/1p1p1n1p/3Nn3/2PN2pQ/1P4P1/P3PPKP/R1BR4 b kq - 0 16","f6d5 c4d5 e5g6 h4h5 g7d4 d1d4 c8c3 d4c4 c3a1",2170,"Wang, Yue – Karjakin, Sergey, 2013",0],["2r3k1/pq1r2bp/1p4p1/3Np3/1BPnQ3/6P1/P4PKP/2R1R3 w - - 1 26","d5e7 d7e7 b4e7 b7e4 e1e4",2385,"Dominguez Perez, Leinier – Kasimdzhanov, Rustam, 2014",0],["6k1/1b1n1p1p/1p2N1p1/2rP4/2p5/6P1/P1R2PBP/6K1 b - - 8 24","c5b5 c2c1 f7e6 d5e6 d7c5 g2b7 c5b7",1850,"Domogaev, Sergey – Le, Quang Liem, 2013",0],["3rr1k1/p4pb1/1pb4p/2pNnqp1/P3Pp2/2NP4/1P5P/R1BQ1R1K w - - 0 26","e4f5 d8d5 c3d5",925,"Wang, Hao – Ma, Qun, 2010",0],["2rq1rk1/pb2pp1p/3p2p1/1P6/1n2n3/1PB1QNP1/P3PPBP/2RR2K1 b - - 0 16","b4a2 c3b2 a2c1",1115,"Ushenina, Anna – Zhao, Xue, 2016",0],["r4rk1/ppp2p1p/1q4pP/5b2/2BP1Qn1/4Pp2/PP1B1P2/R3K2R w KQ - 0 21","h1g1 a8e8 g1g4 f5g4 f4g4",2100,"Yermolinsky, Alex – Bora, Safal, 2014",0],["2r5/r1NnQpkp/6p1/5q2/5P2/P7/6PP/R1R4K w - - 1 26","c7e8 c8e8 e7e8",1780,"Krasenkow, Michal – Van Meegen, Ruud, 2016",0],["2r2b1r/1q1n2k1/p5p1/1pp1ppB1/4N1Pp/3P4/PP1QPP1P/2RR2K1 w - - 2 26","g4f5 g6f5 g5f6 g7h7 e4g5 h7g6 f6h8 f8h6 f2f4",1885,"Tomashevsky, Evgeny – Zhou, Jianchao, 2009",0],["r1bq1rk1/ppp1nNbp/6p1/2p5/8/2n3P1/PP2PPBP/R1BQ1RK1 w - - 0 12","d1d8 f8d8 f7d8 c3e2 g1h1 e2c1 a1c1",2135,"Smirin, Ilia – Arnarsson, Hrannar, 2000",0],["2r3k1/p4p1p/1p2pQ2/3q4/3NR1P1/5P1b/PP5P/6K1 b - - 0 27","d5e4 f3e4 c8c1 g1f2 c1f1 f2g3 f1f6",1945,"Beliavsky, Alexander G – Khamrakulov, Ibragim S., 2007",0],["rnq2rk1/pp3ppp/2pb4/3PpbB1/2P1B3/2P2N2/P4PPP/R2Q1RK1 w - - 1 14","e4f5 c8f5 d5c6 b8c6 d1d6",2005,"Korchnoi, Viktor – Jussupow, Artur, 1990",0],["5rk1/pp5p/2p2r2/2QB2pq/2n2P2/2P3P1/P3P2P/R3R1K1 b - - 0 19","c6d5 c5d5 h5f7",925,"Hergott, Deen – Shirov, Alexei, 1994",0],["r2qk2r/ppp2ppp/1nn2b2/4p3/4P1b1/1P1P1NPP/P4PB1/RNBQ1RK1 b kq - 0 10","g4f3 g2f3 d8d4 c1e3 d4a1 d1d2 c6d4",1945,"Reinderman, Dimitri – Korobov, A, 2008",0],["r2qk2r/ppp3b1/3p2pn/2nPp3/2P1p1P1/2N1Q1Pp/PP2N2P/R1B1KB1R b KQkq - 0 14","h6g4 e3c5 d6c5",925,"Sokolov, Ivan – Tseshkovsky, Vitaly, 1989",0],["6k1/p4ppp/Qp6/2p5/2P5/3q2P1/PB2r1BP/2R3K1 b - - 0 27","d3e3 g1h1 e2e1 g2f1 e3f3 h1g1 f3f1",1755,"Cekro, Ekrem – Timman, Jan H, 2005",1],["r5k1/7p/1b4p1/1P1R1p2/1rn2P2/4pKP1/1P2P2P/NRB5 b - - 3 30","c4a3 c1e3 a3b1 e3b6 a8a1",1340,"Gorlanov, Vladislav – Zvjaginsev, Vadim, 2014",0],["r5k1/pp1qn1pp/6n1/3N1b2/3Pp3/2N1P1P1/PP1Q2BP/5RK1 b - - 0 17","e7d5 f1f5 d5c3",925,"Bellon Lopez, Juan Manuel – Cardoso, Radolfo Tan, 1975",0],["r4br1/pp2k3/2qpbnBp/4p1pP/1nP5/1PN2NP1/P3QP2/R1B1K2R w KQ - 1 20","e1g1 g8g6 h5g6",1400,"Quinteros, Miguel A. – Munoz, Miguel, 1993",0],["1rbr2k1/1pp1npp1/pbQ5/4p3/1P2n2p/P2BPPP1/1B1P1N1P/3R1RK1 b - - 0 18","e4f2 d3h7 g8h7 c6c4 f2d1",1910,"Staunton, Howard – Williams, Elijah, 1851",0],["r4rk1/pb3p1p/1p1p2p1/4bn2/1PP4q/P1N3P1/1B1QBP1P/R3R1K1 b - - 0 16","f5g3 f2g3 e5d4 d2d4 h4d4",1530,"Sergeev, A. – Sozin, Veniamin, 1924",0],["r1bqk1nr/1pp3pp/3p4/p2N1p2/1PPPp3/2QnP1P1/1P2KPBP/R1B3NR b kq - 2 12","a5b4 d5b4 a8a1 b4d3 e4d3",1055,"Hodgson, Julian M – Wolff, Patrick, 1989",0],["7r/pp2nk2/n1pQbbp1/q3pp2/2P5/BPN1P1P1/P3NPB1/2K4R b - - 1 18","e7c8 h1h7 f6g7 h7g7 f7g7 d6e6 a5a3",2325,"Tsarouhas, Konstantinos – Georgiev, Kiril, 1991",0],["r4r1k/pp1bb1pp/1qpp1n2/3P2N1/2P3p1/1P2P1P1/PBQ1N2P/R4RK1 b - - 7 17","b6e3 g1h1 e3g5",925,"Tal, Mikhail – Semenikhin, V., 1954",0],["q6k/p4Q1p/6p1/5p2/5P2/3P4/Pb2rN1P/1R4K1 w - - 0 24","g1f1 a8e8 f7e8 e2e8 b1b2",1720,"Kavalek, Lubomir – Fabian, J, 1963",0],["4r1k1/pp2b2p/3p2pB/2pNn3/2P5/3q2P1/PP4KP/R4Q2 w - - 0 22","d5e7 e8e7 f1f8",925,"Zvjaginsev, Vadim – Ponomarenko, A, 2015",1],["1q4k1/p3r1pp/1p2np2/1P2p3/2P5/3R1NP1/P1Q1PP1P/6K1 b - - 1 26","e5e4 d3d5 e4f3",925,"Carpenter, Romie – Seirawan, Yvette, 1994",0],["r4rk1/p1p1qpp1/1n3n2/1Q1P1b1p/1b2pP2/2N1P3/P2PN1PP/R1B1KB1R w KQ - 0 13","d5d6 e7d6 b5f5",1305,"Keres, Paul – Schmidt, Paul Felix, 1936",0],["3r1rk1/ppp1q1pp/2n5/8/2PpBN2/1P4Pb/P2QP2K/R4R2 w - - 0 20","e4d5 d8d5 f4d5",1400,"Pleci, Isaias – De Ronde, Chris, 1939",0],["2r3k1/pp2bppp/1q3n2/8/6b1/PrN3P1/1PQ2PBP/1RB2RK1 b - - 2 20","c8c3 b2c3 b3b1",925,"Radulov, Ivan – Ribli, Zoltan, 1977",0],["r1b1qrk1/ppp3b1/3p3p/4P2n/1PP5/2BP1N2/P4PBP/1R1Q1RK1 b - - 0 18","h5f4 f3e1 f4h3 g1h1 h3f2 f1f2 f8f2",1280,"Nunez Vallina, Jose Antonio – Nunn, John D M, 1992",0],["r6k/p1pq2pp/1p1pR1b1/3P4/2P5/1PQ3P1/PB2r2P/R5K1 b - - 1 23","g6e4 a1e1 e2g2 g1h1 g2g3 e6e4 g3c3 b2c3 a8g8",1980,"Ljubojevic, Ljubomir – Adams, Michael, 1992",0],["3rr1k1/pp3pb1/2P3pp/8/2P5/P2RB3/1q3PPP/3Q1K1R b - - 0 20","d8d3 d1d3 b2a1 f1e2 a1h1",1055,"Bistric, Faruk – Bareev, Evgeny, 1999",0],["3r1rk1/1R3ppp/p7/8/B4Q2/q4bP1/P4P1P/R5K1 w - - 2 23","b7b3 a3a2 b3a3 a2a3 a1a3",1055,"Gurevich, Mikhail – Rychagov, Mikhail, 1996",0],["4rrk1/ppp2qp1/2n1b2p/b1P1p3/5pP1/PN1P3P/4PPB1/1R1QNK1R w - - 1 22","g2c6 b7c6 b3a5",925,"Blackburne, Joseph – Marshall, Frank, 1901",0],["4rrk1/pp4qp/3p1b1R/1p1b4/P1PP1P2/4B1P1/3QNP2/1R2K3 w - - 7 25","h6f6 f8f6 c4d5",925,"Hartston, William R – Littlewood, Norman, 1965",0],["1r3rk1/Rp4b1/3Rb2p/1P2p1pq/2P3n1/5NP1/1B2PPB1/2Q3K1 b - - 0 25","e5e4 a7b7 b8b7",1875,"Seirawan, Yasser – Lobron, Eric, 1981",0],["r4r1k/1pp3p1/p2p1bq1/3P3p/1P3P2/P1Nb1Q1P/3B2PK/4RR2 w - - 1 24","f4f5 d3f5 f3f5 f6e5 e1e5 f8f5 e5f5",1185,"Filippov, Va – Van Wely, Loek, 2004",0],["2r3k1/5pb1/p1p2qpp/1p2r3/1P2P1b1/P3B1P1/3Q1PBP/R2R2K1 w - - 0 24","f2f3 g4f3 d1f1 c8d8 d2e1 e5e4 g2f3 e4e7 e1f2 f6a1 f1a1",2395,"Kovalyov, A – Shabalov, A, 2012",0],["r1bq1rk1/pppp1ppp/2n2n2/3N4/1bPNp3/4P3/PP1P1PPP/R1BQKB1R w KQ - 2 7","d4c6 d7c6 d5b4",925,"Vaulin, Alexander – Rublevsky, Sergei, 1997",0],["3r2k1/1pp4p/p1n1q1p1/2Q5/1P2B3/P3P1Pb/3N1R1P/6K1 b - - 1 27","e6e4 f2f8 d8f8 c5f8 g8f8",2005,"Korchnoi, Viktor – Krush, Irina, 2007",0],["5rk1/2p4p/2Q1br2/P2p2p1/N3p3/P3PqP1/3R2BP/R4q1K w - - 0 29","a1f1 f3e3 f1d1 e6g4 c6d5",1055,"Djuric, Stefan – Kupreichik, Viktor D, 1984",0],["r3kb1r/ppp4q/2n5/3Bp1p1/1P6/P2PB1p1/2Q1PP1P/R4RK1 w kq - 0 16","d5c6 e8d8 e3g5 f8e7 g5e7",1055,"Larsen, Bent – Larsen, Alfonso, 1992",0],["r1b2rk1/ppp1qp1p/2p2p2/8/2PQ4/2P1P3/P4PPP/R3KB1R b KQ - 0 11","f8d8 d4d8 e7d8",1115,"Golombek, Harry – Flohr, Salo, 1935",0],["4r1k1/1Rpq1pp1/7p/8/3P4/5QP1/P4P1P/4rRK1 b - - 6 25","e1f1 g1f1 d7h3 f3g2 e8e1 f1e1 h3g2",1755,"Luckis, Marcos – Graf-Stevenson, Sonja, 1942",0],["6k1/2pb1ppp/2nP4/1R4N1/2Pp1P1K/3nr3/Q5BP/2r5 b - - 3 26","h7h6 a2a8 e3e8 a8e8 d7e8",1340,"Van Wely, Loek – Van den Doel, Erik, 2016",0],["3r1rk1/6pp/5p2/1p2q3/2b5/P1Q2BP1/4PP1P/R1R3K1 b - - 5 24","d8d1 c1d1 e5c3",925,"Vaganian, Rafael A – Psakhis, Lev, 1982",0],["r1bqkb1r/ppp3pp/2n5/8/3P1P2/2P1pP2/P3P1BP/R1BQK1NR b KQkq - 0 11","d8h4 e1f1 h4f2",925,"Azmaiparashvili, Zurab – Abbasov, Farid, 2007",1],["r5k1/p1pp1pp1/1p5p/7q/8/1PPQBpPP/P3r3/3R1BK1 b - - 3 26","e2e3 d3e3 f3f2 g1g2 h5d1 e3f3 d1f3",2040,"Hernandez Onna, Roman – Olafsson, Fridrik, 1975",0],["r3qrk1/pp2bppp/1n6/1Np5/5Bb1/1Q4P1/PP2PPBP/2RR2K1 b - - 3 17","g4e6 b5c7 e6b3",1305,"Bisguier, Arthur B – Kevitz, Alexander, 1955",0],["r2q1rk1/4npbp/Ppp1b1p1/4p3/3n4/Q1NP1NP1/P3PPBP/R1BR2K1 b - - 0 16","d4c2 a3b2 c2a1",925,"Forintos, Gyozo V – Szabo, Laszlo, 1958",0],["3q1rk1/r3npbp/Ppp1b1p1/4p3/3n4/Q1NP1NP1/P2BPPBP/R2R2K1 b - - 2 17","d4c2 a3b2 c2a1",925,"Forintos, Gyozo V – Szabo, Laszlo, 1958",0],["2r3k1/4qpb1/1pp3pp/8/r2pN1b1/3P2PP/1Q2PPB1/2RR2K1 b - - 0 25","a4b4 b2b4 e7b4",925,"Forintos, Gyozo V – Szabo, Laszlo, 1958",0],["r3k2r/1p4p1/1Rn2p2/p7/P3q3/1Q3NP1/1P2P1KP/2R5 b kq - 0 23","e4e2 g2g1 c6d4 b6e6 e2e6 f3d4 e6b3",2135,"Hawley, RW. – Miles, Anthony J, 1969",0],["2r2k2/p1npqpb1/1p4p1/3B4/2P1N3/3Q2P1/P3PPK1/3R4 w - - 12 24","d5f7 e7f7 e4d6 c8e8 d6f7",1720,"Tomashevsky, Evgeny – Carlsen, Magnus, 2012",0],["rn1q1rk1/pb3pp1/1p1ppb1p/8/2P5/2NQ1NP1/PP2PPBP/R4RK1 w - - 2 12","f3g5 h6g5 g2b7 b8d7 b7a8",1910,"Illescas Cordoba, Miguel – Adams, Michael, 1992",0],["r3k2r/2Rn1ppp/pp1Qpn2/3b4/1P2P3/5NP1/P3q1BP/3R3K w kq - 2 24","d1e1 e2e4 e1e4",1780,"Wojtkiewicz, Aleksander – Hjartarson, Johann, 1989",0],["1nq1r1k1/5ppp/pp2pb2/3r4/P2NQ3/1P4PB/3RPP1P/3R2K1 w - - 2 22","e4d5 e6d5 h3c8",925,"Krush, Irina – Cramling, Pia, 2012",0],["3q1r1k/r1nnb1p1/pp1p3p/3QppN1/2P5/1P2B1P1/P2NPPKP/R2R4 w - - 4 20","g5f7 f8f7 d5f7",925,"Wojtkiewicz, Aleksander – Sofrigin, Alexej, 1996",0],["3r2k1/pp2n1pp/4bp2/2P5/q2N4/2B3P1/P1Q1PP1P/R5K1 b - - 5 23","d8d4 c2a4 d4a4",925,"Logothetis, Sotiris – Cramling Bellon, Anna, 2019",0],["4r1k1/1q2bppp/ppb5/3r4/8/3B4/PB2QPPP/2R1R1K1 w - - 2 23","e2e4 d5d3 e4d3",2065,"Averbakh, Yuri L – Kholmov, Ratmir D, 1947",0],["r2qk2r/pp3ppp/2n1b3/2pnp1B1/8/2NP2P1/PP2PPBP/R2Q1RK1 b kq - 0 10","d5c3 g5d8 c3d1",1685,"Calvo Minguez, Ricardo – Portisch, Lajos, 1967",0],["r1b1kb1r/pp3ppp/1q3n2/1N1P4/1n3Q2/2N5/PP2PPPP/R3KB1R w KQkq - 1 11","b5c7 e8d7 c7a8",925,"Tal, Mikhail – Donner, Jan-Hein, 1973",0],["2k3r1/1b6/4p3/pPRq1p2/p3RQ2/8/5PPP/6K1 b - - 0 29","d5c5 e4c4 g8g2 g1f1 g2f2",1815,"Vigorito, David – Gurevich, D, 2001",0],["1r1r2k1/1p2pp1p/pN1pb1p1/P1q5/2PR1P2/RP2n1P1/1Q5P/6KB w - - 1 29","b3b4 e3c4 b6c4",1210,"Korchnoi, Viktor – Parma, Bruno, 1963",0],["rnb1kb1r/1pqp1ppp/p4n2/4p1B1/3N4/2N3P1/PP2PPBP/R2Q1RK1 b kq - 1 10","e5d4 g5f6 d4c3",1020,"Guliev, S – Granda Zuniga, Julio E, 2003",0],["r1qb1r1k/1b3ppp/pp1pPn2/4n1B1/N1PNP3/6Q1/PP2B1PP/R4RK1 b - - 0 22","f6e4 e6e7 d8e7 g5e7 e4g3",1150,"Akbarinia, Sayed Arash – Wojtaszek, Radoslaw, 2002",0],["7r/4bkpp/R3pp2/Br6/1p6/6P1/PP2PP1P/4K2R b K - 0 21","h8c8 e1g1 c8c5 a5b4 b5b4",1055,"Nimzowitsch, Aron – Rubinstein, Akiba, 1930",0],["r1bqk2r/pp3ppp/2n1pn2/1N1p4/1bP2B2/2N5/PP2PPPP/R2QKB1R w KQkq - 0 8","b5c7 e8e7 c7a8",1400,"Szabo, Laszlo – Langeweg, Kick, 1964",0],["3rrk2/R4pp1/2q1p2p/1pb1P3/2p3Q1/2P1B2P/1P3PP1/5RK1 w - - 4 25","g4f3 c5a7 f3c6",925,"Eingorn, Vereslav S – Van Wely, Loek, 2002",0],["r5k1/3qppbp/p5p1/n1B5/P7/2P1PN2/4QPPP/1R4K1 b - - 0 19","d7f5 b1b6 f5c5",1305,"Korchnoi, Viktor – Sax, Gyula, 1991",0],["3r2rk/p3b2p/P2q1pb1/1p6/1B2BR2/3PP3/7P/R2Q3K b - - 0 29","d6f4 e3f4 g6e4 d3e4 d8d1 a1d1 e7b4",1375,"Van der Sterren, Paul – Timman, Jan H, 1996",0]];
+const EG=[
+{
+"g": "Mats élémentaires",
+"id": "qk",
+"name": "Dame contre roi",
+"fen": "8/8/8/4k3/8/8/8/4K2Q w - - 0 1",
+"goal": "mate",
+"n": 0,
+"tip": "Place ta dame à un saut de cavalier du roi adverse pour le repousser vers le bord, puis approche ton roi. Vérifie à chaque coup qu'il reste une case libre au roi noir : attention au pat !"
+},
+{
+"g": "Mats élémentaires",
+"id": "rk",
+"name": "Tour contre roi",
+"fen": "8/8/8/4k3/8/8/8/R3K3 w - - 0 1",
+"goal": "mate",
+"n": 0,
+"tip": "La tour coupe le roi sur une rangée ou une colonne. Avance ton roi en face du roi adverse (opposition), puis donne l'échec latéral : la boîte rétrécit à chaque fois."
+},
+{
+"g": "Mats élémentaires",
+"id": "bb",
+"name": "Deux fous contre roi",
+"fen": "8/8/8/4k3/8/8/8/2B1KB2 w - - 0 1",
+"goal": "mate",
+"n": 0,
+"tip": "Les deux fous côte à côte forment un mur diagonal. Utilise ton roi pour prendre les cases restantes et pousse le roi adverse dans un coin."
+},
+{
+"g": "Mats élémentaires",
+"id": "bn",
+"name": "Fou et cavalier",
+"fen": "8/8/8/4k3/8/8/8/1N2KB2 w - - 0 1",
+"goal": "mate",
+"n": 0,
+"tip": "Le plus difficile des mats de base : il n'est possible que dans un coin de la couleur de ton fou. Chasse d'abord le roi au bord, puis utilise la manœuvre en « W » du cavalier."
+},
+{
+"g": "Finales de pions",
+"id": "opp",
+"name": "Roi devant son pion",
+"fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
+"goal": "promote",
+"n": 0,
+"tip": "Ton roi est sur la 6e rangée devant son pion : c'est toujours gagnant. Ne pousse pas trop vite, garde l'opposition et laisse le roi noir s'écarter."
+},
+{
+"g": "Finales de pions",
+"id": "key",
+"name": "Les cases clés",
+"fen": "8/8/8/4k3/8/8/4PK2/8 w - - 0 1",
+"goal": "promote",
+"n": 0,
+"tip": "Ton roi doit atteindre une case clé, deux rangées devant le pion, avant de pousser. Le pion avance seulement quand ton roi l'escorte."
+},
+{
+"g": "Finales de pions",
+"id": "sq",
+"name": "La règle du carré",
+"fen": "8/5k2/8/8/P7/8/8/6K1 w - - 0 1",
+"goal": "promote",
+"n": 0,
+"tip": "Trace le carré entre ton pion et la case de promotion : si le roi noir ne peut pas y entrer, pousse le pion sans attendre."
+},
+{
+"g": "Finales de pions",
+"id": "brk",
+"name": "La percée",
+"fen": "8/ppp5/8/PPP5/8/8/5k2/7K w - - 0 1",
+"goal": "promote",
+"n": 0,
+"tip": "Trois pions contre trois et les rois loin : un sacrifice au centre de la chaîne crée un pion passé que personne ne peut arrêter. Cherche le coup du pion b !"
+},
+{
+"g": "Finales de pions",
+"id": "act",
+"name": "Le roi actif",
+"fen": "8/8/8/1p3k2/1P6/5K1p/7P/8 w - - 0 1",
+"goal": "promote",
+"n": 0,
+"tip": "Le pion h3 adverse est faible. Va le chercher avec ton roi, puis reviens vers l'aile dame plus vite que le roi noir."
+},
+{
+"g": "Finales de pions",
+"id": "kdef",
+"name": "Défendre avec l'opposition",
+"fen": "8/8/3k4/8/8/8/3KP3/8 b - - 0 1",
+"goal": "draw",
+"n": 20,
+"tip": "Tu as les noirs. Reste devant le pion et reprends l'opposition chaque fois que le roi blanc avance. Tiens 20 coups sans laisser le pion aller à dame."
+},
+{
+"g": "Finales de tours",
+"id": "luc",
+"name": "Position de Lucena",
+"fen": "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1",
+"goal": "promote",
+"n": 0,
+"tip": "Le pion est sur la 7e rangée. Coupe le roi noir avec un échec, puis monte ta tour sur la 4e rangée : elle servira de « pont » pour bloquer les échecs de la tour noire."
+},
+{
+"g": "Finales de tours",
+"id": "phil",
+"name": "Position de Philidor",
+"fen": "4k3/7R/8/3KP3/8/8/8/r7 b - - 0 1",
+"goal": "draw",
+"n": 20,
+"tip": "Tu as les noirs. Ta tour va sur la 6e rangée pour empêcher le roi blanc d'avancer. Dès que le pion arrive en 6e, va donner les échecs par derrière."
+},
+{
+"g": "Finales de tours",
+"id": "van",
+"name": "Tour contre pion de la colonne a",
+"fen": "8/8/8/P5k1/8/r7/7K/1R6 b - - 0 1",
+"goal": "draw",
+"n": 20,
+"tip": "Tu as les noirs. Attaque le pion de côté avec ta tour et garde ton roi près des cases de promotion. Une défense active suffit."
+},
+{
+"g": "Autres finales",
+"id": "qp",
+"name": "Dame contre pion en 7e",
+"fen": "8/8/8/8/K7/8/3pk3/7Q w - - 0 1",
+"goal": "mate",
+"n": 0,
+"tip": "Avec des échecs et des attaques, force le roi noir à se placer devant son pion. Ce temps gagné sert à rapprocher ton roi. Répète jusqu'au mat."
+},
+{
+"g": "Autres finales",
+"id": "wb",
+"name": "Le fou de la mauvaise couleur",
+"fen": "7k/8/6KP/8/8/8/8/5B2 b - - 0 1",
+"goal": "draw",
+"n": 15,
+"tip": "Tu as les noirs. Le fou blanc ne contrôle pas la case h8 : si ton roi reste dans le coin, c'est nulle. Ne quitte pas h8 / g8."
+},
+{
+"g": "Autres finales",
+"id": "oppb",
+"name": "Fous de couleurs opposées",
+"fen": "8/8/4k3/1b6/3PK3/2B5/8/8 b - - 0 1",
+"goal": "draw",
+"n": 20,
+"tip": "Tu as les noirs. Bloque le pion sur une case de la couleur de ton fou, et garde ton roi devant lui : les blancs ne pourront jamais forcer le passage."
+}
+];
