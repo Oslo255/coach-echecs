@@ -47,12 +47,16 @@ class Engine {
   }
   async boot() {
     this.status('busy', 'Chargement…');
-    try { this.w = await this.tryWorker('stockfish.js', 9000); }
-    catch (e) { try { this.w = await this.tryWorker('stockfish.asm.js', 30000); } catch (e2) { this.status('', 'Moteur indisponible'); return false; } }
+    const list = [['stockfish-18-lite-single.js', 30000, 'Stockfish 18'], ['stockfish.js', 9000, 'Stockfish 10'], ['stockfish.asm.js', 30000, 'Stockfish 10']];
+    for (const [url, ms, nm] of list) {
+      try { this.w = await this.tryWorker(url, ms); this.name = nm; break; } catch (e) {}
+    }
+    if (!this.w) { this.status('', 'Moteur indisponible'); return false; }
     this.w.onmessage = e => this.line(String(e.data));
     this.w.onerror = () => { this.ok = false; this.status('', 'Moteur arrêté'); };
     this.w.postMessage('setoption name Hash value 16');
-    this.ok = true; this.status('on', 'Stockfish'); return true;
+    this.w.postMessage('isready');
+    this.ok = true; this.status('on', this.name); return true;
   }
   run(fen, opt = {}, onInfo) {
     return new Promise(res => {
@@ -64,7 +68,7 @@ class Engine {
   }
   cancel(key) { this.q = this.q.filter(j => { if (j.opt.key === key) { j.res(null); return false; } return true; }); if (this.cur && this.cur.opt.key === key) { this.cur.stale = true; this.w.postMessage('stop'); } }
   next() {
-    const j = this.q.shift(); if (!j) { if (this.ok) this.status('on', 'Stockfish'); return; }
+    const j = this.q.shift(); if (!j) { if (this.ok) this.status('on', this.name); return; }
     if (!this.ok) { j.res(null); return this.next(); }
     this.cur = j; j.lines = []; j.turn = j.fen.split(' ')[1];
     this.status('busy', 'Calcul…');
@@ -107,7 +111,36 @@ function pvSan(fen, pv, max = 10) {
   return out.join(' ');
 }
 
-/* ---------- Échiquier tactile ---------- */
+/* ---------- Réglages d'affichage & sons ---------- */
+let PREF = Object.assign({ board: 'bois', sound: true, anim: true, coords: true, theme: 'auto' }, store.get('pref', {}));
+function applyPref() {
+  document.documentElement.dataset.board = PREF.board;
+  if (PREF.theme === 'auto') delete document.documentElement.dataset.ui; else document.documentElement.dataset.ui = PREF.theme;
+  document.documentElement.classList.toggle('nocoords', !PREF.coords);
+}
+applyPref();
+let actx = null;
+function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
+function sfx(kind) {
+  if (!PREF.sound) return; const a = audio(); if (!a) return;
+  try {
+    const t = a.currentTime, len = kind === 'cap' ? .12 : .07;
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, kind === 'cap' ? 2.5 : 4);
+    const src = a.createBufferSource(); src.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = kind === 'cap' ? 900 : 1600; f.Q.value = 1.2;
+    const g = a.createGain(); g.gain.value = kind === 'cap' ? .9 : .6;
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start(t);
+    if (kind === 'chk' || kind === 'ok' || kind === 'bad') {
+      const o = a.createOscillator(), og = a.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(kind === 'bad' ? 220 : 660, t); if (kind === 'ok') o.frequency.setValueAtTime(880, t + .09);
+      og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.15, t + .01); og.gain.exponentialRampToValueAtTime(.0001, t + .25);
+      o.connect(og); og.connect(a.destination); o.start(t); o.stop(t + .3);
+    }
+  } catch (e) {}
+}
+
+/* ---------- Échiquier tactile : toucher ou glisser ---------- */
 let promoResolve = null;
 function askPromo(color) {
   const box = $('promoBox');
@@ -119,9 +152,13 @@ $('promoBox').addEventListener('click', e => { const b = e.target.closest('butto
 
 class Board {
   constructor(el, o) {
-    this.el = el; this.o = o; this.orient = 'w'; this.sel = null; this.c = new Chess(); this.last = null; this.arr = []; this.marks = {};
+    this.el = el; this.o = o; this.orient = 'w'; this.sel = null; this.c = new Chess(); this.last = null; this.arr = []; this.marks = {}; this.drag = null;
     el.className = 'board';
-    el.addEventListener('click', e => { const s = e.target.closest('.sq'); if (s) this.tap(s.dataset.sq); });
+    el.addEventListener('pointerdown', e => this.down(e));
+    el.addEventListener('pointermove', e => this.moveP(e));
+    el.addEventListener('pointerup', e => this.up(e));
+    el.addEventListener('pointercancel', () => this.cancelDrag());
+    el.addEventListener('contextmenu', e => e.preventDefault());
     this.build();
   }
   build() {
@@ -140,8 +177,23 @@ class Board {
     this.render();
   }
   flip(to) { const o = to || (this.orient === 'w' ? 'b' : 'w'); if (o !== this.orient) { this.orient = o; this.build(); } }
-  set(fen, last) { this.c.load(fen); this.last = last || null; this.sel = null; this.arr = []; this.marks = {}; this.render(); }
-  setChess(c, last) { this.c = c; this.last = last || null; this.sel = null; this.arr = []; this.marks = {}; this.render(); }
+  set(fen, last) { this.c.load(fen); this.after(last); }
+  setChess(c, last) { this.c = c; this.after(last); }
+  after(last) {
+    const prev = this.last; this.last = last || null; this.sel = null; this.arr = []; this.marks = {};
+    this.render();
+    if (last && (!prev || prev.from !== last.from || prev.to !== last.to || prev.san !== last.san)) {
+      if (PREF.anim && !this.noAnim) this.animate(last);
+      sfx(this.c.in_check() ? 'chk' : (last.captured || (last.san || '').includes('x')) ? 'cap' : 'mv');
+    }
+    this.noAnim = false;
+  }
+  animate(m) {
+    const pe = this.cells[m.to] && this.cells[m.to].querySelector('.p'); if (!pe) return;
+    const [x1, y1] = this.xy(m.from), [x2, y2] = this.xy(m.to), w = this.el.clientWidth / 8;
+    pe.style.transition = 'none'; pe.style.transform = `translate(${(x1 - x2) * w}px,${(y1 - y2) * w}px)`; pe.style.zIndex = 6;
+    requestAnimationFrame(() => requestAnimationFrame(() => { pe.style.transition = 'transform .18s ease-out'; pe.style.transform = ''; setTimeout(() => { pe.style.zIndex = ''; pe.style.transition = ''; }, 220); }));
+  }
   render() {
     const targets = {};
     if (this.sel) this.c.moves({ square: this.sel, verbose: true }).forEach(m => targets[m.to] = m.captured || m.flags.includes('e') ? 'cap' : 'mv');
@@ -156,6 +208,7 @@ class Board {
       const key = p ? p.color + p.type : '';
       const ps = d.querySelector('.p');
       if (ps.dataset.k !== key) { ps.dataset.k = key; ps.innerHTML = key ? `<svg viewBox="0 0 40 40" class="pc"><use href="#p-${key}"/></svg>` : ''; }
+      ps.classList.toggle('ghosted', !!this.drag && this.drag.on && this.drag.sq === sq);
       let mk = d.querySelector('.mk');
       if (this.marks[sq]) { if (!mk) { mk = document.createElement('span'); mk.className = 'mk'; d.appendChild(mk); } mk.style.background = this.marks[sq].c; mk.textContent = this.marks[sq].t; }
       else if (mk) mk.remove();
@@ -166,7 +219,7 @@ class Board {
   arrows(list) { this.arr = list || []; this.drawArrows(); }
   drawArrows() {
     const svg = this.el.querySelector('.arrows'); if (!svg) return;
-    svg.innerHTML = this.arr.map((a, i) => {
+    svg.innerHTML = this.arr.map(a => {
       const [x1, y1] = this.xy(a.from), [x2, y2] = this.xy(a.to);
       const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
       const ex = x2 - ux * .3, ey = y2 - uy * .3, col = a.color || '#15781B', w = a.w || .16;
@@ -174,21 +227,58 @@ class Board {
       return `<g opacity="${a.op || .8}"><line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><polygon points="${hx},${hy} ${bx - uy * .25},${by + ux * .25} ${bx + uy * .25},${by - ux * .25}" fill="${col}"/></g>`;
     }).join('');
   }
-  async tap(sq) {
-    if (this.o.canMove && !this.o.canMove()) return;
-    const p = this.c.get(sq), myCol = this.o.color ? this.o.color() : this.c.turn();
-    if (this.sel && this.sel !== sq) {
-      const ms = this.c.moves({ square: this.sel, verbose: true }).filter(m => m.to === sq);
-      if (ms.length) {
-        const from = this.sel; this.sel = null; this.render();
-        let promo; if (ms.some(m => m.promotion)) promo = await askPromo(this.c.turn());
-        this.o.onMove({ from, to: sq, promotion: promo });
-        return;
-      }
+  can() { return !this.o.canMove || this.o.canMove(); }
+  mine(p) { const my = this.o.color ? this.o.color() : this.c.turn(); return p && p.color === this.c.turn() && p.color === my; }
+  legal(from, to) { return this.c.moves({ square: from, verbose: true }).filter(m => m.to === to); }
+  async play(from, to, viaDrag) {
+    const ms = this.legal(from, to); if (!ms.length) return false;
+    this.sel = null; this.render();
+    let promo; if (ms.some(m => m.promotion)) promo = await askPromo(this.c.turn());
+    this.noAnim = !!viaDrag;
+    this.o.onMove({ from, to, promotion: promo });
+    return true;
+  }
+  sqAt(x, y) { const e = document.elementFromPoint(x, y); const s = e && e.closest && e.closest('.sq'); return s && this.el.contains(s) ? s.dataset.sq : null; }
+  down(e) {
+    audio();
+    const s = e.target.closest('.sq'); if (!s || !this.can()) return;
+    const sq = s.dataset.sq;
+    if (this.sel && this.sel !== sq && this.legal(this.sel, sq).length) { e.preventDefault(); this.play(this.sel, sq); return; }
+    const p = this.c.get(sq);
+    if (this.mine(p)) {
+      e.preventDefault();
+      const was = this.sel === sq; this.sel = sq;
+      this.drag = { sq, x: e.clientX, y: e.clientY, was, on: false };
+      try { this.el.setPointerCapture(e.pointerId); } catch (er) {}
+      this.render();
+    } else { this.sel = null; this.render(); }
+  }
+  moveP(e) {
+    const d = this.drag; if (!d) return;
+    if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+    if (!d.on) {
+      d.on = true; const w = this.el.clientWidth / 8, p = this.c.get(d.sq);
+      d.g = document.createElement('div'); d.g.className = 'dragpc'; d.g.style.width = d.g.style.height = w * 1.15 + 'px';
+      d.g.innerHTML = `<svg viewBox="0 0 40 40"><use href="#p-${p.color}${p.type}"/></svg>`; document.body.appendChild(d.g); d.w = w * 1.15;
+      this.render();
     }
-    if (p && p.color === this.c.turn() && p.color === myCol && this.sel !== sq) this.sel = sq; else this.sel = null;
+    d.g.style.transform = `translate(${e.clientX - d.w / 2}px,${e.clientY - d.w * .75}px)`;
+    const over = this.sqAt(e.clientX, e.clientY);
+    for (const k in this.cells) this.cells[k].classList.toggle('hov', k === over && k !== d.sq);
+  }
+  up(e) {
+    const d = this.drag; if (!d) return;
+    this.drag = null; if (d.g) d.g.remove();
+    for (const k in this.cells) this.cells[k].classList.remove('hov');
+    if (d.on) {
+      const to = this.sqAt(e.clientX, e.clientY);
+      if (to && to !== d.sq && this.legal(d.sq, to).length) { this.play(d.sq, to, true); return; }
+      this.render(); return;
+    }
+    if (d.was) this.sel = null;
     this.render();
   }
+  cancelDrag() { const d = this.drag; if (d && d.g) d.g.remove(); this.drag = null; for (const k in this.cells) this.cells[k].classList.remove('hov'); this.render(); }
 }
 
 /* ---------- Import des parties (PGN Chess.com) ---------- */
@@ -198,7 +288,8 @@ function parsePGN(txt) {
   for (const ch of chunks) {
     if (!ch.includes('[')) continue;
     const H = {}; ch.replace(/\[(\w+)\s+"([^"]*)"\]/g, (m, k, v) => { H[k] = v; });
-    let body = ch.replace(/\[[^\]]*\]/g, '').replace(/\{[^}]*\}/g, ' ');
+    const clk = []; ch.replace(/\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/g, (m, h, mi, se) => { clk.push(+h * 3600 + +mi * 60 + +se); });
+    let body = ch.replace(/\{[^}]*\}/g, ' ').replace(/^\s*\[[^\]]*\]\s*$/gm, '');
     let prev; do { prev = body; body = body.replace(/\([^()]*\)/g, ' '); } while (body !== prev);
     const sans = body.replace(/\$\d+/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').split(/\s+/).filter(t => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)).map(t => t.replace(/[!?]+$/, ''));
     if (!H.White || sans.length < 2) continue;
@@ -206,7 +297,8 @@ function parsePGN(txt) {
     if (H.SetUp === '1' && H.FEN && H.FEN !== START) continue;
     let eco = '';
     if (H.ECOUrl) eco = decodeURIComponent(H.ECOUrl.split('/').pop()).replace(/-/g, ' ').replace(/\.\.\./g, '…');
-    out.push({ id: H.Link || (H.Date + H.White + H.Black + H.EndTime + sans.length), w: H.White, b: H.Black, we: +H.WhiteElo || 0, be: +H.BlackElo || 0, r: H.Result, d: (H.UTCDate || H.Date || '').replace(/\./g, '-'), t: H.EndTime || H.UTCTime || '', tc: H.TimeControl || '', eco: H.ECO || '', on: eco, url: H.Link || '', m: sans });
+    const wl = clk.length >= 2 ? (clk.length % 2 ? clk[clk.length - 1] : clk[clk.length - 2]) : null, bl = clk.length >= 2 ? (clk.length % 2 ? clk[clk.length - 2] : clk[clk.length - 1]) : null;
+    out.push({ id: H.Link || (H.Date + H.White + H.Black + H.EndTime + sans.length), w: H.White, b: H.Black, we: +H.WhiteElo || 0, be: +H.BlackElo || 0, r: H.Result, d: (H.UTCDate || H.Date || '').replace(/\./g, '-'), t: H.EndTime || H.UTCTime || '', tc: H.TimeControl || '', eco: H.ECO || '', on: eco, url: H.Link || '', term: H.Termination || '', ck: [wl, bl], m: sans });
   }
   return out;
 }
@@ -221,8 +313,8 @@ const myGames = () => { const u = userName(); return games.filter(g => g.w.toLow
 const myColor = g => g.w.toLowerCase() === userName() ? 'w' : 'b';
 const myRes = g => { const c = myColor(g); return g.r === '1/2-1/2' ? 'D' : (g.r === '1-0') === (c === 'w') ? 'W' : 'L'; };
 function addGames(list) {
-  const have = new Set(games.map(g => g.id)); let n = 0;
-  list.forEach(g => { if (!have.has(g.id)) { games.push(g); have.add(g.id); n++; } });
+  const idx = new Map(games.map((g, i) => [g.id, i])); let n = 0;
+  list.forEach(g => { if (idx.has(g.id)) games[idx.get(g.id)] = g; else { idx.set(g.id, games.length); games.push(g); n++; } });
   games.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
   if (games.length > 400) games = games.slice(-400);
   store.set('games', games); return n;
@@ -390,27 +482,167 @@ function renderHome() {
   // Ouvertures jouées
   const ops = {}; mg.forEach(g => { const k = g.on ? g.on.split(' ').slice(0, 4).join(' ') : g.eco; if (!k) return; const c = myColor(g); const key = (c === 'w' ? 'Blancs · ' : 'Noirs · ') + k; ops[key] = ops[key] || { n: 0, s: 0 }; ops[key].n++; const r2 = myRes(g); ops[key].s += r2 === 'W' ? 1 : r2 === 'D' ? .5 : 0; });
   const ol = Object.entries(ops).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
+  renderWeak(); renderProg();
   $('insOpen').innerHTML = `<h3>Tes ouvertures les plus jouées</h3>` + (ol.length ? ol.map(([k, v]) => { const p = Math.round(v.s / v.n * 100); return `<div class="hbar" style="grid-template-columns:minmax(0,1fr) 5em 3.2em"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="bar"><i style="width:${p}%;background:${p >= 55 ? 'var(--ok)' : p < 40 ? 'var(--acc)' : 'var(--pri)'}"></i></div><b>${p} %</b></div><div class="tiny mut" style="margin:-4px 0 6px">${v.n} parties</div>`; }).join('') : '<p class="small mut" style="margin:0">Apparaîtront ici après l\'import (nom, nombre de parties et score).</p>');
 }
+setTimeout(() => homeRO.observe($('insProg')), 0);
 $('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) go(b.dataset.v); });
 
+/* Répertoire personnel : tes coups les plus joués, vérifiés par Stockfish */
+const fkey = f => f.split(' ').slice(0, 4).join(' ');
+function mergeMyRep() { for (const k of ['w', 'be4', 'bd4']) { if (S.myRep && S.myRep[k] && S.myRep[k].lines.length) REP['my_' + k] = S.myRep[k]; else delete REP['my_' + k]; } }
+async function buildMyRep(onP) {
+  const out = {};
+  const parts = [['w', g => myColor(g) === 'w', 'w'], ['be4', g => myColor(g) === 'b' && g.m[0] === 'e4', 'b'], ['bd4', g => myColor(g) === 'b' && g.m[0] === 'd4', 'b']];
+  let step = 0;
+  for (const [k, filt, side] of parts) {
+    const gs = myGames().filter(filt); step++;
+    if (gs.length < 4) continue;
+    const tree = {};
+    for (const g of gs) {
+      const c = new Chess();
+      for (let i = 0; i < Math.min(g.m.length, 18); i++) {
+        const f = fkey(c.fen()), nd = tree[f] = tree[f] || { n: 0, mv: {}, nm: {} };
+        nd.n++; if (g.on) { const nm = g.on.split(' ').slice(0, 5).join(' '); nd.nm[nm] = (nd.nm[nm] || 0) + 1; }
+        const m = c.move(g.m[i]); if (!m) break; nd.mv[m.san] = (nd.mv[m.san] || 0) + 1;
+      }
+    }
+    const lines = [], fixes = []; let checked = 0;
+    const topName = f => { const nm = tree[f] ? tree[f].nm : {}; return Object.keys(nm).sort((a, b) => nm[b] - nm[a])[0]; };
+    const emit = (sans, f) => { if (sans.length >= 4 && lines.length < 18) lines.push([topName(f) || 'Ligne ' + (lines.length + 1), sans.join(' ')]); };
+    const walk = async (c, sans, depth) => {
+      if (lines.length >= 18) return;
+      const f = fkey(c.fen()), nd = tree[f];
+      if (!nd || nd.n < 2 || depth >= 18) return emit(sans, f);
+      const mv = Object.keys(nd.mv).sort((a, b) => nd.mv[b] - nd.mv[a]);
+      if (c.turn() === side) {
+        const san = mv[0]; if (!san || nd.mv[san] < 2) return emit(sans, f);
+        checked++; onP && onP(`${k === 'w' ? 'Blancs' : k === 'be4' ? 'Noirs contre 1.e4' : 'Noirs contre 1.d4'} · ${checked} coups vérifiés`, (step - 1 + Math.min(.95, checked / 30)) / 3);
+        let fix = null;
+        if (eng.ok) {
+          const r = await eng.run(c.fen(), { depth: 13, key: 'rep' });
+          if (r && r.lines[0]) {
+            const tc = new Chess(c.fen()); const pm = tc.move(san);
+            const ra = await eng.run(tc.fen(), { depth: 12, key: 'rep' });
+            if (ra && ra.lines[0]) {
+              const sg = side === 'w' ? 1 : -1, best = scoreNum(r.lines[0].s) * sg, after = scoreNum(ra.lines[0].s) * sg;
+              const bm = new Chess(c.fen()).move(uciObj(r.best));
+              if (bm && bm.san !== pm.san && best - after >= 80) fix = { fen: c.fen(), mv: Math.floor(sans.length / 2) + 1, side, played: pm.san, best: bm.san, loss: best - after, pv: r.lines[0].pv };
+            }
+          }
+        }
+        if (fix) {
+          fixes.push(fix);
+          const cc = new Chess(c.fen()), ext = [];
+          for (const u of fix.pv.slice(0, 5)) { const m = cc.move(uciObj(u)); if (!m) break; ext.push(m.san); }
+          return emit(sans.concat(ext), f);
+        }
+        c.move(san); await walk(c, sans.concat(san), depth + 1); c.undo(); return;
+      }
+      const tot = nd.n, rep = mv.filter(s => nd.mv[s] >= Math.max(2, tot * .15)).slice(0, 3);
+      if (!rep.length) return emit(sans, f);
+      for (const s of rep) { c.move(s); await walk(c, sans.concat(s), depth + 1); c.undo(); }
+    };
+    await walk(new Chess(), [], 0);
+    const seen = new Set(); const uniq = lines.filter(l => !seen.has(l[1]) && seen.add(l[1]));
+    if (uniq.length) out[k] = { name: 'Mon répertoire — ' + (k === 'w' ? 'Blancs' : k === 'be4' ? 'contre 1.e4' : 'contre 1.d4'), side, lines: uniq, fixes, mine: 1, n: gs.length };
+  }
+  return out;
+}
+
+/* ---------- Bilan des faiblesses & progression ---------- */
+function weakItems() {
+  const mg = myGames(), out = [];
+  const ph = S.phase, PH = { op: "l'ouverture", mid: 'le milieu de partie', end: 'la finale' };
+  if (ph && ph.op.n + ph.mid.n + ph.end.n >= 30) {
+    const rate = k => ph[k].n >= 8 ? ph[k].e / ph[k].n : -1;
+    const worst = ['op', 'mid', 'end'].sort((a, b) => rate(b) - rate(a))[0];
+    if (rate(worst) > 0) out.push({ t: `Tes erreurs arrivent surtout dans ${PH[worst]}`, d: `${Math.round(rate(worst) * 100)} erreurs pour 100 coups, d'après ${Object.keys(S.reviewed).length} parties analysées.`, a: worst === 'op' ? 'open' : worst === 'end' ? 'end' : 'puz', l: worst === 'op' ? 'Réviser mes ouvertures' : worst === 'end' ? 'Travailler les finales' : 'Faire des problèmes' });
+  } else if (mg.length) out.push({ t: 'Fais analyser tes parties', d: 'Stockfish repère à quel moment de la partie tu fais tes erreurs.', a: 'gen', l: 'Analyser mes parties' });
+  const losses = mg.filter(g => myRes(g) === 'L');
+  if (losses.length >= 5) {
+    const ot = losses.filter(g => /on time|au temps|temps/i.test(g.term || '')).length;
+    const p = Math.round(ot / losses.length * 100);
+    if (p >= 12) out.push({ t: `${p} % de tes défaites sont au temps`, d: 'Joue plus vite les coups que tu connais : un répertoire bien révisé fait gagner de précieuses minutes.', a: 'open', l: 'Réviser mes ouvertures' });
+  }
+  const crit = mg.filter(g => { const base = +String(g.tc).split('+')[0]; const ck = g.ck && g.ck[myColor(g) === 'w' ? 0 : 1]; return base > 0 && ck != null && ck < base * .1; }).length;
+  if (mg.length >= 10 && crit / mg.length >= .25) out.push({ t: `Tu finis ${Math.round(crit / mg.length * 100)} % de tes parties en zeitnot`, d: "Il te reste moins de 10 % de ton temps à la fin. Entraîne-toi à reconnaître vite les motifs tactiques.", a: 'puz', l: 'Problèmes rapides' });
+  const ops = {}; mg.forEach(g => { const k = (myColor(g) === 'w' ? 'Blancs · ' : 'Noirs · ') + (g.on ? g.on.split(' ').slice(0, 4).join(' ') : g.eco); const r = myRes(g); const o = ops[k] = ops[k] || { n: 0, s: 0 }; o.n++; o.s += r === 'W' ? 1 : r === 'D' ? .5 : 0; });
+  const bad = Object.entries(ops).filter(([k, v]) => v.n >= 5 && v.s / v.n < .45).sort((a, b) => a[1].s / a[1].n - b[1].s / b[1].n)[0];
+  if (bad) out.push({ t: `Ouverture à revoir : ${bad[0]}`, d: `Seulement ${Math.round(bad[1].s / bad[1].n * 100)} % de score sur ${bad[1].n} parties.`, a: 'open', l: 'Voir mon répertoire' });
+  const wt = weakThemes()[0];
+  if (wt) { const x = S.th[wt]; out.push({ t: `Thème tactique le plus difficile : ${thName(wt)}`, d: `${Math.round(x.ok / x.n * 100)} % de réussite sur ${x.n} problèmes.`, a: 'weak', l: 'Travailler ce thème' }); }
+  const col = { w: { n: 0, s: 0 }, b: { n: 0, s: 0 } }; mg.forEach(g => { const c = col[myColor(g)], r = myRes(g); c.n++; c.s += r === 'W' ? 1 : r === 'D' ? .5 : 0; });
+  if (col.w.n >= 8 && col.b.n >= 8) { const pw = col.w.s / col.w.n * 100, pb = col.b.s / col.b.n * 100; if (Math.abs(pw - pb) >= 15) { const weakC = pw < pb ? 'blancs' : 'noirs'; out.push({ t: `Tu es moins à l'aise avec les ${weakC}`, d: `${Math.round(Math.min(pw, pb))} % de score contre ${Math.round(Math.max(pw, pb))} % avec les ${pw < pb ? 'noirs' : 'blancs'}.`, a: 'open', l: 'Réviser ces ouvertures' }); } }
+  return out.slice(0, 4);
+}
+function renderWeak() {
+  const it = weakItems();
+  $('insWeak').innerHTML = '<h3>Tes points faibles</h3>' + (it.length ? it.map((x, i) => `<div class="weak"><b>${esc(x.t)}</b><div class="small mut">${esc(x.d)}</div><button class="btn sm sec" data-w="${i}" style="margin-top:6px">${esc(x.l)}</button></div>`).join('') : '<p class="small mut" style="margin:0">Récupère tes parties et fais quelques problèmes : l\'app repérera tes points faibles.</p>');
+  $('insWeak').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; const a = it[+b.dataset.w].a;
+    if (a === 'weak') { pz.src = 'base'; pz.th = 'weak'; pz.p = null; go('puz'); }
+    else if (a === 'gen') { go('puz'); setTimeout(() => $('pzGen').click(), 300); }
+    else go(a); };
+}
+function chart(svg, pts, col) {
+  const W = svg.clientWidth || 300, H = 90; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6">Pas encore assez de données</text>`; return; }
+  const ys = pts.map(p => p[1]), mn = Math.min(...ys), mx = Math.max(...ys), sp = Math.max(20, mx - mn);
+  const X = i => 4 + i / (pts.length - 1) * (W - 8), Y = v => H - 14 - (v - mn) / sp * (H - 30);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+  svg.innerHTML = `<path d="${d} L${X(pts.length - 1)} ${H} L${X(0)} ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(pts.length - 1)}" cy="${Y(ys[ys.length - 1])}" r="4" fill="${col}"/>` +
+    `<text x="4" y="${H - 2}" font-size="11" fill="currentColor" opacity=".6">${esc(pts[0][0])}</text><text x="${W - 4}" y="${H - 2}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${esc(pts[pts.length - 1][0])}</text><text x="${W - 4}" y="12" font-size="12" font-weight="700" text-anchor="end" fill="${col}">${ys[ys.length - 1]}</text>`;
+}
+function renderProg() {
+  const r = ratings(), cat = r.main;
+  const eg = cat ? myGames().filter(g => tcCat(g.tc) === cat).map(g => [g.d.slice(5).split('-').reverse().join('/'), myColor(g) === 'w' ? g.we : g.be]).filter(p => p[1]) : [];
+  const step = Math.max(1, Math.floor(eg.length / 60)), ep = eg.filter((p, i) => i % step === 0 || i === eg.length - 1);
+  const ph = (S.pzHist || []).map(([d, e]) => [d.slice(5).split('-').reverse().join('/'), e]);
+  const days = []; for (let i = 27; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); const k = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); const t = S.days[k]; days.push(t ? t.pz + t.ln + t.eg + t.an : 0); }
+  $('insProg').innerHTML = `<h3>Ta progression</h3><div class="lbl">Elo Chess.com${cat ? ' · ' + CAT[cat] : ''}</div><svg class="chart" id="chElo"></svg><div class="lbl" style="margin-top:8px">Elo problèmes</div><svg class="chart" id="chPz"></svg><div class="lbl" style="margin-top:8px">Activité des 4 dernières semaines</div><div class="days">${days.map(v => `<i style="opacity:${v ? Math.min(1, .3 + v / 15) : 1}" class="${v ? 'on' : ''}" title="${v} exercices"></i>`).join('')}</div>`;
+  chart($('chElo'), ep, '#2e6f8e'); chart($('chPz'), ph, '#e3120b');
+}
+const homeRO = new ResizeObserver(() => { if (view === 'home') { try { renderProg(); } catch (e) {} } });
+
 /* ---------- Ouvertures ---------- */
+function renderMyRepCard(r) {
+  const R = REP[r], mg = myGames().length;
+  let h = '';
+  if (R.mine) {
+    h += `<div class="small">Construit à partir de <b>${R.n}</b> de tes parties : les coups que tu joues le plus souvent, avec les réponses fréquentes de tes adversaires.</div>`;
+    if (R.fixes && R.fixes.length) h += `<div class="lbl" style="margin-top:10px">Corrections de Stockfish</div>` + R.fixes.map(f => `<div class="dev">Coup ${f.mv}${f.side === 'b' ? '…' : '.'} : tu joues <b>${esc(f.played)}</b>, Stockfish préfère <b>${esc(f.best)}</b> <span class="mut">(−${(f.loss / 100).toFixed(1)})</span></div>`).join('');
+    else h += '<div class="small" style="margin-top:6px;color:var(--ok)">✓ Stockfish n\'a trouvé aucune erreur importante dans ces lignes.</div>';
+  } else h += `<div class="small">${mg ? 'Crée un répertoire avec <b>tes propres ouvertures</b> : l\'app reprend tes coups les plus joués, et Stockfish corrige ceux qui perdent du terrain.' : 'Récupère d\'abord tes parties Chess.com (Accueil) pour créer ton répertoire personnel.'}</div>`;
+  h += `<div class="row" style="margin-top:10px"><button class="btn sm" id="myRepBtn" ${mg ? '' : 'disabled'}>${S.myRep ? 'Recalculer depuis mes parties' : 'Créer mon répertoire'}</button></div><div class="small mut" id="myRepTxt" style="margin-top:6px"></div><div class="bar hide" id="myRepBar" style="margin-top:6px"><i style="width:0"></i></div>`;
+  $('myRepBox').innerHTML = h;
+  $('myRepBtn').onclick = async () => {
+    if (!eng.ok) await eng.ready;
+    $('myRepBtn').disabled = true; $('myRepBar').classList.remove('hide');
+    const res = await buildMyRep((t, p) => { $('myRepTxt').textContent = t; $('myRepBar').firstChild.style.width = Math.round(p * 100) + '%'; });
+    S.myRep = res; if (S.repSel) for (const k in res) delete S.repSel[k]; save(); mergeMyRep();
+    const n = Object.values(res).reduce((a, x) => a + x.lines.length, 0);
+    toast(n ? n + ' lignes dans ton répertoire personnel' : 'Pas assez de parties répétées pour créer un répertoire');
+    op.line = null; openInit();
+  };
+}
+
 let op = { k: 'w', line: null, ply: 0, c: null, helped: false, errs: 0 };
 const opBoard = new Board($('opBoard'), { color: () => REP[curRep()].side, canMove: () => op.line && op.ply < op.moves.length && op.c.turn() === REP[curRep()].side, onMove: m => opMove(m) });
-function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; return S.repSel[op.k] || ch[op.k]; }
-const repKey = (r, i) => r + ':' + i;
+function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; const r = S.repSel[op.k]; if (r && REP[r]) return r; return REP['my_' + op.k] ? 'my_' + op.k : ch[op.k]; }
+const repKey = (r, i) => r + ':' + (REP[r] && REP[r].lines[i] ? REP[r].lines[i][1] : i);
 const box = (r, i) => S.rep[repKey(r, i)]?.b || 0;
 const isDue = (r, i) => { const e = S.rep[repKey(r, i)]; if (!e) return true; return Date.now() >= e.due; };
 function openInit() {
   document.querySelectorAll('#opSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === op.k));
   const r = curRep(), R = REP[r];
   $('opName').textContent = R.name;
-  $('opWhy').textContent = why(op.k);
+  $('opWhy').textContent = R.mine ? 'Tes propres ouvertures, vérifiées par Stockfish.' : why(op.k);
   opBoard.flip(R.side);
   const due = R.lines.filter((l, i) => isDue(r, i)).length;
   $('opDue').textContent = due ? due + ' à réviser' : 'tout est à jour ✓';
   $('opLines').innerHTML = R.lines.map((l, i) => { const b = box(r, i); return `<button class="ln" data-i="${i}"><span class="nm">${esc(l[0])}<span class="sb">${esc(l[1].split(' ').slice(0, 6).join(' '))}…${isDue(r, i) ? ' · à réviser' : ''}</span></span><span class="pips" aria-label="maîtrise ${b} sur 5">${[0, 1, 2, 3, 4].map(k => `<i class="${k < b ? 'on' : ''}"></i>`).join('')}</span></button>`; }).join('');
   renderDev(r);
+  renderMyRepCard(r);
   if (!op.line || op.rep !== r) { op.line = null; opBoard.set(START); $('opMoves').innerHTML = ''; setFb('opFb', 'info', 'Appuie sur « Ligne suivante » ou choisis une ligne dans la liste.'); }
 }
 function renderDev(r) {
@@ -484,45 +716,88 @@ $('opRestart').onclick = () => { if (op.idx !== undefined) opStart(op.idx); };
 $('opHint').onclick = () => { if (!op.line || op.ply >= op.moves.length) return; op.helped = true; const t = new Chess(op.c.fen()).move(op.moves[op.ply]); opBoard.sel = t.from; opBoard.render(); setFb('opFb', 'info', 'Indice : la pièce à jouer est sélectionnée.'); };
 $('opShow').onclick = () => { if (!op.line || op.ply >= op.moves.length) return; op.helped = true; const t = new Chess(op.c.fen()).move(op.moves[op.ply]); opBoard.arrows([{ from: t.from, to: t.to }]); setFb('opFb', 'info', 'Le coup du répertoire est ' + esc(t.san) + '. À toi de le jouer.'); };
 $('opChange').onclick = () => {
-  const side = op.k === 'w' ? 'w' : 'b', pre = op.k === 'be4' ? ['b_e5', 'b_caro', 'b_sic', 'b_fr', 'b_scan'] : op.k === 'bd4' ? ['b_qgd', 'b_slav', 'b_kid'] : ['w_e4', 'w_d4'];
+  const side = op.k === 'w' ? 'w' : 'b', pre = (REP['my_' + op.k] ? ['my_' + op.k] : []).concat(op.k === 'be4' ? ['b_e5', 'b_caro', 'b_sic', 'b_fr', 'b_scan'] : op.k === 'bd4' ? ['b_qgd', 'b_slav', 'b_kid'] : ['w_e4', 'w_d4']);
   const cur = curRep(), auto = chooseRep().sel[op.k];
   showGen('Choisir le répertoire', `<p class="small mut" style="margin:0 0 12px">Recommandé d'après tes parties : <b>${esc(REP[auto].name)}</b></p><div style="display:grid;gap:8px">` + pre.map(k => `<button class="ln" data-rep="${k}"><span class="nm">${esc(REP[k].name)}<span class="sb">${REP[k].lines.length} lignes</span></span>${k === cur ? '✓' : ''}</button>`).join('') + '</div>');
   $('genB').onclick = e => { const b = e.target.closest('[data-rep]'); if (!b) return; S.repSel = S.repSel || {}; S.repSel[op.k] = b.dataset.rep; save(); closeGen(); op.line = null; openInit(); };
 };
 
 /* ---------- Problèmes ---------- */
-let pz = { src: 'base', p: null, ply: 0, c: null, failed: false, done: false, lock: false };
+const THEMES = [['all', 'Tous'], ['weak', 'Mes points faibles'], ['mate2', 'Mat en 2'], ['mate3', 'Mat en 3+'], ['fork', 'Fourchette'], ['disc', 'Découverte'], ['sac', 'Sacrifice'], ['promo', 'Promotion'], ['end', 'Finale'], ['mat', 'Gain de matériel'], ['master', 'Parties de maîtres']];
+const TH_BITS = ['mate1', 'mate2', 'mate3', 'fork', 'disc', 'sac', 'promo', 'end', 'mat'];
+const thName = t => (THEMES.find(x => x[0] === t) || [t, t])[1];
+let LDB = [];
+const ldbReady = fetch('puzzles-db.json').then(r => r.json()).then(d => { LDB = d; return true; }).catch(() => false);
+let pz = { src: 'base', th: 'all', p: null, ply: 0, c: null, failed: false, done: false, lock: false };
 const pzBoard = new Board($('pzBoard'), { color: () => pz.solver, canMove: () => pz.p && !pz.done && !pz.lock && pz.c.turn() === pz.solver, onMove: m => pzMove(m) });
+function weakThemes() {
+  const st = S.th || {}; return Object.keys(st).filter(t => st[t].n >= 4).sort((a, b) => st[a].ok / st[a].n - st[b].ok / st[b].n).slice(0, 2);
+}
 function pzInit() {
   document.querySelectorAll('#pzSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === pz.src));
+  $('pzThemes').classList.toggle('hide', pz.src !== 'base');
+  $('pzThemes').innerHTML = THEMES.map(([k, l]) => `<button data-t="${k}" aria-pressed="${k === pz.th}">${esc(l)}</button>`).join('');
   $('pzMineN').textContent = S.mine.length; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz;
+  renderThemeStats();
   if (!pz.p) pzNext();
 }
+function renderThemeStats() {
+  const st = S.th || {}, ks = Object.keys(st).filter(k => st[k].n);
+  $('pzThStats').innerHTML = ks.length ? ks.sort((a, b) => st[b].n - st[a].n).map(k => { const p = Math.round(st[k].ok / st[k].n * 100); return `<div class="hbar" style="grid-template-columns:8.5em minmax(0,1fr) 5.4em"><span>${esc(thName(k))}</span><div class="bar"><i style="width:${p}%;background:${p >= 70 ? 'var(--ok)' : p < 50 ? 'var(--acc)' : 'var(--pri)'}"></i></div><b class="tiny">${p} % · ${st[k].n}</b></div>`; }).join('') : '<p class="small mut" style="margin:0">Résous quelques problèmes : tes réussites par thème apparaîtront ici.</p>';
+}
+function ldbObj(i) { const p = LDB[i]; return { key: 'L' + i, fen0: p[0], pre: p[1], moves: p[2].split(' '), rating: p[3], th: TH_BITS.filter((t, k) => p[4] & (1 << k)), src: 'Lichess', mate: p[4] & 7 ? 1 : 0 }; }
 function pzPick() {
   if (pz.src === 'mine') {
     const left = S.mine.filter(p => !S.pzDone['m' + p.id]);
     if (!left.length) return null;
-    return Object.assign({ key: 'm' + left[0].id }, left[0]);
+    return Object.assign({ key: 'm' + left[0].id, th: [] }, left[0]);
   }
-  const R = S.pzElo; const cand = PUZ.map((p, i) => ({ i, d: Math.abs(p[2] - R) })).filter(x => !S.pzDone['b' + x.i]).sort((a, b) => a.d - b.d).slice(0, 8);
-  if (!cand.length) { S.pzDone = Object.fromEntries(Object.entries(S.pzDone).filter(([k]) => !k.startsWith('b'))); return pzPick(); }
-  const x = cand[Math.floor(Math.random() * cand.length)], p = PUZ[x.i];
-  return { key: 'b' + x.i, fen: p[0], moves: p[1].split(' '), rating: p[2], src: p[3], mate: p[4] };
+  const R = S.pzElo; let th = pz.th;
+  if (th === 'weak') { const w = weakThemes(); th = w.length ? w[Math.floor(Math.random() * w.length)] : 'all'; }
+  if (th === 'master' || !LDB.length) {
+    const cand = PUZ.map((p, i) => ({ i, d: Math.abs(p[2] - R) })).filter(x => !S.pzDone['b' + x.i]).sort((a, b) => a.d - b.d).slice(0, 8);
+    if (!cand.length) { for (const k in S.pzDone) if (k[0] === 'b') delete S.pzDone[k]; return pzPick(); }
+    const x = cand[Math.floor(Math.random() * cand.length)], p = PUZ[x.i];
+    return { key: 'b' + x.i, fen: p[0], moves: p[1].split(' '), rating: p[2], src: p[3], mate: p[4], th: p[4] ? ['mate2'] : [] };
+  }
+  const bit = TH_BITS.indexOf(th === 'mate3' ? 'mate3' : th);
+  const okTh = i => th === 'all' || (LDB[i][4] & (1 << bit)) || (th === 'mate2' && (LDB[i][4] & 1));
+  let best = [];
+  for (let w = 100; w <= 1600 && best.length < 12; w *= 2) {
+    best = [];
+    for (let i = 0; i < LDB.length; i++) if (!S.pzDone['L' + i] && Math.abs(LDB[i][3] - R) <= w && okTh(i)) best.push(i);
+  }
+  if (!best.length) return null;
+  return ldbObj(best[Math.floor(Math.random() * best.length)]);
 }
-function pzNext() {
+async function pzNext() {
+  await ldbReady;
   const p = pzPick();
-  if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', S.mine.length ? 'Tu as fait tous les exercices tirés de tes parties. Analyse d\'autres parties pour en créer de nouveaux.' : 'Aucun exercice tiré de tes parties pour l\'instant : touche « Analyser mes parties » ci-dessous.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
-  pz = Object.assign(pz, { p, ply: 0, c: new Chess(p.fen), failed: false, done: false, lock: false, hint: 0 });
-  pz.solver = pz.c.turn(); pzBoard.flip(pz.solver); pzBoard.setChess(pz.c);
-  $('pzRating').textContent = p.rating; $('pzSrc').textContent = p.src ? 'Tiré de : ' + p.src : '';
+  if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', pz.src === 'mine' ? (S.mine.length ? 'Tu as fait tous les exercices tirés de tes parties. Analyse d\'autres parties pour en créer.' : 'Aucun exercice tiré de tes parties : touche « Analyser mes parties » ci-dessous.') : 'Plus de problème dans ce thème à ton niveau. Choisis un autre thème.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
+  pz = Object.assign(pz, { p, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
+  const tags = (p.th || []).filter(t => t !== 'mate1').map(thName);
+  $('pzRating').textContent = p.rating; $('pzSrc').textContent = (p.src ? 'Source : ' + p.src : '') + (tags.length ? ' · ' + tags.join(', ') : '');
+  if (p.fen0) {
+    pz.c = new Chess(p.fen0); pz.solver = pz.c.turn() === 'w' ? 'b' : 'w'; pzBoard.flip(pz.solver); pzBoard.setChess(pz.c);
+    setFb('pzFb', 'info', 'L\'adversaire joue…');
+    await sleep(600); if (pz.p !== p) return;
+    const m = pz.c.move(uciObj(p.pre)); pzBoard.setChess(pz.c, m);
+  } else { pz.c = new Chess(p.fen); pz.solver = pz.c.turn(); pzBoard.flip(pz.solver); pzBoard.setChess(pz.c); }
+  pz.lock = false;
   const n = Math.ceil(p.moves.length / 2);
   setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate ? ' et matent' : ' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
 }
 function pzResult(ok) {
   const R = S.pzElo, P = pz.p.rating, E = 1 / (1 + Math.pow(10, (P - R) / 400));
   const delta = Math.round(24 * ((ok ? 1 : 0) - E));
-  if (pz.src === 'base' || !pz.counted) { S.pzElo = Math.max(400, R + delta); }
-  S.pzRun = ok ? S.pzRun + 1 : 0; S.pzDone[pz.p.key] = ok ? 1 : 2; save();
+  S.pzElo = Math.max(400, R + delta);
+  S.pzRun = ok ? S.pzRun + 1 : 0; S.pzDone[pz.p.key] = ok ? 1 : 2;
+  S.th = S.th || {};
+  (pz.p.th || []).filter(t => t !== 'mate1').forEach(t => { const x = S.th[t] = S.th[t] || { n: 0, ok: 0 }; x.n++; if (ok) x.ok++; });
+  const k = todayKey(); S.pzHist = S.pzHist || []; const last = S.pzHist[S.pzHist.length - 1];
+  if (last && last[0] === k) last[1] = Math.round(S.pzElo); else S.pzHist.push([k, Math.round(S.pzElo)]);
+  if (S.pzHist.length > 365) S.pzHist.shift();
+  save(); renderThemeStats();
   return delta;
 }
 async function pzMove(mv) {
@@ -530,9 +805,9 @@ async function pzMove(mv) {
   const test = new Chess(pz.c.fen()); const tm = test.move(mv);
   const ok = uci === exp || (tm && test.in_checkmate());
   if (!ok) {
-    pzBoard.render();
+    pzBoard.render(); sfx('bad');
     if (!pz.failed) { pz.failed = true; const d = pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = 0; setFb('pzFb', 'bad', `✗ ${tm ? esc(tm.san) : 'Ce coup'} ne marche pas (${d} Elo). Cherche encore ou regarde la solution.`); }
-    else setFb('pzFb', 'bad', `✗ Toujours pas. Essaie « Indice ».`);
+    else setFb('pzFb', 'bad', '✗ Toujours pas. Essaie « Indice ».');
     return;
   }
   const m = pz.c.move(mv); pz.ply++; pzBoard.setChess(pz.c, m);
@@ -543,22 +818,25 @@ async function pzMove(mv) {
   if (pz.ply >= pz.p.moves.length) return pzSolved();
 }
 function pzSolved() {
-  pz.done = true; let msg = '✓ Résolu !';
+  pz.done = true; let msg = '✓ Résolu en ' + Math.round((Date.now() - pz.t0) / 1000) + ' s !';
   if (!pz.failed) { const d = pzResult(true); msg += ` +${d} Elo`; } else msg += ' (après une erreur)';
-  bump('pz'); $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
+  sfx('ok'); bump('pz'); $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
   setFb('pzFb', 'ok', msg + ' Touche « Suivant ».');
+  if (S.pzAuto) setTimeout(() => { if (pz.done && view === 'puz') pzNext(); }, 1400);
 }
 $('pzNext').onclick = () => pzNext();
 $('pzSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pz.src = b.dataset.k; pz.p = null; pzInit(); });
-$('pzHint').onclick = () => { if (!pz.p || pz.done) return; const u = pz.p.moves[pz.ply]; if (!pz.failed) { pz.failed = true; pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); } pz.hint++; if (pz.hint === 1) { pzBoard.sel = u.slice(0, 2); pzBoard.render(); setFb('pzFb', 'info', 'Indice : joue avec la pièce sélectionnée.'); } else { pzBoard.arrows([{ from: u.slice(0, 2), to: u.slice(2, 4) }]); setFb('pzFb', 'info', 'Le coup est indiqué par la flèche.'); } };
+$('pzThemes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pz.th = b.dataset.t; pz.p = null; pzInit(); });
+$('pzAuto').checked = !!S.pzAuto; $('pzAuto').onchange = () => { S.pzAuto = $('pzAuto').checked; save(); };
+$('pzHint').onclick = () => { if (!pz.p || pz.done || pz.lock) return; const u = pz.p.moves[pz.ply]; if (!pz.failed) { pz.failed = true; pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); } pz.hint++; if (pz.hint === 1) { pzBoard.sel = u.slice(0, 2); pzBoard.render(); setFb('pzFb', 'info', 'Indice : joue avec la pièce sélectionnée.'); } else { pzBoard.arrows([{ from: u.slice(0, 2), to: u.slice(2, 4) }]); setFb('pzFb', 'info', 'Le coup est indiqué par la flèche.'); } };
 $('pzSol').onclick = async () => {
-  if (!pz.p || pz.done) return; if (!pz.failed) { pz.failed = true; pzResult(false); }
-  pz.lock = true; pz.done = true;
-  while (pz.ply < pz.p.moves.length) { const m = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pzBoard.setChess(pz.c, m); pzBoard.arrows([{ from: m.from, to: m.to }]); await sleep(700); }
+  if (!pz.p || pz.done || pz.lock) return; if (!pz.failed) { pz.failed = true; pzResult(false); }
+  pz.lock = true; pz.done = true; const startFen = pz.c.fen(), rest = pz.p.moves.slice(pz.ply);
+  while (pz.ply < pz.p.moves.length) { const m = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pzBoard.setChess(pz.c, m); pzBoard.arrows([{ from: m.from, to: m.to }]); await sleep(750); }
   pz.lock = false; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = 0;
-  setFb('pzFb', 'info', 'Solution : ' + esc(pvSan(pz.p.fen, pz.p.moves)) + '. Touche « Suivant ».');
+  setFb('pzFb', 'info', 'Solution : ' + esc(pvSan(startFen, rest)) + '. Touche « Suivant ».');
 };
-$('pzAna').onclick = () => { if (pz.p) { anaLoadFen(pz.p.fen); go('ana'); } };
+$('pzAna').onclick = () => { if (pz.p) { const c = pz.p.fen0 ? (() => { const x = new Chess(pz.p.fen0); x.move(uciObj(pz.p.pre)); return x.fen(); })() : pz.p.fen; anaLoadFen(c); go('ana'); } };
 
 /* Revue automatique d'une partie (sert aussi à créer les exercices) */
 let genStop = false;
@@ -590,8 +868,14 @@ function classify(R) {
     return { k: 'ok', loss };
   });
 }
+function nonPawn(fen) { const V = { q: 9, r: 5, b: 3, n: 3 }; let t = 0; for (const ch of fen.split(' ')[0]) { const v = V[ch.toLowerCase()]; if (v) t += v; } return t; }
 function harvest(g, R) {
   const cl = classify(R), me = myColor(g), opp = me === 'w' ? g.b : g.w; let n = 0;
+  S.phase = S.phase || { op: { n: 0, e: 0 }, mid: { n: 0, e: 0 }, end: { n: 0, e: 0 } };
+  if (!S.phaseDone) S.phaseDone = {};
+  if (!S.phaseDone[g.id]) { S.phaseDone[g.id] = 1;
+    cl.forEach((x, i) => { if (R.mvs[i].color !== me) return; const ph = i < 24 ? 'op' : nonPawn(R.fens[i]) <= 26 ? 'end' : 'mid'; S.phase[ph].n++; if (x.k === 'blunder' || x.k === 'mistake') S.phase[ph].e++; });
+  }
   cl.forEach((x, i) => {
     if (R.mvs[i].color !== me || (x.k !== 'blunder' && x.k !== 'mistake')) return;
     const e = R.ev[i]; if (!e.pv.length) return;
@@ -880,11 +1164,62 @@ function finishOnb(n) {
   if (n) toast(n + ' partie' + (n > 1 ? 's' : '') + ' importée' + (n > 1 ? 's' : '') + ' · répertoire mis à jour');
   op.line = null; renderHome();
 }
-$('profChip').onclick = () => openOnb(1);
-$('engChip').onclick = () => toast(eng.ok ? 'Stockfish 10 tourne dans ton navigateur.' : 'Le moteur se charge ou n\'a pas pu démarrer.');
+$('engChip').onclick = () => toast(eng.ok ? eng.name + ' tourne dans ton navigateur.' : 'Le moteur se charge ou n\'a pas pu démarrer.');
+
+/* ---------- Réglages, sauvegarde, restauration ---------- */
+function openSettings() {
+  const opt = (k, list) => `<div class="opts" data-k="${k}">` + list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(PREF[k]) === String(v)}">${esc(l)}</button>`).join('') + '</div>';
+  showGen('Réglages', `
+    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${profile?.time || 30} min par jour</div><button class="btn sm sec" id="setProf" style="justify-self:start">Modifier mon profil</button></div>
+    <div class="field"><label>Couleurs de l'échiquier</label>${opt('board', [['bois', 'Bois'], ['noyer', 'Noyer'], ['vert', 'Vert'], ['bleu', 'Bleu'], ['gris', 'Gris']])}</div>
+    <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>
+    <div class="field"><label>Échiquier</label>${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div>
+    <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
+      <div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button></div>
+      <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg"></div></div>
+    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com.</p>`);
+  $('genB').onclick = e => {
+    const b = e.target.closest('.opts[data-k] button'); if (!b) return;
+    const k = b.parentElement.dataset.k, v = b.dataset.v; PREF[k] = v === 'true' ? true : v === 'false' ? false : v;
+    store.set('pref', PREF); applyPref();
+    b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (k === 'sound' && PREF.sound) sfx('mv');
+  };
+  $('setProf').onclick = () => { closeGen(); openOnb(1); };
+  $('setExp').onclick = () => {
+    const data = JSON.stringify({ app: 'coach-echecs', v: 1, date: new Date().toISOString(), profile, state: S, pref: PREF, games });
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      a.download = 'coach-echecs-sauvegarde-' + todayKey() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      $('setMsg').textContent = 'Fichier de sauvegarde téléchargé.';
+    } catch (er) { copy(data); }
+  };
+  $('setImp').onclick = () => $('setFile').click();
+  $('setFile').onchange = async () => {
+    const f = $('setFile').files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (d.app !== 'coach-echecs' || !d.state) throw new Error('format');
+      store.set('profile', d.profile); store.set('state', d.state); store.set('pref', d.pref || {}); store.set('games', d.games || []);
+      $('setMsg').textContent = 'Sauvegarde restaurée. Rechargement…'; setTimeout(() => location.reload(), 700);
+    } catch (er) { $('setMsg').textContent = 'Ce fichier n\'est pas une sauvegarde de Coach d\'échecs.'; }
+  };
+  let armed = false;
+  $('setReset').onclick = () => {
+    if (!armed) { armed = true; $('setReset').textContent = 'Touche encore pour confirmer : tout sera effacé'; return; }
+    try { ['profile', 'state', 'pref', 'games'].forEach(k => localStorage.removeItem('cc_' + k)); } catch (er) {}
+    location.reload();
+  };
+}
+$('profChip').onclick = () => openSettings();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 
 /* ---------- Démarrage ---------- */
 function start(snap) {
+  mergeMyRep();
   const v = (snap && snap.view) || location.hash.slice(1);
   go(['home', 'open', 'puz', 'end', 'ana'].includes(v) ? v : 'home');
   if (!profile) openOnb(1);

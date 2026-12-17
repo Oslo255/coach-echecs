@@ -45,7 +45,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 <header class="top">
   <h1><svg viewBox="0 0 40 40"><use href="#p-wn"/></svg>Coach d'échecs</h1>
   <button class="chip" id="engChip" title="État du moteur"><span class="dot" id="engDot"></span><span id="engTxt">Stockfish…</span></button>
-  <button class="chip" id="profChip" aria-label="Profil et réglages">Profil</button>
+  <button class="chip" id="profChip" aria-label="Profil et réglages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
 </header>
 
 <style>
@@ -94,6 +94,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .kv:last-child{border:0}
 .hbar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;margin:6px 0}
 .hbar .bar{height:10px}
+.weak{padding:10px 0;border-bottom:1px solid var(--line)}.weak:last-child{border:0}
+.chart{width:100%;height:90px;display:block;margin-top:4px}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:6px}
+.days i{aspect-ratio:1;border-radius:4px;background:var(--line)}.days i.on{background:var(--ok)}
 </style>
 <section id="v-home" class="view">
   <div class="hero">
@@ -114,6 +118,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   </div>
   <div class="tiles" id="tiles"></div>
   <div class="ins">
+    <div class="card" id="insWeak"></div>
+    <div class="card" id="insProg"></div>
     <div class="card" id="insGames"></div>
     <div class="card" id="insOpen"></div>
   </div>
@@ -149,6 +155,20 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .fb.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .fb.bad{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
 .fb.info{background:var(--panel);color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips button{flex:none;border:1.5px solid var(--line);background:none;border-radius:99px;padding:6px 12px;min-height:38px;font-size:14px;font-weight:600;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:root[data-board=vert]{--lt:#e9edcc;--dk:#779954}
+:root[data-board=bleu]{--lt:#dee3e6;--dk:#8ca2ad}
+:root[data-board=gris]{--lt:#e4e4e4;--dk:#a0a0a0}
+:root[data-board=noyer]{--lt:#e8c99b;--dk:#8b5a2b}
+:root[data-ui=light]{color-scheme:light}:root[data-ui=dark]{color-scheme:dark}
+.board{touch-action:none}
+.sq .p.ghosted{opacity:.3}
+.sq.hov{box-shadow:inset 0 0 0 4px #ffffffc0}
+.dragpc{position:fixed;left:0;top:0;z-index:80;pointer-events:none;filter:drop-shadow(0 6px 8px #0005)}
+.dragpc svg{width:100%;height:100%;display:block}
+.nocoords .sq .cf,.nocoords .sq .cr{display:none}
 .turn{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #121212;flex:none}
 .turn.w{background:#fff}.turn.b{background:#121212}
 </style>
@@ -192,6 +212,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <div class="small mut" id="opWhy"></div>
         <div class="mvs" id="opMoves" style="margin-top:8px"></div>
       </div>
+      <div class="card">
+        <div class="lbl">Ton répertoire personnel</div>
+        <div id="myRepBox" style="margin-top:6px"></div>
+      </div>
       <div class="card hide" id="opDevCard">
         <div class="lbl">Là où tu quittes le répertoire dans tes parties</div>
         <div id="opDev"></div>
@@ -211,6 +235,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button data-k="base" aria-pressed="true">Base classée</button>
     <button data-k="mine">Tirés de mes parties (<span id="pzMineN">0</span>)</button>
   </div>
+  <div class="chips" id="pzThemes" role="group" aria-label="Thèmes"></div>
   <div class="play" style="margin-top:14px">
     <div>
       <div class="bwrap"><div id="pzBoard"></div></div>
@@ -228,6 +253,11 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <div class="small mut" id="pzSrc" style="margin-top:4px"></div>
         <div class="row" style="margin-top:12px;justify-content:space-between"><span class="lbl">Série en cours</span><b id="pzRun">0</b></div>
         <div class="row" style="justify-content:space-between"><span class="lbl">Résolus aujourd'hui</span><b id="pzToday">0</b></div>
+        <label class="row small" style="margin-top:10px"><input type="checkbox" id="pzAuto" style="width:20px;height:20px"> Passer au suivant automatiquement</label>
+      </div>
+      <div class="card">
+        <div class="lbl" style="margin-bottom:6px">Tes réussites par thème</div>
+        <div id="pzThStats"></div>
       </div>
       <div class="card">
         <div class="lbl">Exercices tirés de tes parties</div>
