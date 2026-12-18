@@ -133,7 +133,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <div class="card coach-focus" aria-labelledby="coachTitle">
     <div class="coach-head"><div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
     <p id="coachReason" class="small"></p><details class="coach-more"><summary>Diagnostic et corrections personnelles</summary>
-    <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div></details>
+    <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><div class="coach-habits"><h4>Habitudes à travailler</h4><p class="small" id="coachHabits"></p><button class="btn sm sec hide" id="coachHabitLesson">Leçon conseillée</button></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div></details>
   </div>
   <section class="card week-panel" id="weekPanel" aria-labelledby="weekTitle">
     <div class="week-head"><div><h3 id="weekTitle">Mon programme de la semaine</h3><span class="small mut" id="weekSubtitle"></span></div><button class="btn sm ghost" id="weekEdit">Mes objectifs</button></div>
@@ -463,14 +463,15 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
           <div class="revsum" id="anaSum"></div>
           <div class="small mut" id="anaQuality" style="margin-top:8px"></div>
           <div class="row" style="margin-top:10px"><button class="btn sm sec" id="anaCriticalPrev">Erreur précédente</button><button class="btn sm sec" id="anaCriticalNext">Erreur suivante</button></div>
-          <div class="card" style="margin-top:10px" id="anaLesson" aria-live="polite"></div>
+          <div id="anaFocus" class="coach-focus" style="margin-top:10px"></div>
         </div>
         <div class="row" style="margin-top:12px">
-          <button class="btn sm" id="anaReview">Revue complète</button>
+          <label class="review-depth">Profondeur de revue<select id="anaReviewDepth"><option value="12">12 · Rapide</option><option value="15">15 · Approfondie</option><option value="18">18 · Très approfondie (plus lente)</option></select></label><button class="btn sm" id="anaReview">Revue complète</button><button class="btn sm sec hide" id="anaReviewStop">Arrêter la revue</button>
           <button class="btn sm sec" id="anaGames">Mes parties</button>
           <button class="btn sm sec" id="anaVs">Jouer contre Stockfish</button><button class="btn sm sec" id="vsHistory">Historique entraînements</button>
         </div>
       </div>
+      <section class="card coach-detail" id="anaCoachCard" aria-labelledby="anaCoachTitle"><h3 class="panel-title" id="anaCoachTitle">Comprendre le coup</h3><div id="anaLesson" aria-live="polite"></div></section>
       <details class="card analysis-tools"><summary>Outils de position et import/export</summary>
         <div class="row" style="margin-top:8px">
           <button class="btn sm ghost" id="anaNew">Position initiale</button>

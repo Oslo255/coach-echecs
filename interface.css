@@ -358,3 +358,19 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 .move-quality-legend summary{cursor:pointer;padding:7px 0}
 .ana-notation-quality{display:inline-grid;place-items:center;min-width:1.45em;padding:1px 3px;border-radius:4px;color:#fff;font-size:.8em;line-height:1.3}
 .ana-notation-quality:empty{display:none}
+
+/* V3.4 — explications concrètes, priorités et leçons liées au diagnostic */
+.coach-detail,.coach-habits,.coach-focus{display:grid;gap:10px}
+.coach-habits{border-block:1px solid var(--line);padding:10px 0;margin:6px 0 12px}
+.coach-habits h4,.coach-habits p,.coach-focus h4{margin:0}
+#anaLesson{display:grid;gap:10px;overflow-wrap:anywhere}
+#anaLesson h3{margin:0;font-size:1.15rem}
+#anaLesson p{margin:0;line-height:1.5}
+.coach-explain-block{border-top:1px solid var(--line);padding-top:10px}
+.coach-explain-block h4{font-size:.95rem;margin:0 0 5px}
+.coach-explain-block ul{padding-left:1.25rem;margin:0;font-size:.95rem;line-height:1.5}
+.coach-explain-actions{display:grid;gap:8px}
+.coach-focus-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;text-align:left;gap:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+.coach-focus-row span{font-size:.85rem}
+.review-depth{display:grid;gap:4px;flex:1 1 190px;font-size:.85rem;font-weight:600}
+.review-depth select{min-height:44px;width:100%;min-width:0}

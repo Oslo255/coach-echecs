@@ -572,6 +572,7 @@ function renderHome() {
   $('coachReason').textContent=P.reason; $('reviewCount').textContent=P.due ? P.due+' problème(s) à revoir' : 'Révisions à jour';
   const insight=C.coachInsights(S), phaseNames={op:'ouvertures',mid:'milieu de partie',end:'finales'};
   $('coachEvidence').textContent=insight.games?('Sur '+insight.games+' parties analysées récemment : '+insight.n+' coups évalués, indice moyen '+insight.quality+'/100. '+(insight.priority?'Priorité : '+phaseNames[insight.priority]+'.':'Pas de faiblesse majeure établie sur les phases suffisamment documentées.')):'Analyse une partie pour obtenir un diagnostic plus précis.';
+  renderCoachHabits();
   const targeted=C.personalQueue(S,insight.priority||'all'),allPersonal=C.personalQueue(S);
   const targetPhase=targeted.items.length?(insight.priority||'all'):'all';
   const count=targeted.items.length||allPersonal.items.length;
@@ -1001,7 +1002,8 @@ function personalLesson(p){
  if(!p?.coachEvidence)return '';
  const ev=p.coachEvidence,c=new Chess(p.fen),played=c.move(uciObj(ev.played));
  const best=new Chess(p.fen).move(uciObj(ev.best||p.moves[0]));
- return played&&best?'Dans ta partie, tu as joué '+played.san+'. Coup recommandé : '+best.san+'. Indice pédagogique : '+Math.round(ev.before)+' → '+Math.round(ev.after)+'/100 après ton coup.':'';
+ const detail=C.coachMoveFacts(Chess,p.fen,ev.played,ev.best,null,p.coachPhase);
+ return played&&best?(p.src.startsWith('Correction de revue')?'Dans la position étudiée, le coup joué était ':'Dans ta partie, tu as joué ')+played.san+'. Coup recommandé : '+best.san+'. Indice pédagogique : '+Math.round(ev.before)+' → '+Math.round(ev.after)+'/100 après ton coup.'+(detail?.threats.length?' '+detail.threats.join(' '):''):'';
 }
 function showPersonalLesson(p){
  const msg=personalLesson(p);$('pzLesson').textContent=msg;$('pzLesson').classList.toggle('hide',!msg);
@@ -1049,10 +1051,10 @@ function pzPick() {
   if (!best.length) return null;
   return ldbObj(best[Math.floor(Math.random() * best.length)]);
 }
-async function pzNext() {
+async function pzNext(forced=null) {
   eng.cancel('pzAlt');const request=++pzRequest;pz=Object.assign({},pz,{mineLast:pz.src==='mine'?(pz.p?.key||pz.mineLast):null,p:null,lock:true});showPersonalLesson(null);renderPersonal();
   await ldbReady;if(request!==pzRequest)return;
-  const p = pzPick();
+  const p = forced?.key&&forced?.fen&&Array.isArray(forced.moves)?forced:pzPick();
   if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', pz.src === 'mine' ? (S.mine.length ? 'Aucun exercice correspondant à ces filtres. Change de phase, rejoue une correction ou analyse d\'autres parties.' : 'Aucun exercice tiré de tes parties : touche « Analyser mes parties » ci-dessous.') : pz.th==='review'?'Aucune révision échue pour le moment. Choisis un autre thème.':'Plus de problème dans ce thème à ton niveau. Choisis un autre thème.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
   pz = Object.assign({}, pz, { p, mode:p.replay||pz.src==='mine'&&pz.mineMode==='replay'?'practice':pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
   renderPersonal();
@@ -1330,6 +1332,7 @@ async function vsAfterMove(before,m){
    const x=C.analyseMoves({fens:[before,after],mvs:[m],ev:[convert(a),convert(b)]})[0];
    if(x.k!=='unknown'){(ana.grades??=[])[ana.idx-1]=x;setAnalysisBadge();}
    vs.advice=x.k==='unknown'?'Évaluation du coup indisponible.':x.k==='blunder'||x.k==='mistake'?'Coup à revoir : indice '+Math.round(x.before)+' → '+Math.round(x.after)+'/100. Cherche les échecs, captures et menaces.':x.k==='best'?'Ton coup correspond au meilleur coup proposé par Stockfish.':'Coup joué. Vérifie la réponse et les menaces adverses.';
+   const detail=C.coachMoveFacts(Chess,before,m.from+m.to+(m.promotion||''),x.best,convert(b)?.pv?.[0],x.phase);if(detail?.threats.length)vs.advice+=' '+detail.threats[0];
   }catch{if(vsCurrent(session,vs,ticket))vs.advice='Évaluation du coup indisponible.';}
  }
  if(vsCurrent(session,vs,ticket))return anaVsReply();
@@ -1424,7 +1427,7 @@ function anaBadge(i){
 }
 function setAnalysisBadge(){
  const kind=anaBadge(ana.idx-1);
- anaBoard.setQuality(kind);$('anaMoveQuality').textContent=kind?MOVE_BADGES[kind][0]+' '+MOVE_BADGES[kind][2]:'';
+ anaBoard.setQuality(kind);renderCoachLesson();$('anaMoveQuality').textContent=kind?MOVE_BADGES[kind][0]+' '+MOVE_BADGES[kind][2]:'';
  const mark=$('anaMoves').querySelector('[data-i="'+ana.idx+'"] .ana-notation-quality');if(mark&&kind){const [symbol,color,label]=MOVE_BADGES[kind];mark.textContent=kind==='unknown'?'':symbol;mark.style.backgroundColor=color;mark.title=label;mark.setAttribute('aria-label',label);}
 }
 function anaRefresh() {
@@ -1443,29 +1446,74 @@ function anaRefresh() {
   $('anaMoves').innerHTML = s || '<span class="mut">Joue un coup sur l\'échiquier ou charge une partie.</span>';
   if(activeMove)$('anaMoves').querySelector(`[data-i="${activeMove}"]`)?.focus?.({preventScroll:true});
   $('anaVs').textContent = ana.vs ? 'Arrêter la partie' : 'Jouer contre Stockfish';renderVsPanel();
-  if (ana.rev) {anaGraph();renderCoachLesson();}
+  if (ana.rev) {anaGraph();renderReviewFocus();}renderCoachLesson();
   if (view === 'ana'&&!ana.vs) anaEval(c);else if(ana.vs){eng.cancel('ana');$('anaDepth').textContent='';$('anaBar').style.width='50%';}
 }
+const COACH_MOVE_NAMES={blunder:'Gaffe',mistake:'Erreur',inacc:'Imprécision',best:'Meilleur coup proposé',ok:'Coup acceptable',unknown:'Non évalué'};
+let habitCache={key:null,result:null};
+function renderCoachHabits(){
+ const key=JSON.stringify((S.mine||[]).slice(-80).map(p=>[p.id,p.src,p.fen,p.coachEvidence,p.coachPhase]));
+ if(habitCache.key!==key)habitCache={key,result:C.coachHabits(Chess,S.mine)};
+ const h=habitCache.result,top=h.patterns[0];
+ $('coachHabits').textContent=top?top.label+' : '+top.n+' corrections distinctes sur '+h.sample+' observées. Ce n’est pas un taux d’erreur général.':h.sample?'Pas de motif récurrent suffisamment documenté dans tes corrections ('+h.sample+' positions).':'Les motifs concrets apparaîtront après plusieurs corrections personnelles.';
+ $('coachHabitLesson').classList.toggle('hide',!top);
+ $('coachHabitLesson').onclick=()=>{if(top){go('academy');acStart(top.lesson);}};
+}
+function coachContext(i){
+ if(i<0||!ana.mv[i])return null;
+ const R=ana.rev;if(R)return {fen:R.fens[i],move:R.mvs[i],x:R.coach[i],pv:R.ev[i]?.pv||[],reply:R.ev[i+1]?.pv?.[0]};
+ const c=new Chess(ana.start);for(const m of ana.mv.slice(0,i))c.move(m);const fen=c.fen(),move=c.move(ana.mv[i]),x=ana.grades?.[i];
+ return move?{fen,move,x,pv:x?.pv||[],reply:x?.reply}:null;
+}
+function renderReviewFocus(){
+ const R=ana.rev,el=$('anaFocus');if(!R){el.innerHTML='';return;}
+ const focus=C.coachReviewFocus(R,analysisSide());
+ el.innerHTML=focus.length?'<h4>Les coups à revoir en priorité</h4>'+focus.map(x=>`<button class="coach-focus-row" data-focus="${x.i+1}"><b>${Number(R.fens[x.i].split(' ')[5])}${x.color==='b'?'…':'.'} ${esc(x.san)}</b><span>${COACH_MOVE_NAMES[x.kind]} · −${Math.round(x.loss)} points</span><span aria-hidden="true">→</span></button>`).join(''):'<p class="small mut">Aucune erreur significative parmi les coups évalués.</p>';
+}
+$('anaFocus').addEventListener('click',e=>{const b=e.target.closest('[data-focus]');if(!b||!ana.rev||ana.vs)return;ana.idx=+b.dataset.focus;anaRefresh();});
 function renderCoachLesson(){
-  const R=ana.rev, i=ana.idx-1, x=R.coach?.[i], lesson=$('anaLesson');
+ const i=ana.idx-1,lesson=$('anaLesson'),R=ana.rev;
+ $('anaCoachCard').classList.toggle('hide',!!ana.vs);
+ if(ana.vs)return;
+ if(R){
   const critical=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!analysisSide()||R.mvs[j].color===analysisSide())?j+1:0).filter(Boolean);
-  $('anaCriticalPrev').disabled=!critical.some(j=>j<ana.idx);
-  $('anaCriticalNext').disabled=!critical.some(j=>j>ana.idx);
-  if(!x){lesson.textContent='Sélectionne un coup sur la liste ou utilise les boutons d’erreur pour afficher le conseil.';return;}
-  if(x.k==='unknown'){lesson.textContent='Évaluation insuffisante pour ce coup.';return;}
-  const move=R.mvs[i], fen=R.fens[i], board=new Chess(fen), best=board.move(uciObj(x.best));
-  const names={blunder:'Gaffe',mistake:'Erreur',inacc:'Imprécision',best:'Meilleur coup proposé',ok:'Coup acceptable'};
-  const piece={p:'pion',n:'cavalier',b:'fou',r:'tour',q:'dame',k:'roi'};
-  const facts=[];
-  if(best?.captured)facts.push('Le coup proposé capture '+(best.captured==='q'?'une dame':'un '+piece[best.captured])+'.');
-  if(best?.san.includes('#'))facts.push('Il donne échec et mat.');
-  else if(best?.san.includes('+'))facts.push('Il donne échec.');
-  if(best?.promotion)facts.push('Il transforme un pion en '+piece[best.promotion]+'.');
-  if(best?.flags.includes('k')||best?.flags.includes('q'))facts.push('Il met le roi à l’abri par le roque (sans garantie de sécurité).');
-  const advice=x.phase==='op'?'Vérifie le développement, le contrôle du centre et la sécurité du roi.':x.phase==='end'?'Vérifie l’activité du roi, les pions passés et les échanges.':'Compare les échecs, captures et menaces des deux camps.';
-  const recommendation=best?best.san:'—', line=pvSan(fen,R.ev[i].pv,6);
-  lesson.innerHTML='<h3 style="font-size:19px">'+esc(names[x.k])+' · '+esc(move.san)+'</h3><div class="small mut">Indice de position pour '+(move.color==='w'?'les blancs':'les noirs')+' : '+Math.round(x.before)+' → '+Math.round(x.after)+'/100.</div><p class="small"><b>Alternative Stockfish :</b> '+esc(recommendation)+(line?' · '+esc(line):'')+'</p><p class="small">'+esc(facts.join(' '))+(facts.length?' ':'')+esc(advice)+'</p><button class="btn sm ghost" id="anaBeforeLesson">Revoir la position avant ce coup</button>';
-  $('anaBeforeLesson').onclick=()=>{ana.idx=i;anaRefresh();};
+  $('anaCriticalPrev').disabled=!critical.some(j=>j<ana.idx);$('anaCriticalNext').disabled=!critical.some(j=>j>ana.idx);
+ }
+ const ctx=coachContext(i);if(!ctx){lesson.textContent='Joue ou sélectionne un coup pour comprendre la position.';return;}
+ const {fen,move,x,pv,reply}=ctx,played=move.from+move.to+(move.promotion||'');
+ const detail=C.coachMoveFacts(Chess,fen,played,x?.k!=='unknown'?x?.best:null,reply,x?.phase);
+ if(!detail){lesson.textContent='Position indisponible.';return;}
+ const known=x&&x.k!=='unknown',different=known&&detail.best&&x.best!==played;
+ const heading=known?COACH_MOVE_NAMES[x.k]:anaBook(i)?'Coup du répertoire local':'Observation de la position';
+ const block=(title,lines)=>lines.length?`<section class="coach-explain-block"><h4>${esc(title)}</h4><ul>${lines.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></section>`:'';
+ let html='<h3>'+esc(heading)+' · '+esc(move.san)+'</h3>';
+ html+=known?'<p class="small mut">Indice de position pour '+(move.color==='w'?'les blancs':'les noirs')+' : '+Math.round(x.before)+' → '+Math.round(x.after)+'/100.</p>':'<p class="small mut">Pas de classement moteur pour ce coup. Les observations suivantes reposent sur les coups légaux.</p>';
+ html+=block('Ton coup',detail.facts);
+ html+=block('Menaces immédiates à surveiller',detail.threats);
+ if(detail.response)html+=block('Réponse envisagée par Stockfish : '+detail.response.san,detail.response.facts.length?detail.response.facts:['Réponse légale de la variante analysée, non forcée.']);
+ if(known&&detail.best){const line=pvSan(fen,pv,6);html+='<section class="coach-explain-block"><h4>Alternative Stockfish : '+esc(detail.best)+'</h4><p class="small">'+esc(line||detail.best)+'</p>'+block('Ce que fait ce coup',detail.alternatives)+'</section>';}
+ const advice=detail.topic==='mate'?'Avant de jouer, vérifie les échecs et les mats possibles des deux camps.':detail.topic==='material'?'Vérifie les captures et recaptures légales ; une capture n’est pas forcément avantageuse.':detail.topic==='check'?'Compare les réponses légales à l’échec et la sécurité du roi.':detail.topic==='opening'?'Compare le développement, le contrôle du centre et la sécurité du roi.':detail.topic==='ending'?'Compare l’activité du roi, des pièces et des pions passés.':'Compare les échecs, captures et menaces des deux camps.';
+ const target=A.lessons.find(l=>l.id===detail.lesson);
+ html+='<section class="coach-explain-block"><h4>À travailler : '+esc(detail.label)+'</h4><p>'+esc(advice)+'</p></section><div class="coach-explain-actions"><button class="btn sm ghost" id="anaBeforeLesson">Revoir la position avant ce coup</button>';
+ if(different&&x.before>=x.after&&['blunder','mistake','inacc'].includes(x.k))html+='<button class="btn sm sec" id="anaPracticeCorrection">Ajouter et travailler la correction</button>';
+ if(target)html+='<button class="btn sm sec" id="anaRelatedLesson">Leçon : '+esc(target.title)+'</button>';
+ html+='</div>';lesson.innerHTML=html;
+ $('anaBeforeLesson').onclick=()=>{ana.idx=i;anaRefresh();};
+ if(target)$('anaRelatedLesson').onclick=()=>{go('academy');acStart(target.id);};
+ if(different&&x.before>=x.after&&['blunder','mistake','inacc'].includes(x.k))$('anaPracticeCorrection').onclick=()=>practiceCoachCorrection(ctx,i);
+}
+function practiceCoachCorrection(ctx,i){
+ const {fen,move,x}=ctx,played=move.from+move.to+(move.promotion||'');
+ if(!x||!['blunder','mistake','inacc'].includes(x.k)||x.before<x.after||played===x.best||!C.legalLine(Chess,fen,[x.best],true)||!C.legalLine(Chess,fen,[played],true))return;
+ let p=S.mine.find(z=>z.fen===fen&&z.moves?.[0]===x.best&&z.coachEvidence?.played===played);
+ if(!p){
+  const id='correction:'+fen+'|'+played+'|'+x.best;
+  p={id,fen,moves:[x.best],rating:Math.max(400,Math.min(5000,Math.round(S.pzElo))),src:'Correction de revue · coup '+(i+1),mate:0,coachPriority:Math.round(x.loss),coachPhase:x.phase,coachEvidence:{played,best:x.best,before:x.before,after:x.after,ply:i+1}};
+  S.mine.push(p);if(!save()){S.mine.pop();toast('Correction non enregistrée.');return;}
+ }
+ pz={...pz,src:'mine',minePhase:'all',mineMode:'replay',mineLast:null,p:null};
+ go('puz');pzNext({...p,key:'m'+p.id,replay:true,th:p.th||[]});
+ toast('Correction disponible dans tes problèmes personnels.');
 }
 function nextCritical(direction){
  const R=ana.rev;if(!R)return;
@@ -1501,7 +1549,7 @@ function anaEval(c) {
       const b=await eng.run(fen,{depth:12,key:'ana',position});
       if(!current())return;
       const grade=C.analyseMoves({fens:[before,fen],mvs:[m],ev:[cv(a),cv(b)]})[0];
-      if(grade.k!=='unknown'){(session.grades??=[])[idx-1]=grade;setAnalysisBadge();}
+      if(grade.k!=='unknown'){(session.grades??=[])[idx-1]={...grade,pv:cv(a)?.pv||[],reply:cv(b)?.pv?.[0]};setAnalysisBadge();}
      }catch{}
      if(!current())return;
     }
@@ -1567,16 +1615,17 @@ $('anaGames').onclick = () => {
   showGen('Mes parties', `<div class="glist">` + mg.slice(0, 120).map((g, i) => { const r = myRes(g), me = myColor(g); return `<button class="gi" data-i="${i}"><span class="res ${r}">${!C.result(g.r) ? '—' : r === 'W' ? 'G' : r === 'L' ? 'P' : 'N'}</span><span style="flex:1"><b>${esc(me === 'w' ? g.b : g.w)}</b> <span class="mut">(${esc(me === 'w' ? g.be : g.we)})</span><br><span class="tiny mut">${esc(g.d)} · ${CAT[tcCat(g.tc)]} · ${me === 'w' ? 'Blancs' : 'Noirs'} · ${esc((g.on || g.eco).slice(0, 40))}</span></span>${S.reviewed[g.id] ? '<span class="tiny mut">analysée</span>' : ''}</button>`; }).join('') + '</div>');
   $('genB').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; closeGen(); anaLoadGame(mg[+b.dataset.i]); };
 };
+$('anaReviewStop').onclick=()=>{if(reviewBusy){genStop=true;eng.cancel('rev');}};
 $('anaReview').onclick = async () => {
   if(ana.vs)return toast('Termine ou arrête la partie avant la revue.');
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!ana.mv.length) return toast('Charge d\'abord une partie ou joue des coups.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
-  eng.cancel('ana'); $('anaReview').disabled = true; genStop = false;reviewBusy=true;
+  eng.cancel('ana'); $('anaReview').disabled = true; $('anaReviewDepth').disabled=true;$('anaReviewStop').classList.remove('hide');genStop = false;reviewBusy=true;
   const session=ana; const g = { start:ana.start,m:ana.mv.map(m=>m.san) };const stamp=JSON.stringify(g.m);
-  const btn = $('anaReview');
-  let R;try{R=await reviewGame(g,12,(i,n)=>{btn.textContent=`Revue… ${Math.round(i/n*100)} %`;});}catch(e){console.warn(e);}finally{reviewBusy=false;btn.disabled=false;btn.textContent='Revue complète';}
-  if (!R||ana!==session||JSON.stringify(ana.mv.map(m=>m.san))!==stamp) {toast('Revue annulée ou interrompue.');return anaRefresh();}
+  const btn = $('anaReview'),depth=[12,15,18].includes(+$('anaReviewDepth').value)?+$('anaReviewDepth').value:12;
+  let R;try{R=await reviewGame(g,depth,(i,n)=>{btn.textContent=`Revue… ${Math.round(i/n*100)} %`;});}catch(e){console.warn(e);}finally{reviewBusy=false;btn.disabled=false;btn.textContent='Revue complète';$('anaReviewDepth').disabled=false;$('anaReviewStop').classList.add('hide');}
+  if (genStop||!R||ana!==session||JSON.stringify(ana.mv.map(m=>m.san))!==stamp) {toast('Revue annulée ou interrompue.');return anaRefresh();}
   R.cl = classify(R); R.coach=C.analyseMoves(R); ana.rev = R; $('anaRev').classList.remove('hide');
   const cnt = c => R.coach.filter((x, i) => x.k === c && (!analysisSide() || R.mvs[i].color === analysisSide())).length;
   $('anaSum').innerHTML = `<div><b style="color:#e3120b">${cnt('blunder')}</b>gaffes</div><div><b style="color:#e8890c">${cnt('mistake')}</b>erreurs</div><div><b style="color:#b8960f">${cnt('inacc')}</b>imprécisions</div>`;
