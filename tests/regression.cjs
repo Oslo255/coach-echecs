@@ -158,7 +158,12 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  const setPref=(k,v)=>{const parent=new El();parent.dataset.k=k;const button=new El();button.dataset.v=v;button.parentElement=parent;get('genB').onclick({target:{closest:()=>button}});};
  setPref('board','sauge');setPref('boardSize','large');setPref('targets','false');setPref('contrast','true');
  const prefs=JSON.parse(ls.getItem('cc_bundle_v2')).pref;assert.equal(prefs.board,'sauge');assert.equal(prefs.boardSize,'large');assert.equal(prefs.targets,false);assert.equal(prefs.contrast,true);
- assert.equal(doc.documentElement.dataset.board,'sauge');assert.equal(doc.documentElement.dataset.boardSize,'large');
+ setPref('accent','plum');setPref('pieces','geometry');setPref('dashboard','coach');setPref('board','lavande');
+ assert.equal(doc.documentElement.dataset.accent,'plum');assert.equal(doc.documentElement.dataset.pieces,'geometry');assert.equal(doc.documentElement.dataset.board,'lavande');
+ assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).pref.dashboard,'coach');
+ assert.match(app.boards().ana.cells.e1.querySelector('.p').innerHTML,/piece-geometry/);
+ get('statsPeriod').value='7';get('statsPeriod').onchange();assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).pref.statsPeriod,'7');assert.match(get('personalStatsBody').innerHTML,/7 jours précédents/);assert.match(get('personalStatsBody').innerHTML,/Leçons validées/);
+ setPref('board','sauge');assert.equal(doc.documentElement.dataset.board,'sauge');assert.equal(doc.documentElement.dataset.boardSize,'large');
  app.go('bogus');assert.equal(loc.hash,'#home');
  app.openProfiles();assert.match(get('genB').innerHTML,/Profils sauvegardés/);
  app.showBackupPreview([C.asBackup({profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]})]);assert.match(get('genB').innerHTML,/Choisis un profil/);
@@ -446,7 +451,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.8/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.9/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -743,4 +748,40 @@ test('V3.7 : score maximal des examens et parcours sauvegardés sans XP ni alté
  const old=structuredClone(b);delete old.state.academyExams;delete old.state.academyPath;assert.deepEqual(C.validateBackup(old,Chess).state.academyExams,{});
  assert.throws(()=>C.validateBackup({...b,state:{...s,academyExams:{1:{best:11,attempts:1,at:1}}}},Chess),/examens/);
  assert.throws(()=>C.validateBackup({...b,state:{...s,academyPath:{level:'9',category:'all'}}},Chess),/parcours/);
+});
+
+test('V3.8 : migration des anciens réglages, choix sûrs et restauration',()=>{
+ const old={board:'sauge',theme:'dark',sound:false,largeText:true},next=C.validPref(old);
+ assert.equal(next.board,'sauge');assert.equal(next.theme,'dark');assert.equal(next.sound,false);assert.equal(next.largeText,true);
+ assert.equal(next.accent,'forest');assert.equal(next.pieces,'classic');assert.equal(next.dashboard,'balanced');assert.equal(next.statsPeriod,'30');
+ const b=C.asBackup({profile:null,state:C.defaults(),pref:old,games:[]});assert.deepEqual(C.validateBackup(b,Chess).pref,next);
+ const chosen={...next,accent:'plum',pieces:'geometry',board:'graphite',dashboard:'coach',statsPeriod:'90'};
+ assert.deepEqual(C.validateBackup({...b,pref:chosen},Chess).pref,chosen);
+ for(const [k,v] of [['accent','bad'],['pieces','<svg>'],['dashboard',{}],['statsPeriod',900]]){
+  assert.equal(C.validPref({...chosen,[k]:v})[k],C.prefDefaults()[k]);
+  assert.throws(()=>C.validateBackup({...b,pref:{...chosen,[k]:v}},Chess),/préférences/);
+ }
+ for(const board of ['ocean','lavande','sable','graphite'])assert.equal(C.validPref({board}).board,board);
+});
+test('V3.8 : chaque accueil conserve les quatre sections dans un ordre défini',()=>{
+ const ids=['dashTraining','dashQuick','dashCoach','weekPanel'];
+ for(const key of ['balanced','learning','coach','invalid'])assert.deepEqual(C.dashboardOrder(key).slice().sort(),ids.slice().sort());
+ assert.equal(C.dashboardOrder('learning')[0],'dashQuick');assert.equal(C.dashboardOrder('coach')[0],'dashCoach');
+});
+test('V3.8 : statistiques datées, fenêtres égales, dédoublonnage des relevés, données manquantes',()=>{
+ const s=C.defaults(),now=new Date(2026,11,19,12);
+ const at=(d,h=12)=>+new Date(2026,11,d,h);
+ s.days={'2026-12-12':{pz:3,ln:0,eg:0,an:0},'2026-12-13':{pz:1,ln:2,eg:0,an:0},'2026-12-19':{pz:1,ln:0,eg:1,an:1},'2026-12-20':{pz:90,ln:0,eg:0,an:0}};
+ s.attempts=[{at:at(12),kind:'clean'},{at:at(13),kind:'clean'},{at:at(19),kind:'hint'},{at:at(20),kind:'clean'}];
+ s.pzHist=[['2026-12-12',1150],['2026-12-19',1220],['2026-12-13',1200],['2026-12-19',1230],['2026-12-20',9999]];
+ const x=C.personalStats(s,'7',now);assert.equal(x.start,'2026-12-13');assert.equal(x.end,'2026-12-19');assert.equal(x.activity.length,7);assert.equal(x.current.active.length,2);
+ assert.equal(x.current.totals.pz,2);assert.equal(x.previous.totals.pz,3);assert.equal(x.current.cleanRate,50);assert.equal(x.current.quality,null);assert.deepEqual(x.elo,[['2026-12-13',1200],['2026-12-19',1230]]);
+ const empty=C.personalStats(C.defaults(),'90',now);assert.equal(empty.activity.length,90);assert.equal(empty.current.cleanRate,null);assert.equal(empty.elo.length,0);assert.equal(empty.current.active.length,0);
+ assert.equal(C.personalStats(s,'bad',now).span,30);
+});
+test('V3.8 : styles locaux et alternatives de lecture des graphiques',()=>{
+ const css=read('interface.css'),html=read('index.html');
+ for(const k of ['ocean','plum','amber'])assert.match(css,new RegExp('data-accent='+k));
+ for(const k of ['tokens','geometry'])assert.match(css,new RegExp('data-pieces='+k));
+ assert.match(html,/id="statsPeriod"/);assert.match(source,/Données par jour/);assert.match(source,/Relevés Elo tactique/);assert.match(source,/pieceSVG\(color\+p\)/);
 });

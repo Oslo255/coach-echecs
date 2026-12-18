@@ -124,13 +124,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
   </div>
   <div class="home-actions"><button class="btn start-session" id="homeStart">Commencer ma séance <span aria-hidden="true">→</span></button><button class="btn sec" id="homeProgress">Ma progression <span class="small" id="homeTrophyCount"></span></button></div>
-  <div class="home-section-head"><h2>Mon entraînement</h2></div>
-  <div class="tiles" id="tiles"></div>
-  <div class="home-quick">
+  <div id="dashSections" class="dash-sections">
+  <div id="dashTraining"><div class="home-section-head"><h2>Mon entraînement</h2></div>
+  <div class="tiles" id="tiles"></div></div>
+  <div id="dashQuick" class="home-quick">
     <div class="card academy-home"><div><h3>Jouer contre Stockfish</h3><div id="trainingHome" class="small mut"></div></div><button id="trainingHomeGo" class="btn sm">Jouer ou reprendre</button></div>
     <div class="card academy-home"><div><h3>Académie d'échecs</h3><div id="academyHomeProgress" class="small mut"></div><p id="academyHomeRec" class="small"></p></div><button id="academyHomeGo" class="btn sm">Mes cours</button></div>
   </div>
-  <div class="card coach-focus" aria-labelledby="coachTitle">
+  <div id="dashCoach" class="card coach-focus" aria-labelledby="coachTitle">
     <div class="coach-head"><div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
     <p id="coachReason" class="small"></p><details class="coach-more"><summary>Diagnostic et corrections personnelles</summary>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><div class="coach-habits"><h4>Habitudes à travailler</h4><p class="small" id="coachHabits"></p><button class="btn sm sec hide" id="coachHabitLesson">Leçon conseillée</button></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div></details>
@@ -145,10 +146,15 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <details class="week-details"><summary>Erreurs récurrentes et exercices ciblés</summary><div id="weekWeakness"></div></details>
     <details class="week-details"><summary>Ouvertures à travailler</summary><div id="weekOpening"></div></details>
   </section>
+  </div>
 
 </section>
 <section id="v-progress" class="view hide">
   <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan">Mon programme</button></div>
+  <section class="card stats-detail" aria-labelledby="personalStatsTitle">
+    <div class="stats-head"><h3 id="personalStatsTitle">Mon activité en détail</h3><label>Période <select id="statsPeriod"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div>
+    <div id="personalStatsBody"></div>
+  </section>
   <div class="ins progress-ins">
     <div class="card" id="insProg"></div>
     <div class="card" id="insGames"></div>
