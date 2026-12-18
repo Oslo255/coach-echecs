@@ -1,19 +1,21 @@
-/* Coach d'échecs — mode hors ligne */
-const CACHE = 'coach-v3';
-const CORE = ['./', 'index.html', 'app.js', 'data.js', 'chess.js', 'puzzles-db.json', 'manifest.webmanifest', 'icon-192.png', 'icon-180.png'];
-const BIG = /stockfish/;
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET') return;
-  if (u.origin !== location.origin) {
-    if (/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { c.put(e.request, n.clone()); return n; }))));
-    return;
-  }
-  if (BIG.test(u.pathname)) {
-    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(e.request, n.clone()); return n; }))));
-    return;
-  }
-  e.respondWith(fetch(e.request).then(n => { if (n.ok) { const cp = n.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return n; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+/* Coach d'échecs — cache versionné et limité à cette application */
+const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
+const CACHE=PREFIX+'v4.1';
+const CORE=['./','index.html','app.js','core.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html'];
+const ENGINES=['stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'];
+const abs=p=>new URL(p,self.registration.scope).href;
+const assetSet=new Set([...CORE,...ENGINES].map(abs));
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(abs)))));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{
+ const req=e.request,u=new URL(req.url);
+ if(req.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
+ if(req.mode==='navigate'){e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(req,{ignoreSearch:true});if(cached)return cached;try{return await fetch(req);}catch{return new Response('Page indisponible hors connexion.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}})());return;}
+ const key=abs(u.pathname);if(!assetSet.has(key))return;
+ e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(key);if(cached)return cached;try{const res=await fetch(req);if(res.ok)await c.put(key,res.clone());return res;}catch{return new Response('Ressource indisponible hors connexion.',{status:503});}})());
+});
+self.addEventListener('message',e=>{
+ if(e.data?.type!=='OFFLINE_DOWNLOAD')return;
+ const port=e.ports[0];
+ e.waitUntil((async()=>{try{const c=await caches.open(CACHE);for(const path of [...CORE,...ENGINES]){const url=abs(path);if(!await c.match(url)){const r=await fetch(url);if(!r.ok)throw Error(path+' : HTTP '+r.status);await c.put(url,r);}}port?.postMessage({ok:true});}catch(err){port?.postMessage({ok:false,error:String(err.message||err)});}})());
 });

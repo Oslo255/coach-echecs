@@ -19,3 +19,25 @@ Tout tourne dans le navigateur ; la progression est enregistrée localement sur 
 - Pièces : jeu « Cburnett » (Wikimedia Commons), via cm-chessboard — CC BY-SA 3.0.
 - Problèmes : instantané des problèmes Lichess ([linrock/lichess-puzzle-db](https://github.com/linrock/lichess-puzzle-db)), thèmes calculés par l'app ; recueil de positions de parties publié avec [chess-console-puzzles](https://www.npmjs.com/package/chess-console-puzzles) (MIT), solutions vérifiées par Stockfish.
 - Données de parties : API publique de Chess.com. Projet indépendant, non affilié à Chess.com.
+
+---
+
+## Version 2 bêta — copie de travail (18 décembre 2026)
+
+Version bêta préparée pour le remplacement de la version Web, avec les ressources et moteurs originaux. Une branche de sauvegarde conserve l'ancienne version.
+
+### Essayer localement
+
+1. Décompresser l'archive dans un dossier.
+2. Ouvrir un terminal dans le dossier contenant `index.html`.
+3. Lancer `python3 -m http.server 8000` (ou `python -m http.server 8000` selon le système).
+4. Ouvrir http://localhost:8000 dans Chrome ou Firefox. L'ouverture directe du fichier HTML ne garantit pas les workers, le stockage et les ressources hors ligne.
+5. Le service worker est activé sur HTTPS ou localhost. Pour un téléphone réel, utiliser une instance de préproduction HTTPS distincte de la version actuelle.
+
+Avant toute migration vers un site existant : exporter la progression actuelle depuis les réglages, tester la restauration de cette sauvegarde dans une instance distincte, et sauvegarder le code. Les sauvegardes v1 et v2 sont prises en charge lorsque leurs champs sont valides. Une ancienne partie importée incorrectement peut faire refuser une sauvegarde ; aucune suppression n'est effectuée automatiquement.
+
+### Vérifier avec les tests
+
+Avec Node.js 18+ : `node --test tests/regression.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
+
+Voir `CHANGELOG-V2.md` et `THIRD_PARTY_NOTICES.md` pour les modifications et les limites de cette bêta.
