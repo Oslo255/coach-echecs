@@ -156,6 +156,11 @@ function pvSan(fen, pv, max = 10) {
 /* ---------- Réglages d'affichage & sons ---------- */
 let PREF = C.validPref(store.get('pref', {}));
 function applyPref() {
+  const root=document.documentElement;
+  const modeChanged=root.dataset.uiMode!==PREF.uiMode;
+  root.dataset.uiMode=PREF.uiMode;
+  if(modeChanged){document.querySelectorAll('details[data-full-open],details.ac-group').forEach(d=>d.open=PREF.uiMode==='full'||d.classList.contains('ac-group')&&$('acSearch').value.trim()!=='');if($('pzGen').disabled)$('pzPersonalTools').open=true;}
+  const modeButton=$('homeDisplay');modeButton.textContent=PREF.uiMode==='simple'?'Affichage complet':'Affichage simple';
   document.documentElement.dataset.board = PREF.board;
   document.documentElement.dataset.accent=PREF.accent;
   document.documentElement.dataset.pieces=PREF.pieces;
@@ -166,6 +171,12 @@ function applyPref() {
   for(const [cls,on] of [['no-targets',!PREF.targets],['no-last',!PREF.lastMove],['high-contrast',PREF.contrast],['large-text',PREF.largeText]])document.documentElement.classList.toggle(cls,on);
 }
 applyPref();
+$('homeDisplay').onclick=()=>{
+ const next=C.validPref({...PREF,uiMode:PREF.uiMode==='simple'?'full':'simple'});
+ if(!store.set('pref',next)){toast('Réglage non enregistré');return;}
+ PREF=next;applyPref();
+};
+$('homeImport').onclick=()=>profile?.user?homeSync(false):openOnb(1);
 let actx = null;
 function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
 function sfx(kind) {
@@ -536,7 +547,7 @@ function navigate(v){go(v);focusView(v);}
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) navigate(b.dataset.v); });
 document.querySelectorAll('.section-nav').forEach(nav=>nav.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)navigate(b.dataset.v);}));
 $('homeProgress').onclick=()=>navigate('progress');
-$('progressPlan').onclick=()=>{navigate('home');$('weekPanel').scrollIntoView?.({block:'start'});$('weekEdit').focus?.({preventScroll:true});};
+$('progressPlan').onclick=()=>{navigate('home');$('weekPanel').open=true;$('weekPanel').scrollIntoView?.({block:'start'});$('weekEdit').focus?.({preventScroll:true});};
 let ownFullscreen=false;
 function resetBoardSize(){
  document.documentElement.classList.remove('board-expanded');
@@ -614,6 +625,8 @@ function renderHome() {
   $('sEloL').textContent = r.main ? 'Elo ' + CAT[r.main] : 'Elo Chess.com';
   $('sPz').textContent = Math.round(S.pzElo);
   $('sStreak').textContent = C.streak(S);
+  $('quickElo').textContent=Math.round(S.pzElo);$('quickLessons').textContent=acPassed()+' / '+A.lessons.length;
+  $('quickTrophies').textContent=C.trophySummary(S).items.length;$('quickStreak').textContent=C.streak(S);
   const P = plan(), T = today();
   $('coachReason').textContent=P.reason; $('reviewCount').textContent=P.due ? P.due+' problème(s) à revoir' : 'Révisions à jour';
   const insight=C.coachInsights(S), phaseNames={op:'ouvertures',mid:'milieu de partie',end:'finales'};
@@ -662,6 +675,7 @@ function renderHome() {
       <div class="row" style="margin-top:10px"><button class="btn sm sec" id="impBtn">Mettre à jour mes parties</button></div>`;
   }
   $('impBtn').onclick = () => profile?.user ? homeSync(false) : openOnb(1);
+  $('homeImport').textContent=profile?.user?'Actualiser mes parties':'Connecter Chess.com';
   // Ouvertures jouées
   const ops = {}; mg.forEach(g => { const k = g.on ? g.on.split(' ').slice(0, 4).join(' ') : g.eco; if (!k) return; const c = myColor(g); const key = (c === 'w' ? 'Blancs · ' : 'Noirs · ') + k; ops[key] = ops[key] || { n: 0, s: 0 }; ops[key].n++; const r2 = myRes(g); ops[key].s += r2 === 'W' ? 1 : r2 === 'D' ? .5 : 0; });
   const ol = Object.entries(ops).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
@@ -867,6 +881,7 @@ function renderOpList(){
   const r=curRep(), R=REP[r], results=opResults(), due=R.lines.filter((l,i)=>isDue(r,i)).length;
   const mastery=C.openingMastery(R.lines,r,S.rep);
   $('opMastery').innerHTML=`<b>${mastery.percent}% de progression des révisions</b><div class="bar" role="progressbar" aria-label="Progression des révisions" aria-valuenow="${mastery.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mastery.percent}%"></i></div><div class="small mut">${mastery.mastered}/${mastery.total} maîtrisées · ${mastery.examined}/${mastery.total} examens réussis</div>`;
+  $('opFilterSummary').textContent=opScope!=='current'||opFilter!=='all'?'Filtres et maîtrise · filtres actifs':'Filtres et maîtrise';
   $('opDue').textContent=due+' à réviser dans ce répertoire';
   $('opCount').textContent=results.length+' variante'+(results.length===1?'':'s');
   $('opLines').innerHTML=results.length?results.map(x=>{
@@ -921,7 +936,7 @@ function openInit() {
   $('opName').textContent=R.name;
   $('opWhy').textContent=R.mine?(R.verified===true?'Tes propres ouvertures, vérifiées par Stockfish.':'Tes propres ouvertures · vérification à compléter.'):r===recommend?why(op.k):'Répertoire sélectionné manuellement.';
   opBoard.flip(R.side);
-  if(!op.line){opBoard.setChess(new Chess());$('opMoves').innerHTML='';}
+  if(!op.line){$('opLibrary').open=true;opBoard.setChess(new Chess());$('opMoves').innerHTML='';}
   renderOpList();opControls();renderDev(r);renderMyRepCard(r);
 }
 function opSelectRep(rep){
@@ -932,7 +947,7 @@ function opSelectLine(rep,i,scroll=false){
  if(!C.openingGroup(rep)||!REP[rep]?.lines[i])return;
  if(rep!==curRep()&&!opSelectRep(rep))return;
  opStart(i);
- if(scroll&&window.matchMedia?.('(max-width: 899px)').matches){$('opLibrary').open=false;$('opLineName').setAttribute('tabindex','-1');$('opLineName').focus?.({preventScroll:true});$('opBoardArea').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+ if(scroll&&(PREF.uiMode==='simple'||window.matchMedia?.('(max-width: 899px)').matches)){$('opLibrary').open=false;$('opLineName').setAttribute('tabindex','-1');$('opLineName').focus?.({preventScroll:true});$('opBoardArea').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 }
 function opAdjacent(delta){
  const list=opResults(),at=list.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx),next=list[at+delta];
@@ -1004,6 +1019,7 @@ function opBranch(i){
 function opSetMode(mode){
  if(!['train','explore','exam'].includes(mode)||mode===opMode)return;
  opMode=mode;
+ if(PREF.uiMode==='simple'){$('opMovesPanel').open=mode==='explore';$('opGuide').open=mode==='explore';}
  if(op.line){const idx=op.idx;opStart(idx);}else{renderOpList();opControls();}renderDev(curRep());
 }
 async function opAuto() {
@@ -1327,6 +1343,7 @@ function harvestTraining(g,R){
  });return n;
 }
 $('pzGen').onclick = async () => {
+  $('pzPersonalTools').open=true;
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
   const mg = myGames().filter(g => !S.reviewed[g.id]).slice(-10).reverse();
@@ -1936,7 +1953,7 @@ function openSettings() {
   const palette=[['bois','Bois','#f0d9b5','#b58863'],['noyer','Noyer','#e8c99b','#8b5a2b'],['vert','Vert','#e9edcc','#779954'],['bleu','Bleu','#dee3e6','#8ca2ad'],['gris','Gris','#e4e4e4','#a0a0a0'],['sauge','Sauge','#edf1d9','#6e9178'],['ardoise','Ardoise','#dce7ed','#52738a'],['ivoire','Ivoire','#fff6e2','#6c543e'],['ocean','Océan','#dceff5','#427a98'],['lavande','Lavande','#f0e5f7','#8b709c'],['sable','Sable','#fff0ca','#ad8253'],['graphite','Graphite','#e9edf0','#555e68']];
   const preview='<div class="settings-preview" aria-hidden="true">'+['wp','bn','','bk','','wn','bp','wk'].map((piece,i)=>'<span class="'+(i===1?'preview-last':i===2?'preview-target':'')+'">'+(piece?pieceSVG(piece):'')+'</span>').join('')+'</div>';
   showGen('Réglages', `
-<details class="settings-group" open><summary>Apparence et lisibilité</summary>    <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>    <div class="field"><label>Palette de l’application</label>${opt('accent',[['forest','Forêt'],['ocean','Océan'],['plum','Prune'],['amber','Ambre']])}</div><div class="field"><label>Accueil : priorité d’affichage</label>${opt('dashboard',[['balanced','Équilibré'],['learning','Académie et jeu'],['coach','Coach et programme']])}<p class="tiny mut">Les mêmes sections restent accessibles, dans un ordre différent.</p></div><div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div></details>
+<div class="field ui-mode-setting"><label>Affichage</label>${opt('uiMode',[['simple','Simple (conseillé)'],['full','Complet']])}<p class="tiny mut">En mode simple, les détails restent accessibles en ouvrant les rubriques.</p></div><details class="settings-group"><summary>Apparence et lisibilité</summary>    <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>    <div class="field"><label>Palette de l’application</label>${opt('accent',[['forest','Forêt'],['ocean','Océan'],['plum','Prune'],['amber','Ambre']])}</div><div class="field"><label>Accueil : priorité d’affichage</label>${opt('dashboard',[['balanced','Équilibré'],['learning','Académie et jeu'],['coach','Coach et programme']])}<p class="tiny mut">Les mêmes sections restent accessibles, dans un ordre différent.</p></div><div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div></details>
 <details class="settings-group"><summary>Profil et objectifs</summary>    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>    <div class="field"><label>Programme du coach</label><button class="btn sm sec" id="setGoals">Mes objectifs hebdomadaires</button></div></details>
 <details class="settings-group"><summary>Échiquier et commandes</summary>    <div class="field"><label>Couleurs de l'échiquier</label>${preview}<div class="opts" data-k="board">${palette.map(([v,l,c1,c2])=>`<button type="button" data-v="${v}" aria-pressed="${PREF.board===v}"><i class="swatch" aria-hidden="true" style="--sw1:${c1};--sw2:${c2}"></i>${l}</button>`).join('')}</div></div>    <div class="field"><label>Style des pièces</label>${opt('pieces',[['classic','Classiques'],['tokens','Médaillons'],['geometry','Géométriques']])}<p class="tiny mut">R = roi, D = dame, T = tour, F = fou, C = cavalier, P = pion.</p></div><div class="field"><label>Taille de l'échiquier</label>${opt('boardSize',[['compact','Compact'],['standard','Standard'],['large','Grand']])}<div class="tiny mut">La taille s’adapte à la largeur disponible.</div></div>    <div class="field"><label>Échiquier</label>${opt('targets',[[true,'Coups possibles visibles'],[false,'Masquer les coups possibles']])}${opt('lastMove',[[true,'Dernier coup visible'],[false,'Masquer le dernier coup']])}${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div></details>
 <details class="settings-group"><summary>Sauvegarde et installation</summary>    <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
@@ -1944,7 +1961,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 3.8 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 3.9 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2037,7 +2054,9 @@ function renderAcademy(){
  const groups=A.catalog(acProgress(),{level:acFilter,category:$('acCategory').value,status:$('acStatus').value,query:$('acSearch').value});
  const count=groups.reduce((n,g)=>n+g.groups.reduce((m,c)=>m+c.lessons.length,0),0);
  $('acCount').textContent=count+' leçon'+(count!==1?'s':'')+' affichée'+(count!==1?'s':'')+' sur '+A.lessons.length;
- $('acList').innerHTML=groups.map(g=>`<section class="ac-group"><h3>${AC_LEVELS[g.level]}</h3>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acProgress()[l.id];return `<button class="ac-card ${p?.best===3?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===3?'✓ Validé · 3/3':p?'Terminé · à revoir · '+p.best+'/3':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</section>`).join('')||'<p class="small mut">Aucune leçon ne correspond aux filtres.</p>';
+ const expanded=new Set(Array.from($('acList').querySelectorAll('details.ac-group[open]'),el=>el.dataset.level));
+ const filtered=acFilter!=='all'||$('acCategory').value!=='all'||$('acStatus').value!=='all'||!!$('acSearch').value.trim();
+ $('acList').innerHTML=groups.map(g=>`<details class="card ui-disclosure ac-group" data-level="${g.level}"${PREF.uiMode==='full'||filtered||expanded.has(String(g.level))?' open':''}><summary>${AC_LEVELS[g.level]} · ${g.groups.reduce((n,c)=>n+c.lessons.length,0)} leçons</summary>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acProgress()[l.id];return `<button class="ac-card ${p?.best===3?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===3?'✓ Validé · 3/3':p?'Terminé · à revoir · '+p.best+'/3':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</details>`).join('')||'<p class="small mut">Aucune leçon ne correspond aux filtres.</p>';
 
 }
 function acStart(id){
@@ -2085,7 +2104,7 @@ function acNext(){
 }
 $('acFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b){acFilter=b.dataset.level;renderAcademy();}});
 $('acCategory').onchange=$('acStatus').onchange=$('acSearch').oninput=renderAcademy;
-$('acClear').onclick=()=>{acFilter='all';$('acCategory').value='all';$('acStatus').value='all';$('acSearch').value='';renderAcademy();};
+$('acClear').onclick=()=>{acFilter='all';$('acCategory').value='all';$('acStatus').value='all';$('acSearch').value='';if(PREF.uiMode==='simple')$('acList').querySelectorAll('details.ac-group').forEach(d=>d.open=false);renderAcademy();};
 $('acList').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)acStart(b.dataset.lesson);});
 $('acQuiz').addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(b)acAnswer(+b.dataset.answer);});
 $('acHint').onclick=()=>{if(!ac||ac.mode==='exam'||ac.finished||ac.answered||ac.step>=2)return;ac.independent=false;const u=ac.lesson.tasks[ac.step].answers[0];acBoard.arrows([{from:u.slice(0,2),to:u.slice(2,4)}]);acFeedback('info','La flèche indique un coup qui répond à la consigne.');};

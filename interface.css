@@ -457,3 +457,61 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 .stats-detail summary{min-height:44px;display:list-item;padding:10px 0;cursor:pointer}
 .stats-detail .chart{width:100%;height:auto;min-height:85px}
 @media(max-width:540px){.stats-kpis{grid-template-columns:1fr}.stats-kpis>div{grid-template-columns:auto 1fr;align-items:center;gap:12px}.activity-chart{gap:1px}}
+
+/* V3.9 — concise workspace, native disclosures and clear primary actions */
+.ui-disclosure>summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700;line-height:1.35;overflow-wrap:anywhere;display:list-item}
+.ui-disclosure:not([open])>:not(summary){display:none!important}
+.ui-disclosure[open]>summary{margin-bottom:10px;border-bottom:1px solid var(--line)}
+.ui-disclosure.card{padding-block:8px;margin-block:0 12px}
+.ui-disclosure.card[open]{padding-bottom:16px}
+.ui-disclosure summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+.home-hero .home-actions{margin:0;gap:8px}
+.home-hero .start-session{background:#e8f5db;color:#183122}
+.home-hero .home-actions .btn.sec{background:#ffffff14;color:#fff;border:1px solid #ffffff50}
+.home-hero .home-summary{border-top:1px solid #ffffff35}
+.home-hero .home-summary[open]>summary{border-color:#ffffff35}
+.home-shortcuts,.analysis-start{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.home-shortcuts .btn,.analysis-start .btn{flex:1 1 150px}
+.progress-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.progress-overview>div{min-width:0;display:grid;align-content:start;gap:3px}
+.progress-overview b{font-size:clamp(1.25rem,3vw,1.8rem);font-variant-numeric:tabular-nums}
+.progress-overview span{color:var(--mut);font-size:.875rem;overflow-wrap:anywhere}
+.board-feedback,.bwrap+.fb{margin:10px 0 0}
+.ac-search{display:grid;gap:6px;margin-block:10px;font-weight:650}
+.ac-search input{width:100%;min-height:46px;font-size:16px}
+.ac-group.ui-disclosure{margin:0;min-width:0}
+.ac-group.ui-disclosure>summary{font-size:1.04rem}
+.ac-group.ui-disclosure .ac-category{margin-top:12px}
+:root[data-ui-mode=simple] .expert-duplicate{display:none!important}
+:root[data-ui-mode=simple] .home-hero{gap:12px;padding:16px;margin-bottom:12px}
+:root[data-ui-mode=simple] .home-hero h2{font-size:clamp(1.5rem,4vw,2rem)}
+:root[data-ui-mode=simple] .tile{min-height:0;grid-template-columns:minmax(0,1fr);gap:4px;padding:13px}
+:root[data-ui-mode=simple] .tile :is(.t-ico,.bar){display:none}
+:root[data-ui-mode=simple] .tile :is(p,.prog){grid-column:1}
+:root[data-ui-mode=simple] .tile .prog{margin-top:3px;font-weight:650}
+:root[data-ui-mode=simple] .home-quick{margin:0}
+:root[data-ui-mode=simple] .coach-mark{display:none}
+:root[data-ui-mode=simple] .coach-focus{margin:0}
+:root[data-ui-mode=simple] .dash-sections{gap:12px}
+:root[data-ui-mode=simple] .dash-sections>.week-panel{margin:0}
+:root[data-ui-mode=simple] .op-list{max-height:min(350px,45vh)}
+:root[data-ui-mode=simple] #opLibrary:not([open]){grid-column:1/-1}
+:root[data-ui-mode=simple] .open-layout:has(#opLibrary:not([open])){grid-template-columns:minmax(0,1fr)}
+:root[data-ui-mode=simple] .settings-group{margin:8px 0}
+:root[data-ui-mode=simple] .ui-mode-setting{margin:0 0 12px}
+:root[data-ui-mode=simple] .ac-list{gap:8px}
+:root[data-ui-mode=simple] .ac-control-grid{margin:8px 0}
+@media(max-width:600px){
+ .progress-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .analysis-start .btn,.home-shortcuts .btn{flex:1 1 130px}
+ :root[data-ui-mode=simple] .home-hero .home-actions{grid-template-columns:1fr}
+ :root[data-ui-mode=simple] .tile h3{font-size:1rem}
+ :root[data-ui-mode=simple] .tile p{font-size:.875rem}
+ :root[data-ui-mode=simple] .section-nav{margin-bottom:10px}
+ :root[data-ui-mode=simple] .sect-h{margin-bottom:10px}
+ :root[data-ui-mode=simple] .top{min-height:56px;gap:6px}
+}
+:root[data-ui-mode=simple] #opLibrary:not([open])+#opBoardArea{grid-column:1/-1}
+@media(min-width:1100px){
+ :root[data-ui-mode=simple] .section-nav{display:none}
+}

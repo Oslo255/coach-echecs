@@ -39,14 +39,18 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
   postMessage(m){if(m==='uci')queueMicrotask(()=>this.onmessage?.({data:'uciok'}));else if(m==='isready')queueMicrotask(()=>this.onmessage?.({data:'readyok'}));else if(m.startsWith('go '))queueMicrotask(()=>{this.onmessage?.({data:'info depth 15 multipv 1 score cp 20 pv e2e4 e7e5'});this.onmessage?.({data:'bestmove e2e4'});});else if(m==='stop')queueMicrotask(()=>this.onmessage?.({data:'bestmove e2e4'}));}
   terminate(){}
  }
- const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
+ const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
  vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
- assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.equal(get('rankName').textContent,'Apprenti');assert.equal(get('badgeCount').textContent,'0 / 28');assert.match(get('rewardMission').innerHTML,/Mission du jour/);assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
+ assert.match(get('hHello').textContent,/Bonjour/);
+ assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('homeSummary').open,false);assert.equal(get('weekPanel').open,false);
+ get('homeDisplay').onclick();assert.equal(doc.documentElement.dataset.uiMode,'full');assert.equal(get('weekPanel').open,true);assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).pref.uiMode,'full');
+ get('homeDisplay').onclick();assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('weekPanel').open,false);assert.equal(get('homeDisplay').textContent,'Affichage complet');
+ assert.equal(get('quickLessons').textContent,'0 / 100');assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.equal(get('rankName').textContent,'Apprenti');assert.equal(get('badgeCount').textContent,'0 / 28');assert.match(get('rewardMission').innerHTML,/Mission du jour/);assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','academy','progress','home'])app.go(key);
- get('homeStart').onclick();assert.equal(loc.hash,'#open');get('homeProgress').onclick();assert.equal(loc.hash,'#progress');get('progressPlan').onclick();assert.equal(loc.hash,'#home');
+ get('homeStart').onclick();assert.equal(loc.hash,'#open');get('homeProgress').onclick();assert.equal(loc.hash,'#progress');get('progressPlan').onclick();assert.equal(loc.hash,'#home');assert.equal(get('weekPanel').open,true);
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
  assert.equal(get('rewardXP').textContent,'5 XP au total');assert.ok(Object.hasOwn(app.state().achievements.earned,'pz1'));assert.match(get('achievementNotice').textContent,/Premiers calculs/);assert.equal(get('badgeCount').textContent,'1 / 28');get('badgeFilter').value='earned';get('badgeFilter').onchange();assert.match(get('rewardBadges').innerHTML,/Premiers calculs/);assert.doesNotMatch(get('rewardBadges').innerHTML,/Œil tactique/);get('badgeFilter').value='all';get('badgeFilter').onchange();get('badgeMore').onclick();assert.match(get('rewardBadges').innerHTML,/Mémoire légendaire/);assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
@@ -67,7 +71,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
  assert.equal(app.boards().ana.quality,'book');const reviewRun=app.eng.run,depths=[];app.eng.run=(fen,opt,...rest)=>{if(opt.key==='rev')depths.push(opt.depth);return reviewRun.call(app.eng,fen,opt,...rest);};get('anaReviewDepth').value='15';await get('anaReview').onclick();assert.ok(depths.length>=2&&depths.every(d=>d===15));app.eng.run=reviewRun;get('anaReviewDepth').value='12';assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
- app.go('academy');assert.equal(get('acProgress').textContent,'0 / 100');assert.match(get('acList').innerHTML,/Contrôler le centre/);
+ get('acCategory').value='all';get('acStatus').value='all';app.go('academy');assert.equal(get('acProgress').textContent,'0 / 100');assert.match(get('acList').innerHTML,/<details class="card ui-disclosure ac-group" data-level="1">/);get('acSearch').value='centre';get('acSearch').oninput();assert.match(get('acList').innerHTML,/data-level="1" open/);get('acClear').onclick();assert.match(get('acList').innerHTML,/Contrôler le centre/);
  const xpBefore=st.rewards.total,eloBefore=st.pzElo;
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
  app.acMove(C.uciObj('g1f3'));assert.equal(app.academyState().score,0);
@@ -451,7 +455,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.9/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.0/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -784,4 +788,19 @@ test('V3.8 : styles locaux et alternatives de lecture des graphiques',()=>{
  for(const k of ['ocean','plum','amber'])assert.match(css,new RegExp('data-accent='+k));
  for(const k of ['tokens','geometry'])assert.match(css,new RegExp('data-pieces='+k));
  assert.match(html,/id="statsPeriod"/);assert.match(source,/Données par jour/);assert.match(source,/Relevés Elo tactique/);assert.match(source,/pieceSVG\(color\+p\)/);
+});
+
+test('V3.9 : préférence d’interface migrée, sauvegardée et strictement validée',()=>{
+ const old={board:'sauge',theme:'dark',statsPeriod:'7',pieces:'tokens'};
+ const p=C.validPref(old);assert.equal(p.uiMode,'simple');assert.equal(p.board,'sauge');assert.equal(p.theme,'dark');assert.equal(p.pieces,'tokens');
+ const b=C.asBackup({profile:null,state:C.defaults(),pref:old,games:[]});assert.equal(C.validateBackup(b,Chess).pref.uiMode,'simple');
+ assert.equal(C.validateBackup({...b,pref:{...old,uiMode:'full'}},Chess).pref.uiMode,'full');
+ assert.equal(C.validPref({uiMode:'unknown'}).uiMode,'simple');assert.throws(()=>C.validateBackup({...b,pref:{uiMode:'unknown'}},Chess),/préférences/);
+});
+test('V3.9 : commandes essentielles et détails repliables sans identifiants dupliqués',()=>{
+ const html=read('index.html'),css=read('interface.css');
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(new Set(ids).size,ids.length);
+ for(const id of ['homeStart','homeDisplay','homeImport','weekEdit','opSearch','opNext','opFilter','opMastery','opMoves','pzNext','pzGen','pzGenStop','egBack','egRestart','anaGames','anaVs','anaReview','anaReviewStop','anaReviewDepth','anaPaste','vsHistory','acSearch','acPathList','acExamList','acList','trophyList','rewardBadges','statsPeriod'])assert.ok(ids.includes(id),id);
+ assert.match(html,/<details[^>]*id="weekPanel"[^>]*data-full-open/);assert.match(html,/<details[^>]*id="pzPersonalTools"[^>]*data-full-open/);
+ assert.match(css,/\.ui-disclosure:not\(\[open\]\)>:not\(summary\)/);assert.match(source,/\$\('pzPersonalTools'\)\.open=true/);
 });

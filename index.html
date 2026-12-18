@@ -113,17 +113,20 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <h2 id="hHello">Bonjour</h2>
       <div class="mut small" id="hGoal"></div>
     </div>
-    <div class="stats">
-      <div class="stat"><b id="sElo">—</b><span id="sEloL">Elo Chess.com</span></div>
-      <div class="stat"><b id="sPz">1200</b><span>Elo tactique interne</span></div>
-      <div class="stat"><b id="sStreak">0</b><span>jours d'affilée</span></div>
-    </div>
+
     <div>
       <div class="row" style="justify-content:space-between"><span class="small">Séance du jour</span><span class="small" id="hPlanPct">0 %</span></div>
       <div class="bar" role="progressbar" aria-label="Progression de la séance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hPlanTrack"><i id="hPlanBar" style="width:0"></i></div>
     </div>
-  </div>
   <div class="home-actions"><button class="btn start-session" id="homeStart">Commencer ma séance <span aria-hidden="true">→</span></button><button class="btn sec" id="homeProgress">Ma progression <span class="small" id="homeTrophyCount"></span></button></div>
+    <details class="home-summary ui-disclosure" id="homeSummary" data-full-open><summary>Mes chiffres</summary><div class="stats">
+      <div class="stat"><b id="sElo">—</b><span id="sEloL">Elo Chess.com</span></div>
+      <div class="stat"><b id="sPz">1200</b><span>Elo tactique interne</span></div>
+      <div class="stat"><b id="sStreak">0</b><span>jours d'affilée</span></div>
+    </div></details>
+  </div>
+
+  <div class="home-shortcuts"><button id="homeImport" class="btn sm sec">Mes parties Chess.com</button><button id="homeDisplay" class="btn sm ghost">Affichage complet</button></div>
   <div id="dashSections" class="dash-sections">
   <div id="dashTraining"><div class="home-section-head"><h2>Mon entraînement</h2></div>
   <div class="tiles" id="tiles"></div></div>
@@ -136,8 +139,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <p id="coachReason" class="small"></p><details class="coach-more"><summary>Diagnostic et corrections personnelles</summary>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><div class="coach-habits"><h4>Habitudes à travailler</h4><p class="small" id="coachHabits"></p><button class="btn sm sec hide" id="coachHabitLesson">Leçon conseillée</button></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div></details>
   </div>
-  <section class="card week-panel" id="weekPanel" aria-labelledby="weekTitle">
-    <div class="week-head"><div><h3 id="weekTitle">Mon programme de la semaine</h3><span class="small mut" id="weekSubtitle"></span></div><button class="btn sm ghost" id="weekEdit">Mes objectifs</button></div>
+  <details class="card week-panel ui-disclosure" id="weekPanel" data-full-open><summary id="weekTitle">Mon programme de la semaine <span class="small mut" id="weekSubtitle"></span></summary>
+    <div class="week-head"><button class="btn sm ghost" id="weekEdit">Mes objectifs</button></div>
     <p class="small mut" id="weekBasis"></p>
     <h4>Séance ciblée du jour</h4><p class="tiny mut">Alternative au plan complet ci-dessus, selon tes priorités de la semaine.</p><div id="weekToday"></div>
     <details class="week-details"><summary>Planning des 7 jours</summary><div id="weekDays" class="week-days"></div></details>
@@ -145,30 +148,30 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <details class="week-details"><summary>Bilan de progression</summary><div id="weekReport"></div></details>
     <details class="week-details"><summary>Erreurs récurrentes et exercices ciblés</summary><div id="weekWeakness"></div></details>
     <details class="week-details"><summary>Ouvertures à travailler</summary><div id="weekOpening"></div></details>
-  </section>
+  </details>
   </div>
 
 </section>
 <section id="v-progress" class="view hide">
   <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan">Mon programme</button></div>
-  <section class="card stats-detail" aria-labelledby="personalStatsTitle">
+  <div class="card progress-overview" aria-label="Résumé de progression"><div><b id="quickElo">—</b><span>Elo tactique interne</span></div><div><b id="quickLessons">0 / 100</b><span>Leçons validées</span></div><div><b id="quickTrophies">0</b><span>Trophées</span></div><div><b id="quickStreak">0</b><span>Jours d’affilée</span></div></div>
+  <details class="card stats-detail ui-disclosure" data-full-open><summary>Statistiques par période</summary>
     <div class="stats-head"><h3 id="personalStatsTitle">Mon activité en détail</h3><label>Période <select id="statsPeriod"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div>
     <div id="personalStatsBody"></div>
-  </section>
-  <div class="ins progress-ins">
+  </details>
+  <details class="card ui-disclosure" data-full-open><summary>Parties, points faibles et courbes Elo</summary><div class="ins progress-ins">
     <div class="card" id="insProg"></div>
     <div class="card" id="insGames"></div>
     <div class="card" id="insDiagnostic"></div>
     <div class="card" id="insWeak"></div>
     <div class="card" id="insOpen"></div>
-  </div>
-  <section class="card trophy-panel" aria-labelledby="trophyTitle">
-    <h3 id="trophyTitle">🏆 Mes trophées</h3><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
+  </div></details>
+  <details class="card trophy-panel ui-disclosure" data-full-open><summary id="trophyTitle">Mes trophées</summary><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
     <p class="small">Or : variante maîtrisée au niveau 5, leçon 3/3 ou finale réussie sans aide. Argent : leçon terminée ou finale réussie avec aide. Un trophée acquis reste dans ta collection.</p>
     <label class="trophy-filter">Afficher les trophées<select id="trophyFilter"><option value="all">Tous</option><option value="opening">Ouvertures</option><option value="lesson">Leçons</option><option value="final">Finales</option></select></label>
     <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
-  </section>
-  <section class="card reward-panel" aria-labelledby="rewardTitle">
+  </details>
+  <details class="card reward-panel ui-disclosure" data-full-open><summary>Défis, rang et badges</summary>
     <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
     <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
     <p class="tiny mut" id="rewardNext"></p>
@@ -180,7 +183,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <label class="trophy-filter">Filtrer les badges<select id="badgeFilter"><option value="all">Tous les badges</option><option value="earned">Obtenus</option><option value="locked">À débloquer</option><option value="common">Communs</option><option value="rare">Rares</option><option value="epic">Épiques</option><option value="legendary">Légendaires</option></select></label>
     <div id="rewardBadges" class="reward-badges"></div><button id="badgeMore" class="btn sec hide">Voir plus de badges</button>
     <details class="tiny mut"><summary>Comment gagner de l'XP ?</summary><p>Problème sans erreur ni indice : 5 XP (10 par jour). Variante mémorisée sans aide : 10 XP (3). Finale réussie sans indice ni annulation : 15 XP (2). Revue d'au moins 10 coups évalués : 20 XP (2). Une même activité ne compte qu'une fois par jour. Défis remis à zéro à minuit ou le lundi. Les missions donnent des distinctions, pas d’XP supplémentaire. Réussis 2 objectifs sur 4 par jour ou 3 sur 4 par semaine. Les missions ne sont pas obligatoires et les badges acquis restent dans ta collection. L'XP commence en V2.4 et ne change pas ton Elo.</p></details>
-  </section>
+  </details>
 </section>
 
 <!-- ======== ÉCHIQUIER (commun) ======== -->
@@ -264,7 +267,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 </style>
 <section id="v-open" class="view hide">
   <nav class="section-nav" aria-label="Apprentissage"><button type="button" data-v="open" aria-current="page">Ouvertures</button><button type="button" data-v="academy">Académie</button></nav>
-  <div class="sect-h"><h2>Ouvertures</h2><button class="btn sm ghost" id="opChange">Répertoires</button></div>
+  <div class="sect-h"><h2>Ouvertures</h2><button class="btn sm ghost expert-duplicate" id="opChange">Répertoires</button></div>
   <div class="seg" id="opSeg" role="group" aria-label="Couleur et premier coup">
     <button data-k="w" aria-pressed="true">Blancs</button>
     <button data-k="be4">Noirs · 1.e4</button>
@@ -274,20 +277,19 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <details class="card op-library" id="opLibrary" open><summary id="opLibrarySummary">Choisir une variante</summary>
       <label class="lbl" for="opRepSelect">Répertoire</label>
       <select id="opRepSelect"></select>
-      <p class="small mut" id="opWhy" style="margin:6px 0 12px"></p>
+
       <label class="lbl" for="opSearch">Rechercher une ouverture</label>
       <input type="search" id="opSearch" placeholder="Ex. Sicilienne, Najdorf, e4 c5" autocomplete="off">
-      <div class="op-filters">
+      <details class="ui-disclosure" id="opExtraFilters" data-full-open><summary id="opFilterSummary">Filtres et maîtrise</summary><p class="small mut" id="opWhy"></p><div class="op-filters">
         <label class="lbl">Parcourir<select id="opScope"><option value="current">Ce répertoire</option><option value="group">Cette catégorie</option><option value="all">Tous les répertoires</option></select></label>
         <label class="lbl">Progression<select id="opFilter"><option value="all">Toutes</option><option value="due">À réviser</option><option value="new">À découvrir</option><option value="mastered">Maîtrisées</option><option value="examtodo">Examen à réussir</option><option value="examined">Examen réussi</option></select></label>
       </div>
-      <div class="row" style="justify-content:space-between"><span class="lbl" id="opCount" aria-live="polite"></span><span class="lbl" id="opDue"></span></div>
-      <div id="opMastery" class="opening-mastery"></div><div class="lines op-list" id="opLines"></div>
-      <button class="btn sm ghost" id="opClear" style="margin-top:8px">Effacer les filtres</button>
+      <div id="opMastery" class="opening-mastery"></div><button class="btn sm ghost" id="opClear">Effacer les filtres</button></details>
+      <div class="row" style="justify-content:space-between"><span class="lbl" id="opCount" aria-live="polite"></span><span class="lbl" id="opDue"></span></div><div class="lines op-list" id="opLines"></div>
     </details>
     <div id="opBoardArea">
       <div class="card" style="margin-bottom:10px">
-        <div class="lbl">Répertoire choisi</div>
+        <div class="lbl expert-duplicate">Répertoire choisi</div>
         <h3 id="opName" style="font-size:22px;margin:4px 0 6px"></h3>
         <div class="row" style="justify-content:space-between"><b id="opLineName">Choisis une variante</b><span id="opProgress" class="small mut"></span></div>
         <div class="seg" id="opModes" role="group" aria-label="Mode d’ouverture" style="margin-top:10px">
@@ -297,6 +299,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         </div>
       </div>
       <div class="board-toolbar"><span class="board-turn" id="opBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="op" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="opBoard"></div></div>
+      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div>
       <div class="ctl" id="opTrainCtrl">
         <button class="btn sec sm" id="opHint">Indice</button>
         <button class="btn sec sm" id="opShow">Montrer</button>
@@ -310,21 +313,21 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <button class="btn sec sm" id="opLast" aria-label="Dernier coup">›|</button>
         <button class="btn sm ghost" id="opAnalyse">Analyser cette position</button>
       </div>
-      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div>
+
       <div class="small" id="opExamScore" aria-live="polite"></div>
-      <details class="card opening-guide" id="opGuide" open style="margin-top:10px">
-        <summary>Comprendre la variante</summary>
-        <div id="opGuideContent"></div>
-      </details>
-      <div class="card" style="margin-top:10px">
-        <h3 class="panel-title">Coups de la variante</h3>
-        <div class="mvs" id="opMoves" style="margin-top:8px"></div>
-        <div class="hide" id="opBranchesBox"><div class="lbl" style="margin-top:12px">Autres coups du répertoire depuis cette position</div><div class="op-steps" id="opBranches"></div></div>
-      </div>
       <div class="row" style="margin-top:10px;justify-content:space-between">
         <button class="btn sm ghost" id="opPrevLine">Variante précédente</button><button class="btn sm ghost" id="opNextLine">Variante suivante</button>
         <a class="small" href="#opLibrary" id="opBackLibrary">Retour à la liste</a>
       </div>
+      <details class="card opening-guide ui-disclosure" id="opGuide" data-full-open style="margin-top:10px">
+        <summary>Comprendre la variante</summary>
+        <div id="opGuideContent"></div>
+      </details>
+      <details class="card ui-disclosure" id="opMovesPanel" data-full-open style="margin-top:10px"><summary>Coups et autres variantes</summary>
+        <div class="mvs" id="opMoves" style="margin-top:8px"></div>
+        <div class="hide" id="opBranchesBox"><div class="lbl" style="margin-top:12px">Autres coups du répertoire depuis cette position</div><div class="op-steps" id="opBranches"></div></div>
+      </details>
+
     </div>
   </div>
   <details class="card op-details"><summary>Mon répertoire personnel</summary><div id="myRepBox"></div></details>
@@ -354,7 +357,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <div class="play" style="margin-top:14px">
     <div>
       <div class="board-toolbar"><span class="board-turn" id="pzBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="pz" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="pzBoard"></div></div>
-      <div class="ctl">
+      <div class="fb info board-feedback" id="pzFb" role="status" aria-live="polite"></div><div class="ctl">
         <button class="btn sec sm" id="pzHint">Indice</button>
         <button class="btn sec sm" id="pzSol">Solution</button>
         <button class="btn sec sm" id="pzAna">Analyser</button>
@@ -362,25 +365,23 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       </div>
     </div>
     <div style="display:grid;gap:12px">
-      <div class="fb info" id="pzFb" role="status" aria-live="polite"></div><div id="pzLesson" class="card small hide" role="status"></div>
-      <div class="card">
+      <div id="pzLesson" class="card small hide" role="status"></div>
+      <details class="card ui-disclosure" data-full-open><summary>Niveau, série et options</summary>
         <div class="row" style="justify-content:space-between"><span class="lbl">Niveau du problème</span><b id="pzRating">—</b></div>
         <div class="small mut" id="pzSrc" style="margin-top:4px"></div>
         <div class="row" style="margin-top:12px;justify-content:space-between"><span class="lbl">Série en cours</span><b id="pzRun">0</b></div>
         <div class="row" style="justify-content:space-between"><span class="lbl">Résolus aujourd'hui</span><b id="pzToday">0</b></div>
         <label class="row small" style="margin-top:10px"><input type="checkbox" id="pzAuto" style="width:20px;height:20px"> Passer au suivant automatiquement</label>
-      </div>
-      <div class="card">
-        <div class="lbl" style="margin-bottom:6px">Tes réussites par thème</div>
+      </details>
+      <details class="card ui-disclosure" data-full-open><summary>Tes réussites par thème</summary>
         <div id="pzThStats"></div>
-      </div>
-      <div class="card">
-        <div class="lbl">Exercices tirés de tes parties</div>
+      </details>
+      <details class="card ui-disclosure" id="pzPersonalTools" data-full-open><summary>Créer des exercices à partir de mes parties</summary>
         <p class="small" style="margin:6px 0 10px">Stockfish relit tes dernières parties et transforme chaque grosse erreur en problème : tu rejoues la position et cherches le bon coup.</p>
         <div class="row"><button class="btn sm" id="pzGen">Analyser mes parties</button><button class="btn sm ghost hide" id="pzGenStop">Arrêter</button></div>
         <div class="small mut" id="pzGenTxt" style="margin-top:8px"></div>
         <div class="bar hide" id="pzGenBar" style="margin-top:6px"><i style="width:0"></i></div>
-      </div>
+      </details>
     </div>
   </div>
 </section>
@@ -407,7 +408,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="play">
       <div>
         <div class="board-toolbar"><span class="board-turn" id="egBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="eg" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="egBoard"></div></div>
-        <div class="ctl">
+        <div class="fb info board-feedback" id="egFb" role="status" aria-live="polite"></div><div class="ctl">
           <button class="btn sec sm" id="egHint">Indice</button>
           <button class="btn sec sm" id="egUndo">Annuler</button>
           <button class="btn sec sm" id="egAna">Analyser</button>
@@ -415,7 +416,6 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         </div>
       </div>
       <div style="display:grid;gap:12px">
-        <div class="fb info" id="egFb" role="status" aria-live="polite"></div>
         <div class="card">
           <div class="row" style="justify-content:space-between"><h3 id="egName" style="font-size:22px"></h3><span class="goal" id="egGoal"></span></div>
           <p class="small" id="egTip" style="margin:8px 0 0"></p>
@@ -443,6 +443,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
 </style>
 <section id="v-ana" class="view hide">
   <div class="sect-h"><h2>Analyse</h2><span class="small mut" id="anaDepth"></span></div>
+  <div class="analysis-start"><button class="btn sec" id="anaGames">Mes parties</button><button class="btn" id="anaVs">Jouer contre Stockfish</button></div>
   <div class="play">
     <div>
       <div class="evalbar"><i id="anaBar"></i></div>
@@ -482,13 +483,14 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
           <div id="anaFocus" class="coach-focus" style="margin-top:10px"></div>
         </div>
         <div class="row" style="margin-top:12px">
-          <label class="review-depth">Profondeur de revue<select id="anaReviewDepth"><option value="12">12 · Rapide</option><option value="15">15 · Approfondie</option><option value="18">18 · Très approfondie (plus lente)</option></select></label><button class="btn sm" id="anaReview">Revue complète</button><button class="btn sm sec hide" id="anaReviewStop">Arrêter la revue</button>
-          <button class="btn sm sec" id="anaGames">Mes parties</button>
-          <button class="btn sm sec" id="anaVs">Jouer contre Stockfish</button><button class="btn sm sec" id="vsHistory">Historique entraînements</button>
+<button class="btn sm" id="anaReview">Revue complète</button><button class="btn sm sec hide" id="anaReviewStop">Arrêter la revue</button>
+
         </div>
       </div>
       <section class="card coach-detail" id="anaCoachCard" aria-labelledby="anaCoachTitle"><h3 class="panel-title" id="anaCoachTitle">Comprendre le coup</h3><div id="anaLesson" aria-live="polite"></div></section>
-      <details class="card analysis-tools"><summary>Outils de position et import/export</summary>
+      <details class="card analysis-tools ui-disclosure" data-full-open><summary>Options avancées et historique</summary>
+        <label class="review-depth">Profondeur de revue<select id="anaReviewDepth"><option value="12">12 · Rapide</option><option value="15">15 · Approfondie</option><option value="18">18 · Très approfondie (plus lente)</option></select></label>
+        <button class="btn sm sec" id="vsHistory">Historique entraînements</button>
         <div class="row" style="margin-top:8px">
           <button class="btn sm ghost" id="anaNew">Position initiale</button>
           <button class="btn sm ghost" id="anaPaste">Coller FEN / PGN</button>
@@ -510,7 +512,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <div class="sect-h"><h2>Académie</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
     <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
-    <details class="card ac-path-card" open>
+    <details class="card ac-path-card ui-disclosure" data-full-open>
       <summary>Mon parcours personnalisé</summary>
       <div class="ac-control-grid">
         <label>Niveau du parcours<select id="acPathLevel"><option value="auto">Conseillé automatiquement</option><option value="1">Débutant</option><option value="2">Intermédiaire</option><option value="3">Avancé</option></select></label>
@@ -524,12 +526,12 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div id="acExamList" class="ac-exam-list"></div>
     </details>
     <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Débutant</button><button data-level="2" aria-pressed="false">Intermédiaire</button><button data-level="3" aria-pressed="false">Avancé</button></div>
-    <div class="ac-control-grid">
-      <label>Rechercher une leçon<input id="acSearch" type="search" placeholder="Ex. roque, pion, mat"></label>
+    <label class="ac-search">Rechercher une leçon<input id="acSearch" type="search" placeholder="Ex. roque, pion, mat"></label>
+    <details class="card ui-disclosure" data-full-open><summary>Filtrer les leçons</summary><div class="ac-control-grid">
       <label>Thème<select id="acCategory"><option value="all">Tous les thèmes</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
       <label>Progression<select id="acStatus"><option value="all">Toutes</option><option value="new">À découvrir</option><option value="review">À revoir</option><option value="done">Validées</option></select></label>
       <button id="acClear" class="btn sec">Effacer les filtres</button>
-    </div><p id="acCount" class="small mut" role="status"></p>
+    </div></details><p id="acCount" class="small mut" role="status"></p>
     <div id="acList" class="ac-list"></div>
   </div>
   <div id="acLesson" class="hide">
