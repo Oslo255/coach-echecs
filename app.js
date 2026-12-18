@@ -24,6 +24,7 @@ S.pzReview=S.pzReview||{};S.attempts=Array.isArray(S.attempts)?S.attempts:[];
 for(const [key,value] of Object.entries(S.pzDone||{}))if(value===2&&!S.pzReview[key])S.pzReview[key]={box:0,due:0};
 const save = () => store.set('state', S);
 const today = () => { const k = todayKey(); if (!S.days[k]) S.days[k] = { pz: 0, ln: 0, eg: 0, an: 0 }; return S.days[k]; };
+let lastBumpSaved=true;
 function bump(kind, reward) {
   const k = todayKey(), t = today(); t[kind]++;
   if (S.lastDay !== k) {
@@ -32,7 +33,7 @@ function bump(kind, reward) {
     S.streak = S.lastDay === yk ? S.streak + 1 : 1; S.lastDay = k;
   }
   const xp=reward?C.recordReward(S,kind,reward.id,reward.eligible):0;
-  save(); renderHome(); return xp;
+  lastBumpSaved=save(); renderHome(); return xp;
 }
 
 let toastT;
@@ -539,7 +540,7 @@ $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(view==='home'||view==='progress'))renderHome();});
 function renderHome() {
-  renderRewards();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();
+  renderRewards();renderTrophies();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();
   const d = new Date();
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hHello').textContent = 'Bonjour' + (profile?.user ? ' ' + profile.user : '') + ' !';
@@ -777,7 +778,7 @@ function renderOpList(){
   $('opCount').textContent=results.length+' variante'+(results.length===1?'':'s');
   $('opLines').innerHTML=results.length?results.map(x=>{
     const R2=REP[x.rep], l=R2.lines[x.i], active=op.line&&op.rep===x.rep&&op.idx===x.i;
-    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${esc(l[1].split(' ').slice(0,6).join(' '))}… · ${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
+    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${esc(l[1].split(' ').slice(0,6).join(' '))}… · ${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
   }).join(''):'<p class="small mut">Aucune variante ne correspond. Essaie un autre filtre ou élargis la recherche.</p>';
   const n=results.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx);
   $('opPrevLine').disabled=n<=0;
@@ -925,8 +926,10 @@ function opDone() {
   const good = op.errs === 0 && !op.helped && !op.learn;
   e.b = good ? Math.min(5, e.b + 1) : Math.max(op.learn ? 1 : 0, e.b - 1);
   const days = [0, 1, 3, 7, 16, 35][e.b]; e.due = Date.now() + days * 864e5 - 36e5; S.rep[k] = e;
+  const earned=good&&e.b===5&&C.unlockTrophy(S,'opening',k,op.line[0],2);
   const xp=bump('ln',{id:k,eligible:good});
-  setFb('opFb', good ? 'ok' : 'info', good ? `Ligne terminée sans faute ✓ Prochaine révision dans ${days} jour${days > 1 ? 's' : ''}.${xp?' +'+xp+' XP':''}` : `Ligne terminée avec ${op.errs} erreur${op.errs > 1 ? 's' : ''} : elle reviendra vite.`);
+  if(earned&&lastBumpSaved)announceTrophy('opening',k);
+  setFb('opFb', good ? 'ok' : 'info', good ? `Ligne terminée sans faute ✓ Prochaine révision dans ${days} jour${days > 1 ? 's' : ''}.${xp?' +'+xp+' XP':''}${earned&&lastBumpSaved?' · 🏆 Trophée or !':''}` : `Ligne terminée avec ${op.errs} erreur${op.errs > 1 ? 's' : ''} : elle reviendra vite.`);
   opBoard.arrows([]);renderOpList();opControls();
 }
 $('opSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C.openingKeys(REP,b.dataset.k).length)return;resetOpening(b.dataset.k);openInit();});
@@ -1221,10 +1224,10 @@ let eg = { d: null, c: null, user: 'w', lock: false, over: false, hist: [] };
 const egBoard = new Board($('egBoard'), { color: () => eg.user, canMove: () => eg.d && !eg.lock && !eg.over && eg.c.turn() === eg.user, onMove: m => egMove(m) });
 const GOALTXT = { mate: 'Mater', promote: 'Promouvoir', draw: 'Défendre' };
 function egInit() {
-  $('egTot').textContent = EG.length; $('egDone').textContent = Object.keys(S.egDone).length;
+  $('egTot').textContent = EG.length; $('egDone').textContent = EG.filter(e=>S.egDone[e.id]).length;
   if (eg.d) return;
   const groups = [...new Set(EG.map(e => e.g))];
-  $('egList').innerHTML = groups.map(g => `<div class="eggrp"><h3>${esc(g)}</h3><div class="egl">` + EG.filter(e => e.g === g).map(e => `<button class="eg" data-id="${e.id}"><span class="ck ${S.egDone[e.id] ? 'on' : ''}">${S.egDone[e.id] ? '✓' : ''}</span><span class="nm">${esc(e.name)}<span class="sb">${e.goal === 'draw' ? 'Tu défends : tenir la nulle' : e.goal === 'mate' ? 'Objectif : mater' : 'Objectif : aller à dame'}</span></span><svg viewBox="0 0 40 40" width="34" height="34"><use href="#p-${e.fen.split(' ')[1]}${e.goal === 'mate' ? 'k' : e.goal === 'draw' ? 'r' : 'p'}"/></svg></button>`).join('') + '</div></div>').join('');
+  $('egList').innerHTML = groups.map(g => `<div class="eggrp"><h3>${esc(g)}</h3><div class="egl">` + EG.filter(e => e.g === g).map(e => `<button class="eg" data-id="${e.id}"><span class="ck ${S.egDone[e.id] ? 'on' : ''}">${S.egDone[e.id] ? '✓' : ''}</span><span class="nm">${esc(e.name)}${trophyBadge("final",e.id)}<span class="sb">${e.goal === 'draw' ? 'Tu défends : tenir la nulle' : e.goal === 'mate' ? 'Objectif : mater' : 'Objectif : aller à dame'}</span></span><svg viewBox="0 0 40 40" width="34" height="34"><use href="#p-${e.fen.split(' ')[1]}${e.goal === 'mate' ? 'k' : e.goal === 'draw' ? 'r' : 'p'}"/></svg></button>`).join('') + '</div></div>').join('');
 }
 $('egList').addEventListener('click', e => { const b = e.target.closest('.eg'); if (b) egStart(b.dataset.id); });
 function egStart(id) {
@@ -1247,9 +1250,9 @@ function egCheck(last) {
   return false;
 }
 function egEnd(ok, msg) {
-  if(eg.over)return true;eg.over = true;let xp=0;
-  if (ok) { if (!S.egDone[eg.d.id]) S.egDone[eg.d.id] = 1; xp=bump('eg',{id:eg.d.id,eligible:!eg.assisted}); }
-  setFb('egFb', ok ? 'ok' : 'bad', (ok ? '✓ ' : '✗ ') + esc(msg)+(xp?' · +'+xp+' XP':''));
+  if(eg.over)return true;eg.over = true;let xp=0,earned=false;
+  if (ok) { if (!S.egDone[eg.d.id]) S.egDone[eg.d.id] = 1; earned=C.unlockTrophy(S,'final',eg.d.id,eg.d.name,eg.assisted?1:2);xp=bump('eg',{id:eg.d.id,eligible:!eg.assisted});if(earned&&lastBumpSaved)announceTrophy('final',eg.d.id);egInit(); }
+  setFb('egFb', ok ? 'ok' : 'bad', (ok ? '✓ ' : '✗ ') + esc(msg)+(xp?' · +'+xp+' XP':'')+(earned&&lastBumpSaved?' · '+(eg.assisted?'🥈 Trophée argent !':'🏆 Trophée or !'):''));
   return true;
 }
 async function egMove(mv) {
@@ -1802,10 +1805,11 @@ addEventListener('storage',e=>{if(e.key===null||e.key==='cc_bundle_v2'||['cc_pro
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelLiveAnalysis();if(ana.vs)vsPause(true);}else if(view==='ana')anaRefresh();});
 
 /* ---------- Académie, leçons interactives hors ligne ---------- */
-const A=CoachAcademy,AC_LEVELS=['','Fondamentaux','Tactique','Stratégie'];
+const A=CoachAcademy,AC_LEVELS=['','Débutant','Intermédiaire','Avancé'];
 let acFilter='all',ac=null;
 const acBoard=new Board($('acBoard'),{canMove:()=>view==='academy'&&!!ac&&!ac.finished&&ac.step<2&&!ac.answered,color:()=>ac?.c?.turn(),onMove:acMove});
 const acProgress=()=>S.academy||{};
+const acCompleted=()=>A.lessons.filter(l=>acProgress()[l.id]?.attempts).length;
 const acPassed=()=>A.lessons.filter(l=>acProgress()[l.id]?.best===3).length;
 const acRecommend=()=>A.recommend(acProgress(),mainElo(),C.coachInsights(S));
 function renderAcademyHome(){
@@ -1814,7 +1818,7 @@ function renderAcademyHome(){
  $('academyHomeGo').onclick=()=>{ac=null;go('academy');};
 }
 function renderAcademy(){
- $('acTotal').textContent=acPassed()+' / '+A.lessons.length+' validées';
+ $('acTotal').textContent=acCompleted()+' terminées · '+acPassed()+' / '+A.lessons.length+' validées';
  $('acCatalog').classList.toggle('hide',!!ac);$('acLesson').classList.toggle('hide',!ac);
  if(ac){renderAcStep();return;}
  const rec=acRecommend(),elo=mainElo(),level=A.suggestedLevel(elo);
@@ -1822,9 +1826,13 @@ function renderAcademy(){
  $('acRecTitle').textContent=rec?rec.title:'Toutes les compétences sont validées';
  $('acRecText').textContent=rec?AC_LEVELS[rec.level]+' · Deux positions à jouer et une question de compréhension.':'Rejoue un cours à tout moment. Les niveaux sont indicatifs.';
  $('acRecGo').disabled=!rec;$('acRecGo').onclick=()=>{if(rec)acStart(rec.id);};
- $('acProgress').textContent=acPassed()+' / '+A.lessons.length;$('acProgressBar').style.width=(100*acPassed()/A.lessons.length)+'%';$('acProgressTrack').setAttribute('aria-valuenow',acPassed());
+ $('acProgress').textContent=acPassed()+' / '+A.lessons.length;$('acProgressBar').style.width=(100*acPassed()/A.lessons.length)+'%';$('acProgressTrack').setAttribute('aria-valuenow',acPassed());$('acProgressTrack').setAttribute('aria-valuemax',A.lessons.length);
  $('acFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===acFilter)));
- $('acList').innerHTML=A.lessons.filter(l=>acFilter==='all'||String(l.level)===acFilter).map(l=>{const p=acProgress()[l.id];return `<button class="ac-card ${p?.best===3?'passed':''}" data-lesson="${l.id}"><span class="tiny mut">${AC_LEVELS[l.level]}</span><b>${esc(l.title)}</b><span class="ac-state">${p?.best===3?'✓ Validé · 3/3':p?'À revoir · meilleur score '+p.best+'/3':'À découvrir'}</span></button>`;}).join('');
+ const groups=A.catalog(acProgress(),{level:acFilter,category:$('acCategory').value,status:$('acStatus').value,query:$('acSearch').value});
+ const count=groups.reduce((n,g)=>n+g.groups.reduce((m,c)=>m+c.lessons.length,0),0);
+ $('acCount').textContent=count+' leçon'+(count!==1?'s':'')+' affichée'+(count!==1?'s':'')+' sur '+A.lessons.length;
+ $('acList').innerHTML=groups.map(g=>`<section class="ac-group"><h3>${AC_LEVELS[g.level]}</h3>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acProgress()[l.id];return `<button class="ac-card ${p?.best===3?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===3?'✓ Validé · 3/3':p?'Terminé · à revoir · '+p.best+'/3':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</section>`).join('')||'<p class="small mut">Aucune leçon ne correspond aux filtres.</p>';
+
 }
 function acStart(id){
  const lesson=A.lessons.find(l=>l.id===id);if(!lesson)return;
@@ -1835,7 +1843,7 @@ function acFeedback(kind,msg){ac.feedback=msg;ac.feedbackKind=kind;setFb('acFeed
 function renderAcStep(){
  const l=ac.lesson,boardStep=ac.step<2; $('acTitle').textContent=l.title;$('acTheory').textContent=l.theory;
  $('acPractice').classList.toggle('hide',ac.finished);$('acResult').classList.toggle('hide',!ac.finished);
- if(ac.finished){$('acResultTitle').textContent=ac.score===3?'Compétence validée !':'Cours terminé';$('acResultScore').textContent=ac.score+' / 3 réponses autonomes';$('acResultText').textContent=ac.score===3?'Les trois réponses ont été trouvées sans erreur ni indice.':'Refais le cours sans erreur ni indice pour valider cette compétence.';if(!ac.saved)$('acResultText').textContent+=' Progression non enregistrée sur cet appareil.';return;}
+ if(ac.finished){$('acResultTitle').textContent=ac.score===3?'Compétence validée !':'Cours terminé';$('acResultScore').textContent=ac.score+' / 3 réponses autonomes';$('acResultText').textContent=ac.score===3?'Les trois réponses ont été trouvées sans erreur ni indice.':'Refais le cours sans erreur ni indice pour valider cette compétence.';if(ac.trophy&&ac.saved)$('acResultText').textContent+=ac.score===3?' 🏆 Trophée or obtenu !':' 🥈 Trophée argent obtenu !';if(!ac.saved)$('acResultText').textContent+=' Progression non enregistrée sur cet appareil.';return;}
  $('acStepLabel').textContent=(ac.step+1)+' / 3 · '+(boardStep?'Position à jouer':'Question');
  $('acScore').textContent=ac.score+' / 3';$('acStepBar').innerHTML=[0,1,2].map(i=>'<i class="'+(i<=ac.step?'on':'')+'"></i>').join('');
  $('acQuestion').textContent=boardStep?l.tasks[ac.step].prompt:l.quiz.prompt;
@@ -1860,11 +1868,13 @@ function acAnswer(i){
 function acNext(){
  if(!ac||ac.finished||!ac.answered)return;
  if(ac.step===2){
-  ac.finished=true;C.recordLesson(S,ac.lesson.id,ac.score);ac.saved=save();renderAcademyHome();renderAcademy();return;
+  ac.finished=true;C.recordLesson(S,ac.lesson.id,ac.score);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,ac.score===3?2:1);ac.saved=save();renderAcademyHome();renderAcademy();renderTrophies();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
  }
  ac.step++;ac.independent=true;ac.answered=false;ac.feedback='';ac.feedbackKind='info';ac.c=ac.step<2?new Chess(ac.lesson.tasks[ac.step].fen):null;renderAcStep();
 }
 $('acFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b){acFilter=b.dataset.level;renderAcademy();}});
+$('acCategory').onchange=$('acStatus').onchange=$('acSearch').oninput=renderAcademy;
+$('acClear').onclick=()=>{acFilter='all';$('acCategory').value='all';$('acStatus').value='all';$('acSearch').value='';renderAcademy();};
 $('acList').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)acStart(b.dataset.lesson);});
 $('acQuiz').addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(b)acAnswer(+b.dataset.answer);});
 $('acHint').onclick=()=>{if(!ac||ac.finished||ac.answered||ac.step>=2)return;ac.independent=false;const u=ac.lesson.tasks[ac.step].answers[0];acBoard.arrows([{from:u.slice(0,2),to:u.slice(2,4)}]);acFeedback('info','La flèche indique un coup qui répond à la consigne.');};
@@ -1958,8 +1968,31 @@ function openCoachGoals(){
 $('weekEdit').onclick=openCoachGoals;
 
 /* ---------- Démarrage ---------- */
+/* Trophées individuels : acquis permanents et indépendants de l'XP. */
+const TROPHY_LABELS={opening:'Ouverture',lesson:'Leçon',final:'Finale'};
+let trophyLimit=8;
+function trophyBadge(kind,key){const t=C.trophyFor(S,kind,key);return t?` <span class="trophy-mini" aria-label="Trophée ${t.rank===2?'or':'argent'}" title="Trophée ${t.rank===2?'or':'argent'}">${t.rank===2?'🏆':'🥈'}</span>`:'';}
+function announceTrophy(kind,key){const t=C.trophyFor(S,kind,key);if(t)toast((t.rank===2?'🏆 Trophée or : ':'🥈 Trophée argent : ')+t.title);}
+function migrateTrophies(){
+ if(!C.validTrophies(S.trophies))return;
+ let changed=false;
+ for(const [r,R] of Object.entries(REP))R.lines.forEach((l,i)=>{const k=repKey(r,i);if(S.rep[k]?.b===5)changed=C.unlockTrophy(S,'opening',k,l[0],2,null)||changed;});
+ for(const l of A.lessons){const p=S.academy[l.id];if(p?.attempts)changed=C.unlockTrophy(S,'lesson',l.id,l.title,p.best===3?2:1,null)||changed;}
+ for(const e of EG)if(S.egDone[e.id])changed=C.unlockTrophy(S,'final',e.id,e.name,1,null)||changed;
+ if(changed)save();
+}
+function renderTrophies(){
+ const {counts,items,gold}=C.trophySummary(S),filter=$('trophyFilter').value||'all',visible=items.filter(t=>filter==='all'||t.kind===filter);
+ $('homeTrophyCount').textContent=items.length+' trophée'+(items.length!==1?'s':'')+' obtenu'+(items.length!==1?'s':'');
+ $('trophySummary').textContent=items.length+' trophées · '+gold+' or · '+(items.length-gold)+' argent';
+ $('trophyCounts').textContent=counts.opening+' ouvertures · '+counts.lesson+' leçons · '+counts.final+' finales';
+ $('trophyList').innerHTML=visible.slice(0,trophyLimit).map(t=>`<article class="trophy-card"><span class="trophy-medal" aria-hidden="true">${t.rank===2?'🏆':'🥈'}</span><div><b>${esc(t.title)}</b><span class="small mut">${TROPHY_LABELS[t.kind]} · ${t.rank===2?'Or':'Argent'}</span></div></article>`).join('')||'<p class="small mut">Aucun trophée dans cette catégorie pour le moment.</p>';
+ $('trophyMore').classList.toggle('hide',visible.length<=trophyLimit);
+}
+$('trophyFilter').onchange=()=>{trophyLimit=8;renderTrophies();};
+$('trophyMore').onclick=()=>{trophyLimit+=12;renderTrophies();};
 function start(snap) {
-  mergeMyRep();
+  mergeMyRep();migrateTrophies();
   const v = (snap && snap.view) || location.hash.slice(1);
   go(['home', 'open', 'puz', 'end', 'ana', 'academy', 'progress'].includes(v) ? v : 'home');
   if (!profile) openOnb(1);
