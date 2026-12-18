@@ -471,6 +471,10 @@ function renderHome() {
   $('sStreak').textContent = C.streak(S);
   const P = plan(), T = today();
   $('coachReason').textContent=P.reason; $('reviewCount').textContent=P.due ? P.due+' problème(s) à revoir' : 'Révisions à jour';
+  const insight=C.coachInsights(S), phaseNames={op:'ouvertures',mid:'milieu de partie',end:'finales'};
+  $('coachEvidence').textContent=insight.games?('Sur '+insight.games+' parties analysées récemment : '+insight.n+' coups évalués, indice moyen '+insight.quality+'/100. '+(insight.priority?'Priorité : '+phaseNames[insight.priority]+'.':'Pas de faiblesse majeure établie sur les phases suffisamment documentées.')):'Analyse une partie pour obtenir un diagnostic plus précis.';
+  $('coachAction').textContent=insight.priority?'Travailler : '+phaseNames[insight.priority]:insight.theme?'Travailler : '+thName(insight.theme):'Analyser mes parties';
+  $('coachAction').onclick=()=>{if(insight.priority==='op')go('open');else if(insight.priority==='end')go('end');else if(insight.priority==='mid'||insight.theme){pz.src='base';pz.th=insight.theme||'weak';pz.p=null;go('puz');}else{go('ana');$('anaGames').click();}};
   $('coachTarget').textContent=profile?.target&&mainElo()?Math.max(0,profile.target-mainElo())+' points Elo avant ton objectif':'Définis un objectif Elo dans tes réglages.';
   const items = [
     ['open', 'Ouvertures', `Réviser ${P.ln} ligne${P.ln > 1 ? 's' : ''} · ~${P.min[0]} min`, T.ln, P.ln, 't1'],
@@ -910,7 +914,7 @@ async function reviewGame(g, depth, onProg) {
     const history=mvs.slice(0,i).map(m=>m.from+m.to+(m.promotion||'')).join(' ');
     const r = await eng.run(fens[i], { depth, key: 'rev', position:'position fen '+(g.start||START)+(history?' moves '+history:'') });
     if (!r || !r.lines[0]?.s) return null;
-    ev.push({ s: r.lines[0]?.s, pv: r.lines[0]?.pv || [r.best] });
+    ev.push({ s: r.lines[0]?.s, pv: r.lines[0]?.pv || [r.best], depth:r.lines[0]?.d, requestedDepth:depth });
     onProg && onProg(i + 1, fens.length);
   }
   return { fens, mvs, ev };
@@ -928,21 +932,30 @@ function classify(R) {
     return { k: 'ok', loss };
   });
 }
+const isPersonalGame=g=>!!(g&&userName()&&[g.w,g.b].some(n=>typeof n==='string'&&n.toLowerCase()===userName()));
+function rememberCoach(g,R){
+  if(!isPersonalGame(g)||!C.result(g.r))return;
+  const me=myColor(g);if(!g.id||!['w','b'].includes(me))return;
+  const summary=C.reviewSummary(R,me);if(!summary.n)return;
+  S.coachReviews=(S.coachReviews||[]).filter(x=>x.id!==g.id);
+  S.coachReviews.push({id:g.id,at:Date.now(),side:me,...summary});
+  S.coachReviews=S.coachReviews.slice(-100);
+}
 function nonPawn(fen) { const V = { q: 9, r: 5, b: 3, n: 3 }; let t = 0; for (const ch of fen.split(' ')[0]) { const v = V[ch.toLowerCase()]; if (v) t += v; } return t; }
 function harvest(g, R) {
-  const cl = classify(R), me = myColor(g), opp = me === 'w' ? g.b : g.w; let n = 0;
+  const cl = classify(R), coach=R.coach||C.analyseMoves(R), me = myColor(g), opp = me === 'w' ? g.b : g.w; let n = 0;
   S.phase = S.phase || { op: { n: 0, e: 0 }, mid: { n: 0, e: 0 }, end: { n: 0, e: 0 } };
   if (!S.phaseDone) S.phaseDone = {};
   if (!S.phaseDone[g.id]) { S.phaseDone[g.id] = 1;
     cl.forEach((x, i) => { if (R.mvs[i].color !== me) return; const ph = i < 24 ? 'op' : nonPawn(R.fens[i]) <= 26 ? 'end' : 'mid'; S.phase[ph].n++; if (x.k === 'blunder' || x.k === 'mistake') S.phase[ph].e++; });
   }
   cl.forEach((x, i) => {
-    if (R.mvs[i].color !== me || (x.k !== 'blunder' && x.k !== 'mistake')) return;
-    const e = R.ev[i]; if (!e.pv.length) return;
+    if (R.mvs[i].color !== me || (![x.k,coach[i].k].some(k=>k==='blunder'||k==='mistake'))) return;
+    const e = R.ev[i]; if (!e.pv.length||coach[i].k==='unknown') return;
     const isMate = e.s && e.s.mate > 0 === (me === 'w') && e.s.mate !== undefined && e.s.mate !== 0;
     const moves = isMate ? e.pv.slice(0, Math.min(e.pv.length, Math.abs(e.s.mate) * 2 - 1)) : e.pv.slice(0, 1);
     const id = g.id + ':' + i;
-    if (S.mine.some(p => p.id === id)) return;
+    if (S.mine.some(p => p.id === id)||!C.legalLine(Chess,R.fens[i],moves,true)) return;
     const elo = (me === 'w' ? g.we : g.be) || Math.round(S.pzElo);
     S.mine.push({ id, fen: R.fens[i], moves, rating: elo + (x.k === 'blunder' ? -50 : 100), src: `ta partie contre ${opp} (${g.d}), coup ${Math.floor(i / 2) + 1}`, mate: isMate ? 1 : 0 });
     n++;
@@ -960,7 +973,7 @@ $('pzGen').onclick = async () => {
     const g = mg[k];
     const R = await reviewGame(g, 10, (i, n) => { $('pzGenTxt').textContent = `Partie ${k + 1}/${mg.length} contre ${myColor(g) === 'w' ? g.b : g.w} · position ${i}/${n} · ${made} exercice${made > 1 ? 's' : ''} créé${made > 1 ? 's' : ''}`; $('pzGenBar').firstChild.style.width = ((k + i / n) / mg.length * 100) + '%'; });
     if (!R) {interrupted=true;break;}
-    made += harvest(g, R); S.reviewed[g.id] = 1; save(); $('pzMineN').textContent = S.mine.length;
+    made += harvest(g, R); rememberCoach(g,R); S.reviewed[g.id] = 1; save(); $('pzMineN').textContent = S.mine.length;
   }}catch(e){interrupted=true;console.warn(e);}
   reviewBusy=false; $('pzGen').disabled = false; $('pzGenStop').classList.add('hide'); $('pzGenBar').classList.add('hide');
   $('pzGenTxt').textContent = interrupted||genStop?`Analyse interrompue · ${made} exercice(s) enregistré(s).`: made > 1 ? `${made} nouveaux exercices tirés de tes parties.` : made ? '1 nouvel exercice tiré de tes parties.' : 'Aucune grosse erreur trouvée : pas de nouvel exercice.';
@@ -1046,22 +1059,51 @@ const MK = { blunder: ['??', '#e3120b'], mistake: ['?', '#e8890c'], inacc: ['?!'
 function anaRefresh() {
   const c = anaChess(); const last = ana.idx ? ana.mv[ana.idx - 1] : null;
   anaBoard.setChess(c, last);
-  if (ana.rev && last) { const k = ana.rev.cl[ana.idx - 1]?.k; if (MK[k] && k !== 'best') anaBoard.marks = { [last.to]: { t: MK[k][0], c: MK[k][1] } }; anaBoard.render(); }
+  if (ana.rev && last) { const k = ana.rev.coach[ana.idx - 1]?.k; if (MK[k] && k !== 'best') anaBoard.marks = { [last.to]: { t: MK[k][0], c: MK[k][1] } }; anaBoard.render(); }
   $('anaFen').textContent = c.fen();
   let s = ''; const n0 = +ana.start.split(' ')[5] || 1, t0 = ana.start.split(' ')[1];
   ana.mv.forEach((m, i) => {
     const ply = i + (t0 === 'b' ? 1 : 0);
     if (ply % 2 === 0) s += `<span class="n">${n0 + ply / 2}.</span>`; else if (i === 0) s += `<span class="n">${n0}…</span>`;
-    let mk = ''; if (ana.rev) { const k = ana.rev.cl[i]?.k; if (MK[k] && k !== 'best') mk = `<b style="color:${MK[k][1]}">${MK[k][0]}</b>`; }
+    let mk = ''; if (ana.rev) { const k = ana.rev.coach[i]?.k; if (MK[k] && k !== 'best') mk = `<b style="color:${MK[k][1]}">${MK[k][0]}</b>`; }
     s += `<span data-i="${i + 1}" class="${i + 1 === ana.idx ? 'cur' : ''}">${esc(m.san)}${mk}</span> `;
   });
   if (c.in_checkmate()) s += ' <b>Échec et mat</b>'; else if (c.in_draw()) s += ' <b>Nulle</b>';
   $('anaMoves').innerHTML = s || '<span class="mut">Joue un coup sur l\'échiquier ou charge une partie.</span>';
   const cur = $('anaMoves').querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
   $('anaVs').textContent = ana.vs ? 'Arrêter la partie' : 'Jouer contre Stockfish';
-  if (ana.rev) anaGraph();
+  if (ana.rev) {anaGraph();renderCoachLesson();}
   if (view === 'ana') anaEval(c);
 }
+function renderCoachLesson(){
+  const R=ana.rev, i=ana.idx-1, x=R.coach?.[i], lesson=$('anaLesson');
+  const critical=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!isPersonalGame(ana.game)||R.mvs[j].color===myColor(ana.game))?j+1:0).filter(Boolean);
+  $('anaCriticalPrev').disabled=!critical.some(j=>j<ana.idx);
+  $('anaCriticalNext').disabled=!critical.some(j=>j>ana.idx);
+  if(!x){lesson.textContent='Sélectionne un coup sur la liste ou utilise les boutons d’erreur pour afficher le conseil.';return;}
+  if(x.k==='unknown'){lesson.textContent='Évaluation insuffisante pour ce coup.';return;}
+  const move=R.mvs[i], fen=R.fens[i], board=new Chess(fen), best=board.move(uciObj(x.best));
+  const names={blunder:'Gaffe',mistake:'Erreur',inacc:'Imprécision',best:'Meilleur coup proposé',ok:'Coup acceptable'};
+  const piece={p:'pion',n:'cavalier',b:'fou',r:'tour',q:'dame',k:'roi'};
+  const facts=[];
+  if(best?.captured)facts.push('Le coup proposé capture '+(best.captured==='q'?'une dame':'un '+piece[best.captured])+'.');
+  if(best?.san.includes('#'))facts.push('Il donne échec et mat.');
+  else if(best?.san.includes('+'))facts.push('Il donne échec.');
+  if(best?.promotion)facts.push('Il transforme un pion en '+piece[best.promotion]+'.');
+  if(best?.flags.includes('k')||best?.flags.includes('q'))facts.push('Il met le roi à l’abri par le roque (sans garantie de sécurité).');
+  const advice=x.phase==='op'?'Vérifie le développement, le contrôle du centre et la sécurité du roi.':x.phase==='end'?'Vérifie l’activité du roi, les pions passés et les échanges.':'Compare les échecs, captures et menaces des deux camps.';
+  const recommendation=best?best.san:'—', line=pvSan(fen,R.ev[i].pv,6);
+  lesson.innerHTML='<h3 style="font-size:19px">'+esc(names[x.k])+' · '+esc(move.san)+'</h3><div class="small mut">Indice de position pour '+(move.color==='w'?'les blancs':'les noirs')+' : '+Math.round(x.before)+' → '+Math.round(x.after)+'/100.</div><p class="small"><b>Alternative Stockfish :</b> '+esc(recommendation)+(line?' · '+esc(line):'')+'</p><p class="small">'+esc(facts.join(' '))+(facts.length?' ':'')+esc(advice)+'</p><button class="btn sm ghost" id="anaBeforeLesson">Revoir la position avant ce coup</button>';
+  $('anaBeforeLesson').onclick=()=>{ana.idx=i;anaRefresh();};
+}
+function nextCritical(direction){
+ const R=ana.rev;if(!R)return;
+ const ids=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!isPersonalGame(ana.game)||R.mvs[j].color===myColor(ana.game))?j+1:0).filter(Boolean);
+ const idx=direction>0?ids.find(j=>j>ana.idx):ids.filter(j=>j<ana.idx).pop();
+ if(idx!==undefined){ana.idx=idx;anaRefresh();}
+}
+$('anaCriticalPrev').onclick=()=>nextCritical(-1);
+$('anaCriticalNext').onclick=()=>nextCritical(1);
 function anaEval(c) {
   const fen = c.fen();
   if (!$('anaOn').checked) { eng.cancel('ana'); $('anaPv').textContent = 'Moteur désactivé.'; anaBoard.arrows([]); return; }
@@ -1083,7 +1125,7 @@ function anaGraph() {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const xi = (ana.idx / Math.max(1, n - 1)) * W;
   svg.innerHTML = `<path d="M0 ${H} ${pts.map(p => 'L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')} L${W} ${H}Z" fill="#f4f4f4"/><path d="M0 ${H / 2}H${W}" stroke="#888" stroke-dasharray="3 3"/>` +
-    ana.rev.cl.map((x, i) => MK[x.k] && x.k !== 'best' && x.k !== 'inacc' ? `<circle cx="${pts[i + 1][0]}" cy="${pts[i + 1][1]}" r="3.5" fill="${MK[x.k][1]}"/>` : '').join('') +
+    ana.rev.coach.map((x, i) => MK[x.k] && x.k !== 'best' && x.k !== 'inacc' ? `<circle cx="${pts[i + 1][0]}" cy="${pts[i + 1][1]}" r="3.5" fill="${MK[x.k][1]}"/>` : '').join('') +
     `<line x1="${xi}" x2="${xi}" y1="0" y2="${H}" stroke="#e3120b" stroke-width="2"/>`;
 }
 $('anaGraph').addEventListener('click', e => { if (!ana.rev) return; const r = e.currentTarget.getBoundingClientRect(); ana.idx = Math.max(0,Math.min(ana.mv.length,Math.round((e.clientX-r.left)/r.width*ana.mv.length))); anaRefresh(); });
@@ -1132,10 +1174,12 @@ $('anaReview').onclick = async () => {
   const btn = $('anaReview');
   let R;try{R=await reviewGame(g,12,(i,n)=>{btn.textContent=`Revue… ${Math.round(i/n*100)} %`;});}catch(e){console.warn(e);}finally{reviewBusy=false;btn.disabled=false;btn.textContent='Revue complète';}
   if (!R||ana!==session||JSON.stringify(ana.mv.map(m=>m.san))!==stamp) {toast('Revue annulée ou interrompue.');return anaRefresh();}
-  R.cl = classify(R); ana.rev = R; $('anaRev').classList.remove('hide');
-  const cnt = c => R.cl.filter((x, i) => x.k === c && (!ana.game || R.mvs[i].color === myColor(ana.game))).length;
+  R.cl = classify(R); R.coach=C.analyseMoves(R); ana.rev = R; $('anaRev').classList.remove('hide');
+  const cnt = c => R.coach.filter((x, i) => x.k === c && (!isPersonalGame(ana.game) || R.mvs[i].color === myColor(ana.game))).length;
   $('anaSum').innerHTML = `<div><b style="color:#e3120b">${cnt('blunder')}</b>gaffes</div><div><b style="color:#e8890c">${cnt('mistake')}</b>erreurs</div><div><b style="color:#b8960f">${cnt('inacc')}</b>imprécisions</div>`;
-  if (ana.game && C.result(ana.game.r) && ana.game.m.join(' ')===g.m.join(' ')) { const made = harvest(ana.game, R); S.reviewed[ana.game.id] = 1; save(); if (made) toast(made + ' exercice(s) ajouté(s) aux Problèmes'); }
+  const sides=isPersonalGame(ana.game)?[myColor(ana.game)]:['w','b'];
+  $('anaQuality').textContent=sides.map(side=>{const s=C.reviewSummary(R,side);return (side==='w'?'Blancs':'Noirs')+' : '+(s.n?s.quality+'/100 · '+s.n+' coups':'non évalués');}).join(' | ')+' — indice pédagogique interne, pas une précision Chess.com ni une probabilité de victoire.';
+  if (isPersonalGame(ana.game) && C.result(ana.game.r) && ana.game.m.join(' ')===g.m.join(' ')) { const made = harvest(ana.game, R); rememberCoach(ana.game,R); S.reviewed[ana.game.id] = 1; save(); if (made) toast(made + ' exercice(s) ajouté(s) aux Problèmes'); }
   bump('an'); anaRefresh();
 };
 $('anaVs').onclick = () => {

@@ -41,3 +41,7 @@ Avant toute migration vers un site existant : exporter la progression actuelle d
 Avec Node.js 18+ : `node --test tests/regression.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
 
 Voir `CHANGELOG-V2.md` et `THIRD_PARTY_NOTICES.md` pour les modifications et les limites de cette bêta.
+
+## Version 2.1 bêta
+
+Analyse par coup, navigation entre erreurs, indice pédagogique interne et coach enrichi à partir des bilans récents. Voir [CHANGELOG-V2.1.md](CHANGELOG-V2.1.md). Les sauvegardes V2 restent compatibles et les dates de révision modernes sont acceptées à la restauration.
