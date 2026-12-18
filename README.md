@@ -57,3 +57,7 @@ Gère plusieurs profils **locaux** depuis Réglages, exporte tous les profils ou
 ## Version 2.4 bêta
 
 Des défis quotidiens et hebdomadaires, six récompenses et des niveaux XP valorisent la réussite autonome. Les points sont locaux à chaque profil et indépendants de l'Elo ; les sauvegardes des versions précédentes restent compatibles. Voir [les changements et règles de progression](CHANGELOG-V2.4.md).
+
+## Version 2.5 bêta
+
+Le coach transforme les erreurs de parties personnelles en corrections ciblées, propose leur révision par phase de jeu, montre le coup joué et le coup recommandé après l'exercice et compare les analyses suffisamment documentées. Le plan du jour adapte son budget à ces corrections. Voir [le journal de version](CHANGELOG-V2.5.md).

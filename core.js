@@ -86,7 +86,7 @@ function validateBackup(d,Chess){
  if(!Object.values(state.days).every(x=>isObj(x)&&['pz','ln','eg','an'].every(k=>number(x[k]))))throw Error('activité invalide');
  if(state.repSel!==null&&(!isObj(state.repSel)||!Object.values(state.repSel).every(x=>text(x,100))))throw Error('répertoire invalide');
  if(state.lastDay!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(state.lastDay))throw Error('date invalide');
- if(!Array.isArray(state.mine)||!state.mine.every(p=>isObj(p)&&text(p.id,4000)&&text(p.src,4000)&&number(p.rating,0,10000)&&text(p.fen,200)&&legalLine(Chess,p.fen,p.moves,true)&&(p.coachPriority===undefined||number(p.coachPriority,0,100))&&(p.coachPhase===undefined||['op','mid','end'].includes(p.coachPhase))&&(!p.th||(Array.isArray(p.th)&&p.th.every(t=>text(t,100))))))throw Error('exercices invalides');
+ if(!Array.isArray(state.mine)||!state.mine.every(p=>isObj(p)&&text(p.id,4000)&&text(p.src,4000)&&number(p.rating,0,10000)&&text(p.fen,200)&&legalLine(Chess,p.fen,p.moves,true)&&(p.coachPriority===undefined||number(p.coachPriority,0,100))&&(p.coachPhase===undefined||['op','mid','end'].includes(p.coachPhase))&&(p.coachEvidence===undefined||(isObj(p.coachEvidence)&&validUci(p.coachEvidence.played)&&validUci(p.coachEvidence.best)&&p.coachEvidence.best===p.moves[0]&&legalLine(Chess,p.fen,[p.coachEvidence.played],true)&&number(p.coachEvidence.before,0,100)&&number(p.coachEvidence.after,0,100)&&p.coachEvidence.after<=p.coachEvidence.before&&Number.isInteger(p.coachEvidence.ply)&&number(p.coachEvidence.ply,1,1500)))&&(!p.th||(Array.isArray(p.th)&&p.th.every(t=>text(t,100))))))throw Error('exercices invalides');
  if(state.myRep!==undefined&&(!isObj(state.myRep)||Object.entries(state.myRep).some(([k,r])=>!['w','be4','bd4'].includes(k)||!isObj(r)||!text(r.name,200)||r.side!==(k==='w'?'w':'b')||!number(r.n)||!Array.isArray(r.lines)||!r.lines.length||!r.lines.every(l=>Array.isArray(l)&&text(l[0],400)&&text(l[1],4000)&&legalLine(Chess,START,l[1].split(' ')))||!Array.isArray(r.fixes)||!r.fixes.every(f=>isObj(f)&&number(f.mv)&&number(f.loss)&&text(f.played,40)&&text(f.best,40)&&['w','b'].includes(f.side)))))throw Error('répertoire personnel invalide');
  if(state.th!==undefined&&(!isObj(state.th)||!Object.values(state.th).every(x=>isObj(x)&&number(x.n)&&number(x.ok,0,x.n))))throw Error('thèmes invalides');
  if(state.phase!==undefined&&(!isObj(state.phase)||!['op','mid','end'].every(k=>isObj(state.phase[k])&&number(state.phase[k].n)&&number(state.phase[k].e,0,state.phase[k].n))))throw Error('phases invalides');
@@ -168,7 +168,32 @@ function restoreLocal(store,current,backup,Chess){
  }
  return next;
 }
-function plan(profile,state){const minutes=profile?.time||30;const w=({elo:[.25,.4,.15,.2],open:[.45,.3,.1,.15],tac:[.15,.6,.1,.15],end:[.15,.3,.4,.15]}[profile?.goal]||[.25,.4,.15,.2]).slice();const insight=coachInsights(state);const ph=insight.games?insight.phases:(state.phase||{});const options=[['op',0],['mid',1],['end',2]].filter(([k])=>ph[k]?.n>=12).sort((a,b)=>ph[b[0]].e/ph[b[0]].n-ph[a[0]].e/ph[a[0]].n);let reason='Plan selon ton objectif et ton temps disponible.';if(options.length&&ph[options[0][0]].e/ph[options[0][0]].n>=.10){w[options[0][1]]+=.16;reason='Temps renforcé : '+({op:'ouvertures',mid:'tactique et milieu de partie',end:'finales'}[options[0][0]])+' (erreurs observées dans tes analyses).';}if(insight.theme){w[1]+=.10;reason+=' Renforcement tactique sur un thème difficile.';}const due=Object.values(state.pzReview||{}).filter(x=>x.due<=Date.now()).length;if(due>3){w[1]+=.12;reason+=' Des problèmes attendent une révision.';}const sum=w.reduce((a,b)=>a+b,0);const min=w.map(x=>Math.floor(x/sum*minutes));let remaining=minutes-min.reduce((a,b)=>a+b,0);for(let i=0;remaining>0;i=(i+1)%4,remaining--)min[i]++;return {ln:Math.max(1,Math.round(min[0]/2.5)),pz:Math.max(1,Math.round(min[1]/1.5)),eg:Math.max(1,Math.round(min[2]/6)),an:Math.max(1,Math.round(min[3]/12)),min,reason,due};}
+// A personal exercise is new, due, scheduled, or an older solved exercise
+// without a schedule. Legacy exercises remain usable.
+function personalQueue(state,phase='all',mode='ready',now=Date.now()){
+ const counts={new:0,due:0,later:0,completed:0},items=[];
+ for(const p of state.mine||[]){
+  const ph=p.coachPhase||phaseOf(p.fen);
+  if(phase!=='all'&&ph!==phase)continue;
+  const key='m'+p.id,rev=state.pzReview?.[key],done=state.pzDone?.[key];
+  const status=rev?(rev.due<=now?'due':'later'):done===1?'completed':done===2?'due':'new';
+  counts[status]++;
+  if(mode==='replay'||(mode==='ready'&&['new','due'].includes(status))||mode===status)
+   items.push({p,key,phase:ph,status,due:rev?.due??0,priority:p.coachPriority??0});
+ }
+ const order={due:0,new:1,later:2,completed:3};
+ items.sort((a,b)=>order[a.status]-order[b.status]||b.priority-a.priority||a.due-b.due||a.key.localeCompare(b.key));
+ return {counts,items};
+}
+function coachTrend(state){
+ const recent=(state.coachReviews||[]).filter(r=>r.n>0).slice(-10);
+ const newest=recent.slice(-5),older=recent.slice(0,-5);
+ const group=rs=>{let n=0,e=0;for(const r of rs){n+=r.n;e+=r.major;}return {games:rs.length,n,rate:n?100*e/n:null};};
+ const current=group(newest),previous=group(older);
+ if(current.games<3||previous.games<3||current.n<30||previous.n<30)return null;
+ return {current,previous,delta:Math.round((current.rate-previous.rate)*10)/10};
+}
+function plan(profile,state){const minutes=profile?.time||30;const w=({elo:[.25,.4,.15,.2],open:[.45,.3,.1,.15],tac:[.15,.6,.1,.15],end:[.15,.3,.4,.15]}[profile?.goal]||[.25,.4,.15,.2]).slice();const insight=coachInsights(state);const ph=insight.games?insight.phases:(state.phase||{});const options=[['op',0],['mid',1],['end',2]].filter(([k])=>ph[k]?.n>=12).sort((a,b)=>ph[b[0]].e/ph[b[0]].n-ph[a[0]].e/ph[a[0]].n);let reason='Plan selon ton objectif et ton temps disponible.';if(options.length&&ph[options[0][0]].e/ph[options[0][0]].n>=.10){w[options[0][1]]+=.16;reason='Temps renforcé : '+({op:'ouvertures',mid:'tactique et milieu de partie',end:'finales'}[options[0][0]])+' (erreurs observées dans tes analyses).';}if(insight.theme){w[1]+=.10;reason+=' Renforcement tactique sur un thème difficile.';}const due=Object.values(state.pzReview||{}).filter(x=>x.due<=Date.now()).length;if(due>3){w[1]+=.12;reason+=' Des problèmes attendent une révision.';}const personal=personalQueue(state,insight.priority||'all').items.length||personalQueue(state).items.length;if(personal){w[1]+=.12;reason+=' '+personal+' exercice(s) issu(s) de tes parties sont disponibles dans la priorité retenue.';}const sum=w.reduce((a,b)=>a+b,0);const min=w.map(x=>Math.floor(x/sum*minutes));let remaining=minutes-min.reduce((a,b)=>a+b,0);for(let i=0;remaining>0;i=(i+1)%4,remaining--)min[i]++;return {ln:Math.max(1,Math.round(min[0]/2.5)),pz:Math.max(1,Math.round(min[1]/1.5)),eg:Math.max(1,Math.round(min[2]/6)),an:Math.max(1,Math.round(min[3]/12)),min,reason,due,personal};}
 // A smooth pedagogical evaluation index, not a calibrated win probability.
 function evalIndex(s,side='w'){
  if(!s||!['w','b'].includes(side))return null;
@@ -241,5 +266,5 @@ function openingPosition(Chess,moves,ply){
  return {c,last};
 }
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
-return {START,defaults,rewardDefaults,recordReward,rewardSummary,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

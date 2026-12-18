@@ -492,8 +492,15 @@ function renderHome() {
   $('coachReason').textContent=P.reason; $('reviewCount').textContent=P.due ? P.due+' problème(s) à revoir' : 'Révisions à jour';
   const insight=C.coachInsights(S), phaseNames={op:'ouvertures',mid:'milieu de partie',end:'finales'};
   $('coachEvidence').textContent=insight.games?('Sur '+insight.games+' parties analysées récemment : '+insight.n+' coups évalués, indice moyen '+insight.quality+'/100. '+(insight.priority?'Priorité : '+phaseNames[insight.priority]+'.':'Pas de faiblesse majeure établie sur les phases suffisamment documentées.')):'Analyse une partie pour obtenir un diagnostic plus précis.';
-  $('coachAction').textContent=insight.priority?'Travailler : '+phaseNames[insight.priority]:insight.theme?'Travailler : '+thName(insight.theme):'Analyser mes parties';
-  $('coachAction').onclick=()=>{if(insight.priority==='op')go('open');else if(insight.priority==='end')go('end');else if(insight.priority==='mid'||insight.theme){pz.src='base';pz.th=insight.theme||'weak';pz.p=null;go('puz');}else{go('ana');$('anaGames').click();}};
+  const targeted=C.personalQueue(S,insight.priority||'all'),allPersonal=C.personalQueue(S);
+  const targetPhase=targeted.items.length?(insight.priority||'all'):'all';
+  const count=targeted.items.length||allPersonal.items.length;
+  $('coachAction').textContent=count?'Corriger mes erreurs ('+count+')':insight.priority?'Travailler : '+phaseNames[insight.priority]:insight.theme?'Travailler : '+thName(insight.theme):'Analyser mes parties';
+  $('coachAction').onclick=()=>{if(count)openPersonal(targetPhase);else if(insight.priority==='op')go('open');else if(insight.priority==='end')go('end');else if(insight.priority==='mid'||insight.theme){pz.src='base';pz.th=insight.theme||'weak';pz.p=null;go('puz');}else{go('ana');$('anaGames').click();}};
+  const pending=myGames().filter(g=>!S.reviewed[g.id]).length;
+  $('coachPersonal').textContent=allPersonal.items.length?allPersonal.counts.new+' nouvelle(s) position(s) · '+allPersonal.counts.due+' à réviser':pending?pending+' partie(s) personnelle(s) non analysée(s).':S.mine.length?'Aucune correction échue pour le moment.':'Analyse tes parties pour créer tes corrections.';
+  $('coachAnalyse').textContent=pending?'Analyser mes parties ('+pending+')':'Voir mes parties';
+  $('coachAnalyse').onclick=()=>{if(pending){go('puz');$('pzGen').click();}else{go('ana');$('anaGames').click();}};
   $('coachTarget').textContent=profile?.target&&mainElo()?Math.max(0,profile.target-mainElo())+' points Elo avant ton objectif':'Définis un objectif Elo dans tes réglages.';
   const items = [
     ['open', 'Ouvertures', `Réviser ${P.ln} ligne${P.ln > 1 ? 's' : ''} · ~${P.min[0]} min`, T.ln, P.ln, 't1'],
@@ -624,10 +631,14 @@ function weakItems() {
   return out.slice(0, 4);
 }
 function renderDiagnostic(){
-  const phases=S.phase||{}, stats=[['op','Ouvertures'],['mid','Milieu de partie'],['end','Finales']];
-  const rows=stats.map(([k,label])=>{const x=phases[k];if(!x||x.n<12)return '<div class="kv"><span>'+label+'</span><span class="mut">Données insuffisantes</span></div>';const p=Math.round(100*x.e/x.n);return '<div class="kv"><span>'+label+'</span><b>'+p+' % d’erreurs majeures · '+x.n+' coups</b></div>';});
-  const a=(S.attempts||[]).filter(x=>x.at>=Date.now()-7*864e5), ok=a.filter(x=>x.kind==='clean').length;
-  $('insDiagnostic').innerHTML='<h3>Bilan des compétences</h3><div class="small mut">Erreurs majeures relevées dans les parties analysées (au moins 12 coups par phase).</div>'+rows.join('')+'<div class="kv"><span>Tactique · 7 jours</span><b>'+(a.length?Math.round(100*ok/a.length)+' % sans aide · '+a.length+' tentatives':'Pas encore de données')+'</b></div>';
+  const insight=C.coachInsights(S),phases=insight.games?insight.phases:S.phase||{},stats=[['op','Ouvertures'],['mid','Milieu de partie'],['end','Finales']];
+  const rows=stats.map(([k,label])=>{const x=phases[k],count=C.personalQueue(S,k).items.length;
+    return '<div class="diagnostic-row"><div><b>'+label+'</b><div class="tiny mut">'+(x?.n>=12?Math.round(100*x.e/x.n)+' % d’erreurs majeures · '+x.e+'/'+x.n+' coups':(x?.n||0)+' coups · données insuffisantes')+'</div></div>'+(count?'<button class="btn sm sec" data-personal="'+k+'">'+count+' à travailler</button>':'')+'</div>';});
+  const trend=C.coachTrend(S);
+  const trendText=trend?'Erreurs majeures : '+trend.previous.rate.toFixed(1)+' % sur '+trend.previous.games+' analyses antérieures → '+trend.current.rate.toFixed(1)+' % sur '+trend.current.games+' analyses récentes. Écart '+(trend.delta>0?'+':'')+trend.delta+' points. Comparaison indicative, parties de difficulté variable.':'Comparaison disponible après au moins 3 analyses et 30 coups évalués dans chacun des deux groupes.';
+  const a=(S.attempts||[]).filter(x=>x.at>=Date.now()-7*864e5),ok=a.filter(x=>x.kind==='clean').length;
+  $('insDiagnostic').innerHTML='<h3>Bilan des compétences</h3><div class="small mut">'+(insight.games?'Dernières '+insight.games+' analyses personnelles · erreurs majeures selon l’indice pédagogique.':'Historique antérieur · analyse de nouvelles parties pour actualiser le diagnostic.')+'</div>'+rows.join('')+'<p class="small mut">'+esc(trendText)+'</p><div class="kv"><span>Tactique · 7 jours</span><b>'+(a.length?Math.round(100*ok/a.length)+' % sans aide · '+a.length+' tentatives':'Pas encore de données')+'</b></div>';
+  $('insDiagnostic').onclick=e=>{const b=e.target.closest('[data-personal]');if(b)openPersonal(b.dataset.personal);};
 }
 function renderWeak() {
   const it = weakItems();
@@ -884,16 +895,39 @@ const thName = t => (THEMES.find(x => x[0] === t) || [t, t])[1];
 let LDB = [];
 const ldbReady = fetch('puzzles-db.json').then(r => r.json()).then(d => { LDB = d; return true; }).catch(() => false);
 let pzRequest=0;let pzMode='ranked';
-let pz = { src: 'base', th: 'all', p: null, ply: 0, c: null, failed: false, done: false, lock: false };
+let pz = { src: 'base', th: 'all', minePhase:'all',mineMode:'ready',mineLast:null, p: null, ply: 0, c: null, failed: false, done: false, lock: false };
 const pzBoard = new Board($('pzBoard'), { color: () => pz.solver, canMove: () => pz.p && !pz.done && !pz.lock && pz.c.turn() === pz.solver, onMove: m => pzMove(m) });
 function weakThemes() {
   const st = S.th || {}; return Object.keys(st).filter(t => st[t].n >= 4).sort((a, b) => st[a].ok / st[a].n - st[b].ok / st[b].n).slice(0, 2);
 }
+function openPersonal(phase='all'){
+  pz={...pz,src:'mine',minePhase:phase,mineMode:'ready',mineLast:null,p:null};
+  go('puz');
+}
+function renderPersonal(){
+  const panel=$('pzPersonal'),replay=pz.src==='mine'&&pz.mineMode==='replay';panel.classList.toggle('hide',pz.src!=='mine');
+  const effective=replay?'practice':pzMode;$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
+  if(pz.src!=='mine')return;
+  $('pzPhase').value=pz.minePhase||'all';$('pzPersonalMode').value=pz.mineMode||'ready';
+  const q=C.personalQueue(S,pz.minePhase||'all',pz.mineMode||'ready'),c=q.counts;
+  $('pzPersonalCounts').textContent=c.new+' nouvelles · '+c.due+' à revoir · '+(c.later+c.completed)+' déjà travaillées';
+}
+function personalLesson(p){
+ if(!p?.coachEvidence)return '';
+ const ev=p.coachEvidence,c=new Chess(p.fen),played=c.move(uciObj(ev.played));
+ const best=new Chess(p.fen).move(uciObj(ev.best||p.moves[0]));
+ return played&&best?'Dans ta partie, tu as joué '+played.san+'. Coup recommandé : '+best.san+'. Indice pédagogique : '+Math.round(ev.before)+' → '+Math.round(ev.after)+'/100 après ton coup.':'';
+}
+function showPersonalLesson(p){
+ const msg=personalLesson(p);$('pzLesson').textContent=msg;$('pzLesson').classList.toggle('hide',!msg);
+}
+$('pzPhase').onchange=()=>{pz={...pz,minePhase:$('pzPhase').value,mineLast:null,p:null};pzInit();};
+$('pzPersonalMode').onchange=()=>{pz={...pz,mineMode:$('pzPersonalMode').value,mineLast:null,p:null};pzInit();};
 function pzInit() {
   document.querySelectorAll('#pzSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === pz.src));
   $('pzThemes').classList.toggle('hide', pz.src !== 'base');
   $('pzThemes').innerHTML = THEMES.map(([k, l]) => `<button data-t="${k}" aria-pressed="${k === pz.th}">${esc(l)}</button>`).join('');
-  $('pzMineN').textContent = S.mine.length; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz;
+  renderPersonal();$('pzMineN').textContent = S.mine.length; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz;
   renderThemeStats();
   if (!pz.p) pzNext();
 }
@@ -905,9 +939,11 @@ function renderThemeStats() {
 function ldbObj(i) { const p = LDB[i]; return { key: 'L' + i, fen0: p[0], pre: p[1], moves: p[2].split(' '), rating: p[3], th: TH_BITS.filter((t, k) => p[4] & (1 << k)), src: 'Lichess', mate: p[4] & 7 ? 1 : 0 }; }
 function pzPick() {
   if (pz.src === 'mine') {
-    const left = S.mine.filter(p => !S.pzDone['m' + p.id]).sort((a,b)=>(b.coachPriority||0)-(a.coachPriority||0));
-    if (!left.length) return null;
-    return Object.assign({ key: 'm' + left[0].id, th: [] }, left[0]);
+    const q=C.personalQueue(S,pz.minePhase||'all',pz.mineMode||'ready').items;
+    if(!q.length)return null;
+    const prev=q.findIndex(x=>x.key===pz.mineLast),entry=q[(prev+1)%q.length];
+    return {...entry.p,key:entry.key,th:entry.p.th||[],coachPhase:entry.phase};
+
   }
   const R = S.pzElo; let th = pz.th;
   if(th==='review'){const due=Object.entries(S.pzReview||{}).filter(([,v])=>v.due<=Date.now()).sort((a,b)=>a[1].due-b[1].due);for(const [k] of due){if(k[0]==='L'&&LDB[+k.slice(1)])return ldbObj(+k.slice(1));if(k[0]==='b'&&PUZ[+k.slice(1)]){const p=PUZ[+k.slice(1)];return {key:k,fen:p[0],moves:p[1].split(' '),rating:p[2],src:p[3],mate:p[4],th:[]};}if(k[0]==='m'){const p=S.mine.find(x=>'m'+x.id===k);if(p)return {...p,key:k,th:p.th||[]};}}return null;}
@@ -929,11 +965,11 @@ function pzPick() {
   return ldbObj(best[Math.floor(Math.random() * best.length)]);
 }
 async function pzNext() {
-  eng.cancel('pzAlt');const request=++pzRequest;pz=Object.assign({},pz,{p:null,lock:true});
+  eng.cancel('pzAlt');const request=++pzRequest;pz=Object.assign({},pz,{mineLast:pz.src==='mine'?(pz.p?.key||pz.mineLast):null,p:null,lock:true});showPersonalLesson(null);renderPersonal();
   await ldbReady;if(request!==pzRequest)return;
   const p = pzPick();
-  if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', pz.src === 'mine' ? (S.mine.length ? 'Tu as fait tous les exercices tirés de tes parties. Analyse d\'autres parties pour en créer.' : 'Aucun exercice tiré de tes parties : touche « Analyser mes parties » ci-dessous.') : pz.th==='review'?'Aucune révision échue pour le moment. Choisis un autre thème.':'Plus de problème dans ce thème à ton niveau. Choisis un autre thème.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
-  pz = Object.assign({}, pz, { p, mode:pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
+  if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', pz.src === 'mine' ? (S.mine.length ? 'Aucun exercice correspondant à ces filtres. Change de phase, rejoue une correction ou analyse d\'autres parties.' : 'Aucun exercice tiré de tes parties : touche « Analyser mes parties » ci-dessous.') : pz.th==='review'?'Aucune révision échue pour le moment. Choisis un autre thème.':'Plus de problème dans ce thème à ton niveau. Choisis un autre thème.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
+  pz = Object.assign({}, pz, { p, mode:pz.src==='mine'&&pz.mineMode==='replay'?'practice':pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
   const tags = (p.th || []).filter(t => t !== 'mate1').map(thName);
   $('pzRating').textContent = p.rating; $('pzSrc').textContent = (p.src ? 'Source : ' + p.src : '') + (tags.length ? ' · ' + tags.join(', ') : '');
   if (p.fen0) {
@@ -944,9 +980,10 @@ async function pzNext() {
   } else { pz.c = new Chess(p.fen); pz.solver = pz.c.turn(); pzBoard.flip(pz.solver); pzBoard.setChess(pz.c); }
   pz.lock = false;
   const n = Math.ceil(p.moves.length / 2);
-  setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate ? ' et matent' : pz.src==='mine'?' et trouvent le meilleur coup proposé':' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
+  setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate ? ' et matent' : p.key.startsWith('m')?' et trouvent le meilleur coup proposé':' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
 }
 function pzResult(ok) {
+  if(pz.src==='mine'&&pz.mineMode==='replay'&&S.pzDone[pz.p.key])return 0;
   const R = S.pzElo, P = pz.p.rating, E = 1 / (1 + Math.pow(10, (P - R) / 400));
   const delta = pz.mode==='practice'?0:Math.round(24 * ((ok ? 1 : 0) - E));
   S.pzElo = Math.max(400, R + delta);
@@ -957,7 +994,7 @@ function pzResult(ok) {
   const k = todayKey(); S.pzHist = S.pzHist || []; const last = S.pzHist[S.pzHist.length - 1];
   if (last && last[0] === k) last[1] = Math.round(S.pzElo); else S.pzHist.push([k, Math.round(S.pzElo)]);
   if (S.pzHist.length > 365) S.pzHist.shift();
-  save(); renderThemeStats();
+  save(); renderThemeStats();renderPersonal();
   return delta;
 }
 async function pzMove(mv) {
@@ -1000,13 +1037,13 @@ async function pzMove(mv) {
 function pzSolved() {
   pz.done = true; S.attempts=S.attempts||[]; S.attempts.push({at:Date.now(),kind:pz.hint?'hint':pz.failed?'retry':'clean'});S.attempts=S.attempts.slice(-3000); let msg = '✓ Résolu en ' + Math.round((Date.now() - pz.t0) / 1000) + ' s !';
   if (!pz.failed) { const d = pzResult(true); msg += pz.mode==='practice'?' · entraînement libre':` +${d} Elo`; } else msg += ' (après une erreur)';
-  renderThemeStats();sfx('ok'); const xp=bump('pz',{id:pz.p.key,eligible:!pz.failed&&!pz.hint}); if(xp)msg+=' · +'+xp+' XP'; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
-  setFb('pzFb', 'ok', msg + ' Touche « Suivant ».');
+  renderThemeStats();sfx('ok'); const xp=bump('pz',{id:pz.p.key,eligible:!pz.failed&&!pz.hint&&!(pz.src==='mine'&&pz.mineMode==='replay')}); if(xp)msg+=' · +'+xp+' XP'; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
+  setFb('pzFb', 'ok', msg + ' Touche « Suivant ».');showPersonalLesson(pz.p);
   if (S.pzAuto) {const session=pz;setTimeout(() => { if (pz===session&&pz.done&&view==='puz') pzNext(); }, 1400);}
 }
 $('pzMode').onchange=()=>{pzMode=$('pzMode').value;$('pzHint').disabled=pzMode==='exam';$('pzSol').disabled=pzMode==='exam';pz.p=null;pzNext();};
 $('pzNext').onclick = () => pzNext();
-$('pzSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pz.src = b.dataset.k; pz.p = null; pzInit(); });
+$('pzSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pz.src = b.dataset.k; pz.mineLast=null;pz.p = null; pzInit(); });
 $('pzThemes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pz.th = b.dataset.t; pz.p = null; pzInit(); });
 $('pzAuto').checked = !!S.pzAuto; $('pzAuto').onchange = () => { S.pzAuto = $('pzAuto').checked; save(); };
 $('pzHint').onclick = () => { if (!pz.p || pz.done || pz.lock || pz.mode==='exam') return; const u = pz.p.moves[pz.ply]; if (!pz.failed) { pz.failed = true; pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); } pz.hint++; if (pz.hint === 1) { pzBoard.sel = u.slice(0, 2); pzBoard.render(); setFb('pzFb', 'info', 'Indice : joue avec la pièce sélectionnée.'); } else { pzBoard.arrows([{ from: u.slice(0, 2), to: u.slice(2, 4) }]); setFb('pzFb', 'info', 'Le coup est indiqué par la flèche.'); } };
@@ -1015,7 +1052,7 @@ $('pzSol').onclick = async () => {
   S.attempts=S.attempts||[];S.attempts.push({at:Date.now(),kind:'abandoned'});S.attempts=S.attempts.slice(-3000);save(); const session=pz; pz.lock = true; pz.done = true; const startFen = pz.c.fen(), rest = pz.p.moves.slice(pz.ply);
   while (pz.ply < pz.p.moves.length) { const m = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pzBoard.setChess(pz.c, m); pzBoard.arrows([{ from: m.from, to: m.to }]); await sleep(750); if(pz!==session||!pz.p)return; }
   pz.lock = false; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = 0;
-  renderThemeStats();setFb('pzFb', 'info', 'Solution : ' + esc(pvSan(startFen, rest)) + '. Touche « Suivant ».');
+  renderThemeStats();showPersonalLesson(pz.p);setFb('pzFb', 'info', 'Solution : ' + esc(pvSan(startFen, rest)) + '. Touche « Suivant ».');
 };
 $('pzAna').onclick = () => { if (pz.p) { const c = pz.p.fen0 ? (() => { const x = new Chess(pz.p.fen0); x.move(uciObj(pz.p.pre)); return x.fen(); })() : pz.p.fen; anaLoadFen(c); go('ana'); } };
 
@@ -1070,12 +1107,17 @@ function harvest(g, R) {
   cl.forEach((x, i) => {
     if (R.mvs[i].color !== me || (![x.k,coach[i].k].some(k=>k==='blunder'||k==='mistake'))) return;
     const e = R.ev[i]; if (!e.pv.length||coach[i].k==='unknown') return;
-    const isMate = e.s && e.s.mate > 0 === (me === 'w') && e.s.mate !== undefined && e.s.mate !== 0;
+    const isMate = Number.isFinite(e.s?.mate)&&e.s.mate!==0&&e.s.mate*(me==='w'?1:-1)>0;
     const moves = isMate ? e.pv.slice(0, Math.min(e.pv.length, Math.abs(e.s.mate) * 2 - 1)) : e.pv.slice(0, 1);
     const id = g.id + ':' + i;
-    if (S.mine.some(p => p.id === id)||!C.legalLine(Chess,R.fens[i],moves,true)) return;
+    if(!C.legalLine(Chess,R.fens[i],moves,true))return;
+    const mark=coach[i],played=R.mvs[i].from+R.mvs[i].to+(R.mvs[i].promotion||'');
+    const evidence=mark.before>=mark.after&&played!==moves[0]?{played,best:moves[0],before:mark.before,after:mark.after,ply:i+1}:null;
+    const existing=S.mine.find(p=>p.id===id);
+    if(existing){if(existing.fen===R.fens[i]&&evidence&&existing.moves[0]===moves[0]){existing.coachEvidence=evidence;existing.coachPriority=Math.round(mark.loss||0);existing.coachPhase=mark.phase;}return;}
+
     const elo = (me === 'w' ? g.we : g.be) || Math.round(S.pzElo);
-    S.mine.push({ id, fen: R.fens[i], moves, rating: elo + (x.k === 'blunder' ? -50 : 100), src: `ta partie contre ${opp} (${g.d}), coup ${Math.floor(i / 2) + 1}`, mate: isMate ? 1 : 0, coachPriority: Math.round(coach[i].loss||0), coachPhase:coach[i].phase });
+    S.mine.push({ id, fen: R.fens[i], moves, rating: elo + (x.k === 'blunder' ? -50 : 100), src: `ta partie contre ${opp} (${g.d}), coup ${Math.floor(i / 2) + 1}`, mate: isMate ? 1 : 0, coachPriority: Math.round(coach[i].loss||0), coachPhase:coach[i].phase,...(evidence?{coachEvidence:evidence}:{}) });
     n++;
   });
   return n;
@@ -1095,7 +1137,7 @@ $('pzGen').onclick = async () => {
   }}catch(e){interrupted=true;console.warn(e);}
   reviewBusy=false; $('pzGen').disabled = false; $('pzGenStop').classList.add('hide'); $('pzGenBar').classList.add('hide');
   $('pzGenTxt').textContent = interrupted||genStop?`Analyse interrompue · ${made} exercice(s) enregistré(s).`: made > 1 ? `${made} nouveaux exercices tirés de tes parties.` : made ? '1 nouvel exercice tiré de tes parties.' : 'Aucune grosse erreur trouvée : pas de nouvel exercice.';
-  if (made) { pz.src = 'mine'; pz.p = null; pzInit(); }
+  if (made) { pz={...pz,src:'mine',minePhase:'all',mineMode:'ready',mineLast:null,p:null};if(view==='puz')pzInit(); }renderHome();
 };
 $('pzGenStop').onclick = () => { genStop = true; eng.cancel('rev'); };
 
@@ -1478,7 +1520,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>
     <div class="field"><label>Hors connexion</label><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
     <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.4 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.5 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; PREF[k] = v === 'true' ? true : v === 'false' ? false : v;
