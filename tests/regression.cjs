@@ -31,7 +31,7 @@ test('Ressources hors ligne : tous les fichiers précachés présents',()=>{for(
 test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>{
  class El {constructor(id=''){this.id=id;this.dataset={};this.style={};this.className='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};this.firstChild={style:{}};this.clientWidth=320;this.checked=true;this.value='';this._html='';this.cells=[];}
  set innerHTML(v){this._html=String(v);this.cells=[...this._html.matchAll(/data-sq="([a-h][1-8])"/g)].map(m=>{const el=new El();el.dataset.sq=m[1];return el;});}
- get innerHTML(){return this._html;} click(){if(!this.disabled)return this.onclick?.();} addEventListener(){} setAttribute(){} querySelectorAll(q){return q==='.sq'?this.cells:[];} querySelector(q){if(q==='.mk'||q==='.cur')return null;this.children??={};return this.children[q]??=new El();} appendChild(){} scrollIntoView(){} }
+ get innerHTML(){return this._html;} click(){if(!this.disabled)return this.onclick?.();} addEventListener(){} setAttribute(){} querySelectorAll(q){return q==='.sq'?this.cells:[];} querySelector(q){if(q==='.mk'||q==='.cur')return null;if(q==='.move-quality')return this.badge||null;this.children??={};return this.children[q]??=new El();} appendChild(el){if(el.className==='move-quality'){this.badge=el;el.remove=()=>{this.badge=null;};}} scrollIntoView(){} }
  const elements=new Map([...read('index.html').matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new El(m[1])]));
  const get=id=>elements.get(id)|| (elements.set(id,new El(id)),elements.get(id));
  const ls=memoryStorage();ls.setItem('cc_profile',JSON.stringify({user:'',time:30,goal:'elo'}));
@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','academy','progress','home'])app.go(key);
@@ -60,13 +60,13 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  assert.equal(await app.eng.ready,true);
  const r=await app.eng.run(C.START,{depth:15});assert.equal(r.best,'e2e4');
  app.go('open');app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(4);
- assert.equal(app.openingState().ply,4);assert.match(get('opProgress').textContent,/4 \/ /);
- const beforeExplore=ls.getItem('cc_bundle_v2');app.opSeek(0);app.opSeek(3);assert.equal(ls.getItem('cc_bundle_v2'),beforeExplore);
+ assert.equal(app.openingState().ply,4);assert.equal(app.boards().op.quality,'book');assert.ok(app.boards().op.cells[app.boards().op.last.to].badge);assert.match(get('opProgress').textContent,/4 \/ /);
+ const beforeExplore=ls.getItem('cc_bundle_v2');app.opSeek(0);assert.equal(app.boards().op.quality,null);assert.ok(Object.values(app.boards().op.cells).every(c=>!c.badge));app.opSeek(3);assert.equal(ls.getItem('cc_bundle_v2'),beforeExplore);
  app.opSeek(0);app.opBranch(5);assert.equal(app.openingState().idx,5);assert.equal(app.openingState().ply,1);
  app.opSetMode('train');assert.equal(app.openingState().ply,0);app.opMove({from:'e2',to:'e4'});
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
- await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
+ assert.equal(app.boards().ana.quality,'book');await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
  app.go('academy');assert.equal(get('acProgress').textContent,'0 / 36');assert.match(get('acList').innerHTML,/Contrôler le centre/);
  const xpBefore=st.rewards.total,eloBefore=st.pzElo;
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
@@ -111,6 +111,13 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.go('progress');assert.match(get('trophySummary').textContent,/3 trophées/);assert.equal(C.trophySummary(st).gold,3);
  delete st.trophies;st.trophies={};app.migrateTrophies();assert.equal(C.trophyFor(st,'opening',openingKey).rank,2);assert.equal(C.trophyFor(st,'final',endId).rank,1);assert.equal(C.trophyFor(st,'lesson','centre').rank,2);
  app.launchCoachOpening({rep:'b_e5',i:0});assert.equal(app.openingState().rep,'b_e5');assert.equal(app.openingState().idx,0);app.go('home');
+ app.go('ana');app.anaLoadFen(C.START);get('anaOn').checked=true;
+ app.eng.run=async(fen,opt)=>({best:'e2e4',depth:20,lines:[{s:{cp:fen===C.START?100:-300},pv:['e2e4'],d:20}]});
+ app.anaMove(C.uciObj('a2a3'));await new Promise(r=>setTimeout(r,60));
+ assert.equal(app.boards().ana.quality,'blunder');assert.match(get('anaMoveQuality').textContent,/Gaffe/);assert.equal(app.boards().ana.cells.a3.badge.textContent,'??');
+ get('anaFirst').onclick();assert.equal(app.boards().ana.quality,null);get('anaLast').onclick();assert.equal(app.boards().ana.quality,'blunder');
+ get('anaFlip').onclick();assert.equal(app.boards().ana.cells.a3.badge.textContent,'??');
+ get('anaOn').checked=false;app.eng.run=originalRun;app.go('home');
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
  assert.match(get('genB').innerHTML,/settings-preview/);assert.match(get('genB').innerHTML,/Contraste renforcé/);assert.match(get('genB').innerHTML,/Installer Coach échecs/);
  const setPref=(k,v)=>{const parent=new El();parent.dataset.k=k;const button=new El();button.dataset.v=v;button.parentElement=parent;get('genB').onclick({target:{closest:()=>button}});};
@@ -404,7 +411,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.3/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.4/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -584,4 +591,13 @@ test('V3.2 : catalogue par niveau, thème, recherche accent-insensible et avance
  assert.deepEqual(flat(A.catalog(p,{status:'done'})).map(l=>l.id),['centre']);
  assert.deepEqual(flat(A.catalog(p,{status:'review'})).map(l=>l.id),['roque']);
  assert.equal(flat(A.catalog(p,{status:'new'})).length,34);
+});
+
+test('V3.3 : classification fidèle au moteur, théorie limitée au catalogue et non-évalué',()=>{
+ const b=C.openingPrefixes({w_e4:{lines:[['A','e4 e5 Nf3'],['B','e4 c5']]},my_w:{lines:[['Personnel','a3 a6']]}});
+ assert.ok(b.has('e4'));assert.ok(b.has('e4 e5'));assert.ok(b.has('e4 c5'));assert.ok(!b.has('a3'));assert.ok(!b.has('e5'));assert.ok(!b.has('e4 e5 Nc3'));
+ for(const k of ['best','ok','inacc','mistake','blunder'])assert.equal(C.moveBadgeKind({k}),k);
+ assert.equal(C.moveBadgeKind({k:'unknown'}),'unknown');assert.equal(C.moveBadgeKind(null,true),'book');
+ assert.equal(C.moveBadgeKind({k:'blunder'},true),'blunder');assert.equal(C.moveBadgeKind({k:'best'},true),'book');assert.equal(C.moveBadgeKind(null,false,true),'mate');
+ assert.match(read('interface.css'),/\.sq \.move-quality\{[^}]*bottom:2px;right:2px/);assert.match(read('index.html'),/id="anaMoveQuality" role="status"/);
 });

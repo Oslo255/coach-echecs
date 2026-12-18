@@ -1,6 +1,6 @@
 # Préparation à la distribution Android
 
-État V3.2 candidate : application web statique installable selon navigateur, HTTPS via GitHub Pages après publication. Cette checklist n'est ni une validation Google Play ni un engagement d'acceptation.
+État V3.3 candidate : application web statique installable selon navigateur, HTTPS via GitHub Pages après publication. Cette checklist n'est ni une validation Google Play ni un engagement d'acceptation.
 
 ## Déjà préparé
 - Manifeste local, icônes existantes, service worker versionné, instructions d'installation et contrôle du cache.
@@ -9,7 +9,7 @@
 - Tests automatisés de régression et documentation des limitations.
 
 ## Avant création d'une version Android
-- [ ] Tester sur vrais smartphones et tablettes : 320/360/412/768 px, portrait/paysage, rotation, clavier, lecteur d'écran, contraste, zoom, promotion, installation, cache initial, fonctionnement en mode avion, reprise après mise à jour, perte de réseau, import/export et partie contre le moteur. Vérifier la lisibilité et l'activation des contrôles.
+- [ ] Tester sur vrais smartphones et tablettes : 330/360/412/768 px, portrait/paysage, rotation, clavier, lecteur d'écran, contraste, zoom, promotion, installation, cache initial, fonctionnement en mode avion, reprise après mise à jour, perte de réseau, import/export et partie contre le moteur. Vérifier la lisibilité et l'activation des contrôles.
 - [ ] Vérifier la présentation et zone sûre de l'icône adaptative ; capturer les vrais écrans pour la fiche.
 - [ ] Choisir une identité d'éditeur, un identifiant Android unique et pérenne, un nom commercial, une version et un contact de support.
 - [ ] La voie proposée est une Trusted Web Activity (TWA) via Bubblewrap ; voir le kit dans android/. Pour une TWA, vérifier Digital Asset Links à la racine de l'origine HTTPS (/.well-known/assetlinks.json), pas uniquement sous /coach-echecs/. Vérifier le contrôle de cette racine et, si nécessaire, choisir un domaine contrôlé par l'éditeur. Ne pas publier des empreintes fictives.
@@ -24,6 +24,6 @@
 - [Exigences de tests pour les comptes personnels](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Règles du programme développeur](https://support.google.com/googleplay/android-developer/answer/18977446)
 
-Recontrôler ces règles à la date effective de soumission. Aucune inscription, génération de clé, paiement ni action Play Console effectués en V3.2.
+Recontrôler ces règles à la date effective de soumission. Aucune inscription, génération de clé, paiement ni action Play Console effectués en V3.3.
 
 Kit de préparation : [instructions Android](android/README.md), [recette](android/QA.md), [fiche](android/PLAY-LISTING.md). Pour les comptes personnels créés après le 13 novembre 2023, vérifier le test fermé requis (au moins 12 testeurs inscrits 14 jours consécutifs). [SDK cible](https://support.google.com/googleplay/android-developer/answer/11926878).

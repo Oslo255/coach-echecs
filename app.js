@@ -172,9 +172,21 @@ function askPromo(color) {
 }
 $('promoBox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('mPromo').classList.add('hide'); promoResolve && promoResolve(b.dataset.p); promoResolve = null; if(promoFocus?.isConnected)promoFocus.focus?.({preventScroll:true});promoFocus=null; });
 
+const MOVE_BADGES={
+ book:['♟','#315a91','Coup théorique du répertoire'],
+ repertoire:['♟','#315a91','Coup du répertoire personnel'],
+ best:['★','#146b3c','Meilleur coup proposé par Stockfish'],
+ ok:['✓','#286b54','Bon coup / coup acceptable'],
+ inacc:['?!','#946000','Imprécision'],
+ mistake:['?','#a4430a','Erreur'],
+ blunder:['??','#ae2424','Gaffe'],
+ mate:['#','#653b89','Échec et mat'],
+ solution:['✓','#286b54','Coup validé par l’exercice'],
+ unknown:['–','#56616d','Coup non évalué']
+};
 class Board {
   constructor(el, o) {
-    this.el = el; this.o = o; this.orient = 'w'; this.sel = null; this.c = new Chess(); this.last = null; this.arr = []; this.marks = {}; this.drag = null;
+    this.el = el; this.o = o; this.orient = 'w'; this.sel = null; this.c = new Chess(); this.last = null; this.arr = []; this.marks = {}; this.quality=null; this.drag = null;
     el.className = 'board';el.setAttribute('role','group');el.setAttribute('aria-label','Échiquier : flèches pour naviguer, Entrée pour sélectionner ou jouer');
     el.addEventListener('pointerdown', e => this.down(e));
     el.addEventListener('pointermove', e => this.moveP(e));
@@ -210,9 +222,10 @@ class Board {
   }
   flip(to) { const o = to || (this.orient === 'w' ? 'b' : 'w'); if (o !== this.orient) { this.orient = o; this.build(); } }
   set(fen, last) { this.c.load(fen); this.after(last); }
-  setChess(c, last) { this.c = c; this.after(last); }
-  after(last) {
-    const prev = this.last; this.last = last || null; this.sel = null; this.arr = []; this.marks = {};
+  setChess(c, last, quality) { this.c = c; this.after(last,quality); }
+  setQuality(kind) {this.quality=this.last&&MOVE_BADGES[kind]?kind:null;this.render();}
+  after(last,quality) {
+    const prev = this.last; this.last = last || null; this.quality=this.last&&MOVE_BADGES[quality]?quality:null; this.sel = null; this.arr = []; this.marks = {};
     this.render();
     if (last && (!prev || prev.from !== last.from || prev.to !== last.to || prev.san !== last.san)) {
       if (PREF.anim && !this.noAnim && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) this.animate(last);
@@ -238,13 +251,17 @@ class Board {
       d.classList.toggle('mv', targets[sq] === 'mv'); d.classList.toggle('cap', targets[sq] === 'cap');
       d.classList.toggle('chk', chk === sq);
       const key = p ? p.color + p.type : '';
-      d.setAttribute('aria-label',sq+(p?', '+({k:'roi',q:'dame',r:'tour',b:'fou',n:'cavalier',p:'pion'}[p.type])+' '+(p.color==='w'?'blanc':'noir'):', vide')+(targets[sq]?', '+(targets[sq]==='cap'?'capture possible':'coup possible'):'')+(chk===sq?', en échec':''));d.setAttribute('aria-pressed',String(this.sel===sq));
+      d.setAttribute('aria-label',sq+(p?', '+({k:'roi',q:'dame',r:'tour',b:'fou',n:'cavalier',p:'pion'}[p.type])+' '+(p.color==='w'?'blanc':'noir'):', vide')+(targets[sq]?', '+(targets[sq]==='cap'?'capture possible':'coup possible'):'')+(chk===sq?', en échec':'')+(this.last?.to===sq&&this.quality?', '+MOVE_BADGES[this.quality][2]:''));d.setAttribute('aria-pressed',String(this.sel===sq));
       const ps = d.querySelector('.p');
       if (ps.dataset.k !== key) { ps.dataset.k = key; ps.innerHTML = key ? `<svg viewBox="0 0 40 40" class="pc"><use href="#p-${key}"/></svg>` : ''; }
       ps.classList.toggle('ghosted', !!this.drag && this.drag.on && this.drag.sq === sq);
       let mk = d.querySelector('.mk');
       if (this.marks[sq]) { if (!mk) { mk = document.createElement('span'); mk.className = 'mk'; d.appendChild(mk); } mk.style.background = this.marks[sq].c; mk.textContent = this.marks[sq].t; }
       else if (mk) mk.remove();
+      const quality=this.last?.to===sq&&this.quality?MOVE_BADGES[this.quality]:null;
+      let badge=d.querySelector('.move-quality');
+      if(quality){if(!badge){badge=document.createElement('span');badge.className='move-quality';badge.setAttribute('aria-hidden','true');d.appendChild(badge);}badge.textContent=quality[0];badge.style.backgroundColor=quality[1];badge.title=quality[2];}
+      else if(badge)badge.remove();
     }
     const turnLabel=$(this.el.id+'Turn');if(turnLabel)turnLabel.textContent='Trait aux '+(this.c.turn()==='w'?'blancs':'noirs')+(this.c.in_check()?' · Échec':'');
     this.el.setAttribute('aria-label','Échiquier, trait aux '+(this.c.turn()==='w'?'blancs':'noirs')+'. Flèches pour naviguer, Entrée pour sélectionner ou jouer.');
@@ -884,7 +901,7 @@ function opMovesRender() {
 function opSeek(ply){
  if(opMode!=='explore'||!op.line)return;
  const pos=C.openingPosition(Chess,op.moves,ply);if(!pos)return;
- op.ply=ply;op.c=pos.c;opBoard.setChess(op.c,pos.last);opMovesRender();
+ op.ply=ply;op.c=pos.c;opBoard.setChess(op.c,pos.last,op.rep.startsWith('my_')?'repertoire':'book');opMovesRender();
 }
 function opBranch(i){
  if(opMode!=='explore'||!op.line||!Number.isInteger(i))return;
@@ -900,7 +917,7 @@ function opSetMode(mode){
 async function opAuto() {
   const session=op; const side = REP[op.rep].side;
   while (op.ply < op.moves.length && op.c.turn() !== side) {
-    await sleep(350); if(op!==session||!op.line||opMode!=='train')return; const m = op.c.move(op.moves[op.ply]); op.ply++; opBoard.setChess(op.c, m); opMovesRender();
+    await sleep(350); if(op!==session||!op.line||opMode!=='train')return; const m = op.c.move(op.moves[op.ply]); op.ply++; opBoard.setChess(op.c, m,op.rep.startsWith('my_')?'repertoire':'book'); opMovesRender();
   }
   if(op!==session||!op.line||opMode!=='train')return; if (op.ply >= op.moves.length) return opDone();
   if (op.learn) { const t = new Chess(op.c.fen()).move(op.moves[op.ply]); if(!t)return;opBoard.arrows([{ from: t.from, to: t.to }]); }
@@ -911,7 +928,7 @@ function opMove(mv) {
   if(played&&played.san!==op.moves[op.ply]){const other=REP[op.rep].lines.findIndex(l=>{const parts=l[1].split(' ');return parts[op.ply]===played.san&&prefix.every((m,i)=>m===parts[i]);});if(other>=0){op.idx=other;op.line=REP[op.rep].lines[other];op.moves=op.line[1].split(' ');op.learn=op.learn||box(op.rep,other)===0;renderOpList();}}
   const exp = new Chess(op.c.fen()).move(op.moves[op.ply]);
   if (exp && exp.from === mv.from && exp.to === mv.to && (exp.promotion || undefined) === (mv.promotion || undefined)) {
-    const m = op.c.move(mv); op.ply++; opBoard.setChess(op.c, m); opMovesRender();
+    const m = op.c.move(mv); op.ply++; opBoard.setChess(op.c, m,op.rep.startsWith('my_')?'repertoire':'book'); opMovesRender();
     setFb('opFb', 'ok', '✓ ' + esc(m.san) + (op.ply < op.moves.length ? ' — continue' : ''));
     opAuto();
   } else {
@@ -1096,11 +1113,11 @@ async function pzMove(mv) {
     else setFb('pzFb', 'bad', '✗ Toujours pas. Essaie « Indice ».');
     return;
   }
-  const m = pz.c.move(mv); pz.ply++; pzBoard.setChess(pz.c, m);
+  const m = pz.c.move(mv); pz.ply++; pzBoard.setChess(pz.c, m,pz.c.in_checkmate()?'mate':'solution');
   if (pz.ply >= pz.p.moves.length || pz.c.in_checkmate()) return pzSolved();
   setFb('pzFb', 'ok', (alternate?'✓ Variante équivalente (analyse Stockfish) : ':'✓ ') + esc(m.san) + ' — continue !');
   pz.lock = true; await sleep(450); if(pz!==session||!pz.p)return;
-  const r = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pz.lock = false; pzBoard.setChess(pz.c, r);
+  const r = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pz.lock = false; pzBoard.setChess(pz.c, r,pz.c.in_checkmate()?'mate':'unknown');
   if (pz.ply >= pz.p.moves.length) return pzSolved();
 }
 function pzSolved() {
@@ -1119,7 +1136,7 @@ $('pzHint').onclick = () => { if (!pz.p || pz.done || pz.lock || pz.mode==='exam
 $('pzSol').onclick = async () => {
   if (!pz.p || pz.done || pz.lock || pz.mode==='exam') return; if (!pz.failed) { pz.failed = true; pzResult(false); }
   S.attempts=S.attempts||[];S.attempts.push({at:Date.now(),kind:'abandoned'});S.attempts=S.attempts.slice(-3000);save(); const session=pz; pz.lock = true; pz.done = true; const startFen = pz.c.fen(), rest = pz.p.moves.slice(pz.ply);
-  while (pz.ply < pz.p.moves.length) { const m = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pzBoard.setChess(pz.c, m); pzBoard.arrows([{ from: m.from, to: m.to }]); await sleep(750); if(pz!==session||!pz.p)return; }
+  while (pz.ply < pz.p.moves.length) { const m = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pzBoard.setChess(pz.c, m,'solution'); pzBoard.arrows([{ from: m.from, to: m.to }]); await sleep(750); if(pz!==session||!pz.p)return; }
   pz.lock = false; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = 0;
   renderThemeStats();showPersonalLesson(pz.p);setFb('pzFb', 'info', 'Solution : ' + esc(pvSan(startFen, rest)) + '. Touche « Suivant ».');
 };
@@ -1257,14 +1274,14 @@ function egEnd(ok, msg) {
 }
 async function egMove(mv) {
   const session=eg; if(eg.lock||eg.over||!eg.d)return; eg.hist.push(eg.c.fen());
-  const m = eg.c.move(mv); eg.um++; egBoard.setChess(eg.c, m);
+  const m = eg.c.move(mv); eg.um++; egBoard.setChess(eg.c, m,eg.c.in_checkmate()?'mate':'unknown');
   if (egCheck(m)) return;
   setFb('egFb', 'info', `Coup ${eg.um}${eg.d.goal === 'draw' ? ' / ' + eg.d.n : ''} · Stockfish réfléchit…`);
   eg.lock = true;
   const r = await eng.run(eg.c.fen(), { movetime: 700, key: 'eg',urgent:true });
   if(eg!==session||!eg.d)return;eg.lock = false;
   if (!r || eg.over) {if(!eg.over){eg.c.load(eg.hist.pop());eg.um--;egBoard.setChess(eg.c);setFb('egFb','bad','Moteur interrompu : rejoue ton coup.');}return;}
-  const om = eg.c.move(uciObj(r.best)); egBoard.setChess(eg.c, om);
+  const om = eg.c.move(uciObj(r.best)); egBoard.setChess(eg.c, om,eg.c.in_checkmate()?'mate':'unknown');
   if (egCheck(om)) return;
   setFb('egFb', 'info', `<span class="turn ${eg.user}"></span><span>À toi · coup ${eg.um + 1}${eg.d.goal === 'draw' ? ' / ' + eg.d.n : ''}</span>`);
 }
@@ -1285,7 +1302,7 @@ const anaBoard = new Board($('anaBoard'), { canMove: () => !ana.vsBusy&&(!ana.vs
 function anaChess() { const c = new Chess(ana.start); for (let i = 0; i < ana.idx; i++) c.move(ana.mv[i]); return c; }
 function vsCancel(){eng.cancel('vs');eng.cancel('vsCoach');eng.cancel('vsHint');eng.cancel('ana');}
 function anaLoadFen(fen) { if(!C.safeFen(Chess,fen)){toast('Position FEN incohérente.');return false;}if(ana.vs)vsFinish('abandon');vsCancel();$('anaRev').classList.add('hide'); ana = { start: fen, mv: [], idx: 0, rev: null, vs: null, game: null }; anaBoard.flip(fen.split(' ')[1]);return true; }
-function appendAna(m){ana.mv=ana.mv.slice(0,ana.idx);ana.mv.push({from:m.from,to:m.to,promotion:m.promotion,san:m.san});ana.idx++;}
+function appendAna(m){if(ana.grades)ana.grades.length=ana.idx;ana.mv=ana.mv.slice(0,ana.idx);ana.mv.push({from:m.from,to:m.to,promotion:m.promotion,san:m.san});ana.idx++;}
 function anaMove(mv) {
   if(ana.vsBusy||(ana.vs&&(ana.vs.paused||anaChess().game_over()||anaChess().turn()!==ana.vs.user)))return;
   const c=anaChess(),before=c.fen(),m=c.move(mv);if(!m)return;
@@ -1311,6 +1328,7 @@ async function vsAfterMove(before,m){
    if(!vsCurrent(session,vs,ticket))return;
    const convert=r=>r?.lines?.[0]?{s:r.lines[0].s,pv:r.lines[0].pv,depth:r.lines[0].d,requestedDepth:10}:null;
    const x=C.analyseMoves({fens:[before,after],mvs:[m],ev:[convert(a),convert(b)]})[0];
+   if(x.k!=='unknown'){(ana.grades??=[])[ana.idx-1]=x;setAnalysisBadge();}
    vs.advice=x.k==='unknown'?'Évaluation du coup indisponible.':x.k==='blunder'||x.k==='mistake'?'Coup à revoir : indice '+Math.round(x.before)+' → '+Math.round(x.after)+'/100. Cherche les échecs, captures et menaces.':x.k==='best'?'Ton coup correspond au meilleur coup proposé par Stockfish.':'Coup joué. Vérifie la réponse et les menaces adverses.';
   }catch{if(vsCurrent(session,vs,ticket))vs.advice='Évaluation du coup indisponible.';}
  }
@@ -1395,18 +1413,30 @@ $('vsHistory').onclick=()=>{
  showGen('Historique des entraînements',list.length?'<div class="glist">'+list.map((g,i)=>`<button class="gi" data-training="${i}"><span class="res">${esc(vsResultText(g))}</span><span style="flex:1"><b>${esc(VS_LEVELS[g.skill])}</b><br><span class="small mut">${esc(new Date(g.at).toLocaleDateString('fr-FR'))} · ${g.m.length} demi-coups · ${g.side==='w'?'Blancs':'Noirs'}${g.review?' · analysé':''}</span></span></button>`).join('')+'</div>':'<p>Aucun entraînement enregistré.</p>');
  $('genB').onclick=e=>{const b=e.target.closest('[data-training]');if(b){closeGen();anaLoadTraining(list[+b.dataset.training]);}};
 };
-const MK = { blunder: ['??', '#e3120b'], mistake: ['?', '#e8890c'], inacc: ['?!', '#d9b51f'], best: ['★', '#1d7a45'] };
+const MK = { blunder: ['??', '#ae2424'], mistake: ['?', '#a4430a'], inacc: ['?!', '#946000'], best: ['★', '#146b3c'] };
+const BOOK_PREFIXES=C.openingPrefixes(REP),BOOK_MAX=Math.max(0,...Array.from(BOOK_PREFIXES,p=>p.split(' ').length));
+function anaBook(i){return i>=0&&i<BOOK_MAX&&ana.start===START&&BOOK_PREFIXES.has(ana.mv.slice(0,i+1).map(m=>m.san).join(' '));}
+function anaBadge(i){
+ const m=ana.mv[i];if(!m)return null;
+ if(ana.vs?.mode==='free')return null;
+ const x=ana.rev?.coach?.[i]||ana.grades?.[i];
+ return C.moveBadgeKind(x,anaBook(i),m.san.endsWith('#'));
+}
+function setAnalysisBadge(){
+ const kind=anaBadge(ana.idx-1);
+ anaBoard.setQuality(kind);$('anaMoveQuality').textContent=kind?MOVE_BADGES[kind][0]+' '+MOVE_BADGES[kind][2]:'';
+ const mark=$('anaMoves').querySelector('[data-i="'+ana.idx+'"] .ana-notation-quality');if(mark&&kind){const [symbol,color,label]=MOVE_BADGES[kind];mark.textContent=kind==='unknown'?'':symbol;mark.style.backgroundColor=color;mark.title=label;mark.setAttribute('aria-label',label);}
+}
 function anaRefresh() {
   const c = anaChess(); const last = ana.idx ? ana.mv[ana.idx - 1] : null;
-  anaBoard.setChess(c, last);
-  if (ana.rev && last) { const k = ana.rev.coach[ana.idx - 1]?.k; if (MK[k] && k !== 'best') anaBoard.marks = { [last.to]: { t: MK[k][0], c: MK[k][1] } }; anaBoard.render(); }
+  anaBoard.setChess(c, last,anaBadge(ana.idx-1));$('anaMoveQuality').textContent=anaBoard.quality?MOVE_BADGES[anaBoard.quality][0]+' '+MOVE_BADGES[anaBoard.quality][2]:'';
   $('anaFen').textContent = c.fen();
   const activeMove=document.activeElement?.closest?.('#anaMoves')?document.activeElement?.dataset?.i:null;
   let s = ''; const n0 = +ana.start.split(' ')[5] || 1, t0 = ana.start.split(' ')[1];
   ana.mv.forEach((m, i) => {
     const ply = i + (t0 === 'b' ? 1 : 0);
     if (ply % 2 === 0) s += `<span class="n">${n0 + ply / 2}.</span>`; else if (i === 0) s += `<span class="n">${n0}…</span>`;
-    let mk = ''; if (ana.rev) { const k = ana.rev.coach[i]?.k; if (MK[k] && k !== 'best') mk = `<b style="color:${MK[k][1]}">${MK[k][0]}</b>`; }
+    const k=anaBadge(i),badge=k&&k!=='unknown'?MOVE_BADGES[k]:null;const mk=` <b class="ana-notation-quality" ${badge?'title="'+esc(badge[2])+'" aria-label="'+esc(badge[2])+'" style="background-color:'+badge[1]+'"':''}>${badge?badge[0]:''}</b>`;
     s += `<button type="button" data-i="${i + 1}" class="${i + 1 === ana.idx ? 'cur' : ''}" aria-current="${i+1===ana.idx?'step':'false'}" ${ana.vs?'disabled':''}>${esc(m.san)}${mk}</button> `;
   });
   if (c.in_checkmate()) s += ' <b>Échec et mat</b>'; else if (c.in_draw()) s += ' <b>Nulle</b>';
@@ -1460,6 +1490,22 @@ function anaEval(c) {
    if(!current())return;
    if(!eng.ok){$('anaPv').textContent='Moteur en cours de chargement…';if(!await eng.ready){if(current())$('anaPv').textContent='Moteur indisponible. Touche son indicateur pour réessayer.';return;}}
    if(!current())return;
+   if(idx>0&&!session.rev&&!session.grades?.[idx-1]&&!anaBook(idx-1)){
+    const beforeBoard=new Chess(session.start);for(const move of session.mv.slice(0,idx-1))beforeBoard.move(move);
+    const before=beforeBoard.fen(),m=beforeBoard.move(session.mv[idx-1]);
+    if(m){
+     const cv=r=>r?.lines?.[0]?{s:r.lines[0].s,pv:r.lines[0].pv,depth:r.lines[0].d,requestedDepth:12}:null;
+     try{
+      const a=await eng.run(before,{depth:12,key:'ana',position:vsPosition(idx-1)});
+      if(!current())return;
+      const b=await eng.run(fen,{depth:12,key:'ana',position});
+      if(!current())return;
+      const grade=C.analyseMoves({fens:[before,fen],mvs:[m],ev:[cv(a),cv(b)]})[0];
+      if(grade.k!=='unknown'){(session.grades??=[])[idx-1]=grade;setAnalysisBadge();}
+     }catch{}
+     if(!current())return;
+    }
+   }
    let lastRender=-Infinity;
    function render(lines,d,force=false){
     if(!current()||!lines[0]||!force&&Date.now()-lastRender<120)return;
@@ -1858,7 +1904,7 @@ function acMove(mv){
  const task=ac.lesson.tasks[ac.step],uci=mv.from+mv.to+(mv.promotion||'');
  if(!A.evaluate(Chess,task,uci)){ac.independent=false;acBoard.render();acFeedback('bad','Ce coup ne remplit pas l’objectif. Relis la consigne et réessaie.');return;}
  const m=ac.c.move(mv);if(!m)return;
- if(ac.independent)ac.score++;ac.answered=true;acBoard.setChess(ac.c,m);$('acScore').textContent=ac.score+' / 3';$('acNext').disabled=false;$('acHint').disabled=true;acFeedback('ok',task.explanation);
+ if(ac.independent)ac.score++;ac.answered=true;acBoard.setChess(ac.c,m,ac.c.in_checkmate()?'mate':'solution');$('acScore').textContent=ac.score+' / 3';$('acNext').disabled=false;$('acHint').disabled=true;acFeedback('ok',task.explanation);
 }
 function acAnswer(i){
  if(!ac||ac.finished||ac.answered||ac.step!==2||view!=='academy'||!Number.isInteger(i)||i<0||i>=ac.lesson.quiz.choices.length)return;
