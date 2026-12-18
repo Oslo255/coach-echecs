@@ -22,14 +22,15 @@ S.pzReview=S.pzReview||{};S.attempts=Array.isArray(S.attempts)?S.attempts:[];
 for(const [key,value] of Object.entries(S.pzDone||{}))if(value===2&&!S.pzReview[key])S.pzReview[key]={box:0,due:0};
 const save = () => store.set('state', S);
 const today = () => { const k = todayKey(); if (!S.days[k]) S.days[k] = { pz: 0, ln: 0, eg: 0, an: 0 }; return S.days[k]; };
-function bump(kind) {
+function bump(kind, reward) {
   const k = todayKey(), t = today(); t[kind]++;
   if (S.lastDay !== k) {
     const y = new Date(); y.setDate(y.getDate() - 1);
     const yk = y.getFullYear() + '-' + String(y.getMonth()+1).padStart(2,'0') + '-' + String(y.getDate()).padStart(2,'0');
     S.streak = S.lastDay === yk ? S.streak + 1 : 1; S.lastDay = k;
   }
-  save(); renderHome();
+  const xp=reward?C.recordReward(S,kind,reward.id,reward.eligible):0;
+  save(); renderHome(); return xp;
 }
 
 let toastT;
@@ -458,7 +459,25 @@ $('tabs').addEventListener('click', e => { const b = e.target.closest('button');
 
 /* ---------- Accueil ---------- */
 const ICO = { open: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-wb"/></svg>', puz: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-bn"/></svg>', end: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-wk"/></svg>', ana: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-bq"/></svg>' };
+let rewardPeriod='day';
+function renderRewards(){
+ const R=C.rewardSummary(S),quests=R[rewardPeriod];
+ $('rewardLevel').textContent='Niveau '+R.level;
+ $('rewardXP').textContent=R.total+' XP au total';
+ $('rewardNext').textContent=(100-R.progress)+' XP avant le niveau '+(R.level+1);
+ $('rewardBar').style.width=R.progress+'%';
+ $('rewardBarTrack').setAttribute('aria-valuenow',R.progress);
+ $('rewardDay').setAttribute('aria-pressed',String(rewardPeriod==='day'));
+ $('rewardWeek').setAttribute('aria-pressed',String(rewardPeriod==='week'));
+ $('rewardQuests').innerHTML=quests.map(q=>`<button class="reward-quest" data-v="${q.view}"><span>${esc(q.label)}</span><b>${Math.min(q.n,q.target)} / ${q.target}${q.n>=q.target?' ✓':''}</b><span class="bar" aria-hidden="true"><i style="width:${Math.min(100,q.n/q.target*100)}%"></i></span></button>`).join('');
+ $('rewardBadges').innerHTML=R.badges.map(b=>`<div class="reward-badge ${b.n>=b.target?'earned':''}"><span aria-hidden="true">${b.icon}</span><b>${esc(b.label)}</b><small>${b.n>=b.target?'Obtenu ✓':Math.min(b.n,b.target)+' / '+b.target}</small></div>`).join('');
+}
+$('rewardDay').onclick=()=>{rewardPeriod='day';renderRewards();};
+$('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
+$('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home')renderHome();});
 function renderHome() {
+  renderRewards();
   const d = new Date();
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hHello').textContent = 'Bonjour' + (profile?.user ? ' ' + profile.user : '') + ' !';
@@ -830,8 +849,8 @@ function opDone() {
   const good = op.errs === 0 && !op.helped && !op.learn;
   e.b = good ? Math.min(5, e.b + 1) : Math.max(op.learn ? 1 : 0, e.b - 1);
   const days = [0, 1, 3, 7, 16, 35][e.b]; e.due = Date.now() + days * 864e5 - 36e5; S.rep[k] = e;
-  bump('ln');
-  setFb('opFb', good ? 'ok' : 'info', good ? `Ligne terminée sans faute ✓ Prochaine révision dans ${days} jour${days > 1 ? 's' : ''}.` : `Ligne terminée avec ${op.errs} erreur${op.errs > 1 ? 's' : ''} : elle reviendra vite.`);
+  const xp=bump('ln',{id:k,eligible:good});
+  setFb('opFb', good ? 'ok' : 'info', good ? `Ligne terminée sans faute ✓ Prochaine révision dans ${days} jour${days > 1 ? 's' : ''}.${xp?' +'+xp+' XP':''}` : `Ligne terminée avec ${op.errs} erreur${op.errs > 1 ? 's' : ''} : elle reviendra vite.`);
   opBoard.arrows([]);renderOpList();opControls();
 }
 $('opSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C.openingKeys(REP,b.dataset.k).length)return;resetOpening(b.dataset.k);openInit();});
@@ -981,7 +1000,7 @@ async function pzMove(mv) {
 function pzSolved() {
   pz.done = true; S.attempts=S.attempts||[]; S.attempts.push({at:Date.now(),kind:pz.hint?'hint':pz.failed?'retry':'clean'});S.attempts=S.attempts.slice(-3000); let msg = '✓ Résolu en ' + Math.round((Date.now() - pz.t0) / 1000) + ' s !';
   if (!pz.failed) { const d = pzResult(true); msg += pz.mode==='practice'?' · entraînement libre':` +${d} Elo`; } else msg += ' (après une erreur)';
-  renderThemeStats();sfx('ok'); bump('pz'); $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
+  renderThemeStats();sfx('ok'); const xp=bump('pz',{id:pz.p.key,eligible:!pz.failed&&!pz.hint}); if(xp)msg+=' · +'+xp+' XP'; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
   setFb('pzFb', 'ok', msg + ' Touche « Suivant ».');
   if (S.pzAuto) {const session=pz;setTimeout(() => { if (pz===session&&pz.done&&view==='puz') pzNext(); }, 1400);}
 }
@@ -1093,7 +1112,7 @@ function egInit() {
 $('egList').addEventListener('click', e => { const b = e.target.closest('.eg'); if (b) egStart(b.dataset.id); });
 function egStart(id) {
   const d = EG.find(x => x.id === id);
-  eg = { d, c: new Chess(d.fen), user: d.fen.split(' ')[1], lock: false, over: false, hist: [], um: 0 };
+  eg = { d, c: new Chess(d.fen), user: d.fen.split(' ')[1], lock: false, over: false, hist: [], um: 0, assisted:false };
   $('egList').classList.add('hide'); $('egPlay').classList.remove('hide');
   $('egName').textContent = d.name; $('egTip').textContent = d.tip;
   $('egGoal').textContent = GOALTXT[d.goal]; $('egGoal').className = 'goal' + (d.goal === 'draw' ? ' d' : '');
@@ -1111,8 +1130,9 @@ function egCheck(last) {
   return false;
 }
 function egEnd(ok, msg) {
-  eg.over = true; setFb('egFb', ok ? 'ok' : 'bad', (ok ? '✓ ' : '✗ ') + esc(msg));
-  if (ok) { if (!S.egDone[eg.d.id]) S.egDone[eg.d.id] = 1; bump('eg'); }
+  if(eg.over)return true;eg.over = true;let xp=0;
+  if (ok) { if (!S.egDone[eg.d.id]) S.egDone[eg.d.id] = 1; xp=bump('eg',{id:eg.d.id,eligible:!eg.assisted}); }
+  setFb('egFb', ok ? 'ok' : 'bad', (ok ? '✓ ' : '✗ ') + esc(msg)+(xp?' · +'+xp+' XP':''));
   return true;
 }
 async function egMove(mv) {
@@ -1130,8 +1150,8 @@ async function egMove(mv) {
 }
 $('egBack').onclick = () => { eng.cancel('eg'); eg.d = null; $('egPlay').classList.add('hide'); $('egList').classList.remove('hide'); egInit(); };
 $('egRestart').onclick = () => { if (eg.d) { eng.cancel('eg'); egStart(eg.d.id); } };
-$('egUndo').onclick = () => { if (!eg.d || eg.lock || !eg.hist.length) return; eg.c.load(eg.hist.pop()); eg.um = Math.max(0, eg.um - 1); eg.over = false; egBoard.setChess(eg.c); setFb('egFb', 'info', 'Coup annulé. À toi.'); };
-$('egHint').onclick = async () => { if (!eg.d || eg.over || eg.lock) return; setFb('egFb', 'info', 'Stockfish cherche…'); const r = await eng.run(eg.c.fen(), { depth: 16, key: 'egh' }); if (r) { egBoard.arrows([{ from: r.best.slice(0, 2), to: r.best.slice(2, 4) }]); setFb('egFb', 'info', 'Meilleur coup : la flèche verte.'); } };
+$('egUndo').onclick = () => { if (!eg.d || eg.lock || !eg.hist.length) return; eg.assisted=true;eg.c.load(eg.hist.pop()); eg.um = Math.max(0, eg.um - 1); eg.over = false; egBoard.setChess(eg.c); setFb('egFb', 'info', 'Coup annulé. À toi.'); };
+$('egHint').onclick = async () => { if (!eg.d || eg.over || eg.lock) return;const session=eg,fen=eg.c.fen();eg.assisted=true; setFb('egFb', 'info', 'Stockfish cherche…'); const r = await eng.run(eg.c.fen(), { depth: 16, key: 'egh' }); if (r&&eg===session&&eg.d&&!eg.over&&eg.c.fen()===fen) { egBoard.arrows([{ from: r.best.slice(0, 2), to: r.best.slice(2, 4) }]); setFb('egFb', 'info', 'Meilleur coup : la flèche verte.'); } };
 $('egAna').onclick = () => { if (eg.d) { anaLoadFen(eg.c.fen()); go('ana'); } };
 
 /* ---------- Analyse ---------- */
@@ -1279,7 +1299,7 @@ $('anaReview').onclick = async () => {
   const sides=isPersonalGame(ana.game)?[myColor(ana.game)]:['w','b'];
   $('anaQuality').textContent=sides.map(side=>{const s=C.reviewSummary(R,side);return (side==='w'?'Blancs':'Noirs')+' : '+(s.n?s.quality+'/100 · '+s.n+' coups':'non évalués');}).join(' | ')+' — indice pédagogique interne, pas une précision Chess.com ni une probabilité de victoire.';
   if (isPersonalGame(ana.game) && C.result(ana.game.r) && ana.game.m.join(' ')===g.m.join(' ')) { const made = harvest(ana.game, R); rememberCoach(ana.game,R); S.reviewed[ana.game.id] = 1; save(); if (made) toast(made + ' exercice(s) ajouté(s) aux Problèmes'); }
-  bump('an'); anaRefresh();
+  const xp=bump('an',{id:g.start+'|'+g.m.join(' '),eligible:R.coach.filter(x=>x.k!=='unknown').length>=10});if(xp)toast('Revue terminée · +'+xp+' XP'); anaRefresh();
 };
 $('anaVs').onclick = () => {
   if (ana.vs) { ana.vs = null; ana.vsBusy=false; eng.cancel('vs'); anaRefresh(); return; }
@@ -1458,7 +1478,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>
     <div class="field"><label>Hors connexion</label><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
     <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.3 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.4 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; PREF[k] = v === 'true' ? true : v === 'false' ? false : v;

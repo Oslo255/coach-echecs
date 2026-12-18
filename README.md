@@ -53,3 +53,7 @@ Bibliothèque d'ouvertures filtrable, modes Explorer et S'entraîner, navigation
 ## Version 2.3 bêta
 
 Gère plusieurs profils **locaux** depuis Réglages, exporte tous les profils ou un seul, vérifie les sauvegardes avant import et bénéficie d'un point de retour après restauration. Transfert manuel par fichier JSON ; pas de synchronisation cloud ni compte authentifié. Voir [CHANGELOG-V2.3.md](CHANGELOG-V2.3.md).
+
+## Version 2.4 bêta
+
+Des défis quotidiens et hebdomadaires, six récompenses et des niveaux XP valorisent la réussite autonome. Les points sont locaux à chaque profil et indépendants de l'Elo ; les sauvegardes des versions précédentes restent compatibles. Voir [les changements et règles de progression](CHANGELOG-V2.4.md).
