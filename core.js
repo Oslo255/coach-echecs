@@ -30,7 +30,7 @@ function validateBackup(d,Chess){
  if(!Object.values(state.days).every(x=>isObj(x)&&['pz','ln','eg','an'].every(k=>number(x[k]))))throw Error('activité invalide');
  if(state.repSel!==null&&(!isObj(state.repSel)||!Object.values(state.repSel).every(x=>text(x,100))))throw Error('répertoire invalide');
  if(state.lastDay!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(state.lastDay))throw Error('date invalide');
- if(!Array.isArray(state.mine)||!state.mine.every(p=>isObj(p)&&text(p.id,4000)&&text(p.src,4000)&&number(p.rating,0,10000)&&text(p.fen,200)&&legalLine(Chess,p.fen,p.moves,true)&&(!p.th||(Array.isArray(p.th)&&p.th.every(t=>text(t,100))))))throw Error('exercices invalides');
+ if(!Array.isArray(state.mine)||!state.mine.every(p=>isObj(p)&&text(p.id,4000)&&text(p.src,4000)&&number(p.rating,0,10000)&&text(p.fen,200)&&legalLine(Chess,p.fen,p.moves,true)&&(p.coachPriority===undefined||number(p.coachPriority,0,100))&&(p.coachPhase===undefined||['op','mid','end'].includes(p.coachPhase))&&(!p.th||(Array.isArray(p.th)&&p.th.every(t=>text(t,100))))))throw Error('exercices invalides');
  if(state.myRep!==undefined&&(!isObj(state.myRep)||Object.entries(state.myRep).some(([k,r])=>!['w','be4','bd4'].includes(k)||!isObj(r)||!text(r.name,200)||r.side!==(k==='w'?'w':'b')||!number(r.n)||!Array.isArray(r.lines)||!r.lines.length||!r.lines.every(l=>Array.isArray(l)&&text(l[0],400)&&text(l[1],4000)&&legalLine(Chess,START,l[1].split(' ')))||!Array.isArray(r.fixes)||!r.fixes.every(f=>isObj(f)&&number(f.mv)&&number(f.loss)&&text(f.played,40)&&text(f.best,40)&&['w','b'].includes(f.side)))))throw Error('répertoire personnel invalide');
  if(state.th!==undefined&&(!isObj(state.th)||!Object.values(state.th).every(x=>isObj(x)&&number(x.n)&&number(x.ok,0,x.n))))throw Error('thèmes invalides');
  if(state.phase!==undefined&&(!isObj(state.phase)||!['op','mid','end'].every(k=>isObj(state.phase[k])&&number(state.phase[k].n)&&number(state.phase[k].e,0,state.phase[k].n))))throw Error('phases invalides');
@@ -93,6 +93,32 @@ function coachInsights(state){
  const themes=Object.entries(state.th||{}).filter(([,v])=>v.n>=8&&v.ok/v.n<.65).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n);
  return {games:recent.length,n,quality:n?Math.round(weighted/n):null,priority,phases,theme:themes[0]?.[0]||null};
 }
+const openingGroups={w:['w_e4','w_d4'],be4:['b_e5','b_caro','b_sic','b_fr','b_scan'],bd4:['b_qgd','b_slav','b_kid']};
+function openingGroup(key){return Object.keys(openingGroups).find(k=>key==='my_'+k||openingGroups[k].includes(key))||null;}
+function openingKeys(reps,group){return ['my_'+group,...(openingGroups[group]||[])].filter(k=>Object.prototype.hasOwnProperty.call(reps,k));}
+function openingSearch(reps,group,selected,scope,filter,query,progress={},now=Date.now()){
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-–—]/g,' ').replace(/\s+/g,' ').trim();
+ const words=normalize(query).split(' ').filter(Boolean);
+ const keys=scope==='all'?Object.keys(openingGroups).flatMap(k=>openingKeys(reps,k)):scope==='group'?openingKeys(reps,group):openingKeys(reps,group).filter(k=>k===selected);
+ const out=[];
+ for(const rep of keys){const r=reps[rep];r.lines.forEach((line,i)=>{
+  const stat=progress[rep+':'+line[1]],level=stat?.b||0,due=!stat||stat.due<=now;
+  if(filter==='due'&&!due||filter==='new'&&level!==0||filter==='mastered'&&level<5)return;
+  const hay=normalize(r.name+' '+line[0]+' '+line[1]);
+  if(words.every(w=>hay.includes(w)))out.push({rep,i,group:openingGroup(rep),level,due});
+ });}
+ return out;
+}
+function openingBranches(lines,prefix){
+ const map=new Map();
+ lines.forEach((line,i)=>{const moves=line[1].split(' ');if(moves.length<=prefix.length||!prefix.every((m,j)=>moves[j]===m))return;const san=moves[prefix.length];if(!map.has(san))map.set(san,{san,indices:[]});map.get(san).indices.push(i);});
+ return [...map.values()];
+}
+function openingPosition(Chess,moves,ply){
+ if(!Array.isArray(moves)||!Number.isInteger(ply)||ply<0||ply>moves.length)return null;
+ const c=new Chess();let last=null;for(let i=0;i<ply;i++){last=c.move(moves[i]);if(!last)return null;}
+ return {c,last};
+}
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
-return {START,defaults,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights};
+return {START,defaults,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition};
 });

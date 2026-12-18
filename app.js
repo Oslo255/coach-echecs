@@ -639,6 +639,7 @@ function renderProg() {
 const homeRO = new ResizeObserver(() => { if (view === 'home') { try { renderProg(); } catch (e) {} } });
 
 /* ---------- Ouvertures ---------- */
+let opRepBuildBusy=false;
 function renderMyRepCard(r) {
   const R = REP[r], mg = myGames().length;
   let h = '';
@@ -647,37 +648,90 @@ function renderMyRepCard(r) {
     if (R.fixes && R.fixes.length) h += `<div class="lbl" style="margin-top:10px">Corrections de Stockfish</div>` + R.fixes.map(f => `<div class="dev">Coup ${f.mv}${f.side === 'b' ? '…' : '.'} : tu joues <b>${esc(f.played)}</b>, Stockfish préfère <b>${esc(f.best)}</b> <span class="mut">(−${(f.loss / 100).toFixed(1)})</span></div>`).join('');
     else h += R.verified===true ? '<div class="small">✓ Aucune erreur importante détectée sur les coups vérifiés.</div>' : '<div class="small mut">Vérification Stockfish incomplète ou ancienne : recalcule ce répertoire.</div>';
   } else h += `<div class="small">${mg ? 'Crée un répertoire avec <b>tes propres ouvertures</b> : l\'app reprend tes coups les plus joués, et Stockfish corrige ceux qui perdent du terrain.' : 'Récupère d\'abord tes parties Chess.com (Accueil) pour créer ton répertoire personnel.'}</div>`;
-  h += `<div class="row" style="margin-top:10px"><button class="btn sm" id="myRepBtn" ${mg ? '' : 'disabled'}>${S.myRep ? 'Recalculer depuis mes parties' : 'Créer mon répertoire'}</button></div><div class="small mut" id="myRepTxt" style="margin-top:6px"></div><div class="bar hide" id="myRepBar" style="margin-top:6px"><i style="width:0"></i></div>`;
+  h += `<div class="row" style="margin-top:10px"><button class="btn sm" id="myRepBtn" ${mg&&!opRepBuildBusy ? '' : 'disabled'}>${S.myRep ? 'Recalculer depuis mes parties' : 'Créer mon répertoire'}</button></div><div class="small mut" id="myRepTxt" style="margin-top:6px"></div><div class="bar hide" id="myRepBar" style="margin-top:6px"><i style="width:0"></i></div>`;
   $('myRepBox').innerHTML = h;
-  $('myRepBtn').onclick = async () => {
-    if (!eng.ok && !(await eng.ready)) {toast('Moteur indisponible : réessaie plus tard.');return;}
-    $('myRepBtn').disabled = true; $('myRepBar').classList.remove('hide');
-    const res = await buildMyRep((t, p) => { $('myRepTxt').textContent = t; $('myRepBar').firstChild.style.width = Math.round(p * 100) + '%'; });
-    S.myRep = res; if (S.repSel) for (const k in res) delete S.repSel[k]; save(); mergeMyRep();
-    const n = Object.values(res).reduce((a, x) => a + x.lines.length, 0);
-    toast(n ? n + ' lignes dans ton répertoire personnel' : 'Pas assez de parties répétées pour créer un répertoire');
-    op.line = null; openInit();
+  if(opRepBuildBusy){$('myRepTxt').textContent='Construction en cours…';$('myRepBar').classList.remove('hide');}
+  $('myRepBtn').onclick=async()=>{
+    if(opRepBuildBusy)return;opRepBuildBusy=true;
+    const owner=profile, initialState=S;
+    $('myRepBtn').disabled=true;$('myRepBar').classList.remove('hide');
+    try{
+      if(!eng.ok&&!(await eng.ready)){toast('Moteur indisponible : réessaie plus tard.');return;}
+      const res=await buildMyRep((t,p)=>{if(profile!==owner||S!==initialState)return;const msg=$('myRepTxt'),bar=$('myRepBar');if(msg)msg.textContent=t;if(bar?.firstChild)bar.firstChild.style.width=Math.round(p*100)+'%';});
+      if(profile!==owner||S!==initialState){toast('Profil modifié : calcul non enregistré.');return;}
+      const n=Object.values(res).reduce((a,x)=>a+x.lines.length,0);
+      if(!n){toast('Pas assez de parties répétées pour créer un répertoire');return;}
+      S.myRep=res;if(S.repSel)for(const k in res)delete S.repSel[k];
+      save();mergeMyRep();resetOpening();toast(n+' lignes dans ton répertoire personnel');
+    }catch(e){console.warn(e);toast('Calcul du répertoire interrompu.');}
+    finally{opRepBuildBusy=false;if(view==='open')openInit();}
   };
 }
 
+let opMode='train', opScope='current', opFilter='all', opQuery='';
 let op = { k: 'w', line: null, ply: 0, c: null, helped: false, errs: 0 };
-const opBoard = new Board($('opBoard'), { color: () => REP[curRep()].side, canMove: () => op.line && op.ply < op.moves.length && op.c.turn() === REP[curRep()].side, onMove: m => opMove(m) });
-function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; const r = S.repSel[op.k]; if (r && Object.prototype.hasOwnProperty.call(REP,r) && REP[r].side===(op.k==='w'?'w':'b')) return r; return REP['my_' + op.k] ? 'my_' + op.k : ch[op.k]; }
+const opBoard = new Board($('opBoard'), { color: () => REP[curRep()].side, canMove: () => opMode==='train' && op.line && !op.finished && op.ply < op.moves.length && op.c.turn() === REP[op.rep].side, onMove: m => opMove(m) });
+function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; const r = S.repSel[op.k]; if (r && Object.prototype.hasOwnProperty.call(REP,r) && C.openingGroup(r)===op.k) return r; return REP['my_' + op.k] ? 'my_' + op.k : ch[op.k]; }
 const repKey = (r, i) => r + ':' + (REP[r] && REP[r].lines[i] ? REP[r].lines[i][1] : i);
 const box = (r, i) => S.rep[repKey(r, i)]?.b || 0;
 const isDue = (r, i) => { const e = S.rep[repKey(r, i)]; if (!e) return true; return Date.now() >= e.due; };
+function opResults(){return C.openingSearch(REP,op.k,curRep(),opScope,opFilter,opQuery,S.rep);}
+function renderOpList(){
+  const r=curRep(), R=REP[r], results=opResults(), due=R.lines.filter((l,i)=>isDue(r,i)).length;
+  $('opDue').textContent=due+' à réviser dans ce répertoire';
+  $('opCount').textContent=results.length+' variante'+(results.length===1?'':'s');
+  $('opLines').innerHTML=results.length?results.map(x=>{
+    const R2=REP[x.rep], l=R2.lines[x.i], active=op.line&&op.rep===x.rep&&op.idx===x.i;
+    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${esc(l[1].split(' ').slice(0,6).join(' '))}… · ${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
+  }).join(''):'<p class="small mut">Aucune variante ne correspond. Essaie un autre filtre ou élargis la recherche.</p>';
+  const n=results.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx);
+  $('opPrevLine').disabled=n<=0;
+  $('opNextLine').disabled=n>=results.length-1||!results.length;
+}
+function resetOpening(k=op.k){
+  op={k,line:null,ply:0,c:null,helped:false,errs:0};
+  opBoard.setChess(new Chess()); $('opMoves').innerHTML='';
+  setFb('opFb','info','Choisis une variante dans la liste ou commence une révision.');
+}
+function opControls(){
+  const explore=opMode==='explore';
+  $('opTrainCtrl').classList.toggle('hide',explore);$('opExploreCtrl').classList.toggle('hide',!explore);
+  $('opBranchesBox').classList.toggle('hide',!explore||!op.line);
+  document.querySelectorAll('#opModes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===opMode)));
+  $('opLineName').textContent=op.line?op.line[0]:'Choisis une variante';
+  $('opProgress').textContent=op.line?op.ply+' / '+op.moves.length+' demi-coups':'';
+  $('opFirst').disabled=$('opPrev').disabled=!op.line||op.ply===0;
+  $('opForward').disabled=$('opLast').disabled=!op.line||op.ply>=op.moves?.length;
+  $('opAnalyse').disabled=!op.line;
+  $('opRestart').disabled=!op.line;
+  $('opHint').disabled=$('opShow').disabled=!op.line||op.finished||op.ply>=op.moves?.length||op.c.turn()!==REP[op.rep].side;
+}
 function openInit() {
-  document.querySelectorAll('#opSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === op.k));
-  const r = curRep(), R = REP[r];
-  $('opName').textContent = R.name;
-  $('opWhy').textContent = R.mine ? (R.verified===true?'Tes propres ouvertures, vérifiées par Stockfish.':'Tes propres ouvertures · vérification à compléter.') : why(op.k);
+  document.querySelectorAll('#opSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===op.k)));
+  const r=curRep(), R=REP[r], recommend=chooseRep().sel[op.k];
+  if(op.line&&op.rep!==r)resetOpening();
+  $('opRepSelect').innerHTML=C.openingKeys(REP,op.k).map(k=>`<option value="${esc(k)}">${esc(REP[k].name)}${k===recommend?' (recommandé)':''} · ${REP[k].lines.length}</option>`).join('');
+  $('opRepSelect').value=r;
+  $('opSearch').value=opQuery;$('opScope').value=opScope;$('opFilter').value=opFilter;
+  $('opName').textContent=R.name;
+  $('opWhy').textContent=R.mine?(R.verified===true?'Tes propres ouvertures, vérifiées par Stockfish.':'Tes propres ouvertures · vérification à compléter.'):r===recommend?why(op.k):'Répertoire sélectionné manuellement.';
   opBoard.flip(R.side);
-  const due = R.lines.filter((l, i) => isDue(r, i)).length;
-  $('opDue').textContent = due ? due + ' à réviser' : 'tout est à jour ✓';
-  $('opLines').innerHTML = R.lines.map((l, i) => { const b = box(r, i); return `<button class="ln" data-i="${i}"><span class="nm">${esc(l[0])}<span class="sb">${esc(l[1].split(' ').slice(0, 6).join(' '))}…${isDue(r, i) ? ' · à réviser' : ''}</span></span><span class="pips" aria-label="maîtrise ${b} sur 5">${[0, 1, 2, 3, 4].map(k => `<i class="${k < b ? 'on' : ''}"></i>`).join('')}</span></button>`; }).join('');
-  renderDev(r);
-  renderMyRepCard(r);
-  if (!op.line || op.rep !== r) { op.line = null; opBoard.set(START); $('opMoves').innerHTML = ''; setFb('opFb', 'info', 'Appuie sur « Ligne suivante » ou choisis une ligne dans la liste.'); }
+  if(!op.line){opBoard.setChess(new Chess());$('opMoves').innerHTML='';}
+  renderOpList();opControls();renderDev(r);renderMyRepCard(r);
+}
+function opSelectRep(rep){
+ const k=C.openingGroup(rep);if(!k||!C.openingKeys(REP,k).includes(rep))return false;
+ resetOpening(k);S.repSel=S.repSel||{};S.repSel[k]=rep;save();openInit();return true;
+}
+function opSelectLine(rep,i,scroll=false){
+ if(!C.openingGroup(rep)||!REP[rep]?.lines[i])return;
+ if(rep!==curRep()&&!opSelectRep(rep))return;
+ opStart(i);
+ if(scroll&&window.matchMedia?.('(max-width: 899px)').matches)$('opBoardArea').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+function opAdjacent(delta){
+ const list=opResults(),at=list.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx),next=list[at+delta];
+ if(next)opSelectLine(next.rep,next.i);
 }
 function renderDev(r) {
   const R = REP[r], mg = myGames(); if (!mg.length) { $('opDevCard').classList.add('hide'); return; }
@@ -702,30 +756,63 @@ function renderDev(r) {
 }
 function setFb(id, cls, html) { const e = $(id); e.className = 'fb ' + cls; e.innerHTML = html; }
 function opStart(i) {
-  const r = curRep(), R = REP[r];
-  if (i === undefined) { const due = R.lines.map((l, k) => k).filter(k => isDue(r, k)); const pool = due.length ? due : R.lines.map((l, k) => k); pool.sort((a, b) => box(r, a) - box(r, b)); i = pool[Math.floor(Math.random() * Math.min(3, pool.length))]; }
-  op = Object.assign({}, op, { rep: r, idx: i, line: R.lines[i], moves: R.lines[i][1].split(' '), ply: 0, c: new Chess(), helped: false, errs: 0, learn: box(r, i) === 0 });
-  opBoard.setChess(op.c);
-  setFb('opFb', 'info', `<span class="turn ${R.side}"></span><span><b>${esc(op.line[0])}</b> — ${op.learn ? 'découverte : suis les flèches vertes' : 'joue les coups de ton répertoire'}</span>`);
-  opMovesRender(); opAuto();
+  const r=curRep(), R=REP[r];
+  if(i===undefined){
+    const results=opResults();
+    if(!results.length){toast('Aucune variante dans les filtres actuels.');return;}
+    const pool=results.filter(x=>x.due);const candidates=pool.length?pool:results;
+    candidates.sort((a,b)=>a.level-b.level);
+    const next=candidates[0];if(next.rep!==r)return opSelectLine(next.rep,next.i);
+    i=next.i;
+  }
+  if(!Number.isInteger(i)||!R.lines[i])return;
+  op={k:op.k,rep:r,idx:i,line:R.lines[i],moves:R.lines[i][1].split(' '),ply:0,c:new Chess(),helped:false,errs:0,learn:box(r,i)===0,finished:false};
+  opBoard.setChess(op.c);opBoard.flip(R.side);
+  setFb('opFb','info',opMode==='explore'?'Explore les coups librement : ta progression n’est pas modifiée.':`<span class="turn ${R.side}"></span><span><b>${esc(op.line[0])}</b> — ${op.learn?'découverte : suis les flèches vertes':'joue les coups de ton répertoire'}</span>`);
+  renderOpList();opMovesRender();if(opMode==='train')opAuto();
 }
 function opMovesRender() {
-  const h = op.c ? op.c.history() : []; let s = '';
-  h.forEach((m, i) => { if (i % 2 === 0) s += `<span class="n">${i / 2 + 1}.</span>`; s += `<span>${esc(m)}</span> `; });
-  $('opMoves').innerHTML = s || '<span class="mut">—</span>';
+  const explore=opMode==='explore', h=op.line?(explore?op.moves:op.c.history()):[];let s='';
+  h.forEach((m,i)=>{
+    if(i%2===0)s+=`<span class="n">${i/2+1}.</span>`;
+    s+=explore?`<button data-ply="${i+1}" aria-current="${op.ply===i+1}">${esc(m)}</button>`:`<span>${esc(m)}</span> `;
+  });
+  $('opMoves').className=explore?'op-steps':'mvs';
+  $('opMoves').innerHTML=s||'<span class="mut">—</span>';
+  opControls();
+  if(explore&&op.line){
+    const branching=C.openingBranches(REP[op.rep].lines,op.moves.slice(0,op.ply));
+    $('opBranches').innerHTML=branching.length?branching.map(x=>`<button data-branch="${x.indices.includes(op.idx)?op.idx:x.indices[0]}" aria-label="${esc(x.san)}, ${x.indices.length} variante(s)">${esc(x.san)} · ${x.indices.length}</button>`).join(''):'<span class="small mut">Fin de la ligne.</span>';
+  }
+}
+function opSeek(ply){
+ if(opMode!=='explore'||!op.line)return;
+ const pos=C.openingPosition(Chess,op.moves,ply);if(!pos)return;
+ op.ply=ply;op.c=pos.c;opBoard.setChess(op.c,pos.last);opMovesRender();
+}
+function opBranch(i){
+ if(opMode!=='explore'||!op.line||!Number.isInteger(i))return;
+ const prefix=op.moves.slice(0,op.ply), line=REP[op.rep].lines[i];
+ if(!line||!C.openingBranches(REP[op.rep].lines,prefix).some(x=>x.indices.includes(i)))return;
+ const ply=op.ply+1;op.idx=i;op.line=line;op.moves=line[1].split(' ');opSeek(ply);renderOpList();
+}
+function opSetMode(mode){
+ if(!['train','explore'].includes(mode)||mode===opMode)return;
+ opMode=mode;
+ if(op.line){const idx=op.idx;opStart(idx);}else opControls();
 }
 async function opAuto() {
   const session=op; const side = REP[op.rep].side;
   while (op.ply < op.moves.length && op.c.turn() !== side) {
-    await sleep(350); if(op!==session||!op.line)return; const m = op.c.move(op.moves[op.ply]); op.ply++; opBoard.setChess(op.c, m); opMovesRender();
+    await sleep(350); if(op!==session||!op.line||opMode!=='train')return; const m = op.c.move(op.moves[op.ply]); op.ply++; opBoard.setChess(op.c, m); opMovesRender();
   }
-  if(op!==session||!op.line)return; if (op.ply >= op.moves.length) return opDone();
-  if (op.learn) { const t = new Chess(op.c.fen()).move(op.moves[op.ply]); opBoard.arrows([{ from: t.from, to: t.to }]); }
+  if(op!==session||!op.line||opMode!=='train')return; if (op.ply >= op.moves.length) return opDone();
+  if (op.learn) { const t = new Chess(op.c.fen()).move(op.moves[op.ply]); if(!t)return;opBoard.arrows([{ from: t.from, to: t.to }]); }
 }
 function opMove(mv) {
-  if(!op.line||op.c.turn()!==REP[op.rep].side)return;
+  if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;
   const played=new Chess(op.c.fen()).move(mv);const prefix=op.c.history();
-  if(played&&played.san!==op.moves[op.ply]){const other=REP[op.rep].lines.findIndex(l=>{const parts=l[1].split(' ');return parts[op.ply]===played.san&&prefix.every((m,i)=>m===parts[i]);});if(other>=0){op.idx=other;op.line=REP[op.rep].lines[other];op.moves=op.line[1].split(' ');}}
+  if(played&&played.san!==op.moves[op.ply]){const other=REP[op.rep].lines.findIndex(l=>{const parts=l[1].split(' ');return parts[op.ply]===played.san&&prefix.every((m,i)=>m===parts[i]);});if(other>=0){op.idx=other;op.line=REP[op.rep].lines[other];op.moves=op.line[1].split(' ');op.learn=op.learn||box(op.rep,other)===0;renderOpList();}}
   const exp = new Chess(op.c.fen()).move(op.moves[op.ply]);
   if (exp && exp.from === mv.from && exp.to === mv.to && (exp.promotion || undefined) === (mv.promotion || undefined)) {
     const m = op.c.move(mv); op.ply++; opBoard.setChess(op.c, m); opMovesRender();
@@ -738,25 +825,37 @@ function opMove(mv) {
   }
 }
 function opDone() {
+  if(opMode!=='train'||!op.line||op.finished)return;op.finished=true;
   const r = op.rep, k = repKey(r, op.idx), e = S.rep[k] || { b: 0, due: 0 };
   const good = op.errs === 0 && !op.helped && !op.learn;
   e.b = good ? Math.min(5, e.b + 1) : Math.max(op.learn ? 1 : 0, e.b - 1);
   const days = [0, 1, 3, 7, 16, 35][e.b]; e.due = Date.now() + days * 864e5 - 36e5; S.rep[k] = e;
   bump('ln');
   setFb('opFb', good ? 'ok' : 'info', good ? `Ligne terminée sans faute ✓ Prochaine révision dans ${days} jour${days > 1 ? 's' : ''}.` : `Ligne terminée avec ${op.errs} erreur${op.errs > 1 ? 's' : ''} : elle reviendra vite.`);
-  opBoard.arrows([]); openInit(); op.line = null; op.rep = r;
+  opBoard.arrows([]);renderOpList();opControls();
 }
-$('opSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; op.k = b.dataset.k; op.line = null; openInit(); });
-$('opLines').addEventListener('click', e => { const b = e.target.closest('.ln'); if (b) opStart(+b.dataset.i); });
-$('opNext').onclick = () => opStart();
-$('opRestart').onclick = () => { if (op.idx !== undefined) opStart(op.idx); };
-$('opHint').onclick = () => { if (!op.line || op.ply >= op.moves.length) return; op.helped = true; const t = new Chess(op.c.fen()).move(op.moves[op.ply]); opBoard.sel = t.from; opBoard.render(); setFb('opFb', 'info', 'Indice : la pièce à jouer est sélectionnée.'); };
-$('opShow').onclick = () => { if (!op.line || op.ply >= op.moves.length) return; op.helped = true; const t = new Chess(op.c.fen()).move(op.moves[op.ply]); opBoard.arrows([{ from: t.from, to: t.to }]); setFb('opFb', 'info', 'Le coup du répertoire est ' + esc(t.san) + '. À toi de le jouer.'); };
-$('opChange').onclick = () => {
-  const side = op.k === 'w' ? 'w' : 'b', pre = (REP['my_' + op.k] ? ['my_' + op.k] : []).concat(op.k === 'be4' ? ['b_e5', 'b_caro', 'b_sic', 'b_fr', 'b_scan'] : op.k === 'bd4' ? ['b_qgd', 'b_slav', 'b_kid'] : ['w_e4', 'w_d4']);
-  const cur = curRep(), auto = chooseRep().sel[op.k];
-  showGen('Choisir le répertoire', `<p class="small mut" style="margin:0 0 12px">Recommandé d'après tes parties : <b>${esc(REP[auto].name)}</b></p><div style="display:grid;gap:8px">` + pre.map(k => `<button class="ln" data-rep="${k}"><span class="nm">${esc(REP[k].name)}<span class="sb">${REP[k].lines.length} lignes</span></span>${k === cur ? '✓' : ''}</button>`).join('') + '</div>');
-  $('genB').onclick = e => { const b = e.target.closest('[data-rep]'); if (!b) return; S.repSel = S.repSel || {}; S.repSel[op.k] = b.dataset.rep; save(); closeGen(); op.line = null; openInit(); };
+$('opSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C.openingKeys(REP,b.dataset.k).length)return;resetOpening(b.dataset.k);openInit();});
+$('opRepSelect').onchange=()=>opSelectRep($('opRepSelect').value);
+$('opSearch').oninput=()=>{opQuery=$('opSearch').value;renderOpList();};
+$('opScope').onchange=()=>{opScope=$('opScope').value;renderOpList();};
+$('opFilter').onchange=()=>{opFilter=$('opFilter').value;renderOpList();};
+$('opClear').onclick=()=>{opQuery='';opScope='current';opFilter='all';$('opSearch').value=opQuery;$('opScope').value=opScope;$('opFilter').value=opFilter;renderOpList();};
+$('opModes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)opSetMode(b.dataset.mode);});
+$('opLines').addEventListener('click',e=>{const b=e.target.closest('.ln');if(b)opSelectLine(b.dataset.rep,+b.dataset.i,true);});
+$('opMoves').addEventListener('click',e=>{const b=e.target.closest('[data-ply]');if(b)opSeek(+b.dataset.ply);});
+$('opBranches').addEventListener('click',e=>{const b=e.target.closest('[data-branch]');if(b)opBranch(+b.dataset.branch);});
+$('opFirst').onclick=()=>opSeek(0);$('opPrev').onclick=()=>opSeek(op.ply-1);$('opForward').onclick=()=>opSeek(op.ply+1);$('opLast').onclick=()=>opSeek(op.moves?.length);
+$('opPrevLine').onclick=()=>opAdjacent(-1);$('opNextLine').onclick=()=>opAdjacent(1);
+$('opBackLibrary').onclick=e=>{e.preventDefault();$('opLibrary').scrollIntoView({block:'start'});};
+$('opAnalyse').onclick=()=>{if(opMode==='explore'&&op.line){anaLoadFen(op.c.fen());go('ana');}};
+$('opNext').onclick=()=>opStart();
+$('opRestart').onclick=()=>{if(op.line)opStart(op.idx);};
+$('opHint').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.sel=t.from;opBoard.render();setFb('opFb','info','Indice : la pièce à jouer est sélectionnée.');};
+$('opShow').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.arrows([{from:t.from,to:t.to}]);setFb('opFb','info','Le coup du répertoire est '+esc(t.san)+'. À toi de le jouer.');};
+$('opChange').onclick=()=>{
+ const pre=C.openingKeys(REP,op.k),cur=curRep(),auto=chooseRep().sel[op.k];
+ showGen('Choisir le répertoire',`<p class="small mut">Recommandé : <b>${esc(REP[auto].name)}</b></p><div style="display:grid;gap:8px">`+pre.map(k=>`<button class="ln" data-rep="${esc(k)}"><span class="nm">${esc(REP[k].name)}<span class="sb">${REP[k].lines.length} lignes</span></span>${k===cur?'✓':''}</button>`).join('')+'</div>');
+ $('genB').onclick=e=>{const b=e.target.closest('[data-rep]');if(b){closeGen();opSelectRep(b.dataset.rep);}};
 };
 
 /* ---------- Problèmes ---------- */
@@ -787,7 +886,7 @@ function renderThemeStats() {
 function ldbObj(i) { const p = LDB[i]; return { key: 'L' + i, fen0: p[0], pre: p[1], moves: p[2].split(' '), rating: p[3], th: TH_BITS.filter((t, k) => p[4] & (1 << k)), src: 'Lichess', mate: p[4] & 7 ? 1 : 0 }; }
 function pzPick() {
   if (pz.src === 'mine') {
-    const left = S.mine.filter(p => !S.pzDone['m' + p.id]);
+    const left = S.mine.filter(p => !S.pzDone['m' + p.id]).sort((a,b)=>(b.coachPriority||0)-(a.coachPriority||0));
     if (!left.length) return null;
     return Object.assign({ key: 'm' + left[0].id, th: [] }, left[0]);
   }
@@ -826,7 +925,7 @@ async function pzNext() {
   } else { pz.c = new Chess(p.fen); pz.solver = pz.c.turn(); pzBoard.flip(pz.solver); pzBoard.setChess(pz.c); }
   pz.lock = false;
   const n = Math.ceil(p.moves.length / 2);
-  setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate ? ' et matent' : ' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
+  setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate ? ' et matent' : pz.src==='mine'?' et trouvent le meilleur coup proposé':' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
 }
 function pzResult(ok) {
   const R = S.pzElo, P = pz.p.rating, E = 1 / (1 + Math.pow(10, (P - R) / 400));
@@ -957,7 +1056,7 @@ function harvest(g, R) {
     const id = g.id + ':' + i;
     if (S.mine.some(p => p.id === id)||!C.legalLine(Chess,R.fens[i],moves,true)) return;
     const elo = (me === 'w' ? g.we : g.be) || Math.round(S.pzElo);
-    S.mine.push({ id, fen: R.fens[i], moves, rating: elo + (x.k === 'blunder' ? -50 : 100), src: `ta partie contre ${opp} (${g.d}), coup ${Math.floor(i / 2) + 1}`, mate: isMate ? 1 : 0 });
+    S.mine.push({ id, fen: R.fens[i], moves, rating: elo + (x.k === 'blunder' ? -50 : 100), src: `ta partie contre ${opp} (${g.d}), coup ${Math.floor(i / 2) + 1}`, mate: isMate ? 1 : 0, coachPriority: Math.round(coach[i].loss||0), coachPhase:coach[i].phase });
     n++;
   });
   return n;

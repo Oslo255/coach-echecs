@@ -45,3 +45,7 @@ Voir `CHANGELOG-V2.md` et `THIRD_PARTY_NOTICES.md` pour les modifications et les
 ## Version 2.1 bêta
 
 Analyse par coup, navigation entre erreurs, indice pédagogique interne et coach enrichi à partir des bilans récents. Voir [CHANGELOG-V2.1.md](CHANGELOG-V2.1.md). Les sauvegardes V2 restent compatibles et les dates de révision modernes sont acceptées à la restauration.
+
+## Version 2.2 bêta
+
+Bibliothèque d'ouvertures filtrable, modes Explorer et S'entraîner, navigation coup par coup avec branches du répertoire, 74 variantes et 19 finales. Les 5 905 problèmes et l'historique de progression existants sont conservés. Voir [CHANGELOG-V2.2.md](CHANGELOG-V2.2.md).
