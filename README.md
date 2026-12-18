@@ -49,3 +49,7 @@ Analyse par coup, navigation entre erreurs, indice pédagogique interne et coach
 ## Version 2.2 bêta
 
 Bibliothèque d'ouvertures filtrable, modes Explorer et S'entraîner, navigation coup par coup avec branches du répertoire, 74 variantes et 19 finales. Les 5 905 problèmes et l'historique de progression existants sont conservés. Voir [CHANGELOG-V2.2.md](CHANGELOG-V2.2.md).
+
+## Version 2.3 bêta
+
+Gère plusieurs profils **locaux** depuis Réglages, exporte tous les profils ou un seul, vérifie les sauvegardes avant import et bénéficie d'un point de retour après restauration. Transfert manuel par fichier JSON ; pas de synchronisation cloud ni compte authentifié. Voir [CHANGELOG-V2.3.md](CHANGELOG-V2.3.md).

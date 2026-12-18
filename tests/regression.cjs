@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','home'])app.go(key);
@@ -57,6 +57,9 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
  await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
+ app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
+ app.openProfiles();assert.match(get('genB').innerHTML,/Profils sauvegardés/);
+ app.showBackupPreview([C.asBackup({profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]})]);assert.match(get('genB').innerHTML,/Choisis un profil/);
 });
 test('Stockfish 18 réel : UCI, readyok, évaluation et meilleur coup',async()=>{
  const {spawn}=require('node:child_process');const child=spawn(process.execPath,['stockfish-18-lite-single.js'],{cwd:root,stdio:['pipe','pipe','pipe']});
@@ -120,4 +123,39 @@ test('Arbre de variantes : préfixes exacts et navigation bornée',()=>{
  const moves=lines[0][1].split(' '),p=C.openingPosition(Chess,moves,5);
  assert.equal(p.c.history().length,5);assert.equal(C.openingPosition(Chess,moves,0).c.fen(),C.START);
  assert.equal(C.openingPosition(Chess,moves,moves.length+1),null);assert.equal(C.openingPosition(Chess,['e5'],1),null);
+});
+
+function bundleFor(user,elo=1200){return {profile:{user,time:30,goal:'elo',target:1600},state:{...C.defaults(),pzElo:elo},pref:C.prefDefaults(),games:[]};}
+test('Changement de profil : isolation et restauration du profil précédent',()=>{
+ const ls=memoryStorage(),store=C.createStore(ls),a=bundleFor('Alice',1700),b=bundleFor('Bob',950);
+ assert.ok(store.replace(a));C.activateLocal(store,a,b,Chess);
+ assert.equal(store.get('state',{}).pzElo,950);assert.equal(store.archived('ALICE').state.pzElo,1700);
+ C.activateLocal(store,b,store.archived('alice'),Chess);assert.equal(store.get('profile',{}).user,'Alice');assert.equal(store.archived('bob').state.pzElo,950);
+});
+test('Stockage concurrent : un ancien onglet ne peut pas écraser le profil actif',()=>{
+ const ls=memoryStorage(),s1=C.createStore(ls);s1.replace(bundleFor('Alice'));let conflict;
+ const s2=C.createStore(ls,e=>conflict=e.code);s1.replace(bundleFor('Bob',1000));const before=ls.getItem('cc_bundle_v2');
+ assert.equal(s2.set('state',C.defaults()),false);assert.equal(conflict,'CONFLICT');assert.equal(ls.getItem('cc_bundle_v2'),before);
+ assert.equal(s2.archive('Alice',bundleFor('Alice')),false);
+});
+test('Export complet : dédoublonne le profil actif, archive et sélection',()=>{
+ const a=bundleFor('Alice',1700),b=bundleFor('Bob',950);
+ const d=C.deviceBackup(a,[{user:'alice',value:bundleFor('Alice',1000)},{user:'bob',value:b}]);
+ assert.equal(C.backupEntries(d).length,2);assert.equal(d.profiles[0].state.pzElo,1700);
+ assert.equal(C.validateBackup(d.profiles[1],Chess).profile.user,'Bob');
+ assert.throws(()=>C.backupEntries({...d,profiles:[d.profiles[0],d.profiles[0]]}));
+ assert.throws(()=>C.deviceBackup(a,[{user:'bad',error:'Archive illisible'}]));
+});
+test('Restauration : point de retour automatique et refus de remplacer un autre profil archivé',()=>{
+ const ls=memoryStorage(),store=C.createStore(ls),a=bundleFor('Alice',1700),newA=bundleFor('Alice',1800),b=bundleFor('Bob',950);
+ store.replace(a);store.archive('Bob',b);
+ C.restoreLocal(store,a,C.asBackup(newA),Chess);assert.equal(store.get('state',{}).pzElo,1800);assert.equal(store.recovery('alice').state.pzElo,1700);
+ assert.throws(()=>C.restoreLocal(store,newA,C.asBackup(b),Chess));assert.equal(store.get('profile',{}).user,'Alice');
+ C.restoreLocal(store,newA,C.asBackup(store.recovery('alice')),Chess);assert.equal(store.get('state',{}).pzElo,1700);
+});
+test('Quota dépassé : aucun profil remplacé si sa sauvegarde préalable échoue',()=>{
+ const ls=memoryStorage(),store=C.createStore(ls),a=bundleFor('Alice'),b=bundleFor('Bob');
+ store.replace(a);const before=ls.getItem('cc_bundle_v2'),set=ls.setItem;
+ ls.setItem=(k,v)=>{if(k.startsWith('cc_archive_')||k.startsWith('cc_recovery_'))throw Error('quota');set(k,v);};
+ assert.throws(()=>C.activateLocal(store,a,b,Chess));assert.throws(()=>C.restoreLocal(store,a,C.asBackup(bundleFor('Alice',900)),Chess));assert.equal(ls.getItem('cc_bundle_v2'),before);
 });

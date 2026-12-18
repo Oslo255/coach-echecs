@@ -11,9 +11,9 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /* ---------- Stockage local ---------- */
 const C = CoachCore;
 let storageWarning = false;
-const store = C.createStore(localStorage, () => {
+const store = C.createStore(localStorage, (err) => {
   storageWarning = true;
-  const e = $('storageWarning'); if (e) e.classList.remove('hide');
+  const e = $('storageWarning'); if(e){e.classList.remove('hide');if(err?.code==='CONFLICT')e.textContent='Progression modifiée dans un autre onglet. Exporte cette progression puis recharge avant de continuer.';}
 });
 let profile = store.get('profile', null);
 let games = store.get('games', []).filter(g => g && typeof g.w === 'string' && typeof g.b === 'string' && Array.isArray(g.m));
@@ -1343,16 +1343,26 @@ async function onbSync(u) {
   syncing = false;
 }
 $('syncRetry').onclick = () => onbSync(($('fUser').value || profile?.user || '').trim());
+function currentBundle(){return {profile,state:S,games,pref:PREF};}
+let manualImportBusy=false;
+function canChangeProfile(){
+ if(manualImportBusy||syncing||reviewBusy||opRepBuildBusy||eg.lock||ana.vsBusy||pz.lock&&pz.p){toast('Attends la fin du calcul ou de la synchronisation avant de changer de profil.');return false;}
+ return true;
+}
+function reloadProfile(){location.hash='home';location.reload();}
 function saveProfile() {
-  const t=+$('fTarget').value, user=$('fUser').value.trim();
+  const t=+$('fTarget').value,user=$('fUser').value.trim();
+  if(!user||user.length>100){toast('Indique un pseudo de 1 à 100 caractères.');return false;}
   const next={user,time:onb.time,goal:onb.goal,target:t>=400&&t<=3000?t:null};
-  if(profile&&C.userKey(profile.user)!==C.userKey(user)){
-    if(syncing){toast('Attends la fin de la synchronisation.');return false;}
+  if((profile&&C.userKey(profile.user)!==C.userKey(user))||(!profile&&store.hasArchive(user))){
+    if(!canChangeProfile())return false;
     if(!confirm('Changer de joueur ? La progression actuelle sera conservée séparément sur cet appareil.'))return false;
-    if(!store.archive(profile.user,{profile,state:S,games,pref:PREF}))return false;
-    const old=store.archived(user);
-    if(!store.replace({profile:{...next,pzInit:old?.profile?.pzInit||0},state:old?.state||C.defaults(),games:old?.games||[],pref:PREF}))return false;
-    location.hash='home';location.reload();return false;
+    try{
+      const old=store.archived(user);
+      if(!old&&store.hasArchive(user))throw Error('Ce profil archivé est illisible. Aucun changement effectué.');
+      const target=old||{profile:next,state:C.defaults(),games:[],pref:PREF};
+      C.activateLocal(store,currentBundle(),target,Chess);reloadProfile();return false;
+    }catch(e){toast(e.message);return false;}
   }
   if(profile?.pzInit)next.pzInit=profile.pzInit;
   if(!store.set('profile',next))return false;
@@ -1361,18 +1371,25 @@ function saveProfile() {
 $('onbNext').onclick = () => { if (!$('fUser').value.trim()) { $('fUser').focus(); $('fUser').placeholder = 'Ton pseudo est nécessaire'; return; } if(saveProfile())onbStep(2); };
 $('onbBack').onclick = () => onbStep(1);
 $('onbSkip').onclick = () => { if (!profile&&!saveProfile())return; finishOnb(0); };
-$('onbDone').onclick = async () => {
-  let txt = $('fPaste').value;
-  for (const f of [...$('fPgn').files]) txt += '\n\n' + await f.text();
-  let n = 0;
-  if (txt.trim()) {
-    const list = parsePGN(txt);
-    if (!list.length) { $('onbMsg').textContent = 'Aucune partie reconnue dans ce fichier ou ce texte.'; return; }
-    n = addGames(list);
-    if (!myGames(true).length) { $('onbMsg').innerHTML = `${list.length} parties lues, mais aucune ne contient le pseudo « ${esc(profile.user)} ». Vérifie l'orthographe à l'étape précédente.`; return; }
-  } else if (!syncOk) { $('onbMsg').textContent = syncing ? 'Patiente, la récupération est en cours…' : 'Aucune partie récupérée : réessaie, importe un fichier, ou touche « Plus tard ».'; return; }
-  initPzElo();
-  finishOnb(n || (syncOk > 1 ? syncOk : 0));
+$('onbDone').onclick=async()=>{
+ if(manualImportBusy)return;manualImportBusy=true;
+ const owner=profile,btn=$('onbDone');btn.disabled=true;
+ try{
+  let txt=$('fPaste').value;
+  for(const f of [...$('fPgn').files])txt+='\n\n'+await f.text();
+  if(profile!==owner)return;
+  let n=0;
+  if(txt.trim()){
+    const list=parsePGN(txt),u=userName();
+    const matching=list.filter(g=>u&&[g.w,g.b].some(name=>name.toLowerCase()===u));
+    if(!list.length){$('onbMsg').textContent='Aucune partie reconnue dans ce fichier ou ce texte.';return;}
+    if(!matching.length){$('onbMsg').textContent='Aucune partie ne correspond au pseudo « '+(profile?.user||'')+' ». Aucune partie enregistrée.';return;}
+    n=addGames(matching);
+    if(matching.length<list.length)toast((list.length-matching.length)+' partie(s) d’autres joueurs ignorée(s).');
+  }else if(!syncOk){$('onbMsg').textContent=syncing?'Patiente, la récupération est en cours…':'Aucune partie récupérée : réessaie, importe un fichier, ou touche « Plus tard ».';return;}
+  initPzElo();finishOnb(n||(syncOk>1?syncOk:0));
+ }catch(e){$('onbMsg').textContent='Import impossible : '+e.message;}
+ finally{manualImportBusy=false;btn.disabled=false;}
 };
 function finishOnb(n) {
   $('mOnb').classList.add('hide');
@@ -1382,19 +1399,66 @@ function finishOnb(n) {
 $('engChip').onclick = () => toast(eng.ok ? eng.name + ' tourne dans ton navigateur.' : 'Le moteur se charge ou n\'a pas pu démarrer.');
 
 /* ---------- Réglages, sauvegarde, restauration ---------- */
+function downloadBackup(data,name,msg){
+ try{
+   const json=JSON.stringify(data),blob=new Blob([json],{type:'application/json'});if(blob.size>20*1024*1024)throw Error('Cette sauvegarde dépasse 20 Mo : exporte les profils séparément si possible.');const a=document.createElement('a'),url=URL.createObjectURL(blob);
+   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+   if(msg)msg.textContent='Téléchargement demandé. Vérifie le fichier dans tes téléchargements.';
+ }catch(e){if(msg)msg.textContent='Export impossible : '+e.message;}
+}
+function openProfiles(){
+ const active=C.userKey(profile?.user), archived=store.archives().filter(x=>x.user!==active);
+ showGen('Profils sur cet appareil',`<p class="small mut">Les profils sont séparés, sans compte en ligne ni mot de passe. Ils ne sont pas protégés des autres personnes utilisant ce navigateur.</p>
+ <div class="card"><b>${esc(profile?.user||'Sans pseudo')}</b><div class="small mut">Profil actif · ${games.length} parties · ${Object.keys(S.rep).length} lignes révisées</div></div>
+ <div class="row" style="margin-top:12px"><button class="btn sm" id="profileNew">Ajouter un profil</button><button class="btn sm sec" id="profilesBack">Retour aux réglages</button></div>
+ <h3 style="margin-top:16px;font-size:20px">Profils sauvegardés</h3><div id="profilesList">`+
+ (archived.length?archived.map((x,i)=>`<div class="card" style="margin-top:8px"><b>${esc(x.value?.profile?.user||x.user||'Sans pseudo')}</b><div class="small mut">${x.error?esc(x.error):esc((x.value?.games?.length||0)+' parties')}</div>${x.error?'':`<div class="row" style="margin-top:8px"><button class="btn sm" data-local="switch" data-i="${i}">Activer</button><button class="btn sm sec" data-local="export" data-i="${i}">Exporter</button></div>`}</div>`).join(''):'<p class="small mut">Aucun autre profil sauvegardé.</p>')+'</div><div class="small" id="profilesMsg" role="status"></div>');
+ $('profilesBack').onclick=openSettings;
+ $('profileNew').onclick=()=>{if(!canChangeProfile())return;closeGen();openOnb(1);$('fUser').value='';$('fUser').focus();};
+ $('genB').onclick=e=>{
+  const b=e.target.closest('[data-local]');if(!b)return;
+  const x=archived[+b.dataset.i],msg=$('profilesMsg');if(!x?.value)return;
+  if(b.dataset.local==='export'){downloadBackup(C.asBackup(x.value),'coach-echecs-profil-'+todayKey()+'.json',msg);return;}
+  if(!canChangeProfile())return;
+  try{
+    if(!confirm('Activer '+(x.value.profile?.user||x.user)+' ? Ton profil actuel sera sauvegardé séparément.'))return;
+    const fresh=store.archived(x.user);if(!fresh)throw Error('Profil indisponible.');
+    C.activateLocal(store,currentBundle(),fresh,Chess);reloadProfile();
+  }catch(err){msg.textContent=err.message;}
+ };
+}
+function showBackupPreview(entries){
+ showGen('Vérifier la sauvegarde',`<p class="small mut">Sélectionne le profil à restaurer. Le profil actif sera conservé avant tout remplacement. L’import ne fusionne pas automatiquement les données.</p><div id="backupList">`+
+ entries.map((b,i)=>`<button class="ln" data-backup="${i}"><span class="nm">${esc(b.profile?.user||'Sans pseudo')}<span class="sb">${esc(Array.isArray(b.games)?b.games.length:'?')} parties · ${esc(typeof b.date==='string'?b.date.slice(0,10):'date inconnue')}</span></span></button>`).join('')+'</div><div id="backupDetail" class="small mut" style="margin-top:10px">Choisis un profil pour vérifier son contenu.</div><button class="btn sm hide" id="backupApply" style="margin-top:10px">Restaurer ce profil</button><button class="btn sm ghost" id="backupCancel" style="margin-top:10px">Retour</button>');
+ $('backupCancel').onclick=openSettings;let selected=null,busy=false;
+ $('genB').onclick=e=>{
+   const b=e.target.closest('[data-backup]');if(!b||busy)return;
+   try{const entry=entries[+b.dataset.backup];const v=C.validateBackup(entry,Chess);selected=entry;
+     $('backupDetail').textContent=(v.profile?.user||'Sans pseudo')+' · '+v.games.length+' parties · '+Object.keys(v.state.pzDone).length+' exercices tentés · '+Object.keys(v.state.rep).length+' lignes de répertoire. Format validé.';
+     $('backupApply').classList.remove('hide');
+   }catch(err){selected=null;$('backupDetail').textContent='Sauvegarde invalide : '+err.message;$('backupApply').classList.add('hide');}
+ };
+ $('backupApply').onclick=()=>{
+   if(!selected||busy||!canChangeProfile())return;
+   if(!confirm('Restaurer ce profil ? La progression active sera conservée avant le remplacement.'))return;
+   busy=true;
+   try{C.restoreLocal(store,currentBundle(),selected,Chess);reloadProfile();}
+   catch(err){$('backupDetail').textContent=err.message;busy=false;}
+ };
+}
 function openSettings() {
   const opt = (k, list) => `<div class="opts" data-k="${k}">` + list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(PREF[k]) === String(v)}">${esc(l)}</button>`).join('') + '</div>';
   showGen('Réglages', `
-    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><button class="btn sm sec" id="setProf" style="justify-self:start">Modifier mon profil</button></div>
+    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>
     <div class="field"><label>Couleurs de l'échiquier</label>${opt('board', [['bois', 'Bois'], ['noyer', 'Noyer'], ['vert', 'Vert'], ['bleu', 'Bleu'], ['gris', 'Gris']])}</div>
     <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>
     <div class="field"><label>Échiquier</label>${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div>
     <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
-      <div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button></div>
-      <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg"></div></div>
+      <div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button><button class="btn sm ghost" id="setExpAll">Exporter tous les profils</button></div>
+      <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>
     <div class="field"><label>Hors connexion</label><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
     <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.3 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; PREF[k] = v === 'true' ? true : v === 'false' ? false : v;
@@ -1402,32 +1466,30 @@ function openSettings() {
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (k === 'sound' && PREF.sound) sfx('mv');
   };
-  $('setProf').onclick = () => { closeGen(); openOnb(1); };
+  $('setProf').onclick = () => { if(canChangeProfile()){closeGen();openOnb(1);} };
+  $('setProfiles').onclick=openProfiles;
   $('setOffline').onclick=async()=>{const btn=$('setOffline'),msg=$('offlineMsg');btn.disabled=true;msg.textContent='Téléchargement des ressources…';try{if(!navigator.serviceWorker)throw Error('Service worker indisponible');const reg=await navigator.serviceWorker.getRegistration();const sw=reg?.active;if(!sw)throw Error('Recharge la page avant de télécharger');await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('Délai dépassé')),90000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data.ok?resolve():reject(Error(e.data.error||'Téléchargement incomplet'));};sw.postMessage({type:'OFFLINE_DOWNLOAD'},[channel.port2]);});msg.textContent='Ressources prêtes pour le mode hors connexion.';}catch(e){msg.textContent='Échec : '+e.message;}finally{btn.disabled=false;}};
 
-  $('setExp').onclick = () => {
-    const data = JSON.stringify({ app: 'coach-echecs', v: 2, date: new Date().toISOString(), profile, state: S, pref: PREF, games });
-    try {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-      a.download = 'coach-echecs-sauvegarde-' + todayKey() + '.json'; document.body.appendChild(a); a.click(); a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-      $('setMsg').textContent = 'Fichier de sauvegarde téléchargé.';
-    } catch (er) { copy(data); }
+  $('setExp').onclick=()=>downloadBackup(C.asBackup(currentBundle()),'coach-echecs-'+todayKey()+'.json',$('setMsg'));
+  $('setExpAll').onclick=()=>{try{downloadBackup(C.deviceBackup(currentBundle(),store.archives()),'coach-echecs-tous-profils-'+todayKey()+'.json',$('setMsg'));}catch(e){$('setMsg').textContent=e.message;}};
+  $('setImp').onclick=()=>{if(canChangeProfile())$('setFile').click();};
+  $('setFile').onchange=async()=>{
+    const f=$('setFile').files[0];if(!f)return;
+    const msg=$('setMsg');
+    try{
+      if(f.size>20*1024*1024)throw Error('Fichier trop volumineux (20 Mo maximum par import).');
+      const d=JSON.parse(await f.text()),entries=C.backupEntries(d);
+      if(!canChangeProfile())return;
+      showBackupPreview(entries);
+    }catch(e){msg.textContent='Restauration impossible : '+e.message;}
   };
-  $('setImp').onclick = () => $('setFile').click();
-  $('setFile').onchange = async () => {
-    const f = $('setFile').files[0]; if (!f) return;
-    try {
-      if(f.size>20*1024*1024)throw Error('fichier trop volumineux'); const d = JSON.parse(await f.text());
-      const validated=C.validateBackup(d,Chess);
-      if(!confirm('Remplacer la progression active par cette sauvegarde ? Exporte-la avant de continuer si nécessaire.'))return;
-      if(!store.replace(validated))throw Error('stockage indisponible ou plein');
-      $('setMsg').textContent = 'Sauvegarde restaurée. Rechargement…'; setTimeout(() => location.reload(), 700);
-    } catch (er) { $('setMsg').textContent = 'Restauration impossible : '+er.message; }
-  };
+  const recover=store.recovery(profile?.user);
+  $('setRecover').classList.toggle('hide',!recover);
+  $('setRecover').onclick=()=>{if(recover&&canChangeProfile())showBackupPreview([C.asBackup(recover)]);};
   let armed = false;
   $('setReset').onclick = () => {
     if (!armed) { armed = true; $('setReset').textContent = 'Touche encore pour confirmer : tout sera effacé'; return; }
-    if(store.reset())location.reload();
+    if(canChangeProfile()&&store.reset())location.reload();
   };
 }
 $('profChip').onclick = () => openSettings();
@@ -1435,6 +1497,7 @@ if ('serviceWorker' in navigator && (location.protocol==='https:'||location.host
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
 
+addEventListener('storage',e=>{if(e.key===null||e.key==='cc_bundle_v2'||['cc_profile','cc_state','cc_pref','cc_games'].includes(e.key))store.isCurrent();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)eng.cancel('ana');else if(view==='ana')anaRefresh();});
 
 /* ---------- Démarrage ---------- */
