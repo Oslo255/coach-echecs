@@ -92,7 +92,7 @@ function trainingOutcome(c){
 function validTraining(g,Chess){
  if(!isObj(g)||!text(g.id,100)||!/^training-[a-z0-9-]+$/.test(g.id)||!Number.isInteger(g.at)||!number(g.at,0,8.64e15)||!text(g.start,200)||!Array.isArray(g.m)||g.m.length>1500||!['w','b'].includes(g.side)||![0,5,10,15,20].includes(g.skill)||!['guided','free'].includes(g.mode))return false;
  try{
-  const c=new Chess();if(!c.load(g.start)||trainingOutcome(c))return false;
+  const c=new Chess();if(!safeFen(Chess,g.start)||!c.load(g.start)||trainingOutcome(c))return false;
   for(const m of g.m){if(!text(m,20)||trainingOutcome(c)||!c.move(m))return false;}
   const terminal=trainingOutcome(c);
   if(terminal){if(terminal.result!==g.result||terminal.reason!==g.reason)return false;}
@@ -108,8 +108,50 @@ function recordTraining(state,g,Chess){
  const i=list.findIndex(x=>x.id===g.id);if(i>=0)list[i]=g;else list.push(g);
  state.trainingGames=list.slice(-60);return true;
 }
+// Validation de position avant envoi au moteur ; pas une preuve complète de rétro-légalité.
+function safeFen(Chess,fen){
+ try{
+  if(typeof fen!=='string'||fen.length>200||!/^[prnbqkPRNBQK1-8/]+ [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36]) \d{1,5} [1-9]\d{0,5}$/.test(fen))return false;
+  const [placement,side,castle,ep,half]=fen.split(' '),c=new Chess();
+  if(!c.load(fen))return false;
+  const pcs=placement.replace(/[^prnbqkPRNBQK]/g,''),count=p=>[...pcs].filter(x=>x===p).length;
+  if(count('K')!==1||count('k')!==1||count('P')>8||count('p')>8||pcs.length>32||[...pcs].filter(x=>x===x.toUpperCase()).length>16||[...pcs].filter(x=>x===x.toLowerCase()).length>16)return false;
+  const rows=placement.split('/');if(/[pP]/.test(rows[0]+rows[7]))return false;
+  const is=(sq,type,color)=>{const p=c.get(sq);return p?.type===type&&p.color===color;};
+  for(const [flag,king,rook,color] of [['K','e1','h1','w'],['Q','e1','a1','w'],['k','e8','h8','b'],['q','e8','a8','b']])if(castle.includes(flag)&&(!is(king,'k',color)||!is(rook,'r',color)))return false;
+  if(ep!=='-'){
+   const f=ep[0],victim=side==='w'?f+'5':f+'4',origin=side==='w'?f+'7':f+'2';
+   if(!is(victim,'p',side==='w'?'b':'w')||c.get(ep)||c.get(origin)||Number(half)!==0)return false;
+  }
+  // The side that just moved cannot still be in check (also rejects adjacent kings).
+  const other=new Chess(),flipped=fen.split(' ');flipped[1]=side==='w'?'b':'w';flipped[3]='-';
+  if(!other.load(flipped.join(' '))||other.in_check())return false;
+  return true;
+ }catch{return false;}
+}
+const safeGameId=x=>text(x,4000)&&x.trim().length>0&&!/[\x00-\x1f\x7f]/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
+function importedGameId(link,identity){
+ if(safeGameId(link))return link;
+ const canonical=identity.join('|');return safeGameId(canonical)?canonical:'pgn-'+rewardId(canonical);
+}
+function safeEngineOptions(Chess,fen,opt={}){
+ if(!safeFen(Chess,fen)||!isObj(opt))return null;
+ const depth=opt.depth??14,multipv=opt.multipv??1,skill=opt.skill??20,movetime=opt.movetime??0;
+ if(!Number.isInteger(depth)||!number(depth,1,25)||!Number.isInteger(multipv)||!number(multipv,1,5)||!Number.isInteger(skill)||!number(skill,0,20)||!Number.isInteger(movetime)||!number(movetime,0,15000))return null;
+ if(opt.searchmoves!==undefined&&(!Array.isArray(opt.searchmoves)||opt.searchmoves.length>218||!opt.searchmoves.every(validUci)))return null;
+ if(opt.position!==undefined){
+  if(typeof opt.position!=='string'||opt.position.length>10000||!/^position fen [^\r\n]+$/.test(opt.position))return null;
+  const parts=opt.position.slice(13).split(' moves ');if(parts.length>2||!safeFen(Chess,parts[0]))return null;
+  if(parts.length===2&&!/^[a-h][1-8][a-h][1-8][qrbn]?(?: [a-h][1-8][a-h][1-8][qrbn]?)*$/.test(parts[1]))return null;
+  // Callers construct histories from moves validated by chess.js; reject inconsistent side.
+  const ply=parts[1]?parts[1].split(' ').length:0;if(ply>1500)return null;
+  const side=parts[0].split(' ')[1];if((ply%2===0?side:side==='w'?'b':'w')!==fen.split(' ')[1])return null;
+ }
+ return {depth,multipv,skill,movetime};
+}
+
 function legalLine(Chess,fen,moves,uci=false){try{const c=new Chess();if(!c.load(fen)||!Array.isArray(moves)||!moves.length)return false;for(const m of moves){if(typeof m!=='string'||(uci&&!validUci(m))||!c.move(uci?uciObj(m):m))return false;}return true;}catch{return false;}}
-function validGame(g,Chess){return isObj(g)&&text(g.id,4000)&&text(g.w,200)&&g.w.trim()&&text(g.b,200)&&g.b.trim()&&number(g.we,0,5000)&&number(g.be,0,5000)&&['1-0','0-1','1/2-1/2','*'].includes(g.r)&&['d','t','tc','eco','on','url','term'].every(k=>text(g[k],4000))&&Array.isArray(g.m)&&g.m.length<=1500&&legalLine(Chess,START,g.m)&&(!g.ck||(Array.isArray(g.ck)&&g.ck.length===2&&g.ck.every(x=>x===null||number(x))));}
+function validGame(g,Chess){return isObj(g)&&safeGameId(g.id)&&text(g.w,200)&&g.w.trim()&&text(g.b,200)&&g.b.trim()&&number(g.we,0,5000)&&number(g.be,0,5000)&&['1-0','0-1','1/2-1/2','*'].includes(g.r)&&['d','t','tc','eco','on','url','term'].every(k=>text(g[k],4000))&&Array.isArray(g.m)&&g.m.length<=1500&&legalLine(Chess,START,g.m)&&(!g.ck||(Array.isArray(g.ck)&&g.ck.length===2&&g.ck.every(x=>x===null||number(x))));}
 function plain(x,depth=0){if(depth>14)throw Error('structure trop profonde');if(x===null||typeof x==='boolean'||typeof x==='string'||(typeof x==='number'&&Number.isFinite(x)))return; if(!x||typeof x!=='object')throw Error('type invalide');for(const k of Object.keys(x)){if(['__proto__','constructor','prototype'].includes(k))throw Error('clé interdite');plain(x[k],depth+1);}}
 function validPref(pref){return {...prefDefaults(),...Object.fromEntries(Object.entries(prefDefaults()).filter(([k,v])=>typeof v==='boolean'?typeof pref?.[k]==='boolean':(k==='board'?['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire']:k==='theme'?['auto','light','dark']:['standard','compact','large']).includes(pref?.[k])).map(([k])=>[k,pref[k]]))};}
 function validateBackup(d,Chess){
@@ -118,7 +160,7 @@ function validateBackup(d,Chess){
  const p=d.profile;if(p!==null&&(!isObj(p)||!text(p.user,100)||!['elo','open','tac','end'].includes(p.goal)||![15,30,45,60,90,120].includes(p.time)||!(p.target==null||number(p.target,400,3000))))throw Error('profil invalide');
  const pref=Object.assign(prefDefaults(),d.pref||{});if(!['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire'].includes(pref.board)||!['auto','light','dark'].includes(pref.theme)||!['standard','compact','large'].includes(pref.boardSize)||!['sound','anim','coords','contrast','targets','lastMove','largeText'].every(k=>typeof pref[k]==='boolean'))throw Error('préférences invalides');
  const state=Object.assign(defaults(),d.state), games=d.games||[];
- if(!Array.isArray(games)||games.length>10000||!games.every(g=>validGame(g,Chess)))throw Error('parties invalides');
+ if(!Array.isArray(games)||games.length>10000||!games.every(g=>validGame(g,Chess))||new Set(games.map(g=>g.id)).size!==games.length)throw Error('parties invalides');
  for(const k of ['pzElo','pzRun','streak'])if(!number(state[k]))throw Error('statistiques invalides');
  for(const k of ['pzDone','reviewed','egDone','rep','days','pzReview'])if(!isObj(state[k]))throw Error('progression invalide');
  for(const k of ['pzDone','reviewed','egDone'])if(!Object.values(state[k]).every(x=>number(x,0,2)))throw Error('progression invalide');
@@ -126,7 +168,7 @@ function validateBackup(d,Chess){
  if(!Object.values(state.days).every(x=>isObj(x)&&['pz','ln','eg','an'].every(k=>number(x[k]))))throw Error('activité invalide');
  if(state.repSel!==null&&(!isObj(state.repSel)||!Object.values(state.repSel).every(x=>text(x,100))))throw Error('répertoire invalide');
  if(state.lastDay!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(state.lastDay))throw Error('date invalide');
- if(!Array.isArray(state.mine)||!state.mine.every(p=>isObj(p)&&text(p.id,4000)&&text(p.src,4000)&&number(p.rating,0,10000)&&text(p.fen,200)&&legalLine(Chess,p.fen,p.moves,true)&&(p.coachPriority===undefined||number(p.coachPriority,0,100))&&(p.coachPhase===undefined||['op','mid','end'].includes(p.coachPhase))&&(p.coachEvidence===undefined||(isObj(p.coachEvidence)&&validUci(p.coachEvidence.played)&&validUci(p.coachEvidence.best)&&p.coachEvidence.best===p.moves[0]&&legalLine(Chess,p.fen,[p.coachEvidence.played],true)&&number(p.coachEvidence.before,0,100)&&number(p.coachEvidence.after,0,100)&&p.coachEvidence.after<=p.coachEvidence.before&&Number.isInteger(p.coachEvidence.ply)&&number(p.coachEvidence.ply,1,1500)))&&(!p.th||(Array.isArray(p.th)&&p.th.every(t=>text(t,100))))))throw Error('exercices invalides');
+ if(!Array.isArray(state.mine)||!state.mine.every(p=>isObj(p)&&text(p.id,4000)&&text(p.src,4000)&&number(p.rating,0,10000)&&text(p.fen,200)&&safeFen(Chess,p.fen)&&legalLine(Chess,p.fen,p.moves,true)&&(p.coachPriority===undefined||number(p.coachPriority,0,100))&&(p.coachPhase===undefined||['op','mid','end'].includes(p.coachPhase))&&(p.coachEvidence===undefined||(isObj(p.coachEvidence)&&validUci(p.coachEvidence.played)&&validUci(p.coachEvidence.best)&&p.coachEvidence.best===p.moves[0]&&legalLine(Chess,p.fen,[p.coachEvidence.played],true)&&number(p.coachEvidence.before,0,100)&&number(p.coachEvidence.after,0,100)&&p.coachEvidence.after<=p.coachEvidence.before&&Number.isInteger(p.coachEvidence.ply)&&number(p.coachEvidence.ply,1,1500)))&&(!p.th||(Array.isArray(p.th)&&p.th.every(t=>text(t,100))))))throw Error('exercices invalides');
  if(state.myRep!==undefined&&(!isObj(state.myRep)||Object.entries(state.myRep).some(([k,r])=>!['w','be4','bd4'].includes(k)||!isObj(r)||!text(r.name,200)||r.side!==(k==='w'?'w':'b')||!number(r.n)||!Array.isArray(r.lines)||!r.lines.length||!r.lines.every(l=>Array.isArray(l)&&text(l[0],400)&&text(l[1],4000)&&legalLine(Chess,START,l[1].split(' ')))||!Array.isArray(r.fixes)||!r.fixes.every(f=>isObj(f)&&number(f.mv)&&number(f.loss)&&text(f.played,40)&&text(f.best,40)&&['w','b'].includes(f.side)))))throw Error('répertoire personnel invalide');
  if(state.th!==undefined&&(!isObj(state.th)||!Object.values(state.th).every(x=>isObj(x)&&number(x.n)&&number(x.ok,0,x.n))))throw Error('thèmes invalides');
  if(state.phase!==undefined&&(!isObj(state.phase)||!['op','mid','end'].every(k=>isObj(state.phase[k])&&number(state.phase[k].n)&&number(state.phase[k].e,0,state.phase[k].n))))throw Error('phases invalides');
@@ -403,5 +445,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

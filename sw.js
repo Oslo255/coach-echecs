@@ -1,11 +1,11 @@
 /* Coach d'échecs — cache versionné et limité à cette application */
 const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PREFIX+'v5.0';
+const CACHE=PREFIX+'v5.1';
 const CORE=['./','index.html','app.js','interface.css','core.js','academy.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html'];
 const ENGINES=['stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'];
 const abs=p=>new URL(p,self.registration.scope).href;
 const assetSet=new Set([...CORE,...ENGINES].map(abs));
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(abs)))));
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(abs(p),{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
 self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url);
@@ -15,6 +15,7 @@ self.addEventListener('fetch',e=>{
  e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(key);if(cached)return cached;try{const res=await fetch(req);if(res.ok)await c.put(key,res.clone());return res;}catch{return new Response('Ressource indisponible hors connexion.',{status:503});}})());
 });
 self.addEventListener('message',e=>{
+ if(e.data?.type==='UPDATE_NOW'){e.waitUntil(self.skipWaiting());return;}
  if(e.data?.type==='OFFLINE_STATUS'){
   const port=e.ports[0];e.waitUntil((async()=>{try{const c=await caches.open(CACHE),paths=[...CORE,...ENGINES];const matches=await Promise.all(paths.map(p=>c.match(abs(p))));const cached=matches.filter(r=>r?.ok).length;port?.postMessage({cached,total:paths.length,ready:cached===paths.length});}catch{port?.postMessage({ready:false});}})());return;
  }

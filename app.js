@@ -11,7 +11,8 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /* ---------- Stockage local ---------- */
 const C = CoachCore;
 let storageWarning = false;
-const store = C.createStore(localStorage, (err) => {
+let local;try{local=localStorage;}catch(e){local={getItem(){throw Error('Stockage local indisponible');},setItem(){throw Error('Stockage local indisponible');}};}
+const store = C.createStore(local, (err) => {
   storageWarning = true;
   const e = $('storageWarning'); if(e){e.classList.remove('hide');if(err?.code==='CONFLICT')e.textContent='Progression modifiée dans un autre onglet. Exporte cette progression puis recharge avant de continuer.';}
 });
@@ -83,11 +84,11 @@ class Engine {
   }
   run(fen,opt={},onInfo) {
     return new Promise(res=>{
-      if(!this.ok&&!this.booting){res(null);return;}
+      if(!C.safeEngineOptions(Chess,fen,opt)||!this.ok&&!this.booting){res(null);return;}
       if(opt.key){this.q=this.q.filter(j=>{if(j.opt.key===opt.key){j.res(null);return false;}return true;});}
       const job={fen,opt,onInfo,res};
       if(opt.urgent)this.q.unshift(job);else this.q.push(job);
-      if(this.cur){if(this.cur.opt.key===opt.key||(opt.urgent&&this.cur.opt.key==='ana'))this.stop(this.cur);}else this.next();
+      if(this.cur){if((opt.key&&this.cur.opt.key===opt.key)||(opt.urgent&&this.cur.opt.key==='ana'))this.stop(this.cur);}else this.next();
     });
   }
   cancel(key){this.q=this.q.filter(j=>{if(j.opt.key===key){j.res(null);return false;}return true;});if(this.cur?.opt.key===key)this.stop(this.cur);}
@@ -103,7 +104,7 @@ class Engine {
     if(l.startsWith('info')&&l.includes(' pv ')&&l.includes(' score ')){
       const sc=l.match(/score (cp|mate) (-?\d+)/);if(!sc||/\b(?:lowerbound|upperbound)\b/.test(l))return;
       const d=+(l.match(/ depth (\d+)/)?.[1]||0),mp=+(l.match(/ multipv (\d+)/)?.[1]||1);
-      const pv=l.split(' pv ')[1].trim().split(' ');if(!pv.length||!pv.every(C.validUci))return;
+      const pv=l.split(' pv ')[1].trim().split(' ');if(!Number.isInteger(mp)||mp<1||mp>(j.opt.multipv||1)||!Number.isFinite(d)||d<0||d>100||!Number.isFinite(+sc[2])||pv.length>256||!pv.length||!pv.every(C.validUci))return;
       const sign=j.turn==='w'?1:-1;const score=sc[1]==='cp'?{cp:sign*+sc[2]}:{mate:sign*+sc[2]};
       if(j.lines[mp-1]?.d>d)return;j.lines[mp-1]={s:score,pv,d};j.depth=Math.max(j.depth||0,d);
       if(j.onInfo&&!j.stale&&j.lines[0]){try{j.onInfo(j.lines,d);}catch(e){console.warn('Affichage analyse',e);}}
@@ -317,23 +318,25 @@ class Board {
 /* ---------- Import des parties (PGN Chess.com) ---------- */
 function parsePGN(txt) {
   const out = [];
+  if(typeof txt!=='string'||txt.length>20*1024*1024)return out;
   const chunks = txt.replace(/\r/g, '').split(/\n\s*\n(?=\[)/);
   for (const ch of chunks) {
-    if (!ch.includes('[')) continue;
+    if (!ch.includes('[')||ch.length>512*1024) continue;
     const H = Object.create(null); ch.replace(/\[(\w+)\s+"([^"]*)"\]/g, (m, k, v) => { H[k] = v; });
     const clk = []; ch.replace(/\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/g, (m, h, mi, se) => { clk.push(+h * 3600 + +mi * 60 + +se); });
     let body = ch.replace(/\{[^}]*\}/g, ' ').replace(/;[^\n]*/g, ' ').replace(/^%[^\n]*/gm,' ').replace(/^\s*\[[^\]]*\]\s*$/gm, '');
-    let prev; do { prev = body; body = body.replace(/\([^()]*\)/g, ' '); } while (body !== prev);
+    let depth=0,main='';for(const char of body){if(char==='('){if(depth===0)main+=' ';depth++;}else if(char===')'){if(!depth){depth=-1;break;}depth--;}else if(depth===0)main+=char;}if(depth!==0)continue;body=main;
     const sans = body.replace(/\$\d+/g, ' ').replace(/\d+\.(\.\.)?/g, ' ').split(/\s+/).filter(t => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)).map(t => t.replace(/[!?]+$/, ''));
-    if (!H.White?.trim() || !H.Black?.trim() || !sans.length || sans.length > 1500) continue;
+    if (!H.White?.trim() || !H.Black?.trim() || H.White.length>200 || H.Black.length>200 || !sans.length || sans.length > 1500) continue;
     if (H.Variant && H.Variant !== 'Standard') continue;
-    if (H.SetUp === '1' && H.FEN && H.FEN !== START) continue;
+    if (H.FEN && H.FEN !== START || H.SetUp==='1'&&!H.FEN) continue;
     let eco = '';
     if (H.ECOUrl) { try { eco = decodeURIComponent(H.ECOUrl.split('/').pop()).replace(/-/g,' '); } catch(e) { eco = ''; } }
     const c = new Chess(); const normalized=[]; for(const san of sans){const m=c.move(san);if(!m)break;normalized.push(m.san);} if(normalized.length!==sans.length)continue;
     const result = ['1-0','0-1','1/2-1/2','*'].includes(H.Result) ? H.Result : (body.match(/(?:1-0|0-1|1\/2-1\/2|\*)\s*$/)?.[0].trim() || '*');
     const wl = clk.length >= 2 ? (clk.length % 2 ? clk[clk.length - 1] : clk[clk.length - 2]) : null, bl = clk.length >= 2 ? (clk.length % 2 ? clk[clk.length - 2] : clk[clk.length - 1]) : null;
-    out.push({ id: H.Link || ([H.Date,H.White,H.Black,H.EndTime,normalized.join(' ')].join('|')), w: H.White, b: H.Black, we: +H.WhiteElo || 0, be: +H.BlackElo || 0, r: result, d: (H.UTCDate || H.Date || '').replace(/\./g, '-'), t: H.EndTime || H.UTCTime || '', tc: H.TimeControl || '', eco: H.ECO || '', on: eco, url: H.Link || '', term: H.Termination || '', ck: [wl, bl], m: normalized });
+    const bounded=x=>String(x||'').slice(0,4000),rating=x=>Number.isFinite(+x)&&+x>=0&&+x<=5000?+x:0,clock=x=>Number.isFinite(x)&&x>=0&&x<=1e12?x:null;
+    out.push({id:C.importedGameId(H.Link,[H.Date,H.White,H.Black,H.EndTime,normalized.join(' ')]),w:H.White,b:H.Black,we:rating(H.WhiteElo),be:rating(H.BlackElo),r:result,d:bounded(H.UTCDate||H.Date).replace(/\./g,'-'),t:bounded(H.EndTime||H.UTCTime),tc:bounded(H.TimeControl),eco:bounded(H.ECO),on:bounded(eco),url:bounded(H.Link),term:bounded(H.Termination),ck:[clock(wl),clock(bl)],m:normalized});
   }
   return out;
 }
@@ -348,9 +351,10 @@ const myGames = (includeUnfinished=false) => { const u = userName(); return game
 const myColor = g => g.w.toLowerCase() === userName() ? 'w' : 'b';
 const myRes = g => { const c = myColor(g); return g.r === '1/2-1/2' ? 'D' : (g.r === '1-0') === (c === 'w') ? 'W' : 'L'; };
 function addGames(list) {
-  const idx = new Map(games.map((g, i) => [g.id, i])); let n = 0;
-  list.forEach(g => { if (idx.has(g.id)) games[idx.get(g.id)] = g; else { idx.set(g.id, games.length); games.push(g); n++; } });
-  games.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
+  const next=games.slice(),idx = new Map(next.map((g, i) => [g.id, i])); let n = 0;
+  list.forEach(g => { if(!C.safeGameId(g.id))return;if (idx.has(g.id)) next[idx.get(g.id)] = g; else { idx.set(g.id, next.length); next.push(g); n++; } });
+  if(next.length>10000)throw Error('Limite de 10 000 parties atteinte : aucune partie existante supprimée. Importe un lot plus petit.');
+  games=next.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
   // Conserver l'historique ; les erreurs de quota sont signalées au joueur.
   store.set('games', games); return n;
 }
@@ -452,7 +456,7 @@ function plan() { return C.plan(profile,S); }
 let view = 'home';
 function go(v) {
   if(!['home','open','puz','end','ana','academy'].includes(v))return;
-  if(view==='ana'&&v!=='ana'&&ana.vs)vsPause(true);
+  if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();if(ana.vs)vsPause(true);}
   view = v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'));
@@ -929,7 +933,7 @@ function openPersonal(phase='all'){
   go('puz');
 }
 function renderPersonal(){
-  const panel=$('pzPersonal'),replay=pz.src==='mine'&&pz.mineMode==='replay';panel.classList.toggle('hide',pz.src!=='mine');
+  const panel=$('pzPersonal'),replay=pz.p?.replay||pz.src==='mine'&&pz.mineMode==='replay';panel.classList.toggle('hide',pz.src!=='mine');
   const effective=replay?'practice':pzMode;$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
   if(pz.src!=='mine')return;
   $('pzPhase').value=pz.minePhase||'all';$('pzPersonalMode').value=pz.mineMode||'ready';
@@ -973,10 +977,10 @@ function pzPick() {
   if(th==='review'){const due=Object.entries(S.pzReview||{}).filter(([,v])=>v.due<=Date.now()).sort((a,b)=>a[1].due-b[1].due);for(const [k] of due){if(k[0]==='L'&&LDB[+k.slice(1)])return ldbObj(+k.slice(1));if(k[0]==='b'&&PUZ[+k.slice(1)]){const p=PUZ[+k.slice(1)];return {key:k,fen:p[0],moves:p[1].split(' '),rating:p[2],src:p[3],mate:p[4],th:[]};}if(k[0]==='m'){const p=S.mine.find(x=>'m'+x.id===k);if(p)return {...p,key:k,th:p.th||[]};}}return null;}
   if (th === 'weak') { const w = weakThemes(); th = w.length ? w[Math.floor(Math.random() * w.length)] : 'all'; }
   if (th === 'master' || !LDB.length) {
-    const cand = PUZ.map((p, i) => ({ i, d: Math.abs(p[2] - R) })).filter(x => !S.pzDone['b' + x.i]).sort((a, b) => a.d - b.d).slice(0, 8);
-    if (!cand.length) { for (const k in S.pzDone) if (k[0] === 'b') delete S.pzDone[k]; return pzPick(); }
-    const x = cand[Math.floor(Math.random() * cand.length)], p = PUZ[x.i];
-    return { key: 'b' + x.i, fen: p[0], moves: p[1].split(' '), rating: p[2], src: p[3], mate: p[4], th: p[4] ? ['mate2'] : [] };
+    const all=PUZ.map((p,i)=>({i,d:Math.abs(p[2]-R)})).sort((a,b)=>a.d-b.d);
+    const fresh=all.filter(x=>!S.pzDone['b'+x.i]).slice(0,8),replay=!fresh.length,cand=replay?all.slice(0,8):fresh;
+    const x=cand[Math.floor(Math.random()*cand.length)];if(!x)return null;const p=PUZ[x.i];
+    return {key:'b'+x.i,fen:p[0],moves:p[1].split(' '),rating:p[2],src:p[3]+(replay?' · rejeu libre':''),mate:p[4],th:p[4]?['mate2']:[],replay};
   }
   const bit = TH_BITS.indexOf(th === 'mate3' ? 'mate3' : th);
   const okTh = i => th === 'all' || (LDB[i][4] & (1 << bit)) || (th === 'mate2' && (LDB[i][4] & 1));
@@ -993,7 +997,8 @@ async function pzNext() {
   await ldbReady;if(request!==pzRequest)return;
   const p = pzPick();
   if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', pz.src === 'mine' ? (S.mine.length ? 'Aucun exercice correspondant à ces filtres. Change de phase, rejoue une correction ou analyse d\'autres parties.' : 'Aucun exercice tiré de tes parties : touche « Analyser mes parties » ci-dessous.') : pz.th==='review'?'Aucune révision échue pour le moment. Choisis un autre thème.':'Plus de problème dans ce thème à ton niveau. Choisis un autre thème.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
-  pz = Object.assign({}, pz, { p, mode:pz.src==='mine'&&pz.mineMode==='replay'?'practice':pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
+  pz = Object.assign({}, pz, { p, mode:p.replay||pz.src==='mine'&&pz.mineMode==='replay'?'practice':pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
+  renderPersonal();
   const tags = (p.th || []).filter(t => t !== 'mate1').map(thName);
   $('pzRating').textContent = p.rating; $('pzSrc').textContent = (p.src ? 'Source : ' + p.src : '') + (tags.length ? ' · ' + tags.join(', ') : '');
   if (p.fen0) {
@@ -1007,7 +1012,7 @@ async function pzNext() {
   setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate ? ' et matent' : p.key.startsWith('m')?' et trouvent le meilleur coup proposé':' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
 }
 function pzResult(ok) {
-  if(pz.src==='mine'&&pz.mineMode==='replay'&&S.pzDone[pz.p.key])return 0;
+  if(pz.p.replay||pz.src==='mine'&&pz.mineMode==='replay'&&S.pzDone[pz.p.key])return 0;
   const R = S.pzElo, P = pz.p.rating, E = 1 / (1 + Math.pow(10, (P - R) / 400));
   const delta = pz.mode==='practice'?0:Math.round(24 * ((ok ? 1 : 0) - E));
   S.pzElo = Math.max(400, R + delta);
@@ -1061,7 +1066,7 @@ async function pzMove(mv) {
 function pzSolved() {
   pz.done = true; S.attempts=S.attempts||[]; S.attempts.push({at:Date.now(),kind:pz.hint?'hint':pz.failed?'retry':'clean'});S.attempts=S.attempts.slice(-3000); let msg = '✓ Résolu en ' + Math.round((Date.now() - pz.t0) / 1000) + ' s !';
   if (!pz.failed) { const d = pzResult(true); msg += pz.mode==='practice'?' · entraînement libre':` +${d} Elo`; } else msg += ' (après une erreur)';
-  renderThemeStats();sfx('ok'); const xp=bump('pz',{id:pz.p.key,eligible:!pz.failed&&!pz.hint&&!(pz.src==='mine'&&pz.mineMode==='replay')}); if(xp)msg+=' · +'+xp+' XP'; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
+  renderThemeStats();sfx('ok'); const xp=bump('pz',{id:pz.p.key,eligible:!pz.failed&&!pz.hint&&!pz.p.replay&&!(pz.src==='mine'&&pz.mineMode==='replay')}); if(xp)msg+=' · +'+xp+' XP'; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
   setFb('pzFb', 'ok', msg + ' Touche « Suivant ».');showPersonalLesson(pz.p);
   if (S.pzAuto) {const session=pz;setTimeout(() => { if (pz===session&&pz.done&&view==='puz') pzNext(); }, 1400);}
 }
@@ -1083,14 +1088,14 @@ $('pzAna').onclick = () => { if (pz.p) { const c = pz.p.fen0 ? (() => { const x 
 /* Revue automatique d'une partie (sert aussi à créer les exercices) */
 let genStop = false, reviewBusy=false;
 async function reviewGame(g, depth, onProg) {
-  const c = new Chess(); if(!c.load(g.start||START))return null; const fens = [c.fen()], mvs = [], terminal=[c.game_over()];
+  const c = new Chess(); if(!C.safeFen(Chess,g.start||START)||!c.load(g.start||START)||!Array.isArray(g.m)||g.m.length>1500)return null; const fens = [c.fen()], mvs = [], terminal=[c.game_over()];
   for (const s of g.m) { const m = c.move(s); if (!m) return null; mvs.push(m); fens.push(c.fen());terminal.push(c.game_over()); }
-  const ev = [];
+  const ev = [];let history='';
   for (let i = 0; i < fens.length; i++) {
     if (genStop) return null;
+    if(i){const m=mvs[i-1];history+=(history?' ':'')+m.from+m.to+(m.promotion||'');}
     const tc = new Chess(fens[i]);
     if (terminal[i]) { ev.push({ s: tc.in_checkmate() ? { mate: 0, cp: tc.turn() === 'w' ? -10000 : 10000 } : { cp: 0 }, pv: [] }); continue; }
-    const history=mvs.slice(0,i).map(m=>m.from+m.to+(m.promotion||'')).join(' ');
     const r = await eng.run(fens[i], { depth, key: 'rev', position:'position fen '+(g.start||START)+(history?' moves '+history:'') });
     if (!r || !r.lines[0]?.s) return null;
     ev.push({ s: r.lines[0]?.s, pv: r.lines[0]?.pv || [r.best], depth:r.lines[0]?.d, requestedDepth:depth });
@@ -1239,7 +1244,7 @@ const analysisSide=()=>currentTraining()?.side||(isPersonalGame(ana.game)?myColo
 const anaBoard = new Board($('anaBoard'), { canMove: () => !ana.vsBusy&&(!ana.vs||(!ana.vs.paused&&!anaChess().game_over()&&anaChess().turn()===ana.vs.user)), color: () => ana.vs ? ana.vs.user : anaChess().turn(), onMove: m => anaMove(m) });
 function anaChess() { const c = new Chess(ana.start); for (let i = 0; i < ana.idx; i++) c.move(ana.mv[i]); return c; }
 function vsCancel(){eng.cancel('vs');eng.cancel('vsCoach');eng.cancel('vsHint');eng.cancel('ana');}
-function anaLoadFen(fen) { if(ana.vs)vsFinish('abandon');vsCancel();$('anaRev').classList.add('hide'); ana = { start: fen, mv: [], idx: 0, rev: null, vs: null, game: null }; anaBoard.flip(fen.split(' ')[1]); }
+function anaLoadFen(fen) { if(!C.safeFen(Chess,fen)){toast('Position FEN incohérente.');return false;}if(ana.vs)vsFinish('abandon');vsCancel();$('anaRev').classList.add('hide'); ana = { start: fen, mv: [], idx: 0, rev: null, vs: null, game: null }; anaBoard.flip(fen.split(' ')[1]);return true; }
 function appendAna(m){ana.mv=ana.mv.slice(0,ana.idx);ana.mv.push({from:m.from,to:m.to,promotion:m.promotion,san:m.san});ana.idx++;}
 function anaMove(mv) {
   if(ana.vsBusy||(ana.vs&&(ana.vs.paused||anaChess().game_over()||anaChess().turn()!==ana.vs.user)))return;
@@ -1250,7 +1255,7 @@ function anaMove(mv) {
    ana.vsBusy=true;anaRefresh();return vsAfterMove(before,m);
   }
   if(ana.mv[ana.idx]&&ana.mv[ana.idx].from===m.from&&ana.mv[ana.idx].to===m.to&&ana.mv[ana.idx].promotion===m.promotion){ana.idx++;}
-  else{ana.trainingId=null;appendAna(m);if(ana.rev){ana.rev=null;$('anaRev').classList.add('hide');}}
+  else{if(ana.idx>=1500){toast('Limite de 1 500 demi-coups atteinte.');return;}ana.trainingId=null;appendAna(m);if(ana.rev){ana.rev=null;$('anaRev').classList.add('hide');}}
   anaRefresh();
 }
 function vsPosition(upto=ana.idx){return 'position fen '+ana.start+(upto?' moves '+ana.mv.slice(0,upto).map(m=>m.from+m.to+(m.promotion||'')).join(' '):'');}
@@ -1306,7 +1311,7 @@ function vsFinish(reason){
  renderTrainingHome();anaRefresh();
 }
 function vsStart(start,user,skill,mode){
- const c=new Chess();if(!c.load(start)||C.trainingOutcome(c))return toast('Choisis une position non terminée.');
+ const c=new Chess();if(!C.safeFen(Chess,start)||!c.load(start)||C.trainingOutcome(c))return toast('Choisis une position non terminée.');
  if(!eng.ok)return toast('Le moteur n’est pas prêt.');
  if(reviewBusy)return toast('Attends la fin de la revue.');
  if(ana.vs)vsFinish('abandon');vsCancel();
@@ -1399,20 +1404,32 @@ function nextCritical(direction){
 }
 $('anaCriticalPrev').onclick=()=>nextCritical(-1);
 $('anaCriticalNext').onclick=()=>nextCritical(1);
+let liveTimer=null,liveTicket=0;
+function cancelLiveAnalysis(){clearTimeout(liveTimer);liveTimer=null;liveTicket++;eng.cancel('ana');}
 function anaEval(c) {
+  cancelLiveAnalysis();
   if(ana.vs)return;
-  const fen = c.fen();
-  if (!$('anaOn').checked) { eng.cancel('ana'); $('anaPv').textContent = 'Moteur désactivé.'; anaBoard.arrows([]); return; }
-  if (c.game_over()) { $('anaPv').textContent = c.in_checkmate() ? 'Échec et mat.' : 'Partie nulle.'; $('anaBar').style.width = c.in_checkmate() ? (c.turn() === 'w' ? '0%' : '100%') : '50%'; anaBoard.arrows([]); eng.cancel('ana'); return; }
-  if (!eng.ok) { $('anaPv').textContent = eng.booting?'Moteur en cours de chargement…':'Moteur indisponible.'; eng.ready.then(ok => ok && view === 'ana' && anaChess().fen() === fen && anaEval(c)); return; }
-  eng.run(fen, { depth: 20, multipv: 3, key: 'ana' }, (lines, d) => {
-    if (view!=='ana'||ana.vs||anaChess().fen() !== fen||!lines[0]) return;
-    $('anaDepth').textContent = 'profondeur ' + d;
-    $('anaPv').innerHTML = lines.filter(Boolean).map((l, i) => `<div class="pv" data-u="${esc(l.pv[0])}"><b class="${scoreNum(l.s) < 0 ? 'neg' : ''}">${scoreTxt(l.s)}</b><span>${esc(pvSan(fen, l.pv, 8))}</span></div>`).join('');
-    const v = scoreNum(lines[0].s); const p = 50 + 50 * (2 / (1 + Math.exp(-0.004 * v)) - 1);
-    $('anaBar').style.width = p + '%';
-    const b = lines[0].pv[0]; anaBoard.arrows([{ from: b.slice(0, 2), to: b.slice(2, 4), color: '#2e6f8e', op: .75 }]);
-  });
+  const fen=c.fen(),session=ana,idx=ana.idx,ticket=liveTicket,position=vsPosition();
+  const current=()=>ticket===liveTicket&&view==='ana'&&ana===session&&ana.idx===idx&&!ana.vs&&$('anaOn').checked&&!document.hidden;
+  if(!$('anaOn').checked){$('anaPv').textContent='Moteur désactivé.';$('anaDepth').textContent='';anaBoard.arrows([]);return;}
+  if(c.game_over()){$('anaPv').textContent=c.in_checkmate()?'Échec et mat.':'Partie nulle.';$('anaBar').style.width=c.in_checkmate()?(c.turn()==='w'?'0%':'100%'):'50%';$('anaDepth').textContent='';anaBoard.arrows([]);return;}
+  $('anaDepth').textContent='';$('anaPv').textContent=reviewBusy?'Revue complète en cours…':'Analyse de la position…';$('anaBar').style.width='50%';anaBoard.arrows([]);
+  if(reviewBusy)return;
+  liveTimer=setTimeout(async()=>{
+   if(!current())return;
+   if(!eng.ok){$('anaPv').textContent='Moteur en cours de chargement…';if(!await eng.ready){if(current())$('anaPv').textContent='Moteur indisponible. Touche son indicateur pour réessayer.';return;}}
+   if(!current())return;
+   let lastRender=-Infinity;
+   function render(lines,d,force=false){
+    if(!current()||!lines[0]||!force&&Date.now()-lastRender<120)return;
+    lastRender=Date.now();$('anaDepth').textContent='profondeur '+d;
+    $('anaPv').innerHTML=lines.filter(Boolean).map(l=>`<div class="pv" data-u="${esc(l.pv[0])}"><b class="${scoreNum(l.s)<0?'neg':''}">${scoreTxt(l.s)}</b><span>${esc(pvSan(fen,l.pv,8))}</span></div>`).join('');
+    const v=scoreNum(lines[0].s),p=50+50*(2/(1+Math.exp(-0.004*v))-1);$('anaBar').style.width=p+'%';
+    const b=lines[0].pv[0];anaBoard.arrows([{from:b.slice(0,2),to:b.slice(2,4),color:'#2e6f8e',op:.75}]);
+   }
+   const result=await eng.run(fen,{depth:20,multipv:3,key:'ana',position},render);
+   if(result?.lines[0])render(result.lines,result.depth,true);else if(current())$('anaPv').textContent='Analyse interrompue.';
+  },160);
 }
 function anaGraph() {
   const svg = $('anaGraph'), W = svg.clientWidth || 300, H = 70, ev = ana.rev.ev, n = ev.length;
@@ -1436,13 +1453,13 @@ $('anaOn').onchange = () => anaRefresh();
 $('anaNew').onclick = () => { anaLoadFen(START); anaRefresh(); };
 $('anaCopyFen').onclick = () => copy(anaChess().fen());
 $('anaCopyPgn').onclick = () => { const c = new Chess(ana.start); if (ana.start !== START) { c.header('SetUp', '1', 'FEN', ana.start); } ana.mv.forEach(m => c.move(m)); if (ana.game) c.header('White', ana.game.w, 'Black', ana.game.b, 'Date', ana.game.d, 'Result', ana.game.r);const g=currentTraining();if(g)c.header('White',g.side==='w'?'Joueur':'Stockfish','Black',g.side==='b'?'Joueur':'Stockfish','Result',g.result);copy(c.pgn()); };
-document.addEventListener('keydown', e => { if (view !== 'ana'||ana.vs||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'')) return; if (e.key === 'ArrowLeft') $('anaPrev').click(); if (e.key === 'ArrowRight') $('anaNext').click(); });
+document.addEventListener('keydown', e => { if (e.defaultPrevented||view !== 'ana'||ana.vs||['mGen','mOnb','mPromo'].some(id=>!$(id).classList.contains('hide'))||/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName||'')) return; if (e.key === 'ArrowLeft') $('anaPrev').click(); if (e.key === 'ArrowRight') $('anaNext').click(); });
 $('anaPaste').onclick = () => {
   showGen('Coller une position ou une partie', `<textarea id="pasteT" rows="6" placeholder="FEN ou PGN"></textarea><button class="btn" id="pasteOk" style="width:100%;margin-top:10px">Charger</button><div class="small" id="pasteMsg" style="margin-top:6px"></div>`);
   $('pasteOk').onclick = () => {
     const t = $('pasteT').value.trim(); if (!t) return;
-    const c = new Chess();
-    if (t.split('/').length === 8 && c.validate_fen(t).valid) { anaLoadFen(t); closeGen(); anaRefresh(); return; }
+    if(t.length>512*1024){$('pasteMsg').textContent='Import trop volumineux.';return;}
+    if(/^[prnbqkPRNBQK1-8]+\//.test(t)){if(C.safeFen(Chess,t)){anaLoadFen(t);closeGen();anaRefresh();}else $('pasteMsg').textContent='Position FEN invalide ou incohérente (rois, roque, pions ou trait).';return;}
     const gs = parsePGN(t.includes('[') ? t : '[White "?"]\n[Black "?"]\n\n' + t);
     if (gs.length) { anaLoadGame(gs[0]); closeGen(); return; }
     $('pasteMsg').textContent = 'Format non reconnu.';
@@ -1591,7 +1608,8 @@ $('onbDone').onclick=async()=>{
  const owner=profile,btn=$('onbDone');btn.disabled=true;
  try{
   let txt=$('fPaste').value;
-  for(const f of [...$('fPgn').files])txt+='\n\n'+await f.text();
+  const files=[...$('fPgn').files];if(txt.length+files.reduce((n,f)=>n+f.size,0)>20*1024*1024)throw Error('Import limité à 20 Mo par lot.');
+  for(const f of files)txt+='\n\n'+await f.text();
   if(profile!==owner)return;
   let n=0;
   if(txt.trim()){
@@ -1611,7 +1629,7 @@ function finishOnb(n) {
   if (n) toast(n + ' partie' + (n > 1 ? 's' : '') + ' importée' + (n > 1 ? 's' : '') + ' · répertoire mis à jour');
   op.line = null; renderHome();
 }
-$('engChip').onclick = () => toast(eng.ok ? eng.name + ' tourne dans ton navigateur.' : 'Le moteur se charge ou n\'a pas pu démarrer.');
+$('engChip').onclick=async()=>{if(eng.ok){toast(eng.name+' tourne dans ton navigateur.');return;}if(!eng.booting)eng.ready=eng.boot();toast('Chargement du moteur…');if(await eng.ready){toast(eng.name+' prêt');if(view==='ana')anaRefresh();}else toast('Moteur indisponible : vérifie la connexion ou le cache.');};
 
 /* ---------- Réglages, sauvegarde, restauration ---------- */
 function downloadBackup(data,name,msg){
@@ -1682,12 +1700,12 @@ function openSettings() {
     <div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div>
     <div class="field"><label>Échiquier</label>${opt('targets',[[true,'Coups possibles visibles'],[false,'Masquer les coups possibles']])}${opt('lastMove',[[true,'Dernier coup visible'],[false,'Masquer le dernier coup']])}${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div>
     <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
-      <div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button><button class="btn sm ghost" id="setExpAll">Exporter tous les profils</button></div>
+      <button class="btn sm sec" id="setPersist">Protéger le stockage local</button><div class="small mut" id="persistMsg" role="status"></div><div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button><button class="btn sm ghost" id="setExpAll">Exporter tous les profils</button></div>
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>
     <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>
     <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
     <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.9 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 3.0 (candidate) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -1704,6 +1722,7 @@ function openSettings() {
   $('setGoals').onclick=openCoachGoals;
   $('setOffline').onclick=async()=>{const btn=$('setOffline'),msg=$('offlineMsg');btn.disabled=true;msg.textContent='Téléchargement des ressources…';try{if(!navigator.serviceWorker)throw Error('Service worker indisponible');const reg=await navigator.serviceWorker.getRegistration();const sw=reg?.active;if(!sw)throw Error('Recharge la page avant de télécharger');await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('Délai dépassé')),90000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data.ok?resolve():reject(Error(e.data.error||'Téléchargement incomplet'));};sw.postMessage({type:'OFFLINE_DOWNLOAD'},[channel.port2]);});msg.textContent='Ressources téléchargées.';refreshOfflineStatus();}catch(e){msg.textContent='Échec : '+e.message;}finally{btn.disabled=false;}};
 
+  $('setPersist').onclick=async()=>{const msg=$('persistMsg');try{if(!navigator.storage?.persist)throw Error('Non disponible sur ce navigateur.');const ok=await navigator.storage.persist();msg.textContent=ok?'Stockage persistant accordé. Garde toutefois une sauvegarde externe.':'Protection non accordée : exporte régulièrement ta progression.';}catch(e){msg.textContent=e.message;}};
   $('setExp').onclick=()=>downloadBackup(C.asBackup(currentBundle()),'coach-echecs-'+todayKey()+'.json',$('setMsg'));
   $('setExpAll').onclick=()=>{try{downloadBackup(C.deviceBackup(currentBundle(),store.archives()),'coach-echecs-tous-profils-'+todayKey()+'.json',$('setMsg'));}catch(e){$('setMsg').textContent=e.message;}};
   $('setImp').onclick=()=>{if(canChangeProfile())$('setFile').click();};
@@ -1728,11 +1747,25 @@ function openSettings() {
 }
 $('profChip').onclick = () => openSettings();
 if ('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1') && !/claude|anthropic/.test(location.hostname)) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  let requested=false,waiting=null,timer;
+  const banner=$('updateBanner'),apply=$('updateApply');
+  function offer(reg){if(reg.waiting&&navigator.serviceWorker.controller){waiting=reg.waiting;banner.classList.remove('hide');}}
+  apply.onclick=()=>{
+    if(!waiting||!canChangeProfile())return;
+    if(storageWarning||!store.isCurrent()){toast('Exporte ta progression avant de recharger.');return;}
+    if(!confirm('Installer la mise à jour ? Les exercices en cours non terminés seront réinitialisés.'))return;
+    requested=true;apply.disabled=true;waiting.postMessage({type:'UPDATE_NOW'});
+    timer=setTimeout(()=>{requested=false;apply.disabled=false;toast('Mise à jour non confirmée. Réessaie.');},15000);
+  };
+  $('updateLater').onclick=()=>banner.classList.add('hide');
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(requested){clearTimeout(timer);location.reload();}});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    offer(reg);reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed')offer(reg);});});
+  }).catch(()=>{}));
 }
 
 addEventListener('storage',e=>{if(e.key===null||e.key==='cc_bundle_v2'||['cc_profile','cc_state','cc_pref','cc_games'].includes(e.key))store.isCurrent();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){eng.cancel('ana');if(ana.vs)vsPause(true);}else if(view==='ana')anaRefresh();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelLiveAnalysis();if(ana.vs)vsPause(true);}else if(view==='ana')anaRefresh();});
 
 /* ---------- Académie, leçons interactives hors ligne ---------- */
 const A=CoachAcademy,AC_LEVELS=['','Fondamentaux','Tactique','Stratégie'];

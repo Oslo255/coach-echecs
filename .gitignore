@@ -1,0 +1,14 @@
+# Ne jamais versionner les clés Android ni les fichiers locaux de signature.
+*.jks
+*.keystore
+*.p12
+*.pem
+*.aab
+*.apk
+local.properties
+key.properties
+signing.properties
+.gradle/
+build/
+__pycache__/
+.env

@@ -1,5 +1,7 @@
 # Coach d'échecs
 
+**V3.0 candidate** — [changements](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
+
 Application web (installable sur téléphone) pour progresser aux échecs :
 
 - **Ouvertures** : répertoire personnel construit à partir de tes parties Chess.com et corrigé par Stockfish, révisions espacées.
