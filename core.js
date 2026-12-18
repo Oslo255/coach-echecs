@@ -181,7 +181,7 @@ function validateBackup(d,Chess){
  for(const k of ['pzElo','pzRun','streak'])if(!number(state[k]))throw Error('statistiques invalides');
  for(const k of ['pzDone','reviewed','egDone','rep','days','pzReview'])if(!isObj(state[k]))throw Error('progression invalide');
  for(const k of ['pzDone','reviewed','egDone'])if(!Object.values(state[k]).every(x=>number(x,0,2)))throw Error('progression invalide');
- if(!Object.values(state.rep).every(x=>isObj(x)&&number(x.b,0,5)&&number(x.due,-1e12,8.64e15)))throw Error('révisions invalides');
+ if(!Object.values(state.rep).every(x=>isObj(x)&&number(x.b,0,5)&&number(x.due,-1e12,8.64e15)&&(x.examAt===undefined||number(x.examAt,1,8.64e15))))throw Error('révisions invalides');
  if(!Object.values(state.days).every(x=>isObj(x)&&['pz','ln','eg','an'].every(k=>number(x[k]))))throw Error('activité invalide');
  if(state.repSel!==null&&(!isObj(state.repSel)||!Object.values(state.repSel).every(x=>text(x,100))))throw Error('répertoire invalide');
  if(state.lastDay!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(state.lastDay))throw Error('date invalide');
@@ -422,6 +422,12 @@ function coachInsights(state){
 const openingGroups={w:['w_e4','w_d4'],be4:['b_e5','b_caro','b_sic','b_fr','b_scan'],bd4:['b_qgd','b_slav','b_kid']};
 function openingGroup(key){return Object.keys(openingGroups).find(k=>key==='my_'+k||openingGroups[k].includes(key))||null;}
 function openingKeys(reps,group){return ['my_'+group,...(openingGroups[group]||[])].filter(k=>Object.prototype.hasOwnProperty.call(reps,k));}
+// Niveau de répétition et réussite historique de l'examen sont deux mesures distinctes.
+function openingMastery(lines,rep,progress={}){
+ const levels=lines.map(l=>progress[rep+':'+l[1]]);
+ const sum=levels.reduce((n,x)=>n+Math.min(5,Math.max(0,Number(x?.b)||0)),0);
+ return {total:lines.length,mastered:levels.filter(x=>x?.b===5).length,examined:levels.filter(x=>number(x?.examAt,1,8.64e15)).length,percent:lines.length?Math.round(sum/(5*lines.length)*100):0};
+}
 function openingSearch(reps,group,selected,scope,filter,query,progress={},now=Date.now()){
  const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[-–—]/g,' ').replace(/\s+/g,' ').trim();
  const words=normalize(query).split(' ').filter(Boolean);
@@ -429,9 +435,9 @@ function openingSearch(reps,group,selected,scope,filter,query,progress={},now=Da
  const out=[];
  for(const rep of keys){const r=reps[rep];r.lines.forEach((line,i)=>{
   const stat=progress[rep+':'+line[1]],level=stat?.b||0,due=!stat||stat.due<=now;
-  if(filter==='due'&&!due||filter==='new'&&level!==0||filter==='mastered'&&level<5)return;
+  if(filter==='due'&&!due||filter==='new'&&level!==0||filter==='mastered'&&level<5||filter==='examined'&&!number(stat?.examAt,1,8.64e15)||filter==='examtodo'&&number(stat?.examAt,1,8.64e15))return;
   const hay=normalize(r.name+' '+line[0]+' '+line[1]);
-  if(words.every(w=>hay.includes(w)))out.push({rep,i,group:openingGroup(rep),level,due});
+  if(words.every(w=>hay.includes(w)))out.push({rep,i,group:openingGroup(rep),level,due,examined:number(stat?.examAt,1,8.64e15)});
  });}
  return out;
 }
@@ -540,5 +546,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

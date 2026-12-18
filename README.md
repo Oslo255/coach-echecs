@@ -1,6 +1,6 @@
 # Coach d'échecs
 
-**V3.4 candidate** — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
+**V3.5 candidate** — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
 Application web (installable sur téléphone) pour progresser aux échecs :
 
@@ -50,7 +50,7 @@ Analyse par coup, navigation entre erreurs, indice pédagogique interne et coach
 
 ## Version 2.2 bêta
 
-Bibliothèque d'ouvertures filtrable, modes Explorer et S'entraîner, navigation coup par coup avec branches du répertoire, 74 variantes et 19 finales. Les 5 905 problèmes et l'historique de progression existants sont conservés. Voir [CHANGELOG-V2.2.md](CHANGELOG-V2.2.md).
+Bibliothèque d'ouvertures filtrable, modes Explorer, S'entraîner et Examen, navigation coup par coup avec branches du répertoire, 84 variantes et 19 finales. Les 5 905 problèmes et l'historique de progression existants sont conservés. Voir [CHANGELOG-V2.2.md](CHANGELOG-V2.2.md).
 
 ## Version 2.3 bêta
 
