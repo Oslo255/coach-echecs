@@ -28,7 +28,7 @@ test('Coach adaptatif : respecte le budget et augmente le temps des finales si f
 test('Révisions : réussite espace les échéances, échec rapproche',()=>{const a=C.reviewSchedule(null,'clean',1000),b=C.reviewSchedule(a,'clean',1000),c=C.reviewSchedule(b,'retry',1000);assert.ok(b.due>a.due);assert.ok(c.due<a.due);assert.equal(c.box,0);});
 test('Règles : roque, prise en passant, promotion, mat, pat',()=>{let c=new Chess();for(const m of ['e4','e5','Nf3','Nc6','Bc4','Nf6','O-O'])assert.ok(c.move(m));c=new Chess();for(const m of ['e4','a6','e5','d5','exd6'])assert.ok(c.move(m));for(const p of ['q','r','b','n'])assert.ok(new Chess('8/P7/8/8/8/8/4k3/6K1 w - - 0 1').move({from:'a7',to:'a8',promotion:p}));assert.ok(new Chess('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1').in_checkmate());assert.ok(new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1').in_stalemate());});
 test('Ressources hors ligne : tous les fichiers précachés présents',()=>{for(const f of ['index.html','app.js','core.js','academy.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'])assert.ok(fs.statSync(path.join(root,f)).size>0,f);});
-test('Démarrage et navigation dans les six écrans avec DOM simulé',async()=>{
+test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>{
  class El {constructor(id=''){this.id=id;this.dataset={};this.style={};this.className='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};this.firstChild={style:{}};this.clientWidth=320;this.checked=true;this.value='';this._html='';this.cells=[];}
  set innerHTML(v){this._html=String(v);this.cells=[...this._html.matchAll(/data-sq="([a-h][1-8])"/g)].map(m=>{const el=new El();el.dataset.sq=m[1];return el;});}
  get innerHTML(){return this._html;} click(){if(!this.disabled)return this.onclick?.();} addEventListener(){} setAttribute(){} querySelectorAll(q){return q==='.sq'?this.cells:[];} querySelector(q){if(q==='.mk'||q==='.cur')return null;this.children??={};return this.children[q]??=new El();} appendChild(){} scrollIntoView(){} }
@@ -45,7 +45,8 @@ test('Démarrage et navigation dans les six écrans avec DOM simulé',async()=>{
  vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
- for(const key of ['open','puz','end','ana','academy','home'])app.go(key);
+ for(const key of ['open','puz','end','ana','academy','progress','home'])app.go(key);
+ get('homeStart').onclick();assert.equal(loc.hash,'#open');get('homeProgress').onclick();assert.equal(loc.hash,'#progress');get('progressPlan').onclick();assert.equal(loc.hash,'#home');
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
  assert.equal(get('rewardXP').textContent,'5 XP au total');assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
@@ -392,13 +393,13 @@ test('V2.8 : réglages enrichis exportables et restauration stricte',()=>{
  }
  for(const board of ['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire'])assert.equal(C.validateBackup({...b,pref:{...pref,board}},Chess).pref.board,board);
 });
-test('V2.8 : navigation conserve les six destinations et la feuille de style locale',()=>{
+test('V2.8 : navigation conserve les sept destinations et la feuille de style locale',()=>{
  const html=read('index.html'), nav=html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];
  const destinations=[...nav.matchAll(/data-v="([^"]+)"/g)].map(x=>x[1]);
- assert.deepEqual(destinations,['home','open','puz','end','ana','academy']);
+ assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.1/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.2/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -514,4 +515,40 @@ test('V3.0 : catalogue de maîtres épuisé, rejeu sans réinitialiser la progre
  vm.runInContext(source.slice(source.indexOf('function pzPick()'),source.indexOf('async function pzNext()'))+source.slice(source.indexOf('function pzResult('),source.indexOf('\n}',source.indexOf('function pzResult('))+2),ctx);
  const p=ctx.pzPick();assert.equal(p.replay,true);assert.ok(state.pzDone[p.key]);ctx.pz.p=p;
  assert.equal(ctx.pzResult(true),0);assert.equal(state.pzElo,elo);assert.equal(JSON.stringify(state.pzDone),before);
+});
+test('V3.1 : navigation mobile groupée, écran progression indépendant et accès aux sept écrans',()=>{
+ const html=read('index.html'), nav=html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];
+ assert.deepEqual([...nav.matchAll(/data-v="([^"]+)"/g)].map(x=>x[1]),['home','open','puz','end','ana','academy','progress']);
+ const home=html.slice(html.indexOf('<section id="v-home"'),html.indexOf('<section id="v-progress"'));
+ const progress=html.slice(html.indexOf('<section id="v-progress"'),html.indexOf('<!-- ======== ÉCHIQUIER'));
+ for(const id of ['weekPanel','homeStart','homeProgress','tiles','coachAction','academyHomeGo','trainingHomeGo'])assert.match(home,new RegExp('id="'+id+'"'));
+ for(const id of ['insWeak','insDiagnostic','insProg','insGames','insOpen','rewardQuests','rewardBadges']){assert.match(progress,new RegExp('id="'+id+'"'));assert.doesNotMatch(home,new RegExp('id="'+id+'"'));}
+ assert.match(source,/if \(v === 'home'\|\|v==='progress'\) renderHome\(\)/);
+ assert.match(source,/homeStart'\)\.onclick=\(\)=>navigate\(next\?next\[0\]:'progress'\)/);
+ for(const id of ['open','academy','puz','end'])assert.match(html,new RegExp('id="v-'+id+'"[^>]*>\\s*<nav class="section-nav"'));
+ assert.match(read('interface.css'),/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+});
+test('V3.1 : filtres repliables indépendants du jeu, cinq échiquiers et commandes conservés',()=>{
+ const html=read('index.html'),pz=html.slice(html.indexOf('id="v-puz"'),html.indexOf('id="v-end"'));
+ const filters=pz.match(/<details class="card exercise-filters"[\s\S]*?<\/details>/)[0];
+ assert.match(filters,/id="pzMode"/);assert.match(filters,/id="pzThemes"/);assert.match(filters,/id="pzPersonal"/);assert.doesNotMatch(filters,/id="pzBoard"/);
+ assert.ok(pz.indexOf('id="pzBoard"')>pz.indexOf('</details>'));
+ assert.match(html,/<details class="card op-library" id="opLibrary" open>/);
+ for(const id of ['op','pz','eg','ana','ac']){assert.match(html,new RegExp('data-board-view="'+id+'"'));assert.match(html,new RegExp('id="'+id+'Board"'));}
+ assert.match(source,/requestFullscreen\(\)/);assert.match(source,/fullscreenchange/);assert.match(source,/if\(view!==v\)resetBoardSize/);
+});
+test('V3.1 : réglages, clavier et taille du texte accessibles sans changement de schéma',()=>{
+ const css=read('interface.css');
+ assert.match(css,/:root\.large-text\{font-size:19px\}/);
+ assert.match(css,/:focus-visible/);assert.match(css,/prefers-reduced-motion/);
+ assert.match(source,/<button type="button" class="pv"/);assert.match(source,/<button type="button" data-i=/);
+ assert.match(source,/capture possible/);assert.match(source,/trait aux/);
+ for(const s of ['Apparence et lisibilité','Profil et objectifs','Échiquier et commandes','Sauvegarde et installation','Réinitialisation'])assert.ok(source.includes(s));
+ assert.equal(C.validPref({largeText:true,contrast:true}).largeText,true);
+ const ids=[...read('index.html').matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);assert.equal(new Set(ids).size,ids.length);
+});
+test('V3.1 : contraste de la palette texte et boutons dans les deux thèmes',()=>{
+ const l=hex=>{const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+ const contrast=(a,b)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
+ for(const [a,b] of [['#182b24','#fffefa'],['#4a6257','#f4f3ed'],['#ffffff','#255c42'],['#f0f5ef','#1c2b25'],['#b8c9bd','#111d19'],['#13271c','#b6dfa9'],['#d4e5d7','#17372b'],['#78500a','#fffefa'],['#f3cc81','#1c2b25']])assert.ok(contrast(a,b)>=4.5,a+' on '+b);
 });
