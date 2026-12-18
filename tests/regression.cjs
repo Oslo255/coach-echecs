@@ -42,11 +42,13 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
- assert.match(get('hHello').textContent,/Bonjour/);assert.match(get('coachReason').textContent,/Plan selon/);
+ assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','home'])app.go(key);
  await app.pzNext(); assert.ok(get('pzRating').textContent);
+ const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
+ assert.equal(get('rewardXP').textContent,'5 XP au total');assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
  assert.equal(await app.eng.ready,true);
  const r=await app.eng.run(C.START,{depth:15});assert.equal(r.best,'e2e4');
  app.go('open');app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(4);
@@ -56,7 +58,7 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  app.opSetMode('train');assert.equal(app.openingState().ply,0);app.opMove({from:'e2',to:'e4'});
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
- await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
+ await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'5 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
  app.openProfiles();assert.match(get('genB').innerHTML,/Profils sauvegardés/);
  app.showBackupPreview([C.asBackup({profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]})]);assert.match(get('genB').innerHTML,/Choisis un profil/);
@@ -158,4 +160,42 @@ test('Quota dépassé : aucun profil remplacé si sa sauvegarde préalable écho
  store.replace(a);const before=ls.getItem('cc_bundle_v2'),set=ls.setItem;
  ls.setItem=(k,v)=>{if(k.startsWith('cc_archive_')||k.startsWith('cc_recovery_'))throw Error('quota');set(k,v);};
  assert.throws(()=>C.activateLocal(store,a,b,Chess));assert.throws(()=>C.restoreLocal(store,a,C.asBackup(bundleFor('Alice',900)),Chess));assert.equal(ls.getItem('cc_bundle_v2'),before);
+});
+
+test('XP : réussite autonome seulement, même exercice une fois par jour et plafonds',()=>{
+ const s=C.defaults(),d=new Date(2026,11,18,12);
+ assert.equal(C.recordReward(s,'pz','L1',false,d),0);
+ assert.equal(C.recordReward(s,'pz','L1',true,d),5);
+ assert.equal(C.recordReward(s,'pz','L1',true,d),0);
+ for(let i=2;i<=10;i++)assert.equal(C.recordReward(s,'pz','L'+i,true,d),5);
+ assert.equal(C.recordReward(s,'pz','L11',true,d),0);
+ assert.equal(C.recordReward(s,'ln','e4 e5',true,d),10);
+ assert.equal(C.recordReward(s,'eg','king',true,d),15);
+ assert.equal(C.recordReward(s,'an','game',true,d),20);
+ assert.equal(C.rewardSummary(s,d).total,95);
+ assert.equal(C.rewardSummary(s,d).day[0].n,10);
+ assert.equal(C.recordReward(s,'pz','L1',true,new Date(2026,11,19,12)),5);
+ assert.equal(C.rewardSummary(s,new Date(2026,11,19,12)).level,2);
+ assert.equal(C.rewardSummary(s,new Date(2026,11,19,12)).progress,0);
+ assert.equal(C.recordReward(s,'pz','L12',true,d),0);
+});
+test('Défis : minuit, lundi, progression des récompenses et historique borné',()=>{
+ const s=C.defaults(),sun=new Date(2026,11,20,12),mon=new Date(2026,11,21,12);
+ C.recordReward(s,'pz','a',true,sun);
+ const a=C.rewardSummary(s,sun),b=C.rewardSummary(s,mon);
+ assert.equal(a.day[0].n,1);assert.equal(a.week[0].n,1);
+ assert.equal(b.day[0].n,0);assert.equal(b.week[0].n,0);
+ assert.equal(b.badges[0].n,1);assert.equal(b.total,5);
+ for(let i=0;i<200;i++)C.recordReward(s,'pz','a',true,new Date(2026,11,21+i,12));
+ assert.equal(Object.keys(s.rewards.days).length,180);
+ assert.equal(s.rewards.total,1005);
+ assert.equal(s.rewards.counts.pz,201);
+});
+test('Récompenses : migration sans XP inventé, export et rejet des données mal formées',()=>{
+ const s=C.defaults(),b={app:'coach-echecs',v:2,profile:null,state:s,pref:C.prefDefaults(),games:[]};
+ const old={...s,pzDone:{a:1}};delete old.rewards;
+ assert.deepEqual(C.validateBackup({...b,state:old},Chess).state.rewards,C.rewardDefaults());
+ C.recordReward(s,'ln','e4 e5',true,new Date(2026,11,18,12));
+ assert.deepEqual(C.validateBackup(JSON.parse(JSON.stringify(b)),Chess).state.rewards,s.rewards);
+ for(const r of [{...s.rewards,total:123},{...s.rewards,counts:{pz:-1,ln:1,eg:0,an:0}}, {...s.rewards,days:{'2026-12-18':{'bad':1}}}])assert.throws(()=>C.validateBackup({...b,state:{...s,rewards:r}},Chess),/récompenses/);
 });

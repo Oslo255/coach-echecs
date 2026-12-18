@@ -83,6 +83,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .stat b{display:block;font-size:24px;font-family:"Source Serif 4",serif}
 .stat span{font-size:12px;color:#b9c3c9}
 .coach-focus{margin-bottom:14px}.coach-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.coach-mark{font-size:38px;line-height:1;color:var(--pri)}.coach-details{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:13px}.coach-focus p{margin:10px 0}.storage-warning{position:sticky;top:0;z-index:90;padding:10px 15px;background:#fff0cf;color:#472e05;font-size:13px;font-weight:600}.sq:focus-visible{outline:3px solid #2e6f8e;outline-offset:-3px;z-index:7}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}
+.reward-panel{margin-top:16px;display:grid;gap:12px}.reward-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.reward-head h3,.reward-subhead{font-size:21px;margin:0}.reward-head>b{background:var(--ink);color:var(--panel);padding:8px 12px;border-radius:12px;white-space:nowrap}.reward-panel p{margin:0}.reward-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:12px;padding:4px}.reward-tabs button{border:0;border-radius:9px;padding:10px;background:transparent;color:inherit;font-weight:600}.reward-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}.reward-quests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}.reward-quest{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;text-align:left;background:transparent;border:1px solid var(--line);border-radius:12px;padding:12px;color:inherit;font-size:13px}.reward-quest .bar{grid-column:1/-1}.reward-quest b{white-space:nowrap}.reward-badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px}.reward-badge{display:grid;gap:3px;text-align:center;border:1px solid var(--line);padding:10px 6px;border-radius:12px;color:var(--mut);font-size:12px}.reward-badge>span{font-size:28px;line-height:1.1}.reward-badge small{font-size:11px}.reward-badge.earned{border-color:var(--ok);color:var(--ink)}.reward-badge.earned>span{color:var(--ok)}.reward-panel details summary{cursor:pointer;padding:6px 0}.reward-panel details p{line-height:1.5}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tile{border:0;text-align:left;border-radius:18px;padding:16px;min-height:150px;display:flex;flex-direction:column;gap:6px;color:#121212;position:relative;overflow:hidden}
 .tile h3{font-size:22px}
@@ -120,11 +121,20 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
   </div>
   <div class="card coach-focus" aria-labelledby="coachTitle">
-    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.3</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
+    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.4</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
     <p id="coachReason" class="small"></p>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div>
   </div>
   <div class="tiles" id="tiles"></div>
+  <section class="card reward-panel" aria-labelledby="rewardTitle">
+    <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
+    <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
+    <p class="tiny mut" id="rewardNext"></p>
+    <div class="reward-tabs" aria-label="Période des défis"><button id="rewardDay" aria-pressed="true">Aujourd'hui</button><button id="rewardWeek" aria-pressed="false">Cette semaine</button></div>
+    <div id="rewardQuests" class="reward-quests"></div>
+    <h3 class="reward-subhead">Récompenses</h3><div id="rewardBadges" class="reward-badges"></div>
+    <details class="tiny mut"><summary>Comment gagner de l'XP ?</summary><p>Problème sans erreur ni indice : 5 XP (10 par jour). Variante mémorisée sans aide : 10 XP (3). Finale réussie sans indice ni annulation : 15 XP (2). Revue d'au moins 10 coups évalués : 20 XP (2). Une même activité ne compte qu'une fois par jour. Défis remis à zéro à minuit ou le lundi. L'XP commence en V2.4 et ne change pas ton Elo.</p></details>
+  </section>
   <div class="ins">
     <div class="card" id="insWeak"></div>
     <div class="card" id="insDiagnostic"></div>

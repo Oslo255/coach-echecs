@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[]});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults()});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto'});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -13,6 +13,62 @@ const userKey=u=>String(u||'').trim().toLowerCase();
 const validUci=u=>typeof u==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u);
 const uciObj=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
 function streak(state,now=new Date()){const y=new Date(now);y.setDate(y.getDate()-1);return [dateKey(now),dateKey(y)].includes(state.lastDay)?state.streak||0:0;}
+// XP pédagogique, indépendant de l'Elo. Jours locaux, semaine du lundi.
+const REWARD_RULES={pz:{xp:5,cap:10},ln:{xp:10,cap:3},eg:{xp:15,cap:2},an:{xp:20,cap:2}};
+function rewardDefaults(){return {total:0,counts:{pz:0,ln:0,eg:0,an:0},days:{}};}
+function rewardId(value){
+ let h=14695981039346656037n;
+ for(const ch of String(value)){h=BigInt.asUintN(64,(h^BigInt(ch.codePointAt(0)))*1099511628211n);}
+ return h.toString(16).padStart(16,'0');
+}
+function rewardValid(r){
+ if(!isObj(r)||!Number.isSafeInteger(r.total)||r.total<0||!isObj(r.counts)||!isObj(r.days))return false;
+ const kinds=Object.keys(REWARD_RULES), entries=Object.entries(r.days);
+ if(Object.keys(r.counts).length!==4||!kinds.every(k=>Number.isSafeInteger(r.counts[k])&&r.counts[k]>=0)||r.total!==kinds.reduce((n,k)=>n+r.counts[k]*REWARD_RULES[k].xp,0)||entries.length>180)return false;
+ const seen={pz:0,ln:0,eg:0,an:0};
+ for(const [day,events] of entries){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!isObj(events))return false;
+  const counts={pz:0,ln:0,eg:0,an:0};
+  for(const [id,x] of Object.entries(events)){
+   if(!/^(pz|ln|eg|an):[0-9a-f]{16}$/.test(id)||x!==1)return false;
+   const k=id.slice(0,2);if(++counts[k]>REWARD_RULES[k].cap)return false;seen[k]++;
+  }
+ }
+ return kinds.every(k=>seen[k]<=r.counts[k]);
+}
+function recordReward(state,kind,id,eligible,now=new Date()){
+ if(!eligible||!Object.hasOwn(REWARD_RULES,kind)||typeof id!=='string'||!id)return 0;
+ const r=state.rewards??(state.rewards=rewardDefaults()),key=dateKey(now),rule=REWARD_RULES[kind];
+ // Ne pas créditer un jour antérieur au dernier jour déjà enregistré.
+ const dates=Object.keys(r.days).sort();
+ if(dates.length&&key<dates.at(-1))return 0;
+ const day=r.days[key]??(r.days[key]={}),event=kind+':'+rewardId(id);
+ if(Object.hasOwn(day,event)||Object.keys(day).filter(k=>k.startsWith(kind+':')).length>=rule.cap)return 0;
+ day[event]=1;r.counts[kind]++;r.total+=rule.xp;
+ const all=Object.keys(r.days).sort();for(const d of all.slice(0,Math.max(0,all.length-180)))delete r.days[d];
+ return rule.xp;
+}
+function rewardSummary(state,now=new Date()){
+ const r=state.rewards||rewardDefaults(),today=dateKey(now),monday=new Date(now);
+ monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+ const day={pz:0,ln:0,eg:0,an:0},week={...day},start=dateKey(monday);
+ for(const [date,events] of Object.entries(r.days)){
+  if(date<start||date>today)continue;
+  for(const id of Object.keys(events)){const k=id.slice(0,2);if(!Object.hasOwn(week,k))continue;week[k]++;if(date===today)day[k]++;}
+ }
+ const quests=(c,weekly)=>[
+  {label:'Tactiques sans indice ni erreur',n:c.pz,target:weekly?12:3,view:'puz'},
+  {label:'Variantes sans aide ni erreur',n:c.ln,target:weekly?3:1,view:'open'},
+  {label:'Finales sans aide',n:c.eg,target:weekly?2:1,view:'end'},
+  {label:'Revues de partie complètes',n:c.an,target:weekly?2:1,view:'ana'}
+ ];
+ const badges=[
+  ['Premiers calculs','♟',r.counts.pz,1],['Œil tactique','♞',r.counts.pz,25],
+  ['Répertoire solide','♝',r.counts.ln,10],['Technicien des finales','♜',r.counts.eg,5],
+  ['Esprit d’analyse','♛',r.counts.an,5],['En pleine progression','♚',r.total,500]
+ ].map(([label,icon,n,target])=>({label,icon,n,target}));
+ return {total:r.total,level:Math.floor(r.total/100)+1,progress:r.total%100,day:quests(day,false),week:quests(week,true),badges};
+}
 function legalLine(Chess,fen,moves,uci=false){try{const c=new Chess();if(!c.load(fen)||!Array.isArray(moves)||!moves.length)return false;for(const m of moves){if(typeof m!=='string'||(uci&&!validUci(m))||!c.move(uci?uciObj(m):m))return false;}return true;}catch{return false;}}
 function validGame(g,Chess){return isObj(g)&&text(g.id,4000)&&text(g.w,200)&&g.w.trim()&&text(g.b,200)&&g.b.trim()&&number(g.we,0,5000)&&number(g.be,0,5000)&&['1-0','0-1','1/2-1/2','*'].includes(g.r)&&['d','t','tc','eco','on','url','term'].every(k=>text(g[k],4000))&&Array.isArray(g.m)&&g.m.length<=1500&&legalLine(Chess,START,g.m)&&(!g.ck||(Array.isArray(g.ck)&&g.ck.length===2&&g.ck.every(x=>x===null||number(x))));}
 function plain(x,depth=0){if(depth>14)throw Error('structure trop profonde');if(x===null||typeof x==='boolean'||typeof x==='string'||(typeof x==='number'&&Number.isFinite(x)))return; if(!x||typeof x!=='object')throw Error('type invalide');for(const k of Object.keys(x)){if(['__proto__','constructor','prototype'].includes(k))throw Error('clé interdite');plain(x[k],depth+1);}}
@@ -38,6 +94,7 @@ function validateBackup(d,Chess){
  if(state.pzHist!==undefined&&(!Array.isArray(state.pzHist)||!state.pzHist.every(x=>Array.isArray(x)&&text(x[0],10)&&number(x[1]))))throw Error('historique invalide');
  if(!Object.values(state.pzReview).every(x=>isObj(x)&&number(x.due,0,8.64e15)&&number(x.box,0,5)))throw Error('révisions tactiques invalides');
  if(!Array.isArray(state.attempts)||!state.attempts.every(x=>isObj(x)&&number(x.at,0,8.64e15)&&['clean','retry','hint','abandoned'].includes(x.kind)))throw Error('tentatives invalides');
+ if(!rewardValid(state.rewards))throw Error('récompenses invalides');
  if(!Array.isArray(state.coachReviews)||state.coachReviews.length>100||!state.coachReviews.every(x=>isObj(x)&&text(x.id,4000)&&number(x.at,0,8.64e15)&&['w','b'].includes(x.side)&&number(x.n,1,1500)&&number(x.quality,0,100)&&number(x.major,0,x.n)&&isObj(x.phases)&&['op','mid','end'].every(k=>isObj(x.phases[k])&&number(x.phases[k].n,0,x.n)&&number(x.phases[k].e,0,x.phases[k].n))&&Object.values(x.phases).length===3&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].n,0)===x.n&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].e,0)===x.major))throw Error('bilans du coach invalides');
  return {profile:p,state,pref,games};
 }
@@ -184,5 +241,5 @@ function openingPosition(Chess,moves,ply){
  return {c,last};
 }
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
-return {START,defaults,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,rewardDefaults,recordReward,rewardSummary,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });
