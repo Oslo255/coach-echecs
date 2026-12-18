@@ -40,7 +40,7 @@ async function copy(txt) { try { await navigator.clipboard.writeText(txt); toast
 /* ---------- Moteur Stockfish ---------- */
 class Engine {
   constructor() { this.q = []; this.cur = null; this.ok = false; this.booting = true; this.ready = this.boot(); }
-  status(s, t) { $('engDot').className = 'dot ' + s; $('engTxt').textContent = t; }
+  status(s, t) { $('engDot').className = 'dot ' + s; $('engTxt').textContent = t; $('engChip').setAttribute('aria-label','Moteur : '+t); }
   tryWorker(url, ms) {
     return new Promise((ok, ko) => {
       let w; try { w = new Worker(url); } catch (e) { return ko(e); }
@@ -129,11 +129,13 @@ function pvSan(fen, pv, max = 10) {
 }
 
 /* ---------- Réglages d'affichage & sons ---------- */
-let PREF = Object.assign({ board: 'bois', sound: true, anim: true, coords: true, theme: 'auto' }, store.get('pref', {}));
+let PREF = C.validPref(store.get('pref', {}));
 function applyPref() {
   document.documentElement.dataset.board = PREF.board;
   if (PREF.theme === 'auto') delete document.documentElement.dataset.ui; else document.documentElement.dataset.ui = PREF.theme;
   document.documentElement.classList.toggle('nocoords', !PREF.coords);
+  document.documentElement.dataset.boardSize=PREF.boardSize;
+  for(const [cls,on] of [['no-targets',!PREF.targets],['no-last',!PREF.lastMove],['high-contrast',PREF.contrast],['large-text',PREF.largeText]])document.documentElement.classList.toggle(cls,on);
 }
 applyPref();
 let actx = null;
@@ -158,28 +160,32 @@ function sfx(kind) {
 }
 
 /* ---------- Échiquier tactile : toucher ou glisser ---------- */
-let promoResolve = null;
+let promoResolve = null,promoFocus=null;
 function askPromo(color) {
-  const box = $('promoBox');
-  box.innerHTML = ['q','r','b','n'].map(p => `<button data-p="${p}" aria-label="${p}"><svg viewBox="0 0 40 40" class="pc"><use href="#p-${color}${p}"/></svg></button>`).join('');
-  $('mPromo').classList.remove('hide');
+  const box = $('promoBox');promoFocus=document.activeElement;
+  box.innerHTML = ['q','r','b','n'].map(p => `<button data-p="${p}" aria-label="${({q:'Dame',r:'Tour',b:'Fou',n:'Cavalier'})[p]}"><svg viewBox="0 0 40 40" class="pc"><use href="#p-${color}${p}"/></svg></button>`).join('');
+  $('mPromo').classList.remove('hide');box.querySelector('button')?.focus?.();
   return new Promise(r => { promoResolve = r; });
 }
-$('promoBox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('mPromo').classList.add('hide'); promoResolve && promoResolve(b.dataset.p); promoResolve = null; });
+$('promoBox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('mPromo').classList.add('hide'); promoResolve && promoResolve(b.dataset.p); promoResolve = null; if(promoFocus?.isConnected)promoFocus.focus?.({preventScroll:true});promoFocus=null; });
 
 class Board {
   constructor(el, o) {
     this.el = el; this.o = o; this.orient = 'w'; this.sel = null; this.c = new Chess(); this.last = null; this.arr = []; this.marks = {}; this.drag = null;
-    el.className = 'board';
+    el.className = 'board';el.setAttribute('role','group');el.setAttribute('aria-label','Échiquier : flèches pour naviguer, Entrée pour sélectionner ou jouer');
     el.addEventListener('pointerdown', e => this.down(e));
     el.addEventListener('pointermove', e => this.moveP(e));
     el.addEventListener('pointerup', e => this.up(e));
     el.addEventListener('pointercancel', () => this.cancelDrag());
+    el.addEventListener('lostpointercapture', () => {if(this.drag)this.cancelDrag();});
     el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('focusin',e=>{const cell=e.target.closest('.sq');if(cell)for(const d of Object.values(this.cells||{}))d.tabIndex=d===cell?0:-1;});
     el.addEventListener('keydown', e => {
-      const t=e.target.closest('.sq');if(!t||!this.can())return;
+      const t=e.target.closest('.sq');if(!t)return;
       const sq=t.dataset.sq, [x,y]=this.xy(sq);const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
       if(dirs[e.key]){e.preventDefault();e.stopPropagation();const [dx,dy]=dirs[e.key];const next=Object.keys(this.cells).find(k=>{const [a,b]=this.xy(k);return a===x+dx&&b===y+dy;});if(next){t.tabIndex=-1;this.cells[next].tabIndex=0;this.cells[next].focus();}return;}
+      if(e.key==='Escape'){this.sel=null;this.render();return;}
+      if(!this.can())return;
       if(e.key==='Enter'||e.key===' '){e.preventDefault();if(this.sel&&this.sel!==sq&&this.legal(this.sel,sq).length){this.play(this.sel,sq);return;}this.sel=this.mine(this.c.get(sq))?sq:null;this.render();}
     });
     this.build();
@@ -206,7 +212,7 @@ class Board {
     const prev = this.last; this.last = last || null; this.sel = null; this.arr = []; this.marks = {};
     this.render();
     if (last && (!prev || prev.from !== last.from || prev.to !== last.to || prev.san !== last.san)) {
-      if (PREF.anim && !this.noAnim) this.animate(last);
+      if (PREF.anim && !this.noAnim && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) this.animate(last);
       sfx(this.c.in_check() ? 'chk' : (last.captured || (last.san || '').includes('x')) ? 'cap' : 'mv');
     }
     this.noAnim = false;
@@ -265,10 +271,11 @@ class Board {
   }
   sqAt(x, y) { const e = document.elementFromPoint(x, y); const s = e && e.closest && e.closest('.sq'); return s && this.el.contains(s) ? s.dataset.sq : null; }
   down(e) {
+    if(e.isPrimary===false||e.button>0)return;
     audio();
     const s = e.target.closest('.sq'); if (!s || !this.can()) return;
     const sq = s.dataset.sq;
-    if (this.sel && this.sel !== sq && this.legal(this.sel, sq).length) { e.preventDefault(); this.play(this.sel, sq); return; }
+    if (this.sel && this.sel !== sq && this.legal(this.sel, sq).length) { e.preventDefault(); s.focus?.({preventScroll:true}); this.play(this.sel, sq); return; }
     const p = this.c.get(sq);
     if (this.mine(p)) {
       e.preventDefault();
@@ -443,6 +450,7 @@ function plan() { return C.plan(profile,S); }
 /* ---------- Navigation ---------- */
 let view = 'home';
 function go(v) {
+  if(!['home','open','puz','end','ana','academy'].includes(v))return;
   if(view==='ana'&&v!=='ana'&&ana.vs)vsPause(true);
   view = v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
@@ -457,7 +465,20 @@ function go(v) {
   else eng.cancel('ana');
   if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
 }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&['home','open','puz','end','ana','academy'].includes(v))go(v);});
+$('skipContent').onclick=e=>{e.preventDefault();$('mainContent').focus?.();};
+function connectionStatus(){$('connectionStatus').classList.toggle('hide',navigator.onLine!==false);}
+addEventListener('online',connectionStatus);addEventListener('offline',connectionStatus);connectionStatus();
+let installEvent=null;
+function installedMode(){return !!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone);}
+function updateInstall(){
+ const b=$('setInstall'),msg=$('installMsg');if(!b||!msg)return;
+ b.classList.toggle('hide',!installEvent||installedMode());
+ msg.textContent=installedMode()?'Application ouverte en mode installé.':installEvent?'Installation disponible sur cet appareil.':'Si ton navigateur le permet, ouvre son menu puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;updateInstall();});
+addEventListener('appinstalled',()=>{installEvent=null;updateInstall();toast('Application installée');});
 
 /* ---------- Accueil ---------- */
 const ICO = { open: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-wb"/></svg>', puz: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-bn"/></svg>', end: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-wk"/></svg>', ana: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-bq"/></svg>' };
@@ -1469,8 +1490,23 @@ $('anaVs').onclick=()=>{
  $('vsGo').onclick=()=>{const start=$('vsStartPos').value==='current'?current:START,user=$('vsColor').value==='b'?'b':'w',skill=Number($('vsDifficulty').value),mode=$('vsMode').value==='free'?'free':'guided';closeGen();vsStart(start,user,Object.hasOwn(VS_LEVELS,skill)?skill:5,mode);};
 };
 /* ---------- Fenêtres ---------- */
-function showGen(t, html) { $('genT').textContent = t; $('genB').innerHTML = html; $('genB').onclick = null; $('mGen').classList.remove('hide'); }
-function closeGen() { $('mGen').classList.add('hide'); }
+let genReturnFocus=null;
+function showGen(t, html) {
+ if($('mGen').classList.contains('hide'))genReturnFocus=document.activeElement;
+ $('genT').textContent=t;$('genB').innerHTML=html;$('genB').onclick=null;$('mGen').classList.remove('hide');$('genT').focus?.({preventScroll:true});
+}
+function closeGen() {
+ $('mGen').classList.add('hide');if(genReturnFocus?.isConnected)genReturnFocus.focus?.({preventScroll:true});genReturnFocus=null;
+}
+document.addEventListener('keydown',e=>{
+ const mod=['mPromo','mGen','mOnb'].map($).find(m=>!m.classList.contains('hide'));if(!mod)return;
+ if(e.key==='Escape'&&mod.id==='mGen'){e.preventDefault();closeGen();return;}
+ if(e.key!=='Tab')return;
+ const items=[...mod.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')].filter(el=>el.getClientRects().length&&el.tabIndex>=0);
+ if(!items.length){e.preventDefault();return;}
+ const index=items.indexOf(document.activeElement);
+ if(index<0||(e.shiftKey&&index===0)||(!e.shiftKey&&index===items.length-1)){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}
+});
 $('genClose').onclick = closeGen;
 $('mGen').addEventListener('click', e => { if (e.target.id === 'mGen') closeGen(); });
 
@@ -1486,7 +1522,7 @@ function openOnb(step) {
   opts($('fTime'), TIMES.map(t => [t, t < 60 ? t + ' min' : Math.floor(t / 60) + ' h' + (t % 60 ? ' ' + (t % 60) : '')]), onb.time, 'time');
   opts($('fGoal'), GOALS, onb.goal, 'goal');
   $('onbMsg').textContent = ''; $('fPaste').value = ''; $('fPgn').value = '';
-  onbStep(step || 1); $('mOnb').classList.remove('hide');
+  onbStep(step || 1); $('mOnb').classList.remove('hide');$('onbT').focus?.();
 }
 let syncOk = 0;
 function onbStep(n) {
@@ -1624,29 +1660,46 @@ function showBackupPreview(entries){
    catch(err){$('backupDetail').textContent=err.message;busy=false;}
  };
 }
+async function refreshOfflineStatus(){
+ const msg=$('cacheStatus');if(!msg)return;
+ try{
+  const sw=navigator.serviceWorker?.controller;if(!sw)throw Error('Recharge la page pour activer le mode hors connexion.');
+  const result=await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();reject(Error('État non vérifié'));},2500);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};sw.postMessage({type:'OFFLINE_STATUS'},[channel.port2]);});
+  msg.textContent=result.total?result.ready?'Ressources disponibles hors connexion.':result.cached+' / '+result.total+' ressources en cache. Télécharge les fichiers manquants.':'État du cache non vérifié.';
+ }catch(e){msg.textContent=e.message;}
+}
 function openSettings() {
   const opt = (k, list) => `<div class="opts" data-k="${k}">` + list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(PREF[k]) === String(v)}">${esc(l)}</button>`).join('') + '</div>';
+  const palette=[['bois','Bois','#f0d9b5','#b58863'],['noyer','Noyer','#e8c99b','#8b5a2b'],['vert','Vert','#e9edcc','#779954'],['bleu','Bleu','#dee3e6','#8ca2ad'],['gris','Gris','#e4e4e4','#a0a0a0'],['sauge','Sauge','#edf1d9','#6e9178'],['ardoise','Ardoise','#dce7ed','#52738a'],['ivoire','Ivoire','#fff6e2','#6c543e']];
+  const preview='<div class="settings-preview" aria-hidden="true">'+['wp','bn','','bk','','wn','bp','wk'].map((piece,i)=>'<span class="'+(i===1?'preview-last':i===2?'preview-target':'')+'">'+(piece?'<svg viewBox="0 0 40 40"><use href="#p-'+piece+'"/></svg>':'')+'</span>').join('')+'</div>';
   showGen('Réglages', `
     <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>
-    <div class="field"><label>Couleurs de l'échiquier</label>${opt('board', [['bois', 'Bois'], ['noyer', 'Noyer'], ['vert', 'Vert'], ['bleu', 'Bleu'], ['gris', 'Gris']])}</div>
+    <div class="field"><label>Couleurs de l'échiquier</label>${preview}<div class="opts" data-k="board">${palette.map(([v,l,c1,c2])=>`<button type="button" data-v="${v}" aria-pressed="${PREF.board===v}"><i class="swatch" aria-hidden="true" style="--sw1:${c1};--sw2:${c2}"></i>${l}</button>`).join('')}</div></div>
     <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>
-    <div class="field"><label>Échiquier</label>${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div>
+    <div class="field"><label>Taille de l'échiquier</label>${opt('boardSize',[['compact','Compact'],['standard','Standard'],['large','Grand']])}<div class="tiny mut">La taille s’adapte à la largeur disponible.</div></div>
+    <div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div>
+    <div class="field"><label>Échiquier</label>${opt('targets',[[true,'Coups possibles visibles'],[false,'Masquer les coups possibles']])}${opt('lastMove',[[true,'Dernier coup visible'],[false,'Masquer le dernier coup']])}${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div>
     <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
       <div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button><button class="btn sm ghost" id="setExpAll">Exporter tous les profils</button></div>
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>
-    <div class="field"><label>Hors connexion</label><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
+    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>
+    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
     <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.7 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.8 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
-    const k = b.parentElement.dataset.k, v = b.dataset.v; PREF[k] = v === 'true' ? true : v === 'false' ? false : v;
-    store.set('pref', PREF); applyPref();
+    const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
+    const next=C.validPref({...PREF,[k]:v==='true'?true:v==='false'?false:v});
+    if(!store.set('pref',next)){toast('Réglage non enregistré');return;}PREF=next;applyPref();
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (k === 'sound' && PREF.sound) sfx('mv');
   };
+  updateInstall();
+  $('setInstall').onclick=async()=>{if(!installEvent)return;const req=installEvent;installEvent=null;try{await req.prompt();await req.userChoice;}catch(e){toast('Installation indisponible');}finally{updateInstall();}};
+  refreshOfflineStatus();
   $('setProf').onclick = () => { if(canChangeProfile()){closeGen();openOnb(1);} };
   $('setProfiles').onclick=openProfiles;
-  $('setOffline').onclick=async()=>{const btn=$('setOffline'),msg=$('offlineMsg');btn.disabled=true;msg.textContent='Téléchargement des ressources…';try{if(!navigator.serviceWorker)throw Error('Service worker indisponible');const reg=await navigator.serviceWorker.getRegistration();const sw=reg?.active;if(!sw)throw Error('Recharge la page avant de télécharger');await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('Délai dépassé')),90000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data.ok?resolve():reject(Error(e.data.error||'Téléchargement incomplet'));};sw.postMessage({type:'OFFLINE_DOWNLOAD'},[channel.port2]);});msg.textContent='Ressources prêtes pour le mode hors connexion.';}catch(e){msg.textContent='Échec : '+e.message;}finally{btn.disabled=false;}};
+  $('setOffline').onclick=async()=>{const btn=$('setOffline'),msg=$('offlineMsg');btn.disabled=true;msg.textContent='Téléchargement des ressources…';try{if(!navigator.serviceWorker)throw Error('Service worker indisponible');const reg=await navigator.serviceWorker.getRegistration();const sw=reg?.active;if(!sw)throw Error('Recharge la page avant de télécharger');await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('Délai dépassé')),90000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data.ok?resolve():reject(Error(e.data.error||'Téléchargement incomplet'));};sw.postMessage({type:'OFFLINE_DOWNLOAD'},[channel.port2]);});msg.textContent='Ressources téléchargées.';refreshOfflineStatus();}catch(e){msg.textContent='Échec : '+e.message;}finally{btn.disabled=false;}};
 
   $('setExp').onclick=()=>downloadBackup(C.asBackup(currentBundle()),'coach-echecs-'+todayKey()+'.json',$('setMsg'));
   $('setExpAll').onclick=()=>{try{downloadBackup(C.deviceBackup(currentBundle(),store.archives()),'coach-echecs-tous-profils-'+todayKey()+'.json',$('setMsg'));}catch(e){$('setMsg').textContent=e.message;}};

@@ -3,7 +3,7 @@
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),academy:{},trainingGames:[]});
-const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto'});
+const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
 const number=(x,min=0,max=1e12)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -111,11 +111,12 @@ function recordTraining(state,g,Chess){
 function legalLine(Chess,fen,moves,uci=false){try{const c=new Chess();if(!c.load(fen)||!Array.isArray(moves)||!moves.length)return false;for(const m of moves){if(typeof m!=='string'||(uci&&!validUci(m))||!c.move(uci?uciObj(m):m))return false;}return true;}catch{return false;}}
 function validGame(g,Chess){return isObj(g)&&text(g.id,4000)&&text(g.w,200)&&g.w.trim()&&text(g.b,200)&&g.b.trim()&&number(g.we,0,5000)&&number(g.be,0,5000)&&['1-0','0-1','1/2-1/2','*'].includes(g.r)&&['d','t','tc','eco','on','url','term'].every(k=>text(g[k],4000))&&Array.isArray(g.m)&&g.m.length<=1500&&legalLine(Chess,START,g.m)&&(!g.ck||(Array.isArray(g.ck)&&g.ck.length===2&&g.ck.every(x=>x===null||number(x))));}
 function plain(x,depth=0){if(depth>14)throw Error('structure trop profonde');if(x===null||typeof x==='boolean'||typeof x==='string'||(typeof x==='number'&&Number.isFinite(x)))return; if(!x||typeof x!=='object')throw Error('type invalide');for(const k of Object.keys(x)){if(['__proto__','constructor','prototype'].includes(k))throw Error('clé interdite');plain(x[k],depth+1);}}
+function validPref(pref){return {...prefDefaults(),...Object.fromEntries(Object.entries(prefDefaults()).filter(([k,v])=>typeof v==='boolean'?typeof pref?.[k]==='boolean':(k==='board'?['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire']:k==='theme'?['auto','light','dark']:['standard','compact','large']).includes(pref?.[k])).map(([k])=>[k,pref[k]]))};}
 function validateBackup(d,Chess){
  if(!isObj(d)||d.app!=='coach-echecs'||![1,2].includes(d.v)||!isObj(d.state))throw Error('format ou version non reconnu');
  plain(d);
  const p=d.profile;if(p!==null&&(!isObj(p)||!text(p.user,100)||!['elo','open','tac','end'].includes(p.goal)||![15,30,45,60,90,120].includes(p.time)||!(p.target==null||number(p.target,400,3000))))throw Error('profil invalide');
- const pref=Object.assign(prefDefaults(),d.pref||{});if(!['bois','noyer','vert','bleu','gris'].includes(pref.board)||!['auto','light','dark'].includes(pref.theme)||!['sound','anim','coords'].every(k=>typeof pref[k]==='boolean'))throw Error('préférences invalides');
+ const pref=Object.assign(prefDefaults(),d.pref||{});if(!['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire'].includes(pref.board)||!['auto','light','dark'].includes(pref.theme)||!['standard','compact','large'].includes(pref.boardSize)||!['sound','anim','coords','contrast','targets','lastMove','largeText'].every(k=>typeof pref[k]==='boolean'))throw Error('préférences invalides');
  const state=Object.assign(defaults(),d.state), games=d.games||[];
  if(!Array.isArray(games)||games.length>10000||!games.every(g=>validGame(g,Chess)))throw Error('parties invalides');
  for(const k of ['pzElo','pzRun','streak'])if(!number(state[k]))throw Error('statistiques invalides');
@@ -307,5 +308,5 @@ function openingPosition(Chess,moves,ply){
  return {c,last};
 }
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
-return {START,defaults,trainingOutcome,recordTraining,validTraining,recordLesson,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,trainingOutcome,recordTraining,validTraining,recordLesson,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

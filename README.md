@@ -4,7 +4,7 @@ Application web (installable sur téléphone) pour progresser aux échecs :
 
 - **Ouvertures** : répertoire personnel construit à partir de tes parties Chess.com et corrigé par Stockfish, révisions espacées.
 - **Problèmes** : près de 6 000 problèmes classés par niveau et par thème (mat, fourchette, découverte, sacrifice…), exercices tirés de tes propres erreurs, mode « points faibles ».
-- **Finales** : 16 finales théoriques à jouer contre Stockfish.
+- **Finales** : 19 finales théoriques à jouer contre Stockfish.
 - **Analyse** : échiquier relié à Stockfish 18, revue complète de partie, jeu contre le moteur.
 - **Accueil** : plan du jour, bilan de tes points faibles, courbes de progression.
 - Glisser-déposer, sons, thèmes d'échiquier, mode sombre, fonctionne hors ligne, sauvegarde exportable.
@@ -69,3 +69,6 @@ L'Académie propose 12 leçons originales avec 24 positions interactives et 12 q
 ## Version 2.7 bêta
 
 Parties d'entraînement contre Stockfish depuis la position initiale ou affichée, cinq niveaux indicatifs, aide facultative, pause, historique local et revue créant les corrections issues des erreurs. Les statistiques d'entraînement restent séparées de Chess.com. Voir [le journal de version](CHANGELOG-V2.7.md).
+
+## V2.8 bêta — interface et installation
+Interface responsive vert forêt, navigation adaptée aux petits et grands écrans, huit palettes, trois tailles d'échiquier, réglages d'accessibilité et aperçu. Installation proposée lorsque le navigateur le permet et vérification du cache hors connexion. Voir [changements V2.8](CHANGELOG-V2.8.md) et [préparation Play Store](PLAY-STORE.md).

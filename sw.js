@@ -1,7 +1,7 @@
 /* Coach d'échecs — cache versionné et limité à cette application */
 const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PREFIX+'v4.8';
-const CORE=['./','index.html','app.js','core.js','academy.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html'];
+const CACHE=PREFIX+'v4.9';
+const CORE=['./','index.html','app.js','interface.css','core.js','academy.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html'];
 const ENGINES=['stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'];
 const abs=p=>new URL(p,self.registration.scope).href;
 const assetSet=new Set([...CORE,...ENGINES].map(abs));
@@ -15,6 +15,9 @@ self.addEventListener('fetch',e=>{
  e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(key);if(cached)return cached;try{const res=await fetch(req);if(res.ok)await c.put(key,res.clone());return res;}catch{return new Response('Ressource indisponible hors connexion.',{status:503});}})());
 });
 self.addEventListener('message',e=>{
+ if(e.data?.type==='OFFLINE_STATUS'){
+  const port=e.ports[0];e.waitUntil((async()=>{try{const c=await caches.open(CACHE),paths=[...CORE,...ENGINES];const matches=await Promise.all(paths.map(p=>c.match(abs(p))));const cached=matches.filter(r=>r?.ok).length;port?.postMessage({cached,total:paths.length,ready:cached===paths.length});}catch{port?.postMessage({ready:false});}})());return;
+ }
  if(e.data?.type!=='OFFLINE_DOWNLOAD')return;
  const port=e.ports[0];
  e.waitUntil((async()=>{try{const c=await caches.open(CACHE);for(const path of [...CORE,...ENGINES]){const url=abs(path);if(!await c.match(url)){const r=await fetch(url);if(!r.ok)throw Error(path+' : HTTP '+r.status);await c.put(url,r);}}port?.postMessage({ok:true});}catch(err){port?.postMessage({ok:false,error:String(err.message||err)});}})());
