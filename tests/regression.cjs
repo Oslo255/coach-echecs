@@ -1,0 +1,56 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const C=require('../core.js'),{Chess}=require('../chess.js');
+const source=read('app.js'),data=vm.runInNewContext(read('data.js')+';({REP,PUZ,EG})'),puzzles=JSON.parse(read('puzzles-db.json'));
+function memoryStorage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k),map};}
+function context(){
+ const a=source;const part=(l,r)=>a.slice(a.indexOf(l),a.indexOf(r,a.indexOf(l)));
+ const ctx=vm.createContext({Chess,CoachCore:C,C,START:C.START,console,genStop:false,profile:{user:'alice'},games:[],eng:{run:async()=>({lines:[{s:{cp:0},pv:['e2e4']}],best:'e2e4'})}});
+ vm.runInContext(part('function parsePGN','function tcCat')+part('function userName','function addGames')+part('async function reviewGame','const evNum'),ctx);return ctx;
+}
+test('Base intacte : 5905 problèmes, 64 variantes et 16 finales — coups légaux',()=>{assert.equal(puzzles.length+data.PUZ.length,5905);assert.equal(data.EG.length,16);assert.equal(Object.values(data.REP).reduce((n,r)=>n+r.lines.length,0),64);
+ for(const p of puzzles)assert.ok(C.legalLine(Chess,p[0],[p[1],...p[2].split(' ')],true));
+ for(const p of data.PUZ)assert.ok(C.legalLine(Chess,p[0],p[1].split(' '),true));
+ for(const r of Object.values(data.REP))for(const l of r.lines)assert.ok(C.legalLine(Chess,C.START,l[1].split(' ')));
+ for(const e of data.EG)assert.ok(new Chess().load(e.fen));
+});
+test('PGN standard : commentaires, variantes, NAG, métadonnée URL invalide',()=>{const c=context();const g=c.parsePGN('[White "Alice"]\n[Black "Bob"]\n[ECOUrl "https://example.com/%ZZ"]\n\n1. e4 e5 ; commentaire\n2. Nf3 (2. Bc4 Nc6) Nc6 $1 1-0')[0];assert.equal(g.m.join(' '),'e4 e5 Nf3 Nc6');assert.equal(g.r,'1-0');assert.equal(g.on,'');});
+test('PGN incorrect rejeté : coup illégal et joueur absent',()=>{const c=context();assert.equal(c.parsePGN('[White "Alice"]\n[Black "Bob"]\n\n1. e5 e6 1-0').length,0);assert.equal(c.parsePGN('[White "Alice"]\n\n1. e4 e5 1-0').length,0);});
+test('PGN non terminé conservé mais pas inclus dans statistiques',()=>{const c=context();c.games=c.parsePGN('[White "alice"]\n[Black "Bob"]\n\n1. e4 e5 *');assert.equal(c.games[0].r,'*');assert.equal(vm.runInContext('myGames().length',c),0);assert.equal(vm.runInContext('myGames(true).length',c),1);});
+test('PGN multi-parties avec résultats',()=>{const c=context();const p='[White "Alice"]\n[Black "Bob"]\n\n1. e4 e5 1-0\n\n[White "Alice"]\n[Black "Bob"]\n\n1. d4 d5 0-1';assert.equal(c.parsePGN(p).length,2);});
+test('Revue FEN : position initiale réelle, historique UCI, coup légal',async()=>{const c=context();let options=[];c.eng.run=async(fen,opt)=>{options.push(opt);return {lines:[{s:{cp:0},pv:['e2e4']}],best:'e2e4'};};const start='8/8/8/4k3/8/8/8/4K2Q w - - 0 1';const r=await c.reviewGame({start,m:['Qh5+']},12);assert.equal(r.fens[0],start);assert.equal(r.mvs.length,1);assert.match(options[1].position,/moves h1h5$/);assert.equal(await c.reviewGame({start,m:['e4']},12),null);});
+test('Revue détecte la triple répétition avec historique',async()=>{const c=context();const m=['Nf3','Nf6','Ng1','Ng8','Nf3','Nf6','Ng1','Ng8'];const r=await c.reviewGame({m},10);assert.equal(r.ev.at(-1).s.cp,0);assert.equal(r.ev.at(-1).pv.length,0);});
+test('Stockage : migration héritée, échec quota non destructif et archive',()=>{const ls=memoryStorage();ls.setItem('cc_profile',JSON.stringify({user:'alice'}));ls.setItem('cc_state',JSON.stringify({streak:3}));let errors=0;const store=C.createStore(ls,()=>errors++);assert.equal(store.get('state',{}).streak,3);assert.ok(store.set('games',[]));assert.equal(ls.getItem('cc_state'),null);assert.ok(store.archive('alice',{profile:{user:'alice'},state:{streak:3}}));assert.equal(store.archived('ALICE').state.streak,3);const raw=ls.getItem('cc_bundle_v2');ls.setItem=()=>{throw Error('quota');};assert.equal(store.set('state',{streak:8}),false);assert.equal(ls.getItem('cc_bundle_v2'),raw);assert.equal(errors,1);});
+test('Restauration : sauvegardes v1 et v2, rejet de types ou clés dangereux',()=>{const backup={app:'coach-echecs',v:1,profile:{user:'alice',time:30,goal:'elo',target:1600},state:C.defaults(),pref:C.prefDefaults(),games:[]};assert.equal(C.validateBackup(backup,Chess).profile.user,'alice');assert.equal(C.validateBackup({...backup,v:2},Chess).state.pzElo,1200);assert.throws(()=>C.validateBackup({...backup,state:{...backup.state,pzElo:'invalid'}},Chess));assert.throws(()=>C.validateBackup({...backup,state:JSON.parse('{"__proto__":{"bad":true}}')},Chess));assert.throws(()=>C.validateBackup({...backup,games:[{}]},Chess));});
+test('Compteur consécutif : hier conservé, rupture remet à zéro',()=>{const now=new Date(2026,11,18,12);assert.equal(C.streak({lastDay:'2026-12-17',streak:5},now),5);assert.equal(C.streak({lastDay:'2026-12-16',streak:5},now),0);});
+test('Coach adaptatif : respecte le budget et augmente le temps des finales si faiblesse observée',()=>{const p={time:30,goal:'elo'};const a=C.plan(p,{}),b=C.plan(p,{phase:{end:{n:30,e:15}}});assert.equal(b.min.reduce((x,y)=>x+y),30);assert.ok(b.min[2]>a.min[2]);});
+test('Révisions : réussite espace les échéances, échec rapproche',()=>{const a=C.reviewSchedule(null,'clean',1000),b=C.reviewSchedule(a,'clean',1000),c=C.reviewSchedule(b,'retry',1000);assert.ok(b.due>a.due);assert.ok(c.due<a.due);assert.equal(c.box,0);});
+test('Règles : roque, prise en passant, promotion, mat, pat',()=>{let c=new Chess();for(const m of ['e4','e5','Nf3','Nc6','Bc4','Nf6','O-O'])assert.ok(c.move(m));c=new Chess();for(const m of ['e4','a6','e5','d5','exd6'])assert.ok(c.move(m));for(const p of ['q','r','b','n'])assert.ok(new Chess('8/P7/8/8/8/8/4k3/6K1 w - - 0 1').move({from:'a7',to:'a8',promotion:p}));assert.ok(new Chess('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1').in_checkmate());assert.ok(new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1').in_stalemate());});
+test('Ressources hors ligne : tous les fichiers précachés présents',()=>{for(const f of ['index.html','app.js','core.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'])assert.ok(fs.statSync(path.join(root,f)).size>0,f);});
+test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>{
+ class El {constructor(id=''){this.id=id;this.dataset={};this.style={};this.className='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};this.firstChild={style:{}};this.clientWidth=320;this.checked=true;this.value='';this._html='';this.cells=[];}
+ set innerHTML(v){this._html=String(v);this.cells=[...this._html.matchAll(/data-sq="([a-h][1-8])"/g)].map(m=>{const el=new El();el.dataset.sq=m[1];return el;});}
+ get innerHTML(){return this._html;} addEventListener(){} setAttribute(){} querySelectorAll(q){return q==='.sq'?this.cells:[];} querySelector(q){if(q==='.mk'||q==='.cur')return null;this.children??={};return this.children[q]??=new El();} appendChild(){} scrollIntoView(){} }
+ const elements=new Map([...read('index.html').matchAll(/\bid="([^"]+)"/g)].map(m=>[m[1],new El(m[1])]));
+ const get=id=>elements.get(id)|| (elements.set(id,new El(id)),elements.get(id));
+ const ls=memoryStorage();ls.setItem('cc_profile',JSON.stringify({user:'',time:30,goal:'elo'}));
+ class WorkerMock{
+  postMessage(m){if(m==='uci')queueMicrotask(()=>this.onmessage?.({data:'uciok'}));else if(m==='isready')queueMicrotask(()=>this.onmessage?.({data:'readyok'}));else if(m.startsWith('go '))queueMicrotask(()=>{this.onmessage?.({data:'info depth 15 multipv 1 score cp 20 pv e2e4 e7e5'});this.onmessage?.({data:'bestmove e2e4'});});else if(m==='stop')queueMicrotask(()=>this.onmessage?.({data:'bestmove e2e4'}));}
+  terminate(){}
+ }
+ const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
+ const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
+ vm.runInContext(read('data.js'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,anaLoadFen,anaChess,reviewGame};\n}'),ctx);
+ const app=ctx.testApp;await app.eng.ready;
+ assert.match(get('hHello').textContent,/Bonjour/);assert.match(get('coachReason').textContent,/Plan selon/);
+ for(const key of ['open','puz','end','ana','home'])app.go(key);
+ await app.pzNext(); assert.ok(get('pzRating').textContent);
+ assert.equal(await app.eng.ready,true);
+ const r=await app.eng.run(C.START,{depth:15});assert.equal(r.best,'e2e4');
+});
+test('Stockfish 18 réel : UCI, readyok, évaluation et meilleur coup',async()=>{
+ const {spawn}=require('node:child_process');const child=spawn(process.execPath,['stockfish-18-lite-single.js'],{cwd:root,stdio:['pipe','pipe','pipe']});
+ try{const output=await new Promise((resolve,reject)=>{let buf='',sent=false;const timer=setTimeout(()=>reject(Error('Stockfish timeout')),15000);child.on('error',e=>{clearTimeout(timer);reject(e)});child.stdout.on('data',d=>{buf+=d.toString();if(buf.includes('readyok')&&!sent){sent=true;child.stdin.write('position startpos\ngo depth 8\n');}if(/bestmove [a-h][1-8][a-h][1-8]/.test(buf)){clearTimeout(timer);resolve(buf);}});child.stdin.write('uci\nisready\n');});assert.match(output,/uciok/);assert.match(output,/readyok/);assert.match(output,/info depth 8/);assert.match(output,/bestmove [a-h][1-8][a-h][1-8]/);}finally{child.kill();}
+});
