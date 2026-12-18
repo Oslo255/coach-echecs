@@ -3,7 +3,7 @@
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults()});
-const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false,accent:'forest',pieces:'classic',dashboard:'balanced',statsPeriod:'30'});
+const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false,accent:'forest',pieces:'classic',dashboard:'balanced',statsPeriod:'30',uiMode:'simple'});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
 const number=(x,min=0,max=1e12)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -265,7 +265,7 @@ const prefChoices={
  board:['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire','ocean','lavande','sable','graphite'],
  theme:['auto','light','dark'],boardSize:['standard','compact','large'],
  accent:['forest','ocean','plum','amber'],pieces:['classic','tokens','geometry'],
- dashboard:['balanced','learning','coach'],statsPeriod:['7','30','90']
+ dashboard:['balanced','learning','coach'],statsPeriod:['7','30','90'],uiMode:['simple','full']
 };
 function prefValue(k,v){return Object.hasOwn(prefChoices,k)?prefChoices[k].includes(v):typeof v==='boolean';}
 function validPref(pref){return Object.fromEntries(Object.entries(prefDefaults()).map(([k,v])=>[k,prefValue(k,pref?.[k])?pref[k]:v]));}
