@@ -121,11 +121,12 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
   </div>
   <div class="card coach-focus" aria-labelledby="coachTitle">
-    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.5</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
+    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.6</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
     <p id="coachReason" class="small"></p>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div>
   </div>
   <div class="tiles" id="tiles"></div>
+  <div class="card academy-home"><div><h3>Académie d'échecs</h3><div id="academyHomeProgress" class="small mut"></div><p id="academyHomeRec" class="small"></p></div><button id="academyHomeGo" class="btn sm">Mes cours</button></div>
   <section class="card reward-panel" aria-labelledby="rewardTitle">
     <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
     <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
@@ -444,9 +445,35 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
 </section>
 </main>
 
+<!-- ======== ACADÉMIE ======== -->
+<style>
+.academy-home{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.academy-home h3{margin:0 0 5px;font-size:21px}.academy-home p{margin:6px 0 0}.ac-head{display:grid;gap:10px;margin-bottom:14px}.ac-lead{display:grid;gap:8px}.ac-lead h3{margin:0;font-size:22px}.ac-lead p{margin:0}.ac-progress{display:flex;justify-content:space-between;gap:8px;align-items:center}.ac-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.ac-filters button{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--panel);color:var(--ink);font-weight:600}.ac-filters button[aria-pressed=true]{background:var(--ink);color:var(--panel)}.ac-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.ac-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:15px;padding:14px;min-height:110px}.ac-card b{font-size:17px}.ac-card .ac-state{margin-top:auto;color:var(--mut);font-size:12px}.ac-card.passed .ac-state{color:var(--ok)}.ac-theory{line-height:1.55}.ac-theory h3{font-size:25px;margin:0 0 8px}.ac-theory p{margin:0}.ac-question{font-weight:700;font-size:18px;margin:0}.ac-quiz{display:grid;gap:8px}.ac-quiz button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}.ac-quiz button:disabled{opacity:.7}.ac-feedback{min-height:48px}.ac-result{display:grid;gap:12px;text-align:center;padding:24px}.ac-result h3{font-size:29px;margin:0}.ac-result p{margin:0}.ac-step{display:flex;gap:6px;align-items:center}.ac-step i{height:5px;border-radius:4px;flex:1;background:var(--line)}.ac-step i.on{background:var(--pri)}.ac-board-wrap{max-width:480px;margin:auto;width:100%}.ac-lesson-tools{display:flex;gap:8px;flex-wrap:wrap}.ac-lesson-tools button{flex:1}.ac-catalog-title{margin:12px 0 5px;font-size:19px}
+@media(max-width:370px){nav.tabs button{font-size:10px;overflow-wrap:anywhere}}
+</style>
+<section id="v-academy" class="view hide">
+  <div class="sect-h"><h2>Académie</h2><span id="acTotal" class="small mut"></span></div>
+  <div id="acCatalog">
+    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
+    <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Fondamentaux</button><button data-level="2" aria-pressed="false">Tactique</button><button data-level="3" aria-pressed="false">Stratégie</button></div>
+    <div id="acList" class="ac-list"></div>
+  </div>
+  <div id="acLesson" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sm sec" id="acBack">Retour aux cours</button><button class="btn sm ghost" id="acRestart">Recommencer</button></div>
+    <div class="card ac-theory"><h3 id="acTitle"></h3><p id="acTheory"></p></div>
+    <div class="card" id="acPractice" style="margin-top:12px;display:grid;gap:12px">
+      <div class="ac-progress"><span class="small mut" id="acStepLabel"></span><b id="acScore"></b></div><div id="acStepBar" class="ac-step" aria-hidden="true"></div>
+      <p class="ac-question" id="acQuestion"></p>
+      <div class="ac-board-wrap" id="acBoardWrap"><div class="bwrap"><div id="acBoard"></div></div></div>
+      <div id="acQuiz" class="ac-quiz hide"></div>
+      <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
+      <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div>
+    </div>
+    <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><button id="acResultAgain" class="btn sm sec">Refaire le cours</button><button id="acResultBack" class="btn sm">Retour à l'académie</button></div>
+  </div>
+</section>
 <!-- ======== NAVIGATION ======== -->
 <style>
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--safe-b))}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 4px calc(6px + var(--safe-b))}
 nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mut);padding:6px 2px;min-height:52px;border-radius:12px}
 nav.tabs svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--ink)}
@@ -458,6 +485,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
   <button data-v="puz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Problèmes</button>
   <button data-v="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg>Finales</button>
   <button data-v="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Analyse</button>
+  <button data-v="academy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg>Académie</button>
 </nav>
 
 <!-- ======== FENÊTRES ======== -->
@@ -554,6 +582,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 <script src="chess.js"></script>
 <script src="data.js"></script>
 <script src="core.js"></script>
+<script src="academy.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

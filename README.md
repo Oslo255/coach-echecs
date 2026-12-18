@@ -61,3 +61,7 @@ Des défis quotidiens et hebdomadaires, six récompenses et des niveaux XP valor
 ## Version 2.5 bêta
 
 Le coach transforme les erreurs de parties personnelles en corrections ciblées, propose leur révision par phase de jeu, montre le coup joué et le coup recommandé après l'exercice et compare les analyses suffisamment documentées. Le plan du jour adapte son budget à ces corrections. Voir [le journal de version](CHANGELOG-V2.5.md).
+
+## Version 2.6 bêta
+
+L'Académie propose 12 leçons originales avec 24 positions interactives et 12 questions. Les compétences sont validées à 3/3 sans aide ni erreur et sauvegardées dans chaque profil. Les parcours et recommandations sont indicatifs selon le niveau et les difficultés observées. Voir [le journal de version](CHANGELOG-V2.6.md).
