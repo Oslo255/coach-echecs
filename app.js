@@ -1972,24 +1972,28 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelLive
 /* ---------- Académie, leçons interactives hors ligne ---------- */
 const A=CoachAcademy,AC_LEVELS=['','Débutant','Intermédiaire','Avancé'];
 let acFilter='all',ac=null;
-const acBoard=new Board($('acBoard'),{canMove:()=>view==='academy'&&!!ac&&!ac.finished&&ac.step<2&&!ac.answered,color:()=>ac?.c?.turn(),onMove:acMove});
+const acBoard=new Board($('acBoard'),{canMove:()=>view==='academy'&&!!ac&&!ac.finished&&!ac.answered&&(ac.mode==='exam'?ac.questions[ac.step]?.kind==='board':ac.step<2),color:()=>ac?.c?.turn(),onMove:acMove});
 const acProgress=()=>S.academy||{};
 const acCompleted=()=>A.lessons.filter(l=>acProgress()[l.id]?.attempts).length;
 const acPassed=()=>A.lessons.filter(l=>acProgress()[l.id]?.best===3).length;
-const acRecommend=()=>A.recommend(acProgress(),mainElo(),C.coachInsights(S));
+const acPath=()=>A.learningPath(acProgress(),mainElo(),C.coachInsights(S),S.academyPath);
+const acRecommend=()=>acPath()[0]||null;
 function renderAcademyHome(){
  const rec=acRecommend();$('academyHomeProgress').textContent=acPassed()+' / '+A.lessons.length+' compétences validées';
- $('academyHomeRec').textContent=rec?'Conseillé : '+rec.title:'Tous les cours sont validés. Tu peux les revoir.';
+ $('academyHomeRec').textContent=rec?'Conseillé : '+rec.title:'Aucun cours restant dans ton parcours. Tu peux modifier tes choix ou réviser.';
  $('academyHomeGo').onclick=()=>{ac=null;go('academy');};
 }
 function renderAcademy(){
  $('acTotal').textContent=acCompleted()+' terminées · '+acPassed()+' / '+A.lessons.length+' validées';
  $('acCatalog').classList.toggle('hide',!!ac);$('acLesson').classList.toggle('hide',!ac);
  if(ac){renderAcStep();return;}
- const rec=acRecommend(),elo=mainElo(),level=A.suggestedLevel(elo);
+ const path=acPath(),rec=path[0],elo=mainElo(),level=S.academyPath.level==='auto'?A.suggestedLevel(elo):Number(S.academyPath.level);
+ $('acPathLevel').value=S.academyPath.level;$('acPathCategory').value=S.academyPath.category;
+ $('acPathList').innerHTML=path.map((l,i)=>`<button class="ac-card" data-lesson="${esc(l.id)}"><b>${i+1}. ${esc(l.title)}</b><span class="ac-state">${AC_LEVELS[l.level]} · ${acProgress()[l.id]?.attempts?'À revoir':'À découvrir'}</span></button>`).join('')||'<p class="small mut">Parcours terminé ou aucun cours dans ce choix. Change les critères pour continuer.</p>';
+ $('acExamList').innerHTML=[1,2,3].map(lv=>{const courses=A.lessons.filter(l=>l.level===lv),n=courses.filter(l=>acProgress()[l.id]?.best===3).length,e=S.academyExams[lv];return `<button class="ac-card ${e?.best>=8?'passed':''}" data-exam="${lv}"><b>${AC_LEVELS[lv]} · ${e?.best>=8?'✓ Réussi':'Examen'}</b><span class="ac-state">${n}/${courses.length} cours validés · ${e?'Meilleur score : '+e.best+'/10':'Non passé'} · ${n===courses.length?'Prêt à réviser':'Accessible à tout moment'}</span></button>`;}).join('');
  $('acLevel').textContent='Parcours conseillé : '+AC_LEVELS[level]+(elo?' · Elo Chess.com '+elo:' · niveau estimé par défaut');
- $('acRecTitle').textContent=rec?rec.title:'Toutes les compétences sont validées';
- $('acRecText').textContent=rec?AC_LEVELS[rec.level]+' · Deux positions à jouer et une question de compréhension.':'Rejoue un cours à tout moment. Les niveaux sont indicatifs.';
+ $('acRecTitle').textContent=rec?rec.title:'Parcours terminé ou aucun cours correspondant';
+ $('acRecText').textContent=rec?AC_LEVELS[rec.level]+' · Deux positions à jouer et une question de compréhension.':'Modifie ton parcours ou rejoue un cours à tout moment. Les niveaux sont indicatifs.';
  $('acRecGo').disabled=!rec;$('acRecGo').onclick=()=>{if(rec)acStart(rec.id);};
  $('acProgress').textContent=acPassed()+' / '+A.lessons.length;$('acProgressBar').style.width=(100*acPassed()/A.lessons.length)+'%';$('acProgressTrack').setAttribute('aria-valuenow',acPassed());$('acProgressTrack').setAttribute('aria-valuemax',A.lessons.length);
  $('acFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===acFilter)));
@@ -2006,6 +2010,8 @@ function acStart(id){
 }
 function acFeedback(kind,msg){ac.feedback=msg;ac.feedbackKind=kind;setFb('acFeedback',kind,esc(msg));$('acFeedback').classList.add('ac-feedback');}
 function renderAcStep(){
+ if(ac.mode==='exam')return renderAcExam();
+ $('acExamCorrections').classList.add('hide');$('acResultAgain').textContent='Refaire le cours';
  const l=ac.lesson,boardStep=ac.step<2; $('acTitle').textContent=l.title;$('acTheory').textContent=l.theory;
  $('acPractice').classList.toggle('hide',ac.finished);$('acResult').classList.toggle('hide',!ac.finished);
  if(ac.finished){$('acResultTitle').textContent=ac.score===3?'Compétence validée !':'Cours terminé';$('acResultScore').textContent=ac.score+' / 3 réponses autonomes';$('acResultText').textContent=ac.score===3?'Les trois réponses ont été trouvées sans erreur ni indice.':'Refais le cours sans erreur ni indice pour valider cette compétence.';if(ac.trophy&&ac.saved)$('acResultText').textContent+=ac.score===3?' 🏆 Trophée or obtenu !':' 🥈 Trophée argent obtenu !';if(!ac.saved)$('acResultText').textContent+=' Progression non enregistrée sur cet appareil.';return;}
@@ -2019,6 +2025,7 @@ function renderAcStep(){
  setFb('acFeedback',ac.feedbackKind||'info',esc(ac.feedback||(boardStep?'Joue le coup demandé sur l’échiquier.':'Choisis une réponse.')));$('acFeedback').classList.add('ac-feedback');
 }
 function acMove(mv){
+ if(ac?.mode==='exam')return acExamMove(mv);
  if(!ac||ac.finished||ac.answered||ac.step>=2||view!=='academy')return;
  const task=ac.lesson.tasks[ac.step],uci=mv.from+mv.to+(mv.promotion||'');
  if(!A.evaluate(Chess,task,uci)){ac.independent=false;acBoard.render();acFeedback('bad','Ce coup ne remplit pas l’objectif. Relis la consigne et réessaie.');return;}
@@ -2026,11 +2033,13 @@ function acMove(mv){
  if(ac.independent)ac.score++;ac.answered=true;acBoard.setChess(ac.c,m,ac.c.in_checkmate()?'mate':'solution');$('acScore').textContent=ac.score+' / 3';$('acNext').disabled=false;$('acHint').disabled=true;acFeedback('ok',task.explanation);
 }
 function acAnswer(i){
+ if(ac?.mode==='exam')return acExamAnswer(i);
  if(!ac||ac.finished||ac.answered||ac.step!==2||view!=='academy'||!Number.isInteger(i)||i<0||i>=ac.lesson.quiz.choices.length)return;
  if(i!==ac.lesson.quiz.correct){ac.independent=false;acFeedback('bad','Ce n’est pas la bonne réponse. Relis le cours et réessaie.');return;}
  if(ac.independent)ac.score++;ac.answered=true;ac.feedback=ac.lesson.quiz.explanation;ac.feedbackKind='ok';renderAcStep();
 }
 function acNext(){
+ if(ac?.mode==='exam')return acExamNext();
  if(!ac||ac.finished||!ac.answered)return;
  if(ac.step===2){
   ac.finished=true;C.recordLesson(S,ac.lesson.id,ac.score);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,ac.score===3?2:1);ac.saved=saveAchievements();renderAcademyHome();renderAcademy();renderTrophies();renderRewards();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
@@ -2042,10 +2051,74 @@ $('acCategory').onchange=$('acStatus').onchange=$('acSearch').oninput=renderAcad
 $('acClear').onclick=()=>{acFilter='all';$('acCategory').value='all';$('acStatus').value='all';$('acSearch').value='';renderAcademy();};
 $('acList').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)acStart(b.dataset.lesson);});
 $('acQuiz').addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(b)acAnswer(+b.dataset.answer);});
-$('acHint').onclick=()=>{if(!ac||ac.finished||ac.answered||ac.step>=2)return;ac.independent=false;const u=ac.lesson.tasks[ac.step].answers[0];acBoard.arrows([{from:u.slice(0,2),to:u.slice(2,4)}]);acFeedback('info','La flèche indique un coup qui répond à la consigne.');};
+$('acHint').onclick=()=>{if(!ac||ac.mode==='exam'||ac.finished||ac.answered||ac.step>=2)return;ac.independent=false;const u=ac.lesson.tasks[ac.step].answers[0];acBoard.arrows([{from:u.slice(0,2),to:u.slice(2,4)}]);acFeedback('info','La flèche indique un coup qui répond à la consigne.');};
 $('acNext').onclick=acNext;
 $('acBack').onclick=$('acResultBack').onclick=()=>{ac=null;renderAcademy();window.scrollTo(0,0);};
-$('acRestart').onclick=$('acResultAgain').onclick=()=>{if(ac)acStart(ac.lesson.id);};
+$('acRestart').onclick=$('acResultAgain').onclick=()=>{if(ac?.mode==='exam')acExamStart(ac.level);else if(ac)acStart(ac.lesson.id);};
+
+/* V3.7 — examens indépendants des scores de leçons et de l’XP. */
+function acExamStart(level){
+ const questions=A.examQuestions(level,S.academyExams[level]?.attempts||0);
+ if(questions.length!==10)return;
+ ac={mode:'exam',level,questions,step:0,score:0,answered:false,finished:false,results:[],c:new Chess(questions[0].task.fen)};
+ renderAcademy();window.scrollTo(0,0);
+}
+function renderAcExam(){
+ const q=ac.questions[ac.step],board=q.kind==='board';
+ $('acTitle').textContent='Examen · '+AC_LEVELS[ac.level];
+ $('acTheory').textContent='10 questions sans aide. La première réponse compte, et les corrections sont révélées à la fin. Réussite à partir de 8/10.';
+ $('acPractice').classList.toggle('hide',ac.finished);$('acResult').classList.toggle('hide',!ac.finished);
+ $('acExamCorrections').classList.toggle('hide',!ac.finished);$('acResultAgain').textContent='Refaire l’examen';
+ if(ac.finished){
+  $('acResultTitle').textContent=ac.score>=8?'Examen réussi !':'Examen à revoir';
+  $('acResultScore').textContent=ac.score+' / 10';
+  $('acResultText').textContent=(ac.score>=8?'Ton certificat interne de niveau est validé.':'Tu peux retravailler les notions ci-dessous puis réessayer.')+(ac.saved?' Meilleur score enregistré.':' Résultat non enregistré.');
+  $('acExamCorrections').innerHTML='<details open><summary>Correction des 10 questions</summary>'+ac.results.map((r,i)=>`<article class="ac-exam-correction"><b>${r.ok?'✓':'✗'} ${i+1}. ${esc(r.title)}</b><p>${esc(r.prompt)}</p><p>Ta réponse : ${esc(r.played)} · Réponse attendue : ${esc(r.expected)}</p><p class="small mut">${esc(r.explanation)}</p></article>`).join('')+'</details>';
+  return;
+ }
+ $('acStepLabel').textContent=(ac.step+1)+' / 10 · '+(board?'Position à jouer':'Question');
+ $('acScore').textContent=ac.results.length+' / 10 répondues';
+ $('acStepBar').innerHTML=Array.from({length:10},(_,i)=>'<i class="'+(i<=ac.step?'on':'')+'"></i>').join('');
+ $('acQuestion').textContent=board?q.task.prompt:q.quiz.prompt;
+ $('acBoardWrap').classList.toggle('hide',!board);$('acQuiz').classList.toggle('hide',board);
+ $('acHint').classList.add('hide');$('acHint').disabled=true;$('acNext').disabled=!ac.answered;$('acNext').textContent=ac.step===9?'Voir mon résultat':'Continuer';
+ if(board){acBoard.flip(q.task.fen.split(' ')[1]);acBoard.setChess(ac.c);}
+ else $('acQuiz').innerHTML=q.quiz.choices.map((x,i)=>'<button data-answer="'+i+'"'+(ac.answered?' disabled':'')+'>'+esc(x)+'</button>').join('');
+ setFb('acFeedback','info',ac.answered?'Réponse enregistrée. Correction à la fin.':'Réponds sans aide.');$('acFeedback').classList.add('ac-feedback');
+}
+function acExamMove(mv){
+ if(!ac||ac.finished||ac.answered||view!=='academy')return;
+ const q=ac.questions[ac.step];if(q.kind!=='board')return;
+ const u=mv.from+mv.to+(mv.promotion||''),ok=A.evaluate(Chess,q.task,u),m=ac.c.move(mv);if(!m)return;
+ const expected=q.task.goal==='mate'?'Tout mat légal en un coup':q.task.answers.map(x=>{const c=new Chess(q.task.fen);return c.move(C.uciObj(x))?.san||x;}).join(' ou ');
+ ac.results.push({title:q.title,prompt:q.task.prompt,played:m.san,expected,explanation:q.task.explanation,ok});if(ok)ac.score++;ac.answered=true;
+ renderAcExam();acBoard.setChess(ac.c,m);
+}
+function acExamAnswer(i){
+ if(!ac||ac.finished||ac.answered||view!=='academy')return;const q=ac.questions[ac.step];
+ if(q.kind!=='quiz'||!Number.isInteger(i)||i<0||i>=q.quiz.choices.length)return;
+ const ok=i===q.quiz.correct;ac.results.push({title:q.title,prompt:q.quiz.prompt,played:q.quiz.choices[i],expected:q.quiz.choices[q.quiz.correct],explanation:q.quiz.explanation,ok});if(ok)ac.score++;ac.answered=true;renderAcExam();
+}
+function acExamNext(){
+ if(!ac||ac.finished||!ac.answered||view!=='academy')return;
+ if(ac.step===9){
+  ac.finished=true;const old=S.academyExams[ac.level];
+  C.recordAcademyExam(S,ac.level,ac.score);ac.saved=saveAchievements();
+  if(!ac.saved){if(old)S.academyExams[ac.level]=old;else delete S.academyExams[ac.level];}
+  if(ac.saved&&ac.score>=8&&!(old?.best>=8))celebrate('Examen '+AC_LEVELS[ac.level]+' réussi !');
+  renderAcademy();return;
+ }
+ ac.step++;ac.answered=false;const q=ac.questions[ac.step];ac.c=q.kind==='board'?new Chess(q.task.fen):null;renderAcExam();
+}
+function acChangePath(){
+ const next={level:$('acPathLevel').value,category:$('acPathCategory').value};
+ if(!C.validAcademyPath(next))return;
+ const old=S.academyPath;S.academyPath=next;if(!save())S.academyPath=old;
+ renderAcademyHome();renderAcademy();
+}
+$('acPathLevel').onchange=$('acPathCategory').onchange=acChangePath;
+$('acPathList').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)acStart(b.dataset.lesson);});
+$('acExamList').addEventListener('click',e=>{const b=e.target.closest('[data-exam]');if(b)acExamStart(Number(b.dataset.exam));});
 
 /* ---------- V2.9 : programme de semaine, bilan, objectifs ---------- */
 const COACH_DAY=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];

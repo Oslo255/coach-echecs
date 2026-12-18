@@ -1,0 +1,9 @@
+# V3.7 — Académie élargie, parcours et examens
+
+- 100 leçons (64 nouvelles), 200 positions jouables, 100 QCM. Les 36 leçons historiques, leurs identifiants, leurs contenus et leurs scores sont conservés à l'identique.
+- 34 débutantes, 34 intermédiaires, 32 avancées ; règles et déplacements, développement et ouvertures, tactique, stratégie et finales. Niveaux pédagogiques indicatifs ; les situations sont des exercices ciblés, souvent simplifiés. De nombreux exemples sont entraînés avec les deux couleurs par inversion de position. Les solutions sont vérifiées pour leur légalité et les mats annoncés sont vérifiés en un coup ; il ne s'agit pas d'une certification de l'optimalité par Stockfish.
+- Parcours de six leçons au plus, excluant celles déjà validées. Choix automatique (Elo disponible et priorités du coach), ou sélection du niveau et/ou du thème. Critères enregistrés dans le profil.
+- Trois examens de fin de niveau : dix questions (cinq positions, cinq QCM, dix leçons différentes), sans aide ni seconde réponse, réussite à 8/10. Les questions tournent entre tentatives terminées ; correction détaillée au résultat. Accessibles à tout moment. Meilleur score et nombre de tentatives enregistrés ; aucune modification des scores de leçons, trophées, XP ou Elo. En cas d'abandon avant la fin, pas de résultat enregistré. Le certificat est interne à l'application, non officiel.
+- Compatibilité des sauvegardes anciennes, validation des nouveaux champs, animations de réussite selon les préférences.
+- Répertoire, puzzles, finales, analyse, coach, 28 badges et 7 rangs inchangés. Kit Android version 3.7 / 370 et cache hors ligne renouvelé.
+- 82 tests Node et 2 tests Python réussis. Vérification des positions, solutions, conservation des cours et des sauvegardes, parcours, sélection et déroulement des examens. Le navigateur Chromium local était indisponible en V3.6 ; aucun rendu sur appareil réel ni paquet APK/AAB signé vérifié en V3.7.

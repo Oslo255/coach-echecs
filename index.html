@@ -503,7 +503,20 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <nav class="section-nav" aria-label="Apprentissage"><button type="button" data-v="open">Ouvertures</button><button type="button" data-v="academy" aria-current="page">Académie</button></nav>
   <div class="sect-h"><h2>Académie</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
-    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="36" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
+    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
+    <details class="card ac-path-card" open>
+      <summary>Mon parcours personnalisé</summary>
+      <div class="ac-control-grid">
+        <label>Niveau du parcours<select id="acPathLevel"><option value="auto">Conseillé automatiquement</option><option value="1">Débutant</option><option value="2">Intermédiaire</option><option value="3">Avancé</option></select></label>
+        <label>Objectif<select id="acPathCategory"><option value="auto">Selon mes besoins</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
+      </div>
+      <div id="acPathList" class="ac-path-list"></div>
+    </details>
+    <details class="card ac-path-card">
+      <summary>Examens de fin de niveau</summary>
+      <p class="small mut">10 questions (5 coups et 5 QCM), 8/10 pour réussir. Aucun indice, aucune pénalité en cas d’échec. Résultat distinct des leçons.</p>
+      <div id="acExamList" class="ac-exam-list"></div>
+    </details>
     <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Débutant</button><button data-level="2" aria-pressed="false">Intermédiaire</button><button data-level="3" aria-pressed="false">Avancé</button></div>
     <div class="ac-control-grid">
       <label>Rechercher une leçon<input id="acSearch" type="search" placeholder="Ex. roque, pion, mat"></label>
@@ -524,7 +537,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
       <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div>
     </div>
-    <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><button id="acResultAgain" class="btn sm sec">Refaire le cours</button><button id="acResultBack" class="btn sm">Retour à l'académie</button></div>
+    <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><div id="acExamCorrections" class="hide"></div><button id="acResultAgain" class="btn sm sec">Refaire le cours</button><button id="acResultBack" class="btn sm">Retour à l'académie</button></div>
   </div>
 </section>
 </main>
