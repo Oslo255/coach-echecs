@@ -1,30 +1,32 @@
-✔ Base intacte : 5905 problèmes, 64 variantes et 16 finales — coups légaux (2451.82061ms)
-✔ PGN standard : commentaires, variantes, NAG, métadonnée URL invalide (3.025436ms)
-✔ PGN incorrect rejeté : coup illégal et joueur absent (1.143205ms)
-✔ PGN non terminé conservé mais pas inclus dans statistiques (1.688909ms)
-✔ PGN multi-parties avec résultats (1.94827ms)
-✔ Revue FEN : position initiale réelle, historique UCI, coup légal (2.018367ms)
-✔ Revue détecte la triple répétition avec historique (3.703239ms)
-✔ Stockage : migration héritée, échec quota non destructif et archive (0.39725ms)
-✔ Restauration : sauvegardes v1 et v2, rejet de types ou clés dangereux (0.8153ms)
-✔ Compteur consécutif : hier conservé, rupture remet à zéro (0.514336ms)
-✔ Coach adaptatif : respecte le budget et augmente le temps des finales si faiblesse observée (0.369277ms)
-✔ Révisions : réussite espace les échéances, échec rapproche (0.114643ms)
-✔ Règles : roque, prise en passant, promotion, mat, pat (4.086008ms)
-✔ Ressources hors ligne : tous les fichiers précachés présents (0.310438ms)
-✔ Démarrage et navigation dans les cinq écrans avec DOM simulé (53.039365ms)
-✔ Stockfish 18 réel : UCI, readyok, évaluation et meilleur coup (457.163901ms)
-✔ Indice pédagogique symétrique, borné, et mat signé (0.319853ms)
-✔ Classification : joueur noir, meilleur coup et évaluation incomplète (0.301565ms)
-✔ Phase : la finale est reconnue même très tôt et le milieu de partie très tard (0.141884ms)
-✔ Diagnostic récent : taille minimale, pondération et priorité (0.232551ms)
-✔ Bilan coach : restauration ancienne et nouvelle, refus des entrées invalides (0.936193ms)
-✔ Sauvegarde réelle : dates modernes des révisions et des tentatives (0.297108ms)
-ℹ tests 22
+✔ Base intacte : 5905 problèmes, 74 variantes et 19 finales — coups légaux (2497.566238ms)
+✔ PGN standard : commentaires, variantes, NAG, métadonnée URL invalide (2.776009ms)
+✔ PGN incorrect rejeté : coup illégal et joueur absent (1.107612ms)
+✔ PGN non terminé conservé mais pas inclus dans statistiques (1.355495ms)
+✔ PGN multi-parties avec résultats (1.599744ms)
+✔ Revue FEN : position initiale réelle, historique UCI, coup légal (1.858034ms)
+✔ Revue détecte la triple répétition avec historique (3.908028ms)
+✔ Stockage : migration héritée, échec quota non destructif et archive (0.392813ms)
+✔ Restauration : sauvegardes v1 et v2, rejet de types ou clés dangereux (0.809782ms)
+✔ Compteur consécutif : hier conservé, rupture remet à zéro (0.610411ms)
+✔ Coach adaptatif : respecte le budget et augmente le temps des finales si faiblesse observée (0.353343ms)
+✔ Révisions : réussite espace les échéances, échec rapproche (0.104198ms)
+✔ Règles : roque, prise en passant, promotion, mat, pat (3.335914ms)
+✔ Ressources hors ligne : tous les fichiers précachés présents (0.29108ms)
+✔ Démarrage et navigation dans les cinq écrans avec DOM simulé (84.133353ms)
+✔ Stockfish 18 réel : UCI, readyok, évaluation et meilleur coup (492.47741ms)
+✔ Indice pédagogique symétrique, borné, et mat signé (0.227223ms)
+✔ Classification : joueur noir, meilleur coup et évaluation incomplète (0.239271ms)
+✔ Phase : la finale est reconnue même très tôt et le milieu de partie très tard (0.162375ms)
+✔ Diagnostic récent : taille minimale, pondération et priorité (0.260774ms)
+✔ Bilan coach : restauration ancienne et nouvelle, refus des entrées invalides (0.958226ms)
+✔ Sauvegarde réelle : dates modernes des révisions et des tentatives (0.183487ms)
+✔ Recherche d’ouvertures : accents, coups, portée et maîtrise (2.168242ms)
+✔ Arbre de variantes : préfixes exacts et navigation bornée (2.53114ms)
+ℹ tests 24
 ℹ suites 0
-ℹ pass 22
+ℹ pass 24
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3127.465435
+ℹ duration_ms 3237.088942

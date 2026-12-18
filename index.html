@@ -120,7 +120,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
   </div>
   <div class="card coach-focus" aria-labelledby="coachTitle">
-    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.1</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
+    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.2</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
     <p id="coachReason" class="small"></p>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div>
   </div>
@@ -196,44 +196,85 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .mvs span.cur{background:var(--pri);color:#fff}
 .mvs .n{color:var(--mut);cursor:default;padding:0 1px}
 </style>
+<style>
+.open-layout{display:grid;gap:14px;align-items:start;margin-top:14px}
+@media(min-width:900px){.open-layout{grid-template-columns:minmax(0,350px) minmax(0,1fr)}}
+.op-library{min-width:0}.op-library select,.op-library input{width:100%;min-height:44px}
+.op-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:9px 0}
+.op-filters label{min-width:0}.op-filters select{font-size:14px}
+.op-list{max-height:300px;overflow:auto;overscroll-behavior:contain;padding:2px;scrollbar-width:thin}
+.op-list .ln[aria-current=true]{border:2px solid var(--pri);background:var(--bg)}
+.op-list .ln:focus-visible,.op-steps button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.op-list .ln .nm{min-width:0;overflow-wrap:anywhere}
+.op-steps{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px}
+.op-steps button{min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600}
+.op-steps button[aria-current=true]{background:var(--pri);color:var(--pri-ink)}
+.op-steps .n{color:var(--mut);font-size:13px}
+#opBoardArea{scroll-margin-top:80px;min-width:0}#opBoardArea .bwrap{max-width:500px;margin:auto}
+.op-details{margin-top:14px}.op-details summary{cursor:pointer;font-weight:600;min-height:42px;padding:8px 0}
+</style>
 <section id="v-open" class="view hide">
-  <div class="sect-h"><h2>Ouvertures</h2><button class="btn sm ghost" id="opChange">Changer</button></div>
-  <div class="seg" id="opSeg" role="group" aria-label="Répertoire">
+  <div class="sect-h"><h2>Ouvertures</h2><button class="btn sm ghost" id="opChange">Répertoires</button></div>
+  <div class="seg" id="opSeg" role="group" aria-label="Couleur et premier coup">
     <button data-k="w" aria-pressed="true">Blancs</button>
     <button data-k="be4">Noirs · 1.e4</button>
     <button data-k="bd4">Noirs · 1.d4</button>
   </div>
-  <div class="play" style="margin-top:14px">
-    <div>
+  <div class="open-layout">
+    <div class="card op-library" id="opLibrary">
+      <label class="lbl" for="opRepSelect">Répertoire</label>
+      <select id="opRepSelect"></select>
+      <p class="small mut" id="opWhy" style="margin:6px 0 12px"></p>
+      <label class="lbl" for="opSearch">Rechercher une ouverture</label>
+      <input type="search" id="opSearch" placeholder="Ex. Sicilienne, Najdorf, e4 c5" autocomplete="off">
+      <div class="op-filters">
+        <label class="lbl">Parcourir<select id="opScope"><option value="current">Ce répertoire</option><option value="group">Cette catégorie</option><option value="all">Tous les répertoires</option></select></label>
+        <label class="lbl">Progression<select id="opFilter"><option value="all">Toutes</option><option value="due">À réviser</option><option value="new">À découvrir</option><option value="mastered">Maîtrisées</option></select></label>
+      </div>
+      <div class="row" style="justify-content:space-between"><span class="lbl" id="opCount" aria-live="polite"></span><span class="lbl" id="opDue"></span></div>
+      <div class="lines op-list" id="opLines"></div>
+      <button class="btn sm ghost" id="opClear" style="margin-top:8px">Effacer les filtres</button>
+    </div>
+    <div id="opBoardArea">
+      <div class="card" style="margin-bottom:10px">
+        <div class="lbl">Répertoire choisi</div>
+        <h3 id="opName" style="font-size:22px;margin:4px 0 6px"></h3>
+        <div class="row" style="justify-content:space-between"><b id="opLineName">Choisis une variante</b><span id="opProgress" class="small mut"></span></div>
+        <div class="seg" id="opModes" role="group" aria-label="Mode d’ouverture" style="margin-top:10px">
+          <button data-mode="explore" aria-pressed="false">Explorer</button>
+          <button data-mode="train" aria-pressed="true">S’entraîner</button>
+        </div>
+      </div>
       <div class="bwrap"><div id="opBoard"></div></div>
-      <div class="ctl">
+      <div class="ctl" id="opTrainCtrl">
         <button class="btn sec sm" id="opHint">Indice</button>
         <button class="btn sec sm" id="opShow">Montrer</button>
         <button class="btn sec sm" id="opRestart">Rejouer</button>
-        <button class="btn sm" id="opNext">Ligne suivante</button>
+        <button class="btn sm" id="opNext">Révision suivante</button>
       </div>
-    </div>
-    <div style="display:grid;gap:12px">
-      <div class="fb info" id="opFb">Choisis une ligne ou appuie sur « Ligne suivante ».</div>
-      <div class="card">
-        <div class="lbl">Répertoire choisi</div>
-        <h3 id="opName" style="font-size:22px;margin:4px 0 6px"></h3>
-        <div class="small mut" id="opWhy"></div>
+      <div class="ctl hide" id="opExploreCtrl">
+        <button class="btn sec sm" id="opFirst" aria-label="Position initiale">|‹</button>
+        <button class="btn sec sm" id="opPrev" aria-label="Coup précédent">‹</button>
+        <button class="btn sec sm" id="opForward" aria-label="Coup suivant">›</button>
+        <button class="btn sec sm" id="opLast" aria-label="Dernier coup">›|</button>
+        <button class="btn sm ghost" id="opAnalyse">Analyser cette position</button>
+      </div>
+      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div>
+      <div class="card" style="margin-top:10px">
+        <div class="lbl">Coups de la variante</div>
         <div class="mvs" id="opMoves" style="margin-top:8px"></div>
+        <div class="hide" id="opBranchesBox"><div class="lbl" style="margin-top:12px">Autres coups du répertoire depuis cette position</div><div class="op-steps" id="opBranches"></div></div>
       </div>
-      <div class="card">
-        <div class="lbl">Ton répertoire personnel</div>
-        <div id="myRepBox" style="margin-top:6px"></div>
-      </div>
-      <div class="card hide" id="opDevCard">
-        <div class="lbl">Là où tu quittes le répertoire dans tes parties</div>
-        <div id="opDev"></div>
-      </div>
-      <div>
-        <div class="row" style="justify-content:space-between"><span class="lbl">Lignes · maîtrise</span><span class="lbl" id="opDue"></span></div>
-        <div class="lines" id="opLines"></div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <button class="btn sm ghost" id="opPrevLine">Variante précédente</button><button class="btn sm ghost" id="opNextLine">Variante suivante</button>
+        <a class="small" href="#opLibrary" id="opBackLibrary">Retour à la liste</a>
       </div>
     </div>
+  </div>
+  <details class="card op-details"><summary>Mon répertoire personnel</summary><div id="myRepBox"></div></details>
+  <div class="card hide op-details" id="opDevCard">
+    <div class="lbl">Là où tu quittes le répertoire dans tes parties</div>
+    <div id="opDev"></div>
   </div>
 </section>
 

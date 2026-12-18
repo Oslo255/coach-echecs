@@ -9,7 +9,7 @@ function context(){
  const ctx=vm.createContext({Chess,CoachCore:C,C,START:C.START,console,genStop:false,profile:{user:'alice'},games:[],eng:{run:async()=>({lines:[{s:{cp:0},pv:['e2e4']}],best:'e2e4'})}});
  vm.runInContext(part('function parsePGN','function tcCat')+part('function userName','function addGames')+part('async function reviewGame','const evNum'),ctx);return ctx;
 }
-test('Base intacte : 5905 problèmes, 64 variantes et 16 finales — coups légaux',()=>{assert.equal(puzzles.length+data.PUZ.length,5905);assert.equal(data.EG.length,16);assert.equal(Object.values(data.REP).reduce((n,r)=>n+r.lines.length,0),64);
+test('Base intacte : 5905 problèmes, 74 variantes et 19 finales — coups légaux',()=>{assert.equal(puzzles.length+data.PUZ.length,5905);assert.equal(data.EG.length,19);assert.equal(Object.values(data.REP).reduce((n,r)=>n+r.lines.length,0),74);
  for(const p of puzzles)assert.ok(C.legalLine(Chess,p[0],[p[1],...p[2].split(' ')],true));
  for(const p of data.PUZ)assert.ok(C.legalLine(Chess,p[0],p[1].split(' '),true));
  for(const r of Object.values(data.REP))for(const l of r.lines)assert.ok(C.legalLine(Chess,C.START,l[1].split(' ')));
@@ -42,13 +42,19 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,anaLoadFen,anaChess,reviewGame,anaMove};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','home'])app.go(key);
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  assert.equal(await app.eng.ready,true);
  const r=await app.eng.run(C.START,{depth:15});assert.equal(r.best,'e2e4');
+ app.go('open');app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(4);
+ assert.equal(app.openingState().ply,4);assert.match(get('opProgress').textContent,/4 \/ /);
+ const beforeExplore=ls.getItem('cc_bundle_v2');app.opSeek(0);app.opSeek(3);assert.equal(ls.getItem('cc_bundle_v2'),beforeExplore);
+ app.opSeek(0);app.opBranch(5);assert.equal(app.openingState().idx,5);assert.equal(app.openingState().ply,1);
+ app.opSetMode('train');assert.equal(app.openingState().ply,0);app.opMove({from:'e2',to:'e4'});
+ app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
  await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
 });
@@ -95,4 +101,23 @@ test('Sauvegarde réelle : dates modernes des révisions et des tentatives',()=>
  state.pzReview.L0={box:1,due:now+86400000};state.attempts=[{at:now,kind:'clean'}];
  const b={app:'coach-echecs',v:2,profile:null,state,pref:C.prefDefaults(),games:[]};
  assert.equal(C.validateBackup(b,Chess).state.attempts[0].at,now);
+});
+
+test('Recherche d’ouvertures : accents, coups, portée et maîtrise',()=>{
+ const r=data.REP, k='w_e4:'+r.w_e4.lines[0][1], st={[k]:{b:5,due:1000}};
+ assert.ok(C.openingSearch(r,'w','w_e4','current','all','sicilienne e4 c5').length>=3);
+ assert.equal(C.openingSearch(r,'w','w_e4','current','all','najdorf').length,0);
+ assert.ok(C.openingSearch(r,'w','w_e4','all','all','najdorf').every(x=>x.group==='be4'));
+ assert.ok(C.openingSearch(r,'bd4','b_qgd','group','all','echange').length>=2);
+ assert.equal(C.openingSearch(r,'w','w_e4','current','mastered','',st,0).length,1);
+ assert.ok(!C.openingSearch(r,'w','w_e4','current','new','',st,0).some(x=>x.i===0));
+ assert.ok(!C.openingSearch(r,'w','w_e4','current','due','',st,0).some(x=>x.i===0));
+});
+test('Arbre de variantes : préfixes exacts et navigation bornée',()=>{
+ const lines=data.REP.w_e4.lines, branches=C.openingBranches(lines,['e4']);
+ assert.ok(branches.some(x=>x.san==='e5')&&branches.some(x=>x.san==='c5'));
+ assert.equal(C.openingBranches(lines,['d4']).length,0);
+ const moves=lines[0][1].split(' '),p=C.openingPosition(Chess,moves,5);
+ assert.equal(p.c.history().length,5);assert.equal(C.openingPosition(Chess,moves,0).c.fen(),C.START);
+ assert.equal(C.openingPosition(Chess,moves,moves.length+1),null);assert.equal(C.openingPosition(Chess,['e5'],1),null);
 });
