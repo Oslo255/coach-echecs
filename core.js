@@ -3,7 +3,7 @@
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults()});
-const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false});
+const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false,accent:'forest',pieces:'classic',dashboard:'balanced',statsPeriod:'30'});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
 const number=(x,min=0,max=1e12)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -261,12 +261,23 @@ function safeEngineOptions(Chess,fen,opt={}){
 function legalLine(Chess,fen,moves,uci=false){try{const c=new Chess();if(!c.load(fen)||!Array.isArray(moves)||!moves.length)return false;for(const m of moves){if(typeof m!=='string'||(uci&&!validUci(m))||!c.move(uci?uciObj(m):m))return false;}return true;}catch{return false;}}
 function validGame(g,Chess){return isObj(g)&&safeGameId(g.id)&&text(g.w,200)&&g.w.trim()&&text(g.b,200)&&g.b.trim()&&number(g.we,0,5000)&&number(g.be,0,5000)&&['1-0','0-1','1/2-1/2','*'].includes(g.r)&&['d','t','tc','eco','on','url','term'].every(k=>text(g[k],4000))&&Array.isArray(g.m)&&g.m.length<=1500&&legalLine(Chess,START,g.m)&&(!g.ck||(Array.isArray(g.ck)&&g.ck.length===2&&g.ck.every(x=>x===null||number(x))));}
 function plain(x,depth=0){if(depth>14)throw Error('structure trop profonde');if(x===null||typeof x==='boolean'||typeof x==='string'||(typeof x==='number'&&Number.isFinite(x)))return; if(!x||typeof x!=='object')throw Error('type invalide');for(const k of Object.keys(x)){if(['__proto__','constructor','prototype'].includes(k))throw Error('clé interdite');plain(x[k],depth+1);}}
-function validPref(pref){return {...prefDefaults(),...Object.fromEntries(Object.entries(prefDefaults()).filter(([k,v])=>typeof v==='boolean'?typeof pref?.[k]==='boolean':(k==='board'?['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire']:k==='theme'?['auto','light','dark']:['standard','compact','large']).includes(pref?.[k])).map(([k])=>[k,pref[k]]))};}
+const prefChoices={
+ board:['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire','ocean','lavande','sable','graphite'],
+ theme:['auto','light','dark'],boardSize:['standard','compact','large'],
+ accent:['forest','ocean','plum','amber'],pieces:['classic','tokens','geometry'],
+ dashboard:['balanced','learning','coach'],statsPeriod:['7','30','90']
+};
+function prefValue(k,v){return Object.hasOwn(prefChoices,k)?prefChoices[k].includes(v):typeof v==='boolean';}
+function validPref(pref){return Object.fromEntries(Object.entries(prefDefaults()).map(([k,v])=>[k,prefValue(k,pref?.[k])?pref[k]:v]));}
+function dashboardOrder(mode){
+ return mode==='coach'?['dashCoach','weekPanel','dashTraining','dashQuick']:mode==='learning'?['dashQuick','dashTraining','dashCoach','weekPanel']:['dashTraining','dashQuick','dashCoach','weekPanel'];
+}
 function validateBackup(d,Chess){
  if(!isObj(d)||d.app!=='coach-echecs'||![1,2].includes(d.v)||!isObj(d.state))throw Error('format ou version non reconnu');
  plain(d);
  const p=d.profile;if(p!==null&&(!isObj(p)||!text(p.user,100)||!['elo','open','tac','end'].includes(p.goal)||![15,30,45,60,90,120].includes(p.time)||!(p.target==null||number(p.target,400,3000))))throw Error('profil invalide');
- const pref=Object.assign(prefDefaults(),d.pref||{});if(!['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire'].includes(pref.board)||!['auto','light','dark'].includes(pref.theme)||!['standard','compact','large'].includes(pref.boardSize)||!['sound','anim','coords','contrast','targets','lastMove','largeText'].every(k=>typeof pref[k]==='boolean'))throw Error('préférences invalides');
+ if(d.pref!=null&&!isObj(d.pref))throw Error('préférences invalides');
+ const pref=Object.assign(prefDefaults(),d.pref||{});if(!Object.keys(prefDefaults()).every(k=>prefValue(k,pref[k])))throw Error('préférences invalides');
  const state=Object.assign(defaults(),d.state), games=d.games||[];
  if(!Array.isArray(games)||games.length>10000||!games.every(g=>validGame(g,Chess))||new Set(games.map(g=>g.id)).size!==games.length)throw Error('parties invalides');
  for(const k of ['pzElo','pzRun','streak'])if(!number(state[k]))throw Error('statistiques invalides');
@@ -576,6 +587,15 @@ function coachPeriod(state,start,end){
  const tacticalElo=points.length?{first:points[0][1],last:points.at(-1)[1],points:points.length,delta:points.length>=2?points.at(-1)[1]-points[0][1]:null}:null;
  return {totals,active,days,attempts,nAttempt,cleanRate:nAttempt?Math.round(attempts.clean/nAttempt*100):null,reviews:reviews.length,n,major,quality,errorRate:n?Math.round(1000*major/n)/10:null,tacticalElo};
 }
+function personalStats(state,period='30',now=new Date()){
+ const span=prefChoices.statsPeriod.includes(String(period))?Number(period):30;
+ const start=localDay(now,1-span),end=localDay(now,1);
+ const current=coachPeriod(state,start,end),previous=coachPeriod(state,localDay(start,-span),start);
+ const elo=new Map(),dateSet=new Set(current.days.map(d=>d.date));
+ for(const x of state.pzHist||[])if(Array.isArray(x)&&dateSet.has(x[0])&&number(x[1],0,1e9))elo.set(x[0],x[1]);
+ const activity=current.days.map(d=>({date:d.date,total:Object.values(d.counts).reduce((a,b)=>a+b,0),counts:d.counts}));
+ return {span,start:dateKey(start),end:dateKey(now),current,previous,activity,elo:[...elo].sort((a,b)=>a[0].localeCompare(b[0]))};
+}
 function weeklyCoachReport(state,now=new Date()){
  const start=weekStart(now),end=localDay(now,1),prevStart=localDay(start,-7),prevEnd=localDay(end,-7),goals=coachGoals(state.coachGoals);
  const current=coachPeriod(state,start,end),previous=coachPeriod(state,prevStart,prevEnd);
@@ -639,5 +659,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

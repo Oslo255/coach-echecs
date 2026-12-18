@@ -157,6 +157,9 @@ function pvSan(fen, pv, max = 10) {
 let PREF = C.validPref(store.get('pref', {}));
 function applyPref() {
   document.documentElement.dataset.board = PREF.board;
+  document.documentElement.dataset.accent=PREF.accent;
+  document.documentElement.dataset.pieces=PREF.pieces;
+  const sections=$('dashSections');if(sections)for(const id of C.dashboardOrder(PREF.dashboard))sections.appendChild($(id));
   if (PREF.theme === 'auto') delete document.documentElement.dataset.ui; else document.documentElement.dataset.ui = PREF.theme;
   document.documentElement.classList.toggle('nocoords', !PREF.coords);
   document.documentElement.dataset.boardSize=PREF.boardSize;
@@ -185,10 +188,17 @@ function sfx(kind) {
 }
 
 /* ---------- Échiquier tactile : toucher ou glisser ---------- */
+// Original diagram pieces, independent of installed chess fonts. Classic artwork stays intact.
+function pieceSVG(key){
+ const letters={k:'R',q:'D',r:'T',b:'F',n:'C',p:'P'},t=key[1],white=key[0]==='w';
+ const fill=white?'#fffdf2':'#24303b',ink=white?'#24303b':'#fffdf2',stroke=white?'#24303b':'#fffdf2';
+ const shapes={k:'M20 3 35 12 35 28 20 37 5 28 5 12Z',q:'M20 3 37 20 20 37 3 20Z',r:'M5 5H35V35H5Z',b:'M20 4 36 34H4Z',n:'M20 4 36 15 30 35H10L4 15Z',p:'M20 6A14 14 0 1 1 19.99 6Z'};
+ return `<svg viewBox="0 0 40 40" class="pc" aria-hidden="true"><use class="piece-classic" href="#p-${key}"/><g class="piece-token" fill="${fill}" stroke="${stroke}" stroke-width="1.7"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="13" fill="none" stroke-width=".8"/></g><path class="piece-geometry" d="${shapes[t]}" fill="${fill}" stroke="${stroke}" stroke-width="1.7" stroke-linejoin="round"/><text class="piece-letter" x="20" y="${t==='b'?24:21}" dominant-baseline="central" text-anchor="middle" fill="${ink}" font-family="system-ui,sans-serif" font-weight="800" font-size="17">${letters[t]}</text></svg>`;
+}
 let promoResolve = null,promoFocus=null;
 function askPromo(color) {
   const box = $('promoBox');promoFocus=document.activeElement;
-  box.innerHTML = ['q','r','b','n'].map(p => `<button data-p="${p}" aria-label="${({q:'Dame',r:'Tour',b:'Fou',n:'Cavalier'})[p]}"><svg viewBox="0 0 40 40" class="pc"><use href="#p-${color}${p}"/></svg></button>`).join('');
+  box.innerHTML = ['q','r','b','n'].map(p => `<button data-p="${p}" aria-label="${({q:'Dame',r:'Tour',b:'Fou',n:'Cavalier'})[p]}">${pieceSVG(color+p)}</button>`).join('');
   $('mPromo').classList.remove('hide');box.querySelector('button')?.focus?.();
   return new Promise(r => { promoResolve = r; });
 }
@@ -275,7 +285,7 @@ class Board {
       const key = p ? p.color + p.type : '';
       d.setAttribute('aria-label',sq+(p?', '+({k:'roi',q:'dame',r:'tour',b:'fou',n:'cavalier',p:'pion'}[p.type])+' '+(p.color==='w'?'blanc':'noir'):', vide')+(targets[sq]?', '+(targets[sq]==='cap'?'capture possible':'coup possible'):'')+(chk===sq?', en échec':'')+(this.last?.to===sq&&this.quality?', '+MOVE_BADGES[this.quality][2]:''));d.setAttribute('aria-pressed',String(this.sel===sq));
       const ps = d.querySelector('.p');
-      if (ps.dataset.k !== key) { ps.dataset.k = key; ps.innerHTML = key ? `<svg viewBox="0 0 40 40" class="pc"><use href="#p-${key}"/></svg>` : ''; }
+      if (ps.dataset.k !== key) { ps.dataset.k = key; ps.innerHTML = key ? pieceSVG(key) : ''; }
       ps.classList.toggle('ghosted', !!this.drag && this.drag.on && this.drag.sq === sq);
       let mk = d.querySelector('.mk');
       if (this.marks[sq]) { if (!mk) { mk = document.createElement('span'); mk.className = 'mk'; d.appendChild(mk); } mk.style.background = this.marks[sq].c; mk.textContent = this.marks[sq].t; }
@@ -335,7 +345,7 @@ class Board {
     if (!d.on) {
       const p=this.c.get(d.sq); if(!p){this.cancelDrag();return;}d.on=true;const w=this.el.clientWidth/8;
       d.g = document.createElement('div'); d.g.className = 'dragpc'; d.g.style.width = d.g.style.height = w * 1.15 + 'px';
-      d.g.innerHTML = `<svg viewBox="0 0 40 40"><use href="#p-${p.color}${p.type}"/></svg>`; document.body.appendChild(d.g); d.w = w * 1.15;
+      d.g.innerHTML = pieceSVG(p.color+p.type); document.body.appendChild(d.g); d.w = w * 1.15;
       this.render();
     }
     d.g.style.transform = `translate(${e.clientX - d.w / 2}px,${e.clientY - d.w * .75}px)`;
@@ -593,7 +603,7 @@ $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(view==='home'||view==='progress'))renderHome();});
 function renderHome() {
-  renderRewards();renderTrophies();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();
+  renderRewards();renderTrophies();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();renderPersonalStats();
   const d = new Date();
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hHello').textContent = 'Bonjour' + (profile?.user ? ' ' + profile.user : '') + ' !';
@@ -777,6 +787,33 @@ function chart(svg, pts, col) {
   svg.innerHTML = `<path d="${d} L${X(pts.length - 1)} ${H} L${X(0)} ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(pts.length - 1)}" cy="${Y(ys[ys.length - 1])}" r="4" fill="${col}"/>` +
     `<text x="4" y="${H - 2}" font-size="11" fill="currentColor" opacity=".6">${esc(pts[0][0])}</text><text x="${W - 4}" y="${H - 2}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${esc(pts[pts.length - 1][0])}</text><text x="${W - 4}" y="12" font-size="12" font-weight="700" text-anchor="end" fill="${col}">${esc(ys[ys.length - 1])}</text>`;
 }
+function renderPersonalStats(){
+ const s=C.personalStats(S,PREF.statsPeriod),r=s.current,p=s.previous,active=r.active.length;
+ $('statsPeriod').value=PREF.statsPeriod;
+ const rows=[['Problèmes','pz'],['Variantes','ln'],['Finales','eg'],['Analyses','an']];
+ const delta=(a,b)=>a-b>0?'+'+(a-b):String(a-b);
+ const max=Math.max(1,...s.activity.map(d=>d.total));
+ const date=d=>d.slice(5).split('-').reverse().join('/');
+ const lessons=A.lessons.filter(l=>S.academy[l.id]?.best===3).length,exams=[1,2,3].filter(l=>S.academyExams[l]?.best>=8).length;
+ $('personalStatsBody').innerHTML=`<p class="small mut">Du ${date(s.start)} au ${date(s.end)} inclus · comparaison avec les ${s.span} jours précédents.</p>
+ <div class="stats-kpis"><div><b>${active}/${s.span}</b><span>Jours actifs</span></div><div><b>${r.cleanRate===null?'—':r.cleanRate+' %'}</b><span>Problèmes sans aide ni erreur (${r.nAttempt} tentatives)</span></div><div><b>${r.quality===null?'—':r.quality+'/100'}</b><span>Indice des coups analysés (${r.n} coups)</span></div></div>
+ <h4>Activités enregistrées</h4><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Activité</th><th scope="col">Total</th><th scope="col">Écart</th></tr></thead><tbody>${rows.map(([name,k])=>`<tr><th scope="row">${name}</th><td>${r.totals[k]}</td><td>${delta(r.totals[k],p.totals[k])}</td></tr>`).join('')}</tbody></table></div>
+ <h4>Régularité</h4><p class="tiny mut">Activités par jour, répétitions comprises. Les jours sans activité enregistrée sont à zéro.</p>
+ <div class="activity-chart" aria-hidden="true">${s.activity.map(d=>`<span title="${date(d.date)} : ${d.total}" style="--h:${Math.max(2,d.total/max*100)}%;--active:${d.total?'var(--pri)':'var(--line)'}"></span>`).join('')}</div>
+ <div class="stats-range tiny mut"><span>${date(s.start)}</span><span>${date(s.end)}</span></div>
+ <details><summary>Données par jour</summary><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Date</th><th scope="col">Activités</th></tr></thead><tbody>${s.activity.map(d=>`<tr><th scope="row">${date(d.date)}</th><td>${d.total}</td></tr>`).join('')}</tbody></table></div></details>
+ <h4>Elo tactique interne sur la période</h4><p class="small">${s.elo.length<2?'Pas encore assez de relevés pour calculer une évolution.':`Évolution : ${delta(s.elo.at(-1)[1],s.elo[0][1])} points (${s.elo.length} relevés).`}</p>
+ <svg id="statsEloChart" class="chart"></svg>
+ <details><summary>Relevés Elo tactique</summary>${s.elo.length?`<div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Date</th><th scope="col">Elo</th></tr></thead><tbody>${s.elo.map(([d,e])=>`<tr><th scope="row">${date(d)}</th><td>${e}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Aucun relevé.</p>'}</details>
+ <h4>Acquis depuis le début</h4><div class="stats-kpis"><div><b>${lessons}/${A.lessons.length}</b><span>Leçons validées</span></div><div><b>${exams}/3</b><span>Examens réussis</span></div><div><b>${C.trophySummary(S).items.length}</b><span>Trophées acquis</span></div></div>
+ <p class="tiny mut">Historique local disponible uniquement ; aucune estimation des données manquantes.</p>`;
+ chart($('statsEloChart'),s.elo.map(([d,e])=>[date(d),e]),'var(--pri)');
+}
+$('statsPeriod').onchange=()=>{
+ const next=C.validPref({...PREF,statsPeriod:$('statsPeriod').value});
+ if(store.set('pref',next))PREF=next;else toast('Réglage non enregistré');
+ renderPersonalStats();
+};
 function renderProg() {
   const r = ratings(), cat = r.main;
   const eg = cat ? myGames().filter(g => tcCat(g.tc) === cat).map(g => [g.d.slice(5).split('-').reverse().join('/'), myColor(g) === 'w' ? g.we : g.be]).filter(p => p[1]) : [];
@@ -1896,18 +1933,18 @@ async function refreshOfflineStatus(){
 }
 function openSettings() {
   const opt = (k, list) => `<div class="opts" data-k="${k}">` + list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(PREF[k]) === String(v)}">${esc(l)}</button>`).join('') + '</div>';
-  const palette=[['bois','Bois','#f0d9b5','#b58863'],['noyer','Noyer','#e8c99b','#8b5a2b'],['vert','Vert','#e9edcc','#779954'],['bleu','Bleu','#dee3e6','#8ca2ad'],['gris','Gris','#e4e4e4','#a0a0a0'],['sauge','Sauge','#edf1d9','#6e9178'],['ardoise','Ardoise','#dce7ed','#52738a'],['ivoire','Ivoire','#fff6e2','#6c543e']];
-  const preview='<div class="settings-preview" aria-hidden="true">'+['wp','bn','','bk','','wn','bp','wk'].map((piece,i)=>'<span class="'+(i===1?'preview-last':i===2?'preview-target':'')+'">'+(piece?'<svg viewBox="0 0 40 40"><use href="#p-'+piece+'"/></svg>':'')+'</span>').join('')+'</div>';
+  const palette=[['bois','Bois','#f0d9b5','#b58863'],['noyer','Noyer','#e8c99b','#8b5a2b'],['vert','Vert','#e9edcc','#779954'],['bleu','Bleu','#dee3e6','#8ca2ad'],['gris','Gris','#e4e4e4','#a0a0a0'],['sauge','Sauge','#edf1d9','#6e9178'],['ardoise','Ardoise','#dce7ed','#52738a'],['ivoire','Ivoire','#fff6e2','#6c543e'],['ocean','Océan','#dceff5','#427a98'],['lavande','Lavande','#f0e5f7','#8b709c'],['sable','Sable','#fff0ca','#ad8253'],['graphite','Graphite','#e9edf0','#555e68']];
+  const preview='<div class="settings-preview" aria-hidden="true">'+['wp','bn','','bk','','wn','bp','wk'].map((piece,i)=>'<span class="'+(i===1?'preview-last':i===2?'preview-target':'')+'">'+(piece?pieceSVG(piece):'')+'</span>').join('')+'</div>';
   showGen('Réglages', `
-<details class="settings-group" open><summary>Apparence et lisibilité</summary>    <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>    <div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div></details>
+<details class="settings-group" open><summary>Apparence et lisibilité</summary>    <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>    <div class="field"><label>Palette de l’application</label>${opt('accent',[['forest','Forêt'],['ocean','Océan'],['plum','Prune'],['amber','Ambre']])}</div><div class="field"><label>Accueil : priorité d’affichage</label>${opt('dashboard',[['balanced','Équilibré'],['learning','Académie et jeu'],['coach','Coach et programme']])}<p class="tiny mut">Les mêmes sections restent accessibles, dans un ordre différent.</p></div><div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div></details>
 <details class="settings-group"><summary>Profil et objectifs</summary>    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>    <div class="field"><label>Programme du coach</label><button class="btn sm sec" id="setGoals">Mes objectifs hebdomadaires</button></div></details>
-<details class="settings-group"><summary>Échiquier et commandes</summary>    <div class="field"><label>Couleurs de l'échiquier</label>${preview}<div class="opts" data-k="board">${palette.map(([v,l,c1,c2])=>`<button type="button" data-v="${v}" aria-pressed="${PREF.board===v}"><i class="swatch" aria-hidden="true" style="--sw1:${c1};--sw2:${c2}"></i>${l}</button>`).join('')}</div></div>    <div class="field"><label>Taille de l'échiquier</label>${opt('boardSize',[['compact','Compact'],['standard','Standard'],['large','Grand']])}<div class="tiny mut">La taille s’adapte à la largeur disponible.</div></div>    <div class="field"><label>Échiquier</label>${opt('targets',[[true,'Coups possibles visibles'],[false,'Masquer les coups possibles']])}${opt('lastMove',[[true,'Dernier coup visible'],[false,'Masquer le dernier coup']])}${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div></details>
+<details class="settings-group"><summary>Échiquier et commandes</summary>    <div class="field"><label>Couleurs de l'échiquier</label>${preview}<div class="opts" data-k="board">${palette.map(([v,l,c1,c2])=>`<button type="button" data-v="${v}" aria-pressed="${PREF.board===v}"><i class="swatch" aria-hidden="true" style="--sw1:${c1};--sw2:${c2}"></i>${l}</button>`).join('')}</div></div>    <div class="field"><label>Style des pièces</label>${opt('pieces',[['classic','Classiques'],['tokens','Médaillons'],['geometry','Géométriques']])}<p class="tiny mut">R = roi, D = dame, T = tour, F = fou, C = cavalier, P = pion.</p></div><div class="field"><label>Taille de l'échiquier</label>${opt('boardSize',[['compact','Compact'],['standard','Standard'],['large','Grand']])}<div class="tiny mut">La taille s’adapte à la largeur disponible.</div></div>    <div class="field"><label>Échiquier</label>${opt('targets',[[true,'Coups possibles visibles'],[false,'Masquer les coups possibles']])}${opt('lastMove',[[true,'Dernier coup visible'],[false,'Masquer le dernier coup']])}${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div></details>
 <details class="settings-group"><summary>Sauvegarde et installation</summary>    <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
       <button class="btn sm sec" id="setPersist">Protéger le stockage local</button><div class="small mut" id="persistMsg" role="status"></div><div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button><button class="btn sm ghost" id="setExpAll">Exporter tous les profils</button></div>
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 3.1 (candidate) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 3.8 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
