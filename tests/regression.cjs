@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les six écrans avec DOM simulé',async()=>{
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','academy','home'])app.go(key);
@@ -94,6 +94,17 @@ test('Démarrage et navigation dans les six écrans avec DOM simulé',async()=>{
  const nMine=st.mine.length;await get('vsReview').onclick();await new Promise(r=>setTimeout(r,25));assert.equal(st.trainingGames[2].review.major,1);assert.equal(st.mine.length,nMine+1);assert.equal(st.coachReviews.length,0);assert.match(get('vsReviewInfo').textContent,/1 erreur/);
  app.eng.run=originalRun;app.go('home');assert.match(get('trainingHome').textContent,/3 entraînement/);
 
+ assert.match(get('weekSubtitle').textContent,/150 min/);
+ assert.match(get('weekGoals').innerHTML,/Tactique/);
+ app.openCoachGoals();assert.match(get('genB').innerHTML,/Jours planifiés/);
+ for(let d=0;d<7;d++)get('weekDay'+d).checked=d===1||d===3;
+ get('weekFocus').value='end';
+ for(const [k,n] of Object.entries({pz:10,ln:4,eg:3,an:0}))get('weekGoal'+k).value=String(n);
+ get('weekSave').onclick();assert.deepEqual(JSON.parse(ls.getItem('cc_bundle_v2')).state.coachGoals,{days:[1,3],focus:'end',pz:10,ln:4,eg:3,an:0});assert.match(get('weekSubtitle').textContent,/60 min/);
+ assert.match(get('weekBasis').textContent,/Priorité choisie : Finale/);
+ app.openCoachGoals();for(let d=0;d<7;d++)get('weekDay'+d).checked=false;
+ get('weekSave').onclick();assert.match(get('weekMsg').textContent,/au moins un jour/);
+ app.launchCoachOpening({rep:'b_e5',i:0});assert.equal(app.openingState().rep,'b_e5');assert.equal(app.openingState().idx,0);app.go('home');
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
  assert.match(get('genB').innerHTML,/settings-preview/);assert.match(get('genB').innerHTML,/Contraste renforcé/);assert.match(get('genB').innerHTML,/Installer Coach échecs/);
  const setPref=(k,v)=>{const parent=new El();parent.dataset.k=k;const button=new El();button.dataset.v=v;button.parentElement=parent;get('genB').onclick({target:{closest:()=>button}});};
@@ -387,7 +398,7 @@ test('V2.8 : navigation conserve les six destinations et la feuille de style loc
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v4\.9/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.0/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -402,4 +413,58 @@ test('V2.8 : état hors ligne calculé sur les réponses réellement mises en ca
  const partial=await fire('OFFLINE_STATUS');assert.equal(partial.ready,false);assert.ok(partial.cached>0&&partial.cached<partial.total);
  assert.equal((await fire('OFFLINE_DOWNLOAD')).ok,true);const full=await fire('OFFLINE_STATUS');assert.equal(full.ready,true);assert.equal(full.cached,full.total);
  keys.delete('https://example.test/coach/interface.css');assert.equal((await fire('OFFLINE_STATUS')).ready,false);
+});
+
+test('V2.9 : calendrier lundi-dimanche, temps exact, repos et priorité personnalisée',()=>{
+ const state=C.defaults(),now=new Date(2026,11,18,12);
+ const novice=C.weeklyCoachPlan({time:30},state,800,now),expert=C.weeklyCoachPlan({time:30},state,1900,now),unknown=C.weeklyCoachPlan(null,state,null,now);
+ assert.equal(novice.level,'fondations');assert.equal(expert.level,'avancé');assert.equal(unknown.elo,null);assert.notDeepEqual(novice.week,expert.week);
+ assert.equal(novice.week[0].date,'2026-12-14');assert.equal(novice.week[6].date,'2026-12-20');
+ assert.equal(novice.weeklyMinutes,150);assert.equal(novice.week.filter(d=>d.scheduled).length,5);
+ state.coachGoals={days:[0,2,4],focus:'end',pz:12,ln:3,eg:2,an:1};
+ for(const time of [15,30,45,60,90,120]){
+  const p=C.weeklyCoachPlan({time},state,900,now);assert.equal(p.weeklyMinutes,3*time);assert.equal(p.phase,'end');assert.equal(p.manual,true);
+  for(const d of p.week){assert.equal(d.scheduled,[0,2,4].includes(d.day));assert.equal(d.blocks.reduce((a,b)=>a+b.minutes,0),d.minutes);assert.equal(d.minutes,d.scheduled?time:0);if(d.scheduled)assert.ok(d.blocks.some(b=>b.kind==='eg'));}
+ }
+});
+test('V2.9 : bilan sur mêmes jours, exclut jours futurs, tentatives et phases séparées',()=>{
+ const state=C.defaults(),now=new Date(2026,11,16,12),at=(d)=>+new Date(2026,11,d,12);
+ for(const [d,n] of [['2026-12-07',2],['2026-12-09',1],['2026-12-10',200],['2026-12-14',3],['2026-12-16',2],['2026-12-17',500]])state.days[d]={pz:n,ln:0,eg:0,an:0};
+ for(let i=0;i<10;i++){state.attempts.push({at:at(7),kind:i<4?'clean':'retry'},{at:at(14),kind:i<7?'clean':'hint'});}
+ state.attempts.push({at:at(17),kind:'abandoned'});
+ state.pzHist=[['2026-12-07',1200],['2026-12-14',1210],['2026-12-16',1240],['2026-12-17',9999]];
+ const R=C.weeklyCoachReport(state,now);
+ assert.equal(R.start,'2026-12-14');assert.equal(R.prevThrough,'2026-12-09');assert.equal(R.current.totals.pz,5);assert.equal(R.previous.totals.pz,3);
+ assert.equal(R.plannedActive,2);assert.equal(R.current.cleanRate,70);assert.equal(R.previous.cleanRate,40);assert.equal(R.compare.clean,30);assert.equal(R.compare.errors,null);assert.equal(R.current.tacticalElo.delta,30);assert.equal(R.previous.tacticalElo.delta,null);
+ assert.equal(C.weeklyCoachReport(C.defaults(),now).current.cleanRate,null);
+});
+test('V2.9 : erreurs récurrentes requièrent plusieurs parties distinctes et un échantillon',()=>{
+ const s=C.defaults(),make=(id,n,e,at)=>({id,at,n,major:e,quality:70,side:'w',phases:{op:{n,e},mid:{n:0,e:0},end:{n:0,e:0}}});
+ s.coachReviews=[make('a',20,8,1),make('a',20,8,2)];assert.equal(C.recurringWeaknesses(s).phases.length,0);
+ s.coachReviews.push(make('b',12,3,3));s.th={fork:{n:10,ok:4},disc:{n:3,ok:0}};
+ const w=C.recurringWeaknesses(s);assert.equal(w.sample,2);assert.equal(w.phases[0].phase,'op');assert.equal(w.phases[0].e,11);assert.deepEqual(w.themes.map(t=>t.theme),['fork']);
+ const p=C.weeklyCoachPlan({time:30},s,1500,new Date(2026,11,18));assert.equal(p.phase,'op');
+});
+test('V2.9 : recommandations d’ouverture selon répertoire actif, préfixes réellement joués et échéances',()=>{
+ const reps=data.REP,selected={w:'w_e4',be4:'b_caro',bd4:'b_qgd'};
+ const line=reps.w_e4.lines[5][1].split(' '),gs=[{side:'w',moves:line},{side:'w',moves:line.slice(0,6)},{side:'b',moves:line}];
+ let rec=C.coachOpeningRecommendations(reps,selected,gs,{},100);
+ assert.equal(rec.length,3);assert.equal(rec[0].rep,'w_e4');assert.equal(rec[0].i,5);assert.equal(rec[0].matched,2);assert.equal(rec[0].sample,2);
+ const progress={['w_e4:'+reps.w_e4.lines[5][1]]:{b:5,due:1000}};
+ rec=C.coachOpeningRecommendations(reps,selected,gs,progress,100);assert.notEqual(rec[0].i,5);assert.equal(rec[0].due,true);
+ assert.equal(C.coachOpeningRecommendations(reps,selected,[],{},100)[0].matched,0);
+ assert.equal(C.coachOpeningRecommendations(reps,{w:'b_e5'},gs,{},100).length,0);
+});
+test('V2.9 : anciennes sauvegardes compatibles, nouveaux objectifs validés et isolés',()=>{
+ const b={app:'coach-echecs',v:2,profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]};
+ delete b.state.coachGoals;assert.deepEqual(C.validateBackup(b,Chess).state.coachGoals,C.coachGoalDefaults());
+ const good={days:[0,6],focus:'op',pz:0,ln:8,eg:4,an:2};
+ assert.deepEqual(C.validateBackup({...b,state:{...b.state,coachGoals:good}},Chess).state.coachGoals,good);
+ for(const bad of [{days:[]},{days:[1,1]},{days:[7]},{focus:'x'},{pz:-1},{ln:1.5},{eg:'4'},{an:201}])assert.throws(()=>C.validateBackup({...b,state:{...b.state,coachGoals:{...good,...bad}}},Chess),/objectifs hebdomadaires/);
+ assert.notEqual(C.defaults().coachGoals,C.defaults().coachGoals);assert.deepEqual(C.coachGoals(null),C.coachGoalDefaults());
+});
+test('V2.9 : changement d’année et comparaison d’erreurs avec échantillons suffisants',()=>{
+ const s=C.defaults(), now=new Date(2027,0,1,12);
+ for(const [day,base,err] of [[22,'p',4],[29,'c',2]])for(let i=0;i<3;i++)s.coachReviews.push({id:base+i,at:+new Date(2026,11,day,12),n:10,major:err,quality:80,side:'w',phases:{op:{n:10,e:err},mid:{n:0,e:0},end:{n:0,e:0}}});
+ const R=C.weeklyCoachReport(s,now);assert.equal(R.start,'2026-12-28');assert.equal(R.prevStart,'2026-12-21');assert.equal(R.current.errorRate,20);assert.equal(R.previous.errorRate,40);assert.equal(R.compare.errors,-20);
 });

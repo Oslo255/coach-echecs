@@ -72,3 +72,6 @@ Parties d'entraînement contre Stockfish depuis la position initiale ou affiché
 
 ## V2.8 bêta — interface et installation
 Interface responsive vert forêt, navigation adaptée aux petits et grands écrans, huit palettes, trois tailles d'échiquier, réglages d'accessibilité et aperçu. Installation proposée lorsque le navigateur le permet et vérification du cache hors connexion. Voir [changements V2.8](CHANGELOG-V2.8.md) et [préparation Play Store](PLAY-STORE.md).
+
+## V2.9 bêta — coach hebdomadaire
+Programme ciblé adapté au niveau de partie connu et aux faiblesses documentées, objectifs hebdomadaires par profil, bilan comparatif et raccourcis vers les révisions d'ouvertures et exercices ciblés. Voir [changements V2.9](CHANGELOG-V2.9.md).
