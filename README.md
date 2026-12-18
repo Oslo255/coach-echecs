@@ -65,3 +65,7 @@ Le coach transforme les erreurs de parties personnelles en corrections ciblées,
 ## Version 2.6 bêta
 
 L'Académie propose 12 leçons originales avec 24 positions interactives et 12 questions. Les compétences sont validées à 3/3 sans aide ni erreur et sauvegardées dans chaque profil. Les parcours et recommandations sont indicatifs selon le niveau et les difficultés observées. Voir [le journal de version](CHANGELOG-V2.6.md).
+
+## Version 2.7 bêta
+
+Parties d'entraînement contre Stockfish depuis la position initiale ou affichée, cinq niveaux indicatifs, aide facultative, pause, historique local et revue créant les corrections issues des erreurs. Les statistiques d'entraînement restent séparées de Chess.com. Voir [le journal de version](CHANGELOG-V2.7.md).

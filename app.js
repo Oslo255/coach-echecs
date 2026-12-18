@@ -443,6 +443,7 @@ function plan() { return C.plan(profile,S); }
 /* ---------- Navigation ---------- */
 let view = 'home';
 function go(v) {
+  if(view==='ana'&&v!=='ana'&&ana.vs)vsPause(true);
   view = v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'));
@@ -478,7 +479,7 @@ $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home')renderHome();});
 function renderHome() {
-  renderRewards();renderAcademyHome();
+  renderRewards();renderAcademyHome();renderTrainingHome();
   const d = new Date();
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hHello').textContent = 'Bonjour' + (profile?.user ? ' ' + profile.user : '') + ' !';
@@ -1123,6 +1124,15 @@ function harvest(g, R) {
   });
   return n;
 }
+function harvestTraining(g,R){
+ let n=0;const marks=R.coach||C.analyseMoves(R);
+ marks.forEach((x,i)=>{
+  if(R.mvs[i].color!==g.side||!['blunder','mistake'].includes(x.k)||!C.validUci(x.best))return;
+  const id=g.id+':'+i,fen=R.fens[i],played=R.mvs[i].from+R.mvs[i].to+(R.mvs[i].promotion||'');
+  if(S.mine.some(p=>p.id===id)||!C.legalLine(Chess,fen,[x.best],true)||played===x.best)return;
+  S.mine.push({id,fen,moves:[x.best],rating:Math.max(400,Math.min(5000,Math.round(S.pzElo))),src:'entraînement Stockfish · '+new Date(g.at).toLocaleDateString('fr-FR')+' · demi-coup '+(i+1),mate:0,coachPriority:Math.round(x.loss),coachPhase:x.phase,coachEvidence:{played,best:x.best,before:x.before,after:x.after,ply:i+1}});n++;
+ });return n;
+}
 $('pzGen').onclick = async () => {
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
@@ -1199,24 +1209,125 @@ $('egAna').onclick = () => { if (eg.d) { anaLoadFen(eg.c.fen()); go('ana'); } };
 
 /* ---------- Analyse ---------- */
 let ana = { start: START, mv: [], idx: 0, rev: null, vs: null, game: null };
-const anaBoard = new Board($('anaBoard'), { canMove: () => !ana.vsBusy, color: () => ana.vs ? ana.vs.user : anaChess().turn(), onMove: m => anaMove(m) });
+const VS_LEVELS={0:'Débutant',5:'Club',10:'Fort',15:'Expert',20:'Maximum'};
+const VS_REASONS={mate:'Échec et mat',stalemate:'Pat',material:'Matériel insuffisant',repetition:'Triple répétition',fifty:'Règle des 50 coups',resign:'Abandon du joueur',abandon:'Entraînement interrompu'};
+const trainingList=()=>S.trainingGames||[];
+const currentTraining=()=>trainingList().find(g=>g.id===ana.trainingId);
+const analysisSide=()=>currentTraining()?.side||(isPersonalGame(ana.game)?myColor(ana.game):null);
+const anaBoard = new Board($('anaBoard'), { canMove: () => !ana.vsBusy&&(!ana.vs||(!ana.vs.paused&&!anaChess().game_over()&&anaChess().turn()===ana.vs.user)), color: () => ana.vs ? ana.vs.user : anaChess().turn(), onMove: m => anaMove(m) });
 function anaChess() { const c = new Chess(ana.start); for (let i = 0; i < ana.idx; i++) c.move(ana.mv[i]); return c; }
-function anaLoadFen(fen) { eng.cancel('vs');eng.cancel('ana'); $('anaRev').classList.add('hide'); ana = { start: fen, mv: [], idx: 0, rev: null, vs: null, game: null }; anaBoard.flip(fen.split(' ')[1]); }
+function vsCancel(){eng.cancel('vs');eng.cancel('vsCoach');eng.cancel('vsHint');eng.cancel('ana');}
+function anaLoadFen(fen) { if(ana.vs)vsFinish('abandon');vsCancel();$('anaRev').classList.add('hide'); ana = { start: fen, mv: [], idx: 0, rev: null, vs: null, game: null }; anaBoard.flip(fen.split(' ')[1]); }
+function appendAna(m){ana.mv=ana.mv.slice(0,ana.idx);ana.mv.push({from:m.from,to:m.to,promotion:m.promotion,san:m.san});ana.idx++;}
 function anaMove(mv) {
-  if(ana.vsBusy||(ana.vs&&anaChess().turn()!==ana.vs.user))return;
-  const c = anaChess(); const m = c.move(mv); if (!m) return;
-  if (ana.mv[ana.idx] && ana.mv[ana.idx].from === m.from && ana.mv[ana.idx].to === m.to && ana.mv[ana.idx].promotion === m.promotion) { ana.idx++; }
-  else { ana.mv = ana.mv.slice(0, ana.idx); ana.mv.push({ from: m.from, to: m.to, promotion: m.promotion, san: m.san }); ana.idx++; if (ana.rev) { ana.rev = null; $('anaRev').classList.add('hide'); } }
+  if(ana.vsBusy||(ana.vs&&(ana.vs.paused||anaChess().game_over()||anaChess().turn()!==ana.vs.user)))return;
+  const c=anaChess(),before=c.fen(),m=c.move(mv);if(!m)return;
+  if(ana.vs){
+   appendAna(m);
+   if(C.trainingOutcome(c))return vsFinish();if(ana.mv.length>=1500)return vsFinish('abandon');
+   ana.vsBusy=true;anaRefresh();return vsAfterMove(before,m);
+  }
+  if(ana.mv[ana.idx]&&ana.mv[ana.idx].from===m.from&&ana.mv[ana.idx].to===m.to&&ana.mv[ana.idx].promotion===m.promotion){ana.idx++;}
+  else{ana.trainingId=null;appendAna(m);if(ana.rev){ana.rev=null;$('anaRev').classList.add('hide');}}
   anaRefresh();
-  if (ana.vs && !c.game_over()) anaVsReply();
 }
-async function anaVsReply() {
-  const session=ana, vs=ana.vs;if(!vs)return;ana.vsBusy = true; const c = anaChess();const fen=c.fen();
-  const r = await eng.run(c.fen(), { movetime: 500, skill: vs.skill, key: 'vs',urgent:true });
-  if(ana!==session||ana.vs!==vs)return;ana.vsBusy = false; if(!r||anaChess().fen()!==fen){toast('Moteur interrompu. Relance la partie.');ana.vs=null;anaRefresh();return;}
-  const m = c.move(uciObj(r.best)); if (!m) return;
-  ana.mv = ana.mv.slice(0, ana.idx); ana.mv.push({ from: m.from, to: m.to, promotion: m.promotion, san: m.san }); ana.idx++; anaRefresh();
+function vsPosition(upto=ana.idx){return 'position fen '+ana.start+(upto?' moves '+ana.mv.slice(0,upto).map(m=>m.from+m.to+(m.promotion||'')).join(' '):'');}
+function vsCurrent(session,vs,ticket){return ana===session&&ana.vs===vs&&vs.ticket===ticket&&!vs.paused;}
+async function vsAfterMove(before,m){
+ const session=ana,vs=ana.vs,ticket=vs.ticket,after=anaChess().fen();
+ if(vs.mode==='guided'){
+  vs.advice='Le coach vérifie ton dernier coup…';renderVsPanel();
+  try{
+   const a=await eng.run(before,{depth:10,key:'vsCoach',position:vsPosition(ana.idx-1),urgent:true});
+   if(!vsCurrent(session,vs,ticket))return;
+   const b=await eng.run(after,{depth:10,key:'vsCoach',position:vsPosition(),urgent:true});
+   if(!vsCurrent(session,vs,ticket))return;
+   const convert=r=>r?.lines?.[0]?{s:r.lines[0].s,pv:r.lines[0].pv,depth:r.lines[0].d,requestedDepth:10}:null;
+   const x=C.analyseMoves({fens:[before,after],mvs:[m],ev:[convert(a),convert(b)]})[0];
+   vs.advice=x.k==='unknown'?'Évaluation du coup indisponible.':x.k==='blunder'||x.k==='mistake'?'Coup à revoir : indice '+Math.round(x.before)+' → '+Math.round(x.after)+'/100. Cherche les échecs, captures et menaces.':x.k==='best'?'Ton coup correspond au meilleur coup proposé par Stockfish.':'Coup joué. Vérifie la réponse et les menaces adverses.';
+  }catch{if(vsCurrent(session,vs,ticket))vs.advice='Évaluation du coup indisponible.';}
+ }
+ if(vsCurrent(session,vs,ticket))return anaVsReply();
 }
+async function anaVsReply(){
+ const session=ana,vs=ana.vs;if(!vs||vs.paused)return;
+ const c=anaChess();if(C.trainingOutcome(c))return vsFinish();if(c.turn()===vs.user){ana.vsBusy=false;anaRefresh();return;}
+ const fen=c.fen(),ticket=vs.ticket;ana.vsBusy=true;anaRefresh();
+ let r;try{r=await eng.run(fen,{movetime:500,skill:vs.skill,key:'vs',position:vsPosition(),urgent:true});}catch{}
+ if(!vsCurrent(session,vs,ticket))return;
+ const m=r&&C.validUci(r.best)&&anaChess().fen()===fen?c.move(uciObj(r.best)):null;
+ ana.vsBusy=false;
+ if(!m){vs.paused=true;vs.advice='Moteur interrompu ou coup indisponible. Reprends quand le moteur est prêt.';anaRefresh();return;}
+ appendAna(m);
+ if(C.trainingOutcome(c))return vsFinish();if(ana.mv.length>=1500)return vsFinish('abandon');
+ if(vs.mode==='guided'){
+  if(m.captured){const names={p:'un pion',n:'un cavalier',b:'un fou',r:'une tour',q:'une dame'};vs.advice+=(vs.advice?' ':'')+'Stockfish a capturé '+(names[m.captured]||'une pièce')+'.';}
+  if(c.in_check())vs.advice+=(vs.advice?' ':'')+'Ton roi est en échec : réponds à cette menace.';
+ }
+ anaRefresh();
+}
+function vsPause(silent=false){
+ const vs=ana.vs;if(!vs||vs.paused)return;vs.paused=true;vs.ticket++;ana.vsBusy=false;vsCancel();if(!silent)anaRefresh();
+}
+function vsResume(){
+ const vs=ana.vs;if(!vs||!vs.paused)return;
+ if(!eng.ok){toast('Le moteur n’est pas prêt.');return;}
+ vs.paused=false;vs.ticket++;vs.advice='Entraînement repris.';anaRefresh();if(anaChess().turn()!==vs.user)return anaVsReply();
+}
+function vsFinish(reason){
+ const vs=ana.vs;if(!vs)return;
+ const c=anaChess(),terminal=C.trainingOutcome(c);
+ const outcome=terminal||(reason==='resign'?{result:vs.user==='w'?'0-1':'1-0',reason:'resign'}:{result:'*',reason:'abandon'});
+ const g={id:vs.id,at:Date.now(),start:ana.start,m:ana.mv.map(m=>m.san),side:vs.user,skill:vs.skill,mode:vs.mode,...outcome};
+ vs.ticket++;ana.vs=null;ana.vsBusy=false;vsCancel();
+ if((g.m.length||g.reason==='resign')&&C.recordTraining(S,g,Chess)){ana.trainingId=g.id;save();}else ana.trainingId=null;
+ renderTrainingHome();anaRefresh();
+}
+function vsStart(start,user,skill,mode){
+ const c=new Chess();if(!c.load(start)||C.trainingOutcome(c))return toast('Choisis une position non terminée.');
+ if(!eng.ok)return toast('Le moteur n’est pas prêt.');
+ if(reviewBusy)return toast('Attends la fin de la revue.');
+ if(ana.vs)vsFinish('abandon');vsCancel();
+ ana={start,mv:[],idx:0,rev:null,game:null,vs:{id:'training-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),user,skill,mode,paused:false,ticket:0,advice:mode==='guided'?'Compare les échecs, captures et menaces avant de jouer.':'',},vsBusy:false};
+ $('anaRev').classList.add('hide');anaBoard.flip(user);anaRefresh();if(c.turn()!==user)return anaVsReply();
+}
+function vsResultText(g){return g.result==='*'?'Interrompu':g.result==='1/2-1/2'?'Nulle':g.result===(g.side==='w'?'1-0':'0-1')?'Victoire':'Défaite';}
+function renderTrainingHome(){
+ $('trainingHome').textContent=trainingList().length+' entraînement(s) enregistré(s)';
+ $('trainingHomeGo').onclick=()=>{go('ana');if(!ana.vs)$('anaVs').click();};
+}
+function renderVsPanel(){
+ const vs=ana.vs,g=currentTraining();$('vsPanel').classList.toggle('hide',!vs&&!g);
+ $('anaEngineCard').classList.toggle('hide',!!vs);
+ for(const id of ['anaFirst','anaPrev','anaNext','anaLast','anaReview','anaGames','anaNew','anaPaste','vsHistory'])$(id).disabled=!!vs;
+ $('vsControls').classList.toggle('hide',!vs);$('vsReview').classList.toggle('hide',!!vs||!g||!g.m.length);$('vsReview').disabled=reviewBusy;
+ if(vs){$('vsTitle').textContent='Partie d’entraînement';$('vsLevel').textContent=VS_LEVELS[vs.skill]+' · '+(vs.mode==='guided'?'Guidé':'Sans aide');
+  $('vsStatus').textContent=vs.paused?'En pause':ana.vsBusy?'Stockfish calcule…':anaChess().turn()===vs.user?'À toi de jouer':'Stockfish joue';
+  $('vsAdvice').textContent=vs.advice||'';$('vsHint').disabled=vs.paused||ana.vsBusy||vs.mode!=='guided'||anaChess().turn()!==vs.user;$('vsPause').textContent=vs.paused?'Reprendre':'Pause';$('vsReviewInfo').textContent='';}
+ else if(g){$('vsTitle').textContent='Bilan d’entraînement';$('vsLevel').textContent=VS_LEVELS[g.skill];$('vsStatus').textContent=vsResultText(g)+' · '+VS_REASONS[g.reason];$('vsAdvice').textContent=g.m.length+' demi-coups · '+(g.side==='w'?'Blancs':'Noirs');$('vsReviewInfo').textContent=g.review?'Indice pédagogique '+g.review.quality+'/100 · '+g.review.major+' erreur(s) majeure(s) sur '+g.review.n+' coups évalués.':'Lance la revue pour obtenir tes corrections personnelles.';}
+}
+$('vsPause').onclick=()=>ana.vs?.paused?vsResume():vsPause();
+$('vsResign').onclick=()=>{if(!ana.vs)return;showGen('Abandonner la partie ?', '<p>Cette partie sera enregistrée comme une défaite par abandon.</p><button class="btn" id="vsConfirmResign">Confirmer</button>');$('vsConfirmResign').onclick=()=>{closeGen();vsFinish('resign');};};
+$('vsHint').onclick=async()=>{
+ const session=ana,vs=ana.vs;if(!vs||vs.paused||vs.mode!=='guided'||ana.vsBusy||anaChess().turn()!==vs.user)return;
+ const c=anaChess(),fen=c.fen(),ticket=vs.ticket;ana.vsBusy=true;vs.advice='Recherche d’un conseil…';renderVsPanel();
+ let r;try{r=await eng.run(fen,{depth:12,key:'vsHint',position:vsPosition(),urgent:true});}catch{}
+ if(!vsCurrent(session,vs,ticket))return;ana.vsBusy=false;
+ const best=r&&C.validUci(r.best)&&anaChess().fen()===fen?c.move(uciObj(r.best)):null;
+ vs.advice=best?'Suggestion Stockfish : '+best.san+(best.captured?' (capture)':'')+(best.san.includes('+')?' (échec)':'')+'. Le choix reste à toi.':'Conseil indisponible.';
+ anaRefresh();if(best)anaBoard.arrows([{from:best.from,to:best.to}]);
+};
+$('vsReview').onclick=()=>{if(!ana.vs&&currentTraining())$('anaReview').click();};
+function anaLoadTraining(g){
+ if(ana.vs)return;
+ vsCancel();const c=new Chess(g.start),mv=[];for(const san of g.m){const m=c.move(san);if(!m)return;mv.push({from:m.from,to:m.to,promotion:m.promotion,san:m.san});}
+ ana={start:g.start,mv,idx:mv.length,rev:null,vs:null,game:null,trainingId:g.id};$('anaRev').classList.add('hide');anaBoard.flip(g.side);anaRefresh();
+}
+$('vsHistory').onclick=()=>{
+ if(ana.vs)return;const list=trainingList().slice().reverse();
+ showGen('Historique des entraînements',list.length?'<div class="glist">'+list.map((g,i)=>`<button class="gi" data-training="${i}"><span class="res">${esc(vsResultText(g))}</span><span style="flex:1"><b>${esc(VS_LEVELS[g.skill])}</b><br><span class="small mut">${esc(new Date(g.at).toLocaleDateString('fr-FR'))} · ${g.m.length} demi-coups · ${g.side==='w'?'Blancs':'Noirs'}${g.review?' · analysé':''}</span></span></button>`).join('')+'</div>':'<p>Aucun entraînement enregistré.</p>');
+ $('genB').onclick=e=>{const b=e.target.closest('[data-training]');if(b){closeGen();anaLoadTraining(list[+b.dataset.training]);}};
+};
 const MK = { blunder: ['??', '#e3120b'], mistake: ['?', '#e8890c'], inacc: ['?!', '#d9b51f'], best: ['★', '#1d7a45'] };
 function anaRefresh() {
   const c = anaChess(); const last = ana.idx ? ana.mv[ana.idx - 1] : null;
@@ -1233,13 +1344,13 @@ function anaRefresh() {
   if (c.in_checkmate()) s += ' <b>Échec et mat</b>'; else if (c.in_draw()) s += ' <b>Nulle</b>';
   $('anaMoves').innerHTML = s || '<span class="mut">Joue un coup sur l\'échiquier ou charge une partie.</span>';
   const cur = $('anaMoves').querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
-  $('anaVs').textContent = ana.vs ? 'Arrêter la partie' : 'Jouer contre Stockfish';
+  $('anaVs').textContent = ana.vs ? 'Arrêter la partie' : 'Jouer contre Stockfish';renderVsPanel();
   if (ana.rev) {anaGraph();renderCoachLesson();}
-  if (view === 'ana') anaEval(c);
+  if (view === 'ana'&&!ana.vs) anaEval(c);else if(ana.vs){eng.cancel('ana');$('anaDepth').textContent='';$('anaBar').style.width='50%';}
 }
 function renderCoachLesson(){
   const R=ana.rev, i=ana.idx-1, x=R.coach?.[i], lesson=$('anaLesson');
-  const critical=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!isPersonalGame(ana.game)||R.mvs[j].color===myColor(ana.game))?j+1:0).filter(Boolean);
+  const critical=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!analysisSide()||R.mvs[j].color===analysisSide())?j+1:0).filter(Boolean);
   $('anaCriticalPrev').disabled=!critical.some(j=>j<ana.idx);
   $('anaCriticalNext').disabled=!critical.some(j=>j>ana.idx);
   if(!x){lesson.textContent='Sélectionne un coup sur la liste ou utilise les boutons d’erreur pour afficher le conseil.';return;}
@@ -1260,19 +1371,20 @@ function renderCoachLesson(){
 }
 function nextCritical(direction){
  const R=ana.rev;if(!R)return;
- const ids=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!isPersonalGame(ana.game)||R.mvs[j].color===myColor(ana.game))?j+1:0).filter(Boolean);
+ const ids=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!analysisSide()||R.mvs[j].color===analysisSide())?j+1:0).filter(Boolean);
  const idx=direction>0?ids.find(j=>j>ana.idx):ids.filter(j=>j<ana.idx).pop();
  if(idx!==undefined){ana.idx=idx;anaRefresh();}
 }
 $('anaCriticalPrev').onclick=()=>nextCritical(-1);
 $('anaCriticalNext').onclick=()=>nextCritical(1);
 function anaEval(c) {
+  if(ana.vs)return;
   const fen = c.fen();
   if (!$('anaOn').checked) { eng.cancel('ana'); $('anaPv').textContent = 'Moteur désactivé.'; anaBoard.arrows([]); return; }
   if (c.game_over()) { $('anaPv').textContent = c.in_checkmate() ? 'Échec et mat.' : 'Partie nulle.'; $('anaBar').style.width = c.in_checkmate() ? (c.turn() === 'w' ? '0%' : '100%') : '50%'; anaBoard.arrows([]); eng.cancel('ana'); return; }
   if (!eng.ok) { $('anaPv').textContent = eng.booting?'Moteur en cours de chargement…':'Moteur indisponible.'; eng.ready.then(ok => ok && view === 'ana' && anaChess().fen() === fen && anaEval(c)); return; }
   eng.run(fen, { depth: 20, multipv: 3, key: 'ana' }, (lines, d) => {
-    if (view!=='ana'||anaChess().fen() !== fen||!lines[0]) return;
+    if (view!=='ana'||ana.vs||anaChess().fen() !== fen||!lines[0]) return;
     $('anaDepth').textContent = 'profondeur ' + d;
     $('anaPv').innerHTML = lines.filter(Boolean).map((l, i) => `<div class="pv" data-u="${esc(l.pv[0])}"><b class="${scoreNum(l.s) < 0 ? 'neg' : ''}">${scoreTxt(l.s)}</b><span>${esc(pvSan(fen, l.pv, 8))}</span></div>`).join('');
     const v = scoreNum(lines[0].s); const p = 50 + 50 * (2 / (1 + Math.exp(-0.004 * v)) - 1);
@@ -1290,19 +1402,19 @@ function anaGraph() {
     ana.rev.coach.map((x, i) => MK[x.k] && x.k !== 'best' && x.k !== 'inacc' ? `<circle cx="${pts[i + 1][0]}" cy="${pts[i + 1][1]}" r="3.5" fill="${MK[x.k][1]}"/>` : '').join('') +
     `<line x1="${xi}" x2="${xi}" y1="0" y2="${H}" stroke="#e3120b" stroke-width="2"/>`;
 }
-$('anaGraph').addEventListener('click', e => { if (!ana.rev) return; const r = e.currentTarget.getBoundingClientRect(); ana.idx = Math.max(0,Math.min(ana.mv.length,Math.round((e.clientX-r.left)/r.width*ana.mv.length))); anaRefresh(); });
-$('anaPv').addEventListener('click', e => { const p = e.target.closest('.pv'); if (p) anaMove(uciObj(p.dataset.u)); });
-$('anaMoves').addEventListener('click', e => { const s = e.target.closest('[data-i]'); if (s) { ana.idx = +s.dataset.i; anaRefresh(); } });
-$('anaFirst').onclick = () => { ana.idx = 0; anaRefresh(); };
-$('anaPrev').onclick = () => { ana.idx = Math.max(0, ana.idx - 1); anaRefresh(); };
-$('anaNext').onclick = () => { ana.idx = Math.min(ana.mv.length, ana.idx + 1); anaRefresh(); };
-$('anaLast').onclick = () => { ana.idx = ana.mv.length; anaRefresh(); };
+$('anaGraph').addEventListener('click', e => { if (ana.vs||!ana.rev) return; const r = e.currentTarget.getBoundingClientRect(); ana.idx = Math.max(0,Math.min(ana.mv.length,Math.round((e.clientX-r.left)/r.width*ana.mv.length))); anaRefresh(); });
+$('anaPv').addEventListener('click', e => { if(ana.vs)return;const p = e.target.closest('.pv'); if (p) anaMove(uciObj(p.dataset.u)); });
+$('anaMoves').addEventListener('click', e => { const s = e.target.closest('[data-i]'); if (s&&!ana.vs) { ana.idx = +s.dataset.i; anaRefresh(); } });
+$('anaFirst').onclick = () => { if(ana.vs)return;ana.idx = 0; anaRefresh(); };
+$('anaPrev').onclick = () => { if(ana.vs)return;ana.idx = Math.max(0, ana.idx - 1); anaRefresh(); };
+$('anaNext').onclick = () => { if(ana.vs)return;ana.idx = Math.min(ana.mv.length, ana.idx + 1); anaRefresh(); };
+$('anaLast').onclick = () => { if(ana.vs)return;ana.idx = ana.mv.length; anaRefresh(); };
 $('anaFlip').onclick = () => { anaBoard.flip(); anaRefresh(); };
 $('anaOn').onchange = () => anaRefresh();
 $('anaNew').onclick = () => { anaLoadFen(START); anaRefresh(); };
 $('anaCopyFen').onclick = () => copy(anaChess().fen());
-$('anaCopyPgn').onclick = () => { const c = new Chess(ana.start); if (ana.start !== START) { c.header('SetUp', '1', 'FEN', ana.start); } ana.mv.forEach(m => c.move(m)); if (ana.game) c.header('White', ana.game.w, 'Black', ana.game.b, 'Date', ana.game.d, 'Result', ana.game.r); copy(c.pgn()); };
-document.addEventListener('keydown', e => { if (view !== 'ana' || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowLeft') $('anaPrev').click(); if (e.key === 'ArrowRight') $('anaNext').click(); });
+$('anaCopyPgn').onclick = () => { const c = new Chess(ana.start); if (ana.start !== START) { c.header('SetUp', '1', 'FEN', ana.start); } ana.mv.forEach(m => c.move(m)); if (ana.game) c.header('White', ana.game.w, 'Black', ana.game.b, 'Date', ana.game.d, 'Result', ana.game.r);const g=currentTraining();if(g)c.header('White',g.side==='w'?'Joueur':'Stockfish','Black',g.side==='b'?'Joueur':'Stockfish','Result',g.result);copy(c.pgn()); };
+document.addEventListener('keydown', e => { if (view !== 'ana'||ana.vs||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'')) return; if (e.key === 'ArrowLeft') $('anaPrev').click(); if (e.key === 'ArrowRight') $('anaNext').click(); });
 $('anaPaste').onclick = () => {
   showGen('Coller une position ou une partie', `<textarea id="pasteT" rows="6" placeholder="FEN ou PGN"></textarea><button class="btn" id="pasteOk" style="width:100%;margin-top:10px">Charger</button><div class="small" id="pasteMsg" style="margin-top:6px"></div>`);
   $('pasteOk').onclick = () => {
@@ -1315,6 +1427,7 @@ $('anaPaste').onclick = () => {
   };
 };
 function anaLoadGame(g) {
+  if(ana.vs)vsFinish('abandon');vsCancel();
   const c = new Chess(); const mv = [];
   for (const s of g.m) { const m = c.move(s); if (!m) break; mv.push({ from: m.from, to: m.to, promotion: m.promotion, san: m.san }); }
   ana = { start: START, mv, idx: mv.length, rev: null, vs: null, game: g };
@@ -1328,6 +1441,7 @@ $('anaGames').onclick = () => {
   $('genB').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; closeGen(); anaLoadGame(mg[+b.dataset.i]); };
 };
 $('anaReview').onclick = async () => {
+  if(ana.vs)return toast('Termine ou arrête la partie avant la revue.');
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!ana.mv.length) return toast('Charge d\'abord une partie ou joue des coups.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
@@ -1337,23 +1451,23 @@ $('anaReview').onclick = async () => {
   let R;try{R=await reviewGame(g,12,(i,n)=>{btn.textContent=`Revue… ${Math.round(i/n*100)} %`;});}catch(e){console.warn(e);}finally{reviewBusy=false;btn.disabled=false;btn.textContent='Revue complète';}
   if (!R||ana!==session||JSON.stringify(ana.mv.map(m=>m.san))!==stamp) {toast('Revue annulée ou interrompue.');return anaRefresh();}
   R.cl = classify(R); R.coach=C.analyseMoves(R); ana.rev = R; $('anaRev').classList.remove('hide');
-  const cnt = c => R.coach.filter((x, i) => x.k === c && (!isPersonalGame(ana.game) || R.mvs[i].color === myColor(ana.game))).length;
+  const cnt = c => R.coach.filter((x, i) => x.k === c && (!analysisSide() || R.mvs[i].color === analysisSide())).length;
   $('anaSum').innerHTML = `<div><b style="color:#e3120b">${cnt('blunder')}</b>gaffes</div><div><b style="color:#e8890c">${cnt('mistake')}</b>erreurs</div><div><b style="color:#b8960f">${cnt('inacc')}</b>imprécisions</div>`;
-  const sides=isPersonalGame(ana.game)?[myColor(ana.game)]:['w','b'];
+  const sides=analysisSide()?[analysisSide()]:['w','b'];
   $('anaQuality').textContent=sides.map(side=>{const s=C.reviewSummary(R,side);return (side==='w'?'Blancs':'Noirs')+' : '+(s.n?s.quality+'/100 · '+s.n+' coups':'non évalués');}).join(' | ')+' — indice pédagogique interne, pas une précision Chess.com ni une probabilité de victoire.';
   if (isPersonalGame(ana.game) && C.result(ana.game.r) && ana.game.m.join(' ')===g.m.join(' ')) { const made = harvest(ana.game, R); rememberCoach(ana.game,R); S.reviewed[ana.game.id] = 1; save(); if (made) toast(made + ' exercice(s) ajouté(s) aux Problèmes'); }
+  const training=currentTraining();if(training&&training.start===g.start&&training.m.join(' ')===g.m.join(' ')){
+   const sum=C.reviewSummary(R,training.side);if(sum.n){C.recordTraining(S,{...training,review:{n:sum.n,quality:sum.quality,major:sum.major}},Chess);const made=harvestTraining(training,R);save();if(made)toast(made+' correction(s) d’entraînement créée(s)');}
+  }
   const xp=bump('an',{id:g.start+'|'+g.m.join(' '),eligible:R.coach.filter(x=>x.k!=='unknown').length>=10});if(xp)toast('Revue terminée · +'+xp+' XP'); anaRefresh();
 };
-$('anaVs').onclick = () => {
-  if (ana.vs) { ana.vs = null; ana.vsBusy=false; eng.cancel('vs'); anaRefresh(); return; }
-  const lv = [['Débutant', 0], ['Club', 5], ['Fort', 10], ['Expert', 15], ['Maximum', 20]];
-  showGen('Jouer contre Stockfish', `<p class="small mut" style="margin:0 0 8px">Depuis la position affichée. Choisis ta couleur et le niveau.</p><div class="field"><label>Ta couleur</label><div class="opts" id="vsCol"><button data-c="w" aria-pressed="true">Blancs</button><button data-c="b" aria-pressed="false">Noirs</button></div></div><div class="field"><label>Niveau</label><div class="opts" id="vsLv">${lv.map((l, i) => `<button data-s="${l[1]}" aria-pressed="${i === 1}">${l[0]}</button>`).join('')}</div></div><button class="btn" id="vsGo" style="width:100%;margin-top:16px">Commencer</button>`);
-  let col = 'w', sk = 5;
-  $('vsCol').onclick = e => { const b = e.target.closest('button'); if (!b) return; col = b.dataset.c; $('vsCol').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
-  $('vsLv').onclick = e => { const b = e.target.closest('button'); if (!b) return; sk = +b.dataset.s; $('vsLv').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
-  $('vsGo').onclick = () => { closeGen(); ana.vs = { user: col, skill: sk }; ana.mv = ana.mv.slice(0, ana.idx); ana.rev = null; anaBoard.flip(col); anaRefresh(); if (anaChess().turn() !== col) anaVsReply(); };
+$('anaVs').onclick=()=>{
+ if(ana.vs){showGen('Arrêter l’entraînement ?', '<p>Les coups joués seront conservés sans résultat de victoire ou défaite.</p><button id="vsStop" class="btn">Arrêter et enregistrer</button>');$('vsStop').onclick=()=>{closeGen();vsFinish('abandon');};return;}
+ if(reviewBusy)return toast('Attends la fin de la revue.');
+ const current=anaChess().fen();
+ showGen('Jouer contre Stockfish',`<div class="field"><label for="vsStartPos">Position de départ</label><select id="vsStartPos"><option value="initial">Position initiale</option><option value="current">Position affichée</option></select></div><div class="field"><label for="vsColor">Ta couleur</label><select id="vsColor"><option value="w">Blancs</option><option value="b">Noirs</option></select></div><div class="field"><label for="vsDifficulty">Difficulté indicative</label><select id="vsDifficulty">${Object.entries(VS_LEVELS).map(([v,l])=>`<option value="${v}"${v==='5'?' selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label for="vsMode">Mode</label><select id="vsMode"><option value="guided">Guidé (conseils et évaluation des coups)</option><option value="free">Sans aide pendant la partie</option></select></div><p class="small mut">Une partie depuis la position affichée démarre un nouvel historique. Aucun Elo Chess.com n’est modifié.</p><button class="btn" id="vsGo" style="width:100%">Commencer</button>`);
+ $('vsGo').onclick=()=>{const start=$('vsStartPos').value==='current'?current:START,user=$('vsColor').value==='b'?'b':'w',skill=Number($('vsDifficulty').value),mode=$('vsMode').value==='free'?'free':'guided';closeGen();vsStart(start,user,Object.hasOwn(VS_LEVELS,skill)?skill:5,mode);};
 };
-
 /* ---------- Fenêtres ---------- */
 function showGen(t, html) { $('genT').textContent = t; $('genB').innerHTML = html; $('genB').onclick = null; $('mGen').classList.remove('hide'); }
 function closeGen() { $('mGen').classList.add('hide'); }
@@ -1409,6 +1523,7 @@ $('syncRetry').onclick = () => onbSync(($('fUser').value || profile?.user || '')
 function currentBundle(){return {profile,state:S,games,pref:PREF};}
 let manualImportBusy=false;
 function canChangeProfile(){
+ if(ana.vs){toast('Arrête ou termine ton entraînement avant de changer de profil.');return false;}
  if(manualImportBusy||syncing||reviewBusy||opRepBuildBusy||eg.lock||ana.vsBusy||pz.lock&&pz.p){toast('Attends la fin du calcul ou de la synchronisation avant de changer de profil.');return false;}
  return true;
 }
@@ -1521,7 +1636,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>
     <div class="field"><label>Hors connexion</label><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
     <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.6 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.7 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; PREF[k] = v === 'true' ? true : v === 'false' ? false : v;
@@ -1561,7 +1676,7 @@ if ('serviceWorker' in navigator && (location.protocol==='https:'||location.host
 }
 
 addEventListener('storage',e=>{if(e.key===null||e.key==='cc_bundle_v2'||['cc_profile','cc_state','cc_pref','cc_games'].includes(e.key))store.isCurrent();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)eng.cancel('ana');else if(view==='ana')anaRefresh();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){eng.cancel('ana');if(ana.vs)vsPause(true);}else if(view==='ana')anaRefresh();});
 
 /* ---------- Académie, leçons interactives hors ligne ---------- */
 const A=CoachAcademy,AC_LEVELS=['','Fondamentaux','Tactique','Stratégie'];
