@@ -1,6 +1,6 @@
 # Coach d'échecs
 
-**V3.6 candidate** — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
+**V3.7 candidate** — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
 Application web (installable sur téléphone) pour progresser aux échecs :
 
@@ -66,7 +66,7 @@ Le coach transforme les erreurs de parties personnelles en corrections ciblées,
 
 ## Version 2.6 bêta
 
-L'Académie propose 36 leçons originales avec 72 positions interactives et 36 questions, classées par niveau et thème, recherchables et filtrables. Les trophées individuels récompensent les variantes maîtrisées, les finales réussies et les leçons terminées ; les récompenses XP sont conservées. Les compétences sont validées à 3/3 sans aide ni erreur et sauvegardées dans chaque profil. Les parcours et recommandations sont indicatifs selon le niveau et les difficultés observées. Voir [le journal de version](CHANGELOG-V2.6.md).
+L'Académie propose 100 leçons originales avec 200 positions interactives et 100 questions, classées par niveau et thème, recherchables et filtrables. Les trophées individuels récompensent les variantes maîtrisées, les finales réussies et les leçons terminées ; les récompenses XP sont conservées. Les compétences sont validées à 3/3 sans aide ni erreur et sauvegardées dans chaque profil. Les parcours et recommandations sont indicatifs selon le niveau et les difficultés observées. Voir [le journal de version](CHANGELOG-V2.6.md).
 
 ## Version 2.7 bêta
 

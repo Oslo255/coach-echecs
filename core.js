@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults()});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults()});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -18,6 +18,14 @@ const REWARD_RULES={pz:{xp:5,cap:10},ln:{xp:10,cap:3},eg:{xp:15,cap:2},an:{xp:20
 // A lesson is passed only with three independent first-attempt answers.
 function validAcademy(progress){
  return isObj(progress)&&Object.keys(progress).length<=500&&Object.entries(progress).every(([id,x])=>/^[a-z0-9-]{1,60}$/.test(id)&&isObj(x)&&Number.isInteger(x.best)&&number(x.best,0,3)&&Number.isInteger(x.attempts)&&number(x.attempts,1,1e9)&&Number.isInteger(x.at)&&number(x.at,0,8.64e15));
+}
+function validAcademyPath(p){return isObj(p)&&['auto','1','2','3'].includes(p.level)&&['auto','rules','open','tactics','strategy','end'].includes(p.category);}
+function validAcademyExams(exams){
+ return isObj(exams)&&Object.keys(exams).every(k=>['1','2','3'].includes(k)&&isObj(exams[k])&&Number.isInteger(exams[k].best)&&number(exams[k].best,0,10)&&Number.isSafeInteger(exams[k].attempts)&&number(exams[k].attempts,1,1e9)&&Number.isInteger(exams[k].at)&&number(exams[k].at,0,8.64e15));
+}
+function recordAcademyExam(state,level,score,now=Date.now()){
+ if(![1,2,3].includes(level)||!Number.isInteger(score)||!number(score,0,10)||!Number.isInteger(now)||!number(now,0,8.64e15))return false;
+ const e=state.academyExams??(state.academyExams={}),old=e[level];e[level]={best:Math.max(old?.best||0,score),attempts:Math.min(1e9,(old?.attempts||0)+1),at:now};return true;
 }
 function recordLesson(state,id,score,now=Date.now()){
  if(typeof id!=='string'||['constructor','prototype'].includes(id)||!/^[a-z0-9-]{1,60}$/.test(id)||!Number.isInteger(score)||!number(score,0,3)||!Number.isInteger(now)||!number(now,0,8.64e15))return false;
@@ -279,6 +287,7 @@ function validateBackup(d,Chess){
  if(!Array.isArray(state.trainingGames)||state.trainingGames.length>60||new Set(state.trainingGames.map(g=>g?.id)).size!==state.trainingGames.length||!state.trainingGames.every(g=>validTraining(g,Chess)))throw Error('parties d’entraînement invalides');
  if(!validCoachGoals(state.coachGoals))throw Error('objectifs hebdomadaires invalides');
  if(!validAcademy(state.academy))throw Error('progression de l’académie invalide');
+ if(!validAcademyPath(state.academyPath)||!validAcademyExams(state.academyExams))throw Error('parcours ou examens de l’académie invalides');
  if(!validTrophies(state.trophies))throw Error('trophées invalides');
  if(!rewardValid(state.rewards))throw Error('récompenses invalides');
  if(!validAchievements(state.achievements))throw Error('collection de badges invalide');
@@ -630,5 +639,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

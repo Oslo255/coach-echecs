@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.equal(get('rankName').textContent,'Apprenti');assert.equal(get('badgeCount').textContent,'0 / 28');assert.match(get('rewardMission').innerHTML,/Mission du jour/);assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','academy','progress','home'])app.go(key);
@@ -67,7 +67,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
  assert.equal(app.boards().ana.quality,'book');const reviewRun=app.eng.run,depths=[];app.eng.run=(fen,opt,...rest)=>{if(opt.key==='rev')depths.push(opt.depth);return reviewRun.call(app.eng,fen,opt,...rest);};get('anaReviewDepth').value='15';await get('anaReview').onclick();assert.ok(depths.length>=2&&depths.every(d=>d===15));app.eng.run=reviewRun;get('anaReviewDepth').value='12';assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
- app.go('academy');assert.equal(get('acProgress').textContent,'0 / 36');assert.match(get('acList').innerHTML,/Contrôler le centre/);
+ app.go('academy');assert.equal(get('acProgress').textContent,'0 / 100');assert.match(get('acList').innerHTML,/Contrôler le centre/);
  const xpBefore=st.rewards.total,eloBefore=st.pzElo;
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
  app.acMove(C.uciObj('g1f3'));assert.equal(app.academyState().score,0);
@@ -75,7 +75,26 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.acAnswer(0);get('acNext').onclick();assert.equal(st.academy.centre.best,1);assert.equal(C.trophyFor(st,'lesson','centre').rank,1);assert.match(get('acResultTitle').textContent,/Cours terminé/);
  get('acResultAgain').onclick();app.acMove(C.uciObj('d2d4'));app.acNext();app.acMove(C.uciObj('d7d5'));app.acNext();app.acAnswer(0);app.acNext();app.acNext();assert.equal(st.academy.centre.best,3);assert.equal(st.academy.centre.attempts,2);assert.equal(C.trophyFor(st,'lesson','centre').rank,2);assert.equal(C.trophySummary(st).items.length,1);assert.match(get('trophySummary').textContent,/1 or/);
  assert.equal(st.pzElo,eloBefore);assert.equal(st.rewards.total,xpBefore);assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).state.academy.centre.best,3);
- get('acResultBack').onclick();assert.equal(get('acProgress').textContent,'1 / 36');app.go('home');assert.equal(get('academyHomeProgress').textContent,'1 / 36 compétences validées');
+ get('acResultBack').onclick();assert.equal(get('acProgress').textContent,'1 / 100');app.go('home');assert.equal(get('academyHomeProgress').textContent,'1 / 100 compétences validées');
+ app.go('academy');get('acPathLevel').value='2';get('acPathCategory').value='tactics';get('acPathLevel').onchange();
+ assert.equal(st.academyPath.level,'2');assert.equal(st.academyPath.category,'tactics');assert.match(get('acPathList').innerHTML,/Intermédiaire/);
+ assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).state.academyPath.category,'tactics');
+ const beforeExam=JSON.stringify(st.academy),beforeExamXP=st.rewards.total,beforeExamTrophies=JSON.stringify(st.trophies);
+ app.acExamStart(1);const exam=app.academyState();assert.equal(exam.questions.length,10);assert.equal(get('acHint').disabled,true);
+ get('acHint').onclick();app.acNext();assert.equal(exam.step,0);
+ // Answer exactly one wrong QCM; all other questions right. Only the first answer counts.
+ for(let i=0;i<10;i++){const q=exam.questions[i];assert.equal(exam.step,i);
+  if(q.kind==='board'){app.acMove(C.uciObj(q.task.answers[0]));app.acMove(C.uciObj(q.task.answers[0]));}
+  else {app.acAnswer(i===1?(q.quiz.correct+1)%3:q.quiz.correct);app.acAnswer(q.quiz.correct);}
+  app.acNext();
+ }
+ assert.equal(exam.finished,true);assert.equal(exam.score,9);assert.equal(st.academyExams[1].best,9);assert.match(get('acResultTitle').textContent,/réussi/);assert.match(get('acExamCorrections').innerHTML,/Correction des 10 questions/);
+ assert.equal(JSON.stringify(st.academy),beforeExam);assert.equal(st.rewards.total,beforeExamXP);assert.equal(JSON.stringify(st.trophies),beforeExamTrophies);
+ assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).state.academyExams[1].best,9);app.acNext();assert.equal(st.academyExams[1].attempts,1);
+ get('acResultAgain').onclick();assert.notEqual(app.academyState().questions[0].id,exam.questions[0].id);
+ get('acBack').onclick();assert.equal(st.academyExams[1].attempts,1);assert.match(get('acExamList').innerHTML,/Meilleur score : 9\/10/);
+ get('acPathLevel').value='auto';get('acPathCategory').value='auto';get('acPathLevel').onchange();app.go('home');
+
  app.go('ana');const originalRun=app.eng.run;let resolveReply;
  app.eng.run=(fen,opt)=>opt.key==='vs'?new Promise(r=>resolveReply=r):Promise.resolve(null);
  app.vsStart(C.START,'w',5,'free');assert.equal(get('vsHint').disabled,true);
@@ -325,9 +344,9 @@ test('Extraction réelle du coup joué et de la correction : donnée légale, au
  const incomplete={...R,ev:[{...R.ev[0],depth:4},R.ev[1]]};assert.equal(ctx.harvest({...g,id:'g2'},incomplete),0);
 });
 
-test('Académie : 36 cours, 72 positions valides et non terminales, 36 QCM et solutions jouables',()=>{
- assert.equal(A.lessons.length,36);assert.equal(new Set(A.lessons.map(l=>l.id)).size,36);
- for(const lv of [1,2,3])assert.equal(A.lessons.filter(l=>l.level===lv).length,12);
+test('Académie : 100 cours, 200 positions valides et non terminales, 100 QCM et solutions jouables',()=>{
+ assert.equal(A.lessons.length,100);assert.equal(new Set(A.lessons.map(l=>l.id)).size,100);
+ assert.deepEqual([1,2,3].map(lv=>A.lessons.filter(l=>l.level===lv).length),[34,34,32]);
  for(const l of A.lessons){
   assert.equal(l.tasks.length,2);assert.equal(l.quiz.choices.length,3);assert.ok(l.quiz.correct>=0&&l.quiz.correct<3);
   assert.ok(l.theory&&l.quiz.explanation);
@@ -427,7 +446,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.7/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.8/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -599,14 +618,14 @@ test('V3.2 : trophées permanents, uniques, améliorables et compatibles avec le
 });
 test('V3.2 : catalogue par niveau, thème, recherche accent-insensible et avancement',()=>{
  const flat=groups=>groups.flatMap(g=>g.groups.flatMap(c=>c.lessons));
- assert.equal(flat(A.catalog()).length,36);
- assert.equal(flat(A.catalog({}, {level:2})).length,12);
+ assert.equal(flat(A.catalog()).length,100);
+ assert.equal(flat(A.catalog({}, {level:2})).length,34);
  assert.ok(flat(A.catalog({}, {category:'end'})).every(l=>l.category==='end'));
  assert.ok(flat(A.catalog({}, {query:'echec'})).length>0);
  const p={centre:{best:3,attempts:1},roque:{best:1,attempts:1}};
  assert.deepEqual(flat(A.catalog(p,{status:'done'})).map(l=>l.id),['centre']);
  assert.deepEqual(flat(A.catalog(p,{status:'review'})).map(l=>l.id),['roque']);
- assert.equal(flat(A.catalog(p,{status:'new'})).length,34);
+ assert.equal(flat(A.catalog(p,{status:'new'})).length,98);
 });
 
 test('V3.3 : classification fidèle au moteur, théorie limitée au catalogue et non-évalué',()=>{
@@ -696,4 +715,32 @@ test('V3.6 : notifications accessibles et animation désactivable',()=>{
  assert.match(source,/PREF\.anim&&!window\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
  assert.match(read('interface.css'),/@media\(prefers-reduced-motion:reduce\)\{\.achievement-notice\.celebrate\{animation:none/);
  assert.match(read('index.html'),/id="badgeFilter"/);
+});
+
+test('V3.7 : conservation exacte des 36 anciennes leçons, 64 nouvelles identités',()=>{
+ const crypto=require('node:crypto');assert.equal(crypto.createHash('sha256').update(JSON.stringify(A.lessons.slice(0,36))).digest('hex'),'b83f4c1c737040e3e96a6e74a1df2e70e4503c78dc67f4a868d099e01a7fe257');
+});
+test('V3.7 : parcours personnalisable, exclut les compétences validées et respecte les filtres',()=>{
+ const path=A.learningPath({},1516,{});assert.equal(path.length,6);assert.equal(path[0].level,3);
+ const p=A.learningPath({},1516,{priority:'mid'},{level:'1',category:'rules'});
+ assert.equal(p.length,6);assert.ok(p.every(l=>l.level===1&&l.category==='rules'));
+ assert.ok(A.learningPath({[p[0].id]:{best:3}},1516,{},{level:'1',category:'rules'}).every(l=>l.id!==p[0].id));
+ assert.equal(A.learningPath(Object.fromEntries(A.lessons.map(l=>[l.id,{best:3}]))).length,0);
+ assert.equal(A.learningPath({},null,{},{level:'1',category:'strategy'}).length,0);
+});
+test('V3.7 : les examens tournent, couvrent dix leçons et valident les coups et les QCM',()=>{
+ for(const level of [1,2,3])for(let n=0;n<8;n++){const q=A.examQuestions(level,n);assert.equal(q.length,10);assert.equal(new Set(q.map(x=>x.id)).size,10);assert.equal(q.filter(x=>x.kind==='board').length,5);
+ for(const x of q){const l=A.lessons.find(l=>l.id===x.id);assert.equal(l.level,level);
+ if(x.kind==='board')assert.ok(x.task.answers.every(u=>A.evaluate(Chess,x.task,u)));else assert.equal(x.quiz.choices[x.quiz.correct],l.quiz.choices[l.quiz.correct]);}}
+ assert.notDeepEqual(A.examQuestions(1,0).map(x=>x.id),A.examQuestions(1,1).map(x=>x.id));
+ assert.deepEqual(A.examQuestions(4),[]);
+});
+test('V3.7 : score maximal des examens et parcours sauvegardés sans XP ni altération des leçons',()=>{
+ const s=C.defaults();C.recordLesson(s,'centre',3,1000);assert.equal(C.recordAcademyExam(s,1,8,2000),true);assert.equal(C.recordAcademyExam(s,1,3,3000),true);assert.deepEqual(s.academyExams[1],{best:8,attempts:2,at:3000});assert.equal(C.recordAcademyExam(s,4,10),false);assert.equal(C.recordAcademyExam(s,1,11),false);
+ s.academyPath={level:'2',category:'tactics'};assert.equal(s.rewards.total,0);assert.equal(s.academy.centre.best,3);
+ const b={app:'coach-echecs',v:2,profile:null,state:s,pref:C.prefDefaults(),games:[]};
+ const restored=C.validateBackup(structuredClone(b),Chess).state;assert.deepEqual(restored.academyExams,s.academyExams);assert.deepEqual(restored.academyPath,s.academyPath);
+ const old=structuredClone(b);delete old.state.academyExams;delete old.state.academyPath;assert.deepEqual(C.validateBackup(old,Chess).state.academyExams,{});
+ assert.throws(()=>C.validateBackup({...b,state:{...s,academyExams:{1:{best:11,attempts:1,at:1}}}},Chess),/examens/);
+ assert.throws(()=>C.validateBackup({...b,state:{...s,academyPath:{level:'9',category:'all'}}},Chess),/parcours/);
 });
