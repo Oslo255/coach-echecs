@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
 <meta name="description" content="Coach d’échecs personnalisé : ouvertures, problèmes tactiques, finales et analyse de parties avec Stockfish.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.chess.com; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
-<meta name="theme-color" content="#142723">
+<meta name="theme-color" content="#142c24">
 <link rel="preload" href="interface.css" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -106,8 +106,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:6px}
 .days i{aspect-ratio:1;border-radius:4px;background:var(--line)}.days i.on{background:var(--ok)}
 </style>
-<section id="v-home" class="view">
-  <div class="hero">
+<section id="v-home" class="view" aria-label="Accueil">
+  <div class="hero home-hero">
     <div>
       <div class="mut small" id="hDate"></div>
       <h2 id="hHello">Bonjour</h2>
@@ -119,29 +119,43 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <div class="stat"><b id="sStreak">0</b><span>jours d'affilée</span></div>
     </div>
     <div>
-      <div class="row" style="justify-content:space-between"><span class="small">Plan du jour complet</span><span class="small" id="hPlanPct">0 %</span></div>
-      <div class="bar" style="background:#ffffff22;margin-top:6px"><i id="hPlanBar" style="width:0;background:#e3120b"></i></div>
+      <div class="row" style="justify-content:space-between"><span class="small">Séance du jour</span><span class="small" id="hPlanPct">0 %</span></div>
+      <div class="bar" role="progressbar" aria-label="Progression de la séance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hPlanTrack"><i id="hPlanBar" style="width:0"></i></div>
     </div>
   </div>
-  <div class="card coach-focus" aria-labelledby="coachTitle">
-    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.9</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
-    <p id="coachReason" class="small"></p>
-    <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div>
-  </div>
+  <div class="home-actions"><button class="btn start-session" id="homeStart">Commencer ma séance <span aria-hidden="true">→</span></button><button class="btn sec" id="homeProgress">Ma progression</button></div>
+  <div class="home-section-head"><h2>Mon entraînement</h2></div>
   <div class="tiles" id="tiles"></div>
+  <div class="home-quick">
+    <div class="card academy-home"><div><h3>Jouer contre Stockfish</h3><div id="trainingHome" class="small mut"></div></div><button id="trainingHomeGo" class="btn sm">Jouer ou reprendre</button></div>
+    <div class="card academy-home"><div><h3>Académie d'échecs</h3><div id="academyHomeProgress" class="small mut"></div><p id="academyHomeRec" class="small"></p></div><button id="academyHomeGo" class="btn sm">Mes cours</button></div>
+  </div>
+  <div class="card coach-focus" aria-labelledby="coachTitle">
+    <div class="coach-head"><div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
+    <p id="coachReason" class="small"></p><details class="coach-more"><summary>Diagnostic et corrections personnelles</summary>
+    <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div></details>
+  </div>
   <section class="card week-panel" id="weekPanel" aria-labelledby="weekTitle">
     <div class="week-head"><div><h3 id="weekTitle">Mon programme de la semaine</h3><span class="small mut" id="weekSubtitle"></span></div><button class="btn sm ghost" id="weekEdit">Mes objectifs</button></div>
     <p class="small mut" id="weekBasis"></p>
     <h4>Séance ciblée du jour</h4><p class="tiny mut">Alternative au plan complet ci-dessus, selon tes priorités de la semaine.</p><div id="weekToday"></div>
     <details class="week-details"><summary>Planning des 7 jours</summary><div id="weekDays" class="week-days"></div></details>
-    <h4>Mes objectifs</h4><p class="tiny mut">Activités enregistrées, répétitions comprises.</p><div id="weekGoals" class="week-goals"></div>
+    <details class="week-details"><summary>Mes objectifs de la semaine</summary><p class="small mut">Activités enregistrées, répétitions comprises.</p><div id="weekGoals" class="week-goals"></div></details>
     <details class="week-details"><summary>Bilan de progression</summary><div id="weekReport"></div></details>
     <details class="week-details"><summary>Erreurs récurrentes et exercices ciblés</summary><div id="weekWeakness"></div></details>
     <details class="week-details"><summary>Ouvertures à travailler</summary><div id="weekOpening"></div></details>
   </section>
 
-  <div class="card academy-home"><div><h3>Parties d'entraînement</h3><div id="trainingHome" class="small mut"></div></div><button id="trainingHomeGo" class="btn sm">Jouer ou reprendre</button></div>
-  <div class="card academy-home"><div><h3>Académie d'échecs</h3><div id="academyHomeProgress" class="small mut"></div><p id="academyHomeRec" class="small"></p></div><button id="academyHomeGo" class="btn sm">Mes cours</button></div>
+</section>
+<section id="v-progress" class="view hide">
+  <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan">Mon programme</button></div>
+  <div class="ins progress-ins">
+    <div class="card" id="insProg"></div>
+    <div class="card" id="insGames"></div>
+    <div class="card" id="insDiagnostic"></div>
+    <div class="card" id="insWeak"></div>
+    <div class="card" id="insOpen"></div>
+  </div>
   <section class="card reward-panel" aria-labelledby="rewardTitle">
     <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
     <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
@@ -151,13 +165,6 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <h3 class="reward-subhead">Récompenses</h3><div id="rewardBadges" class="reward-badges"></div>
     <details class="tiny mut"><summary>Comment gagner de l'XP ?</summary><p>Problème sans erreur ni indice : 5 XP (10 par jour). Variante mémorisée sans aide : 10 XP (3). Finale réussie sans indice ni annulation : 15 XP (2). Revue d'au moins 10 coups évalués : 20 XP (2). Une même activité ne compte qu'une fois par jour. Défis remis à zéro à minuit ou le lundi. L'XP commence en V2.4 et ne change pas ton Elo.</p></details>
   </section>
-  <div class="ins">
-    <div class="card" id="insWeak"></div>
-    <div class="card" id="insDiagnostic"></div>
-    <div class="card" id="insProg"></div>
-    <div class="card" id="insGames"></div>
-    <div class="card" id="insOpen"></div>
-  </div>
 </section>
 
 <!-- ======== ÉCHIQUIER (commun) ======== -->
@@ -240,6 +247,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .op-details{margin-top:14px}.op-details summary{cursor:pointer;font-weight:600;min-height:42px;padding:8px 0}
 </style>
 <section id="v-open" class="view hide">
+  <nav class="section-nav" aria-label="Apprentissage"><button type="button" data-v="open" aria-current="page">Ouvertures</button><button type="button" data-v="academy">Académie</button></nav>
   <div class="sect-h"><h2>Ouvertures</h2><button class="btn sm ghost" id="opChange">Répertoires</button></div>
   <div class="seg" id="opSeg" role="group" aria-label="Couleur et premier coup">
     <button data-k="w" aria-pressed="true">Blancs</button>
@@ -247,7 +255,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button data-k="bd4">Noirs · 1.d4</button>
   </div>
   <div class="open-layout">
-    <div class="card op-library" id="opLibrary">
+    <details class="card op-library" id="opLibrary" open><summary id="opLibrarySummary">Choisir une variante</summary>
       <label class="lbl" for="opRepSelect">Répertoire</label>
       <select id="opRepSelect"></select>
       <p class="small mut" id="opWhy" style="margin:6px 0 12px"></p>
@@ -260,7 +268,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <div class="row" style="justify-content:space-between"><span class="lbl" id="opCount" aria-live="polite"></span><span class="lbl" id="opDue"></span></div>
       <div class="lines op-list" id="opLines"></div>
       <button class="btn sm ghost" id="opClear" style="margin-top:8px">Effacer les filtres</button>
-    </div>
+    </details>
     <div id="opBoardArea">
       <div class="card" style="margin-bottom:10px">
         <div class="lbl">Répertoire choisi</div>
@@ -271,7 +279,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
           <button data-mode="train" aria-pressed="true">S’entraîner</button>
         </div>
       </div>
-      <div class="bwrap"><div id="opBoard"></div></div>
+      <div class="board-toolbar"><span class="board-turn" id="opBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="op" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="opBoard"></div></div>
       <div class="ctl" id="opTrainCtrl">
         <button class="btn sec sm" id="opHint">Indice</button>
         <button class="btn sec sm" id="opShow">Montrer</button>
@@ -287,7 +295,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       </div>
       <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div>
       <div class="card" style="margin-top:10px">
-        <div class="lbl">Coups de la variante</div>
+        <h3 class="panel-title">Coups de la variante</h3>
         <div class="mvs" id="opMoves" style="margin-top:8px"></div>
         <div class="hide" id="opBranchesBox"><div class="lbl" style="margin-top:12px">Autres coups du répertoire depuis cette position</div><div class="op-steps" id="opBranches"></div></div>
       </div>
@@ -306,7 +314,9 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 
 <!-- ======== PROBLÈMES ======== -->
 <section id="v-puz" class="view hide">
+  <nav class="section-nav" aria-label="Exercices"><button type="button" data-v="puz" aria-current="page">Problèmes</button><button type="button" data-v="end">Finales</button></nav>
   <div class="sect-h"><h2>Problèmes</h2><span class="small mut">Ton Elo : <b id="pzElo">1200</b></span></div>
+  <details class="card exercise-filters" id="pzFilters"><summary>Filtres <span id="pzFilterLabel" class="small mut"></span></summary>
   <div class="seg" id="pzSeg" role="group" aria-label="Source des problèmes">
     <button data-k="base" aria-pressed="true">Base classée</button>
     <button data-k="mine">Tirés de mes parties (<span id="pzMineN">0</span>)</button>
@@ -318,9 +328,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <label>Exercices<select id="pzPersonalMode"><option value="ready">À travailler</option><option value="new">Nouveaux</option><option value="due">Révisions échues</option><option value="replay">Tous (rejouer sans Elo/XP)</option></select></label></div>
     <div id="pzPersonalCounts" class="small mut" role="status"></div>
   </div>
+  </details>
   <div class="play" style="margin-top:14px">
     <div>
-      <div class="bwrap"><div id="pzBoard"></div></div>
+      <div class="board-toolbar"><span class="board-turn" id="pzBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="pz" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="pzBoard"></div></div>
       <div class="ctl">
         <button class="btn sec sm" id="pzHint">Indice</button>
         <button class="btn sec sm" id="pzSol">Solution</button>
@@ -329,7 +340,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       </div>
     </div>
     <div style="display:grid;gap:12px">
-      <div class="fb info" id="pzFb"></div><div id="pzLesson" class="card small hide" role="status"></div>
+      <div class="fb info" id="pzFb" role="status" aria-live="polite"></div><div id="pzLesson" class="card small hide" role="status"></div>
       <div class="card">
         <div class="row" style="justify-content:space-between"><span class="lbl">Niveau du problème</span><b id="pzRating">—</b></div>
         <div class="small mut" id="pzSrc" style="margin-top:4px"></div>
@@ -366,13 +377,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .goal.d{background:var(--pri)}
 </style>
 <section id="v-end" class="view hide">
+  <nav class="section-nav" aria-label="Exercices"><button type="button" data-v="puz">Problèmes</button><button type="button" data-v="end" aria-current="page">Finales</button></nav>
   <div class="sect-h"><h2>Finales</h2><span class="small mut"><b id="egDone">0</b> / <span id="egTot"></span> maîtrisées</span></div>
   <div id="egList"></div>
   <div id="egPlay" class="hide">
     <button class="btn sm ghost" id="egBack" style="margin-bottom:12px">← Toutes les finales</button>
     <div class="play">
       <div>
-        <div class="bwrap"><div id="egBoard"></div></div>
+        <div class="board-toolbar"><span class="board-turn" id="egBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="eg" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="egBoard"></div></div>
         <div class="ctl">
           <button class="btn sec sm" id="egHint">Indice</button>
           <button class="btn sec sm" id="egUndo">Annuler</button>
@@ -381,7 +393,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         </div>
       </div>
       <div style="display:grid;gap:12px">
-        <div class="fb info" id="egFb"></div>
+        <div class="fb info" id="egFb" role="status" aria-live="polite"></div>
         <div class="card">
           <div class="row" style="justify-content:space-between"><h3 id="egName" style="font-size:22px"></h3><span class="goal" id="egGoal"></span></div>
           <p class="small" id="egTip" style="margin:8px 0 0"></p>
@@ -412,7 +424,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <div class="play">
     <div>
       <div class="evalbar"><i id="anaBar"></i></div>
-      <div class="bwrap"><div id="anaBoard"></div></div>
+      <div class="board-toolbar"><span class="board-turn" id="anaBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ana" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="anaBoard"></div></div>
       <div class="ctl">
         <button class="btn sec sm" id="anaFirst" aria-label="Début"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
         <button class="btn sec sm" id="anaPrev" aria-label="Coup précédent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5v14L6 12z"/></svg></button>
@@ -430,13 +442,13 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       </div>
       <div class="card" id="anaEngineCard">
         <div class="row" style="justify-content:space-between">
-          <span class="lbl">Stockfish · 3 meilleures lignes</span>
+          <h3 class="panel-title">Meilleurs coups</h3>
           <label class="row small"><input type="checkbox" id="anaOn" checked style="width:20px;height:20px"> Moteur</label>
         </div>
         <div id="anaPv" class="small mut" style="margin-top:6px">En attente du moteur…</div>
       </div>
       <div class="card">
-        <div class="lbl">Partie</div>
+        <h3 class="panel-title">Coups de la partie</h3>
         <div class="mvs" id="anaMoves" style="margin-top:6px"><span class="mut">Joue un coup sur l'échiquier ou charge une partie.</span></div>
         <div id="anaRev" class="hide" style="margin-top:10px">
           <svg class="graph" id="anaGraph"></svg>
@@ -451,8 +463,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
           <button class="btn sm sec" id="anaVs">Jouer contre Stockfish</button><button class="btn sm sec" id="vsHistory">Historique entraînements</button>
         </div>
       </div>
-      <div class="card">
-        <div class="lbl">Outils</div>
+      <details class="card analysis-tools"><summary>Outils de position et import/export</summary>
         <div class="row" style="margin-top:8px">
           <button class="btn sm ghost" id="anaNew">Position initiale</button>
           <button class="btn sm ghost" id="anaPaste">Coller FEN / PGN</button>
@@ -460,7 +471,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
           <button class="btn sm ghost" id="anaCopyPgn">Copier PGN</button>
         </div>
         <div class="small mut" id="anaFen" style="margin-top:8px;overflow-wrap:anywhere;font-size:13px"></div>
-      </div>
+      </details>
     </div>
   </div>
 </section>
@@ -470,6 +481,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
 @media(max-width:370px){nav.tabs button{font-size:10px;overflow-wrap:anywhere}}
 </style>
 <section id="v-academy" class="view hide">
+  <nav class="section-nav" aria-label="Apprentissage"><button type="button" data-v="open">Ouvertures</button><button type="button" data-v="academy" aria-current="page">Académie</button></nav>
   <div class="sect-h"><h2>Académie</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
     <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
@@ -482,7 +494,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <div class="card" id="acPractice" style="margin-top:12px;display:grid;gap:12px">
       <div class="ac-progress"><span class="small mut" id="acStepLabel"></span><b id="acScore"></b></div><div id="acStepBar" class="ac-step" aria-hidden="true"></div>
       <p class="ac-question" id="acQuestion"></p>
-      <div class="ac-board-wrap" id="acBoardWrap"><div class="bwrap"><div id="acBoard"></div></div></div>
+      <div class="ac-board-wrap" id="acBoardWrap"><div class="board-toolbar"><span class="board-turn" id="acBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ac" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="acBoard"></div></div></div>
       <div id="acQuiz" class="ac-quiz hide"></div>
       <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
       <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div>
@@ -499,13 +511,14 @@ nav.tabs svg{width:24px;height:24px}
 nav.tabs button[aria-current=page]{color:var(--ink)}
 nav.tabs button[aria-current=page] svg{color:var(--acc)}
 </style>
-<nav class="tabs" id="tabs" aria-label="Sections">
+<nav class="tabs" id="tabs" aria-label="Navigation principale">
   <button data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
-  <button data-v="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg>Ouvertures</button>
-  <button data-v="puz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Problèmes</button>
-  <button data-v="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg>Finales</button>
+  <button data-v="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg><span class="nav-wide">Ouvertures</span><span class="nav-narrow">Apprendre</span></button>
+  <button data-v="puz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span class="nav-wide">Problèmes</span><span class="nav-narrow">Exercices</span></button>
+  <button data-v="end" class="nav-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg>Finales</button>
   <button data-v="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Analyse</button>
-  <button data-v="academy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg>Académie</button>
+  <button data-v="academy" class="nav-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg>Académie</button>
+  <button data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-3m4 3V9m4 6V5"/></svg><span class="nav-wide">Progression</span><span class="nav-narrow">Suivi</span></button>
 </nav>
 
 <!-- ======== FENÊTRES ======== -->

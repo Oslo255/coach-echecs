@@ -9,7 +9,7 @@ def verify(xml, package, version_code):
     sdk = root.find("uses-sdk")
     if root.tag != "manifest" or root.get("package") != package:
         raise ValueError("Identifiant du paquet inattendu")
-    if root.get(NS+"versionCode") != str(version_code) or root.get(NS+"versionName") != "3.0":
+    if root.get(NS+"versionCode") != str(version_code) or root.get(NS+"versionName") != "3.1":
         raise ValueError("Version inattendue : vérifier versionCode et versionName")
     if sdk is None or int(sdk.get(NS+"targetSdkVersion", "0")) < 36:
         raise ValueError("SDK cible inférieur à 36")

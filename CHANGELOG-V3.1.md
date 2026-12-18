@@ -1,0 +1,12 @@
+# V3.1 — candidate ergonomie et accessibilité
+- Accueil réorganisé : résumé Elo, séance du jour, bouton qui ouvre la première activité non terminée, tuiles simplifiées, accès direct à Stockfish et à l'académie.
+- Nouvel écran Progression : toutes les anciennes statistiques, graphiques, parties et récompenses de l'accueil. Planning, objectifs et diagnostic restent accessibles sur l'accueil, sous volets repliables.
+- Cinq onglets sur mobile (Accueil, Apprendre, Exercices, Analyse, Suivi) et sept destinations directes sur grand écran ; sous-navigation entre ouvertures/Académie et problèmes/finales.
+- Ouvertures : bibliothèque repliable, ferme au choix d'une variante sur écran étroit, retour explicite vers la recherche et tous les filtres.
+- Exercices : source/mode/thème regroupés en volet accessible, avec résumé visible.
+- Cinq échiquiers : bouton d'agrandissement et trait affiché ; plein écran si autorisé par le navigateur, sinon mode agrandi dans la page. Contrôles, promotion et feedback préservés.
+- Analyse : meilleurs coups et coups joués accessibles au clavier, carte de conseil, outils de position repliables.
+- Réglages regroupés : apparence et lisibilité accessibles immédiatement, profils, échiquier, sauvegardes et installation repliables. Palette clair/sombre et mise en page cohérentes, textes agrandis, contraste renforcé et focus clavier.
+- Cache v5.2 ; aucune modification de schéma de données, des contenus pédagogiques ou des moteurs.
+- Tests Node (dont régression moteur et DOM simulé) ; 2 tests Python Android conservés. Contrôle de structure HTML : zéro erreur signalée par lxml, aucun ID supprimé par rapport à la V3.0.
+- Limite : Chromium local n'a pas démarré (binaire absent). Recette visuelle, écran tactile, plein écran et lecteur d'écran restent à confirmer sur des appareils réels. Pas de publication ni de paquet Android généré dans cette candidate.

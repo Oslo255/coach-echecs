@@ -1,6 +1,6 @@
 # Coach d'échecs
 
-**V3.0 candidate** — [changements](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
+**V3.1 candidate** — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
 Application web (installable sur téléphone) pour progresser aux échecs :
 
@@ -8,7 +8,7 @@ Application web (installable sur téléphone) pour progresser aux échecs :
 - **Problèmes** : près de 6 000 problèmes classés par niveau et par thème (mat, fourchette, découverte, sacrifice…), exercices tirés de tes propres erreurs, mode « points faibles ».
 - **Finales** : 19 finales théoriques à jouer contre Stockfish.
 - **Analyse** : échiquier relié à Stockfish 18, revue complète de partie, jeu contre le moteur.
-- **Accueil** : plan du jour, bilan de tes points faibles, courbes de progression.
+- **Accueil** : plan du jour et raccourcis ; **Progression** : statistiques, bilan, courbes, défis et récompenses.
 - Glisser-déposer, sons, thèmes d'échiquier, mode sombre, fonctionne hors ligne, sauvegarde exportable.
 
 Les parties sont récupérées directement via l'API publique de Chess.com (lecture seule, aucun mot de passe).

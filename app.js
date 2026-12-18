@@ -237,7 +237,7 @@ class Board {
       d.classList.toggle('mv', targets[sq] === 'mv'); d.classList.toggle('cap', targets[sq] === 'cap');
       d.classList.toggle('chk', chk === sq);
       const key = p ? p.color + p.type : '';
-      d.setAttribute('aria-label',sq+(p?', '+({k:'roi',q:'dame',r:'tour',b:'fou',n:'cavalier',p:'pion'}[p.type])+' '+(p.color==='w'?'blanc':'noir'):', vide'));d.setAttribute('aria-pressed',String(this.sel===sq));
+      d.setAttribute('aria-label',sq+(p?', '+({k:'roi',q:'dame',r:'tour',b:'fou',n:'cavalier',p:'pion'}[p.type])+' '+(p.color==='w'?'blanc':'noir'):', vide')+(targets[sq]?', '+(targets[sq]==='cap'?'capture possible':'coup possible'):'')+(chk===sq?', en échec':''));d.setAttribute('aria-pressed',String(this.sel===sq));
       const ps = d.querySelector('.p');
       if (ps.dataset.k !== key) { ps.dataset.k = key; ps.innerHTML = key ? `<svg viewBox="0 0 40 40" class="pc"><use href="#p-${key}"/></svg>` : ''; }
       ps.classList.toggle('ghosted', !!this.drag && this.drag.on && this.drag.sq === sq);
@@ -245,6 +245,8 @@ class Board {
       if (this.marks[sq]) { if (!mk) { mk = document.createElement('span'); mk.className = 'mk'; d.appendChild(mk); } mk.style.background = this.marks[sq].c; mk.textContent = this.marks[sq].t; }
       else if (mk) mk.remove();
     }
+    const turnLabel=$(this.el.id+'Turn');if(turnLabel)turnLabel.textContent='Trait aux '+(this.c.turn()==='w'?'blancs':'noirs')+(this.c.in_check()?' · Échec':'');
+    this.el.setAttribute('aria-label','Échiquier, trait aux '+(this.c.turn()==='w'?'blancs':'noirs')+'. Flèches pour naviguer, Entrée pour sélectionner ou jouer.');
     this.drawArrows();
   }
   xy(sq) { const f = FILES.indexOf(sq[0]), r = +sq[1] - 1; return this.orient === 'w' ? [f + .5, 7 - r + .5] : [7 - f + .5, r + .5]; }
@@ -455,13 +457,15 @@ function plan() { return C.plan(profile,S); }
 /* ---------- Navigation ---------- */
 let view = 'home';
 function go(v) {
-  if(!['home','open','puz','end','ana','academy'].includes(v))return;
+  if(!['home','open','puz','end','ana','academy','progress'].includes(v))return;
   if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();if(ana.vs)vsPause(true);}
+  if(view!==v)resetBoardSize();
   view = v;
+  document.documentElement.dataset.view=v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v ? 'page' : 'false'));
+  updateNav(v);
   window.scrollTo(0, 0);
-  if (v === 'home') renderHome();
+  if (v === 'home'||v==='progress') renderHome();
   if (v === 'open') openInit();
   if (v === 'puz') pzInit();
   if (v === 'end') egInit();
@@ -470,8 +474,38 @@ function go(v) {
   else eng.cancel('ana');
   if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
 }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&['home','open','puz','end','ana','academy'].includes(v))go(v);});
+function updateNav(v=view){
+ const narrow=window.matchMedia?.('(max-width:1099px)').matches;
+ const group=narrow&&(v==='academy'?'open':v==='end'?'puz':null);
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':b.dataset.v===group?'location':'false'));
+}
+addEventListener('resize',()=>updateNav());
+function focusView(v){const title=$('v-'+v)?.querySelector('h2');if(title){title.setAttribute('tabindex','-1');title.focus?.({preventScroll:true});}}
+function navigate(v){go(v);focusView(v);}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) navigate(b.dataset.v); });
+document.querySelectorAll('.section-nav').forEach(nav=>nav.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)navigate(b.dataset.v);}));
+$('homeProgress').onclick=()=>navigate('progress');
+$('progressPlan').onclick=()=>{navigate('home');$('weekPanel').scrollIntoView?.({block:'start'});$('weekEdit').focus?.({preventScroll:true});};
+let ownFullscreen=false;
+function resetBoardSize(){
+ document.documentElement.classList.remove('board-expanded');
+ document.querySelectorAll('.board-size-toggle').forEach(b=>{b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Agrandir l’échiquier');b.querySelector('.board-size-label').textContent=document.fullscreenEnabled?'Plein écran':'Agrandir';});
+ if(ownFullscreen&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
+ ownFullscreen=false;
+}
+document.addEventListener('fullscreenchange',()=>{if(ownFullscreen&&!document.fullscreenElement)resetBoardSize();});
+document.querySelectorAll('.board-size-toggle').forEach(b=>{
+ b.querySelector('.board-size-label').textContent=document.fullscreenEnabled?'Plein écran':'Agrandir';
+ b.addEventListener('click',()=>{
+  if(document.documentElement.classList.contains('board-expanded')){resetBoardSize();b.scrollIntoView?.({block:'start'});return;}
+  document.documentElement.classList.add('board-expanded');b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Réduire l’échiquier');b.querySelector('.board-size-label').textContent='Réduire';
+  if(document.fullscreenEnabled&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
+   document.documentElement.requestFullscreen().then(()=>{ownFullscreen=true;if(!document.documentElement.classList.contains('board-expanded'))resetBoardSize();}).catch(()=>{});
+  }
+  b.scrollIntoView?.({block:'start'});
+ });
+});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&['home','open','puz','end','ana','academy','progress'].includes(v))go(v);});
 $('skipContent').onclick=e=>{e.preventDefault();$('mainContent').focus?.();};
 function connectionStatus(){$('connectionStatus').classList.toggle('hide',navigator.onLine!==false);}
 addEventListener('online',connectionStatus);addEventListener('offline',connectionStatus);connectionStatus();
@@ -503,7 +537,7 @@ function renderRewards(){
 $('rewardDay').onclick=()=>{rewardPeriod='day';renderRewards();};
 $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home')renderHome();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(view==='home'||view==='progress'))renderHome();});
 function renderHome() {
   renderRewards();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();
   const d = new Date();
@@ -538,7 +572,10 @@ function renderHome() {
   ];
   let done = 0; items.forEach(i => done += Math.min(1, i[3] / i[4]));
   const pct = Math.round(done / 4 * 100);
-  $('hPlanPct').textContent = pct + ' %'; $('hPlanBar').style.width = pct + '%';
+  $('hPlanPct').textContent = pct + ' %'; $('hPlanBar').style.width = pct + '%';$('hPlanTrack').setAttribute('aria-valuenow',String(pct));
+  const next=items.find(i=>i[3]<i[4]);
+  $('homeStart').textContent=next?'Commencer : '+next[1]:'Revoir mes entraînements';
+  $('homeStart').onclick=()=>navigate(next?next[0]:'progress');
   $('tiles').innerHTML = items.map(i => `<button class="tile ${i[5]}" data-v="${i[0]}">${ICO[i[0]]}<h3>${i[1]}</h3><p>${i[2]}</p><div class="prog">${Math.min(i[3], i[4])} / ${i[4]}${i[3] >= i[4] ? ' · fait ✓' : ''}</div><div class="bar"><i style="width:${Math.min(100, i[3] / i[4] * 100)}%"></i></div></button>`).join('');
   // Parties
   const mg = myGames();
@@ -568,7 +605,7 @@ function renderHome() {
 }
 setTimeout(() => homeRO.observe($('insProg')), 0);
 $('reviewCount').onclick=()=>{pz.src='base';pz.th='review';pz.p=null;go('puz');};
-$('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) go(b.dataset.v); });
+$('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) navigate(b.dataset.v); });
 
 /* Répertoire personnel : tes coups les plus joués, vérifiés par Stockfish */
 const fkey = f => f.split(' ').slice(0, 4).join(' ');
@@ -677,7 +714,7 @@ function renderWeak() {
     else go(a); };
 }
 function chart(svg, pts, col) {
-  const W = svg.clientWidth || 300, H = 90; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const W = svg.clientWidth || 300, H = 90; svg.setAttribute('role','img');svg.setAttribute('aria-label',pts.length<2?'Pas encore assez de données':('Évolution : '+pts[0][1]+' à '+pts.at(-1)[1]+' points, '+pts.length+' relevés.')); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   if (pts.length < 2) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6">Pas encore assez de données</text>`; return; }
   const ys = pts.map(p => p[1]), mn = Math.min(...ys), mx = Math.max(...ys), sp = Math.max(20, mx - mn);
   const X = i => 4 + i / (pts.length - 1) * (W - 8), Y = v => H - 14 - (v - mn) / sp * (H - 30);
@@ -691,10 +728,10 @@ function renderProg() {
   const step = Math.max(1, Math.floor(eg.length / 60)), ep = eg.filter((p, i) => i % step === 0 || i === eg.length - 1);
   const ph = (S.pzHist || []).map(([d, e]) => [d.slice(5).split('-').reverse().join('/'), e]);
   const days = []; for (let i = 27; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); const k = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); const t = S.days[k]; days.push(t ? t.pz + t.ln + t.eg + t.an : 0); }
-  $('insProg').innerHTML = `<h3>Ta progression</h3><div class="lbl">Elo Chess.com${cat ? ' · ' + CAT[cat] : ''}</div><svg class="chart" id="chElo"></svg><div class="lbl" style="margin-top:8px">Elo problèmes</div><svg class="chart" id="chPz"></svg><div class="lbl" style="margin-top:8px">Activité des 4 dernières semaines</div><div class="days">${days.map(v => `<i style="opacity:${v ? Math.min(1, .3 + v / 15) : 1}" class="${v ? 'on' : ''}" title="${v} exercices"></i>`).join('')}</div>`;
-  chart($('chElo'), ep, '#2e6f8e'); chart($('chPz'), ph, '#e3120b');
+  $('insProg').innerHTML = `<h3>Ta progression</h3><div class="lbl">Elo Chess.com${cat ? ' · ' + CAT[cat] : ''}</div><svg class="chart" id="chElo"></svg><div class="lbl" style="margin-top:8px">Elo problèmes</div><svg class="chart" id="chPz"></svg><div class="lbl" style="margin-top:8px">Activité des 4 dernières semaines</div><div class="days" role="img" aria-label="${days.filter(Boolean).length} jours actifs sur 28, ${days.reduce((a,b)=>a+b,0)} activités">${days.map(v => `<i style="opacity:${v ? Math.min(1, .3 + v / 15) : 1}" class="${v ? 'on' : ''}" title="${v} exercices"></i>`).join('')}</div>`;
+  chart($('chElo'), ep, 'var(--pri)'); chart($('chPz'), ph, 'var(--acc)');
 }
-const homeRO = new ResizeObserver(() => { if (view === 'home') { try { renderProg(); } catch (e) {} } });
+const homeRO = new ResizeObserver(() => { if (view === 'progress') { try { renderProg(); } catch (e) {} } });
 
 /* ---------- Ouvertures ---------- */
 let opRepBuildBusy=false;
@@ -785,7 +822,7 @@ function opSelectLine(rep,i,scroll=false){
  if(!C.openingGroup(rep)||!REP[rep]?.lines[i])return;
  if(rep!==curRep()&&!opSelectRep(rep))return;
  opStart(i);
- if(scroll&&window.matchMedia?.('(max-width: 899px)').matches)$('opBoardArea').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ if(scroll&&window.matchMedia?.('(max-width: 899px)').matches){$('opLibrary').open=false;$('opLineName').setAttribute('tabindex','-1');$('opLineName').focus?.({preventScroll:true});$('opBoardArea').scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
 }
 function opAdjacent(delta){
  const list=opResults(),at=list.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx),next=list[at+delta];
@@ -904,7 +941,7 @@ $('opMoves').addEventListener('click',e=>{const b=e.target.closest('[data-ply]')
 $('opBranches').addEventListener('click',e=>{const b=e.target.closest('[data-branch]');if(b)opBranch(+b.dataset.branch);});
 $('opFirst').onclick=()=>opSeek(0);$('opPrev').onclick=()=>opSeek(op.ply-1);$('opForward').onclick=()=>opSeek(op.ply+1);$('opLast').onclick=()=>opSeek(op.moves?.length);
 $('opPrevLine').onclick=()=>opAdjacent(-1);$('opNextLine').onclick=()=>opAdjacent(1);
-$('opBackLibrary').onclick=e=>{e.preventDefault();$('opLibrary').scrollIntoView({block:'start'});};
+$('opBackLibrary').onclick=e=>{e.preventDefault();$('opLibrary').open=true;$('opLibrary').scrollIntoView({block:'start'});$('opLibrarySummary').focus?.({preventScroll:true});};
 $('opAnalyse').onclick=()=>{if(opMode==='explore'&&op.line){anaLoadFen(op.c.fen());go('ana');}};
 $('opNext').onclick=()=>opStart();
 $('opRestart').onclick=()=>{if(op.line)opStart(op.idx);};
@@ -930,11 +967,11 @@ function weakThemes() {
 }
 function openPersonal(phase='all'){
   pz={...pz,src:'mine',minePhase:phase,mineMode:'ready',mineLast:null,p:null};
-  go('puz');
+  go('puz');$('pzFilters').open=true;
 }
 function renderPersonal(){
   const panel=$('pzPersonal'),replay=pz.p?.replay||pz.src==='mine'&&pz.mineMode==='replay';panel.classList.toggle('hide',pz.src!=='mine');
-  const effective=replay?'practice':pzMode;$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
+  const effective=replay?'practice':pzMode;$('pzFilterLabel').textContent=' · '+(pz.src==='mine'?'Mes parties':thName(pz.th))+' · '+({ranked:'Classé',practice:'Libre',exam:'Examen'}[effective]||'Classé');$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
   if(pz.src!=='mine')return;
   $('pzPhase').value=pz.minePhase||'all';$('pzPersonalMode').value=pz.mineMode||'ready';
   const q=C.personalQueue(S,pz.minePhase||'all',pz.mineMode||'ready'),c=q.counts;
@@ -1361,16 +1398,17 @@ function anaRefresh() {
   anaBoard.setChess(c, last);
   if (ana.rev && last) { const k = ana.rev.coach[ana.idx - 1]?.k; if (MK[k] && k !== 'best') anaBoard.marks = { [last.to]: { t: MK[k][0], c: MK[k][1] } }; anaBoard.render(); }
   $('anaFen').textContent = c.fen();
+  const activeMove=document.activeElement?.closest?.('#anaMoves')?document.activeElement?.dataset?.i:null;
   let s = ''; const n0 = +ana.start.split(' ')[5] || 1, t0 = ana.start.split(' ')[1];
   ana.mv.forEach((m, i) => {
     const ply = i + (t0 === 'b' ? 1 : 0);
     if (ply % 2 === 0) s += `<span class="n">${n0 + ply / 2}.</span>`; else if (i === 0) s += `<span class="n">${n0}…</span>`;
     let mk = ''; if (ana.rev) { const k = ana.rev.coach[i]?.k; if (MK[k] && k !== 'best') mk = `<b style="color:${MK[k][1]}">${MK[k][0]}</b>`; }
-    s += `<span data-i="${i + 1}" class="${i + 1 === ana.idx ? 'cur' : ''}">${esc(m.san)}${mk}</span> `;
+    s += `<button type="button" data-i="${i + 1}" class="${i + 1 === ana.idx ? 'cur' : ''}" aria-current="${i+1===ana.idx?'step':'false'}" ${ana.vs?'disabled':''}>${esc(m.san)}${mk}</button> `;
   });
   if (c.in_checkmate()) s += ' <b>Échec et mat</b>'; else if (c.in_draw()) s += ' <b>Nulle</b>';
   $('anaMoves').innerHTML = s || '<span class="mut">Joue un coup sur l\'échiquier ou charge une partie.</span>';
-  const cur = $('anaMoves').querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  if(activeMove)$('anaMoves').querySelector(`[data-i="${activeMove}"]`)?.focus?.({preventScroll:true});
   $('anaVs').textContent = ana.vs ? 'Arrêter la partie' : 'Jouer contre Stockfish';renderVsPanel();
   if (ana.rev) {anaGraph();renderCoachLesson();}
   if (view === 'ana'&&!ana.vs) anaEval(c);else if(ana.vs){eng.cancel('ana');$('anaDepth').textContent='';$('anaBar').style.width='50%';}
@@ -1422,8 +1460,9 @@ function anaEval(c) {
    let lastRender=-Infinity;
    function render(lines,d,force=false){
     if(!current()||!lines[0]||!force&&Date.now()-lastRender<120)return;
-    lastRender=Date.now();$('anaDepth').textContent='profondeur '+d;
-    $('anaPv').innerHTML=lines.filter(Boolean).map(l=>`<div class="pv" data-u="${esc(l.pv[0])}"><b class="${scoreNum(l.s)<0?'neg':''}">${scoreTxt(l.s)}</b><span>${esc(pvSan(fen,l.pv,8))}</span></div>`).join('');
+    const activePV=document.activeElement?.closest?.('#anaPv')?document.activeElement?.dataset?.u:null;lastRender=Date.now();$('anaDepth').textContent='profondeur '+d;
+    $('anaPv').innerHTML=lines.filter(Boolean).map(l=>`<button type="button" class="pv" data-u="${esc(l.pv[0])}" aria-label="Jouer ${esc(pvSan(fen,l.pv,1))}"><b class="${scoreNum(l.s)<0?'neg':''}">${scoreTxt(l.s)}</b><span>${esc(pvSan(fen,l.pv,8))}</span></button>`).join('');
+    if(activePV&&C.validUci(activePV))$('anaPv').querySelector(`[data-u="${activePV}"]`)?.focus?.({preventScroll:true});
     const v=scoreNum(lines[0].s),p=50+50*(2/(1+Math.exp(-0.004*v))-1);$('anaBar').style.width=p+'%';
     const b=lines[0].pv[0];anaBoard.arrows([{from:b.slice(0,2),to:b.slice(2,4),color:'#2e6f8e',op:.75}]);
    }
@@ -1692,20 +1731,15 @@ function openSettings() {
   const palette=[['bois','Bois','#f0d9b5','#b58863'],['noyer','Noyer','#e8c99b','#8b5a2b'],['vert','Vert','#e9edcc','#779954'],['bleu','Bleu','#dee3e6','#8ca2ad'],['gris','Gris','#e4e4e4','#a0a0a0'],['sauge','Sauge','#edf1d9','#6e9178'],['ardoise','Ardoise','#dce7ed','#52738a'],['ivoire','Ivoire','#fff6e2','#6c543e']];
   const preview='<div class="settings-preview" aria-hidden="true">'+['wp','bn','','bk','','wn','bp','wk'].map((piece,i)=>'<span class="'+(i===1?'preview-last':i===2?'preview-target':'')+'">'+(piece?'<svg viewBox="0 0 40 40"><use href="#p-'+piece+'"/></svg>':'')+'</span>').join('')+'</div>';
   showGen('Réglages', `
-    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>
-    <div class="field"><label>Programme du coach</label><button class="btn sm sec" id="setGoals">Mes objectifs hebdomadaires</button></div>
-    <div class="field"><label>Couleurs de l'échiquier</label>${preview}<div class="opts" data-k="board">${palette.map(([v,l,c1,c2])=>`<button type="button" data-v="${v}" aria-pressed="${PREF.board===v}"><i class="swatch" aria-hidden="true" style="--sw1:${c1};--sw2:${c2}"></i>${l}</button>`).join('')}</div></div>
-    <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>
-    <div class="field"><label>Taille de l'échiquier</label>${opt('boardSize',[['compact','Compact'],['standard','Standard'],['large','Grand']])}<div class="tiny mut">La taille s’adapte à la largeur disponible.</div></div>
-    <div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div>
-    <div class="field"><label>Échiquier</label>${opt('targets',[[true,'Coups possibles visibles'],[false,'Masquer les coups possibles']])}${opt('lastMove',[[true,'Dernier coup visible'],[false,'Masquer le dernier coup']])}${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div>
-    <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
+<details class="settings-group" open><summary>Apparence et lisibilité</summary>    <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>    <div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div></details>
+<details class="settings-group"><summary>Profil et objectifs</summary>    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>    <div class="field"><label>Programme du coach</label><button class="btn sm sec" id="setGoals">Mes objectifs hebdomadaires</button></div></details>
+<details class="settings-group"><summary>Échiquier et commandes</summary>    <div class="field"><label>Couleurs de l'échiquier</label>${preview}<div class="opts" data-k="board">${palette.map(([v,l,c1,c2])=>`<button type="button" data-v="${v}" aria-pressed="${PREF.board===v}"><i class="swatch" aria-hidden="true" style="--sw1:${c1};--sw2:${c2}"></i>${l}</button>`).join('')}</div></div>    <div class="field"><label>Taille de l'échiquier</label>${opt('boardSize',[['compact','Compact'],['standard','Standard'],['large','Grand']])}<div class="tiny mut">La taille s’adapte à la largeur disponible.</div></div>    <div class="field"><label>Échiquier</label>${opt('targets',[[true,'Coups possibles visibles'],[false,'Masquer les coups possibles']])}${opt('lastMove',[[true,'Dernier coup visible'],[false,'Masquer le dernier coup']])}${opt('sound', [[true, 'Sons activés'], [false, 'Sans son']])}${opt('anim', [[true, 'Coups animés'], [false, 'Sans animation']])}${opt('coords', [[true, 'Coordonnées'], [false, 'Sans coordonnées']])}</div></details>
+<details class="settings-group"><summary>Sauvegarde et installation</summary>    <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
       <button class="btn sm sec" id="setPersist">Protéger le stockage local</button><div class="small mut" id="persistMsg" role="status"></div><div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button><button class="btn sm ghost" id="setExpAll">Exporter tous les profils</button></div>
-      <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>
-    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>
-    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
-    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 3.0 (candidate) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+      <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
+<details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
+</details>
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 3.1 (candidate) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -1927,7 +1961,7 @@ $('weekEdit').onclick=openCoachGoals;
 function start(snap) {
   mergeMyRep();
   const v = (snap && snap.view) || location.hash.slice(1);
-  go(['home', 'open', 'puz', 'end', 'ana', 'academy'].includes(v) ? v : 'home');
+  go(['home', 'open', 'puz', 'end', 'ana', 'academy', 'progress'].includes(v) ? v : 'home');
   if (!profile) openOnb(1);
   else if (profile.user && Date.now() - (S.lastSync || 0) > 3 * 36e5) homeSync(true);
 }
