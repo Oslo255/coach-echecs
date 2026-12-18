@@ -322,6 +322,22 @@ function analyseMoves(R){
   return {k,loss:played===best?0:loss,before,after,best,phase};
  });
 }
+// A known prefix is a catalogue match, not a proof of optimal play.
+function openingPrefixes(reps){
+ const out=new Set();
+ for(const [key,r] of Object.entries(reps||{})){
+  if(key.startsWith('my_')||!Array.isArray(r?.lines))continue;
+  for(const line of r.lines){let prefix='';for(const san of String(line[1]||'').split(' ').filter(Boolean)){prefix+=(prefix?' ':'')+san;out.add(prefix);}}
+ }
+ return out;
+}
+function moveBadgeKind(evaluation,book=false,mate=false){
+ if(mate)return 'mate';
+ const k=evaluation?.k;
+ if(['blunder','mistake','inacc'].includes(k))return k;
+ if(book)return 'book';
+ return ['best','ok'].includes(k)?k:'unknown';
+}
 function reviewSummary(R,side){
  const phases={op:{n:0,e:0},mid:{n:0,e:0},end:{n:0,e:0}};
  let n=0,loss=0,major=0;
@@ -463,5 +479,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

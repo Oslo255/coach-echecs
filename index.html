@@ -431,6 +431,8 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <div>
       <div class="evalbar"><i id="anaBar"></i></div>
       <div class="board-toolbar"><span class="board-turn" id="anaBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ana" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="anaBoard"></div></div>
+      <p class="move-quality-status" id="anaMoveQuality" role="status" aria-live="polite"></p>
+      <details class="move-quality-legend small"><summary>Signification des symboles</summary><p>♟ Théorique (répertoire local) · ★ Meilleur coup Stockfish · ✓ Bon coup · ?! Imprécision · ? Erreur · ?? Gaffe · # Mat · – Non évalué.</p><p>En analyse libre, les évaluations arrivent après le calcul du moteur. La revue complète évalue tous les coups ; les symboles sont indicatifs. En mode sans aide, aucune évaluation pendant la partie.</p></details>
       <div class="ctl">
         <button class="btn sec sm" id="anaFirst" aria-label="Début"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
         <button class="btn sec sm" id="anaPrev" aria-label="Coup précédent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5v14L6 12z"/></svg></button>
