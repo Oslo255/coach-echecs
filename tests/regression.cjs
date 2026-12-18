@@ -398,14 +398,14 @@ test('V2.8 : navigation conserve les six destinations et la feuille de style loc
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.0/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.1/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
 test('V2.8 : état hors ligne calculé sur les réponses réellement mises en cache',async()=>{
  const handlers={},keys=new Set(),messages=[];
- const cache={match:async u=>keys.has(u)?{ok:true}:undefined,addAll:async urls=>urls.forEach(u=>keys.add(u)),put:async u=>keys.add(u)};
- const ctx=vm.createContext({URL,location:{origin:'https://example.test'},self:{registration:{scope:'https://example.test/coach/'},addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>cache},fetch:async()=>({ok:true})});
+ const cache={match:async u=>keys.has(u)?{ok:true}:undefined,addAll:async urls=>urls.forEach(u=>keys.add(u.url||u)),put:async u=>keys.add(u)};
+ const ctx=vm.createContext({URL,Request,location:{origin:'https://example.test'},self:{registration:{scope:'https://example.test/coach/'},addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>cache},fetch:async()=>({ok:true})});
  vm.runInContext(read('sw.js'),ctx);
  const fire=async(type)=>{let work;handlers.message({data:{type},ports:[{postMessage:m=>messages.push(m)}],waitUntil:p=>work=p});await work;return messages.at(-1);};
  const empty=await fire('OFFLINE_STATUS');assert.equal(empty.ready,false);assert.equal(empty.cached,0);
@@ -467,4 +467,51 @@ test('V2.9 : changement d’année et comparaison d’erreurs avec échantillons
  const s=C.defaults(), now=new Date(2027,0,1,12);
  for(const [day,base,err] of [[22,'p',4],[29,'c',2]])for(let i=0;i<3;i++)s.coachReviews.push({id:base+i,at:+new Date(2026,11,day,12),n:10,major:err,quality:80,side:'w',phases:{op:{n:10,e:err},mid:{n:0,e:0},end:{n:0,e:0}}});
  const R=C.weeklyCoachReport(s,now);assert.equal(R.start,'2026-12-28');assert.equal(R.prevStart,'2026-12-21');assert.equal(R.current.errorRate,20);assert.equal(R.previous.errorRate,40);assert.equal(R.compare.errors,-20);
+});
+
+test('V3.0 : validation FEN couvre le catalogue et les positions incohérentes',()=>{
+ assert.ok(C.safeFen(Chess,C.START));
+ for(const p of [...puzzles,...data.PUZ])assert.ok(C.safeFen(Chess,p[0]),p[0]);
+ for(const e of data.EG)assert.ok(C.safeFen(Chess,e.fen));
+ for(const f of [
+ '8/8/8/8/8/8/8/4K3 w - - 0 1',
+ '4k3/8/8/8/8/8/4k3/4K3 w - - 0 1',
+ 'P3k3/8/8/8/8/8/8/4K3 w - - 0 1',
+ '4k3/8/8/8/8/8/8/4K3 w K - 0 1',
+ '4k3/8/8/8/8/8/8/4K3 w - e6 0 1',
+ '8/8/8/8/8/8/4k3/4K3 w - - 0 1',
+ '4k3/8/8/8/8/8/4Q3/4K3 w - - 0 1'
+ ])assert.equal(C.safeFen(Chess,f),false,f);
+ const c=new Chess();c.move('e4');assert.ok(C.safeFen(Chess,c.fen()));
+});
+test('V3.0 : validation options moteur et historique UCI',()=>{
+ assert.equal(C.safeEngineOptions(Chess,C.START,{depth:12}).depth,12);
+ for(const opts of [{depth:999},{multipv:0},{skill:21},{movetime:16000},{searchmoves:['e2e4\nquit']},{position:'position fen '+C.START+'\nquit'},{position:'position fen '+C.START+' moves e2e4'},{position:'position fen '+C.START+' moves nonsense'}])assert.equal(C.safeEngineOptions(Chess,C.START,opts),null);
+ const c=new Chess();c.move('e4');assert.ok(C.safeEngineOptions(Chess,c.fen(),{position:'position fen '+C.START+' moves e2e4'}));
+});
+test('V3.0 : PGN borné et identifiants historiques préservés',()=>{
+ const c=context(),p='[White "Alice"]\n[Black "Bob"]\n[Link "__proto__"]\n[WhiteElo "99999"]\n\n1. e4 (1. d4 (1. c4) d5) e5 1-0';
+ const g=c.parsePGN(p)[0];assert.ok(g);assert.notEqual(g.id,'__proto__');assert.equal(g.we,0);assert.equal(g.m.join(' '),'e4 e5');
+ assert.equal(C.importedGameId('https://example.test/partie/1',[]),'https://example.test/partie/1');
+ for(const id of ['__proto__','constructor','prototype','a\nb'])assert.equal(C.safeGameId(id),false);
+ assert.equal(c.parsePGN('[White "Alice"]\n[Black "Bob"]\n\n1. e4 '+ ' '.repeat(530000)+'e5 1-0').length,0);
+});
+test('V3.0 : installation cache sans réutilisation HTTP et activation explicite',async()=>{
+ const handlers={},requests=[];let skips=0;
+ const ctx=vm.createContext({URL,Request,self:{registration:{scope:'https://example.test/coach/'},addEventListener:(k,fn)=>handlers[k]=fn,skipWaiting:async()=>{skips++;}},caches:{open:async()=>({addAll:async req=>requests.push(...req)})}});
+ vm.runInContext(read('sw.js'),ctx);
+ let pending;handlers.install({waitUntil:p=>pending=p});await pending;
+ assert.ok(requests.length>10);assert.ok(requests.every(r=>r.cache==='reload'));assert.equal(skips,0);
+ handlers.message({data:{type:'UPDATE_NOW'},waitUntil:p=>pending=p});await pending;assert.equal(skips,1);
+});
+test('V3.0 : politique de sécurité et mise à jour présentes dans les ressources locales',()=>{
+ const html=read('index.html');assert.match(html,/Content-Security-Policy/);assert.match(html,/connect-src 'self' https:\/\/api\.chess\.com/);assert.match(html,/object-src 'none'/);assert.match(html,/id="updateApply"/);assert.match(source,/controllerchange/);assert.match(source,/storage\.persist/);
+});
+test('V3.0 : catalogue de maîtres épuisé, rejeu sans réinitialiser la progression',()=>{
+ const state=C.defaults();for(let i=0;i<data.PUZ.length;i++)state.pzDone['b'+i]=true;
+ const before=JSON.stringify(state.pzDone),elo=state.pzElo;
+ const ctx=vm.createContext({C,S:state,PUZ:data.PUZ,LDB:[],pz:{src:'base',th:'master'}});
+ vm.runInContext(source.slice(source.indexOf('function pzPick()'),source.indexOf('async function pzNext()'))+source.slice(source.indexOf('function pzResult('),source.indexOf('\n}',source.indexOf('function pzResult('))+2),ctx);
+ const p=ctx.pzPick();assert.equal(p.replay,true);assert.ok(state.pzDone[p.key]);ctx.pz.p=p;
+ assert.equal(ctx.pzResult(true),0);assert.equal(state.pzElo,elo);assert.equal(JSON.stringify(state.pzDone),before);
 });

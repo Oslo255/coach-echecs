@@ -7,6 +7,6 @@ Les fichiers tiers sont repris sans modification binaire depuis le dépôt Oslo2
 - Pièces Cburnett via cm-chessboard : CC BY-SA 3.0 selon le dépôt d'origine. https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent ; https://creativecommons.org/licenses/by-sa/3.0/ . Vérifier les détails de provenance et d'attribution exacts avant diffusion.
 - Problèmes : Lichess (linrock/lichess-puzzle-db), chess-console-puzzles (MIT selon le README d'origine). Vérifier l'instantané, les licences et notices correspondantes avant distribution. https://github.com/linrock/lichess-puzzle-db
 - API Chess.com : projet indépendant, non affilié. https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it
-- Polices Inter et Source Serif 4 chargées via Google Fonts ; documenter les licences et les fichiers exacts si les polices sont intégrées localement.
+- Polices système depuis la V2.8 ; aucune police Google Fonts chargée ou redistribuée dans cette version.
 
 La licence du code original de l'application n'est pas modifiée par cette version. Cet inventaire est préparatoire, pas un avis juridique ni une certification de conformité.
