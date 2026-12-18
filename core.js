@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),academy:{},trainingGames:[],coachGoals:coachGoalDefaults()});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),academy:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults()});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -31,6 +31,23 @@ function rewardId(value){
  let h=14695981039346656037n;
  for(const ch of String(value)){h=BigInt.asUintN(64,(h^BigInt(ch.codePointAt(0)))*1099511628211n);}
  return h.toString(16).padStart(16,'0');
+}
+const trophyKey=(kind,key)=>kind+':'+rewardId(key);
+const trophyKinds=['opening','lesson','final'];
+function validTrophies(map){
+ return isObj(map)&&Object.keys(map).length<=6000&&Object.entries(map).every(([k,t])=>isObj(t)&&trophyKinds.includes(t.kind)&&new RegExp('^'+t.kind+':[0-9a-f]{16}$').test(k)&&text(t.title,400)&&t.title.trim()&&[1,2].includes(t.rank)&&(t.kind!=='opening'||t.rank===2)&&(t.at===null||Number.isInteger(t.at)&&number(t.at,0,8.64e15)));
+}
+function trophyFor(state,kind,key){return state.trophies?.[trophyKey(kind,key)]||null;}
+function unlockTrophy(state,kind,key,title,rank,at=Date.now()){
+ if(!trophyKinds.includes(kind)||!text(key,4500)||!key||!text(title,400)||!title.trim()||![1,2].includes(rank)||(kind==='opening'&&rank!==2)||!(at===null||Number.isInteger(at)&&number(at,0,8.64e15)))return false;
+ const map=state.trophies??(state.trophies={}),id=trophyKey(kind,key),old=map[id];
+ if((old?.rank||0)>=rank||(!old&&Object.keys(map).length>=6000))return false;
+ map[id]={kind,title,rank,at};return true;
+}
+function trophySummary(state){
+ const counts={opening:0,lesson:0,final:0},items=Object.values(state.trophies||{}).filter(t=>t&&trophyKinds.includes(t.kind)).sort((a,b)=>(b.at??-1)-(a.at??-1)||a.title.localeCompare(b.title,'fr'));
+ for(const t of items)counts[t.kind]++;
+ return {counts,items,gold:items.filter(t=>t.rank===2).length};
 }
 function rewardValid(r){
  if(!isObj(r)||!Number.isSafeInteger(r.total)||r.total<0||!isObj(r.counts)||!isObj(r.days))return false;
@@ -179,6 +196,7 @@ function validateBackup(d,Chess){
  if(!Array.isArray(state.trainingGames)||state.trainingGames.length>60||new Set(state.trainingGames.map(g=>g?.id)).size!==state.trainingGames.length||!state.trainingGames.every(g=>validTraining(g,Chess)))throw Error('parties d’entraînement invalides');
  if(!validCoachGoals(state.coachGoals))throw Error('objectifs hebdomadaires invalides');
  if(!validAcademy(state.academy))throw Error('progression de l’académie invalide');
+ if(!validTrophies(state.trophies))throw Error('trophées invalides');
  if(!rewardValid(state.rewards))throw Error('récompenses invalides');
  if(!Array.isArray(state.coachReviews)||state.coachReviews.length>100||!state.coachReviews.every(x=>isObj(x)&&text(x.id,4000)&&number(x.at,0,8.64e15)&&['w','b'].includes(x.side)&&number(x.n,1,1500)&&number(x.quality,0,100)&&number(x.major,0,x.n)&&isObj(x.phases)&&['op','mid','end'].every(k=>isObj(x.phases[k])&&number(x.phases[k].n,0,x.n)&&number(x.phases[k].e,0,x.phases[k].n))&&Object.values(x.phases).length===3&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].n,0)===x.n&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].e,0)===x.major))throw Error('bilans du coach invalides');
  return {profile:p,state,pref,games};
@@ -445,5 +463,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

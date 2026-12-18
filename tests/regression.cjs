@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','academy','progress','home'])app.go(key);
@@ -67,15 +67,15 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
  await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
- app.go('academy');assert.equal(get('acProgress').textContent,'0 / 12');assert.match(get('acList').innerHTML,/Contrôler le centre/);
+ app.go('academy');assert.equal(get('acProgress').textContent,'0 / 36');assert.match(get('acList').innerHTML,/Contrôler le centre/);
  const xpBefore=st.rewards.total,eloBefore=st.pzElo;
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
  app.acMove(C.uciObj('g1f3'));assert.equal(app.academyState().score,0);
  app.acMove(C.uciObj('e2e4'));get('acNext').onclick();get('acHint').onclick();app.acMove(C.uciObj('e7e5'));get('acNext').onclick();
- app.acAnswer(0);get('acNext').onclick();assert.equal(st.academy.centre.best,1);assert.match(get('acResultTitle').textContent,/Cours terminé/);
- get('acResultAgain').onclick();app.acMove(C.uciObj('d2d4'));app.acNext();app.acMove(C.uciObj('d7d5'));app.acNext();app.acAnswer(0);app.acNext();app.acNext();assert.equal(st.academy.centre.best,3);assert.equal(st.academy.centre.attempts,2);
+ app.acAnswer(0);get('acNext').onclick();assert.equal(st.academy.centre.best,1);assert.equal(C.trophyFor(st,'lesson','centre').rank,1);assert.match(get('acResultTitle').textContent,/Cours terminé/);
+ get('acResultAgain').onclick();app.acMove(C.uciObj('d2d4'));app.acNext();app.acMove(C.uciObj('d7d5'));app.acNext();app.acAnswer(0);app.acNext();app.acNext();assert.equal(st.academy.centre.best,3);assert.equal(st.academy.centre.attempts,2);assert.equal(C.trophyFor(st,'lesson','centre').rank,2);assert.equal(C.trophySummary(st).items.length,1);assert.match(get('trophySummary').textContent,/1 or/);
  assert.equal(st.pzElo,eloBefore);assert.equal(st.rewards.total,xpBefore);assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).state.academy.centre.best,3);
- get('acResultBack').onclick();assert.equal(get('acProgress').textContent,'1 / 12');app.go('home');assert.equal(get('academyHomeProgress').textContent,'1 / 12 compétences validées');
+ get('acResultBack').onclick();assert.equal(get('acProgress').textContent,'1 / 36');app.go('home');assert.equal(get('academyHomeProgress').textContent,'1 / 36 compétences validées');
  app.go('ana');const originalRun=app.eng.run;let resolveReply;
  app.eng.run=(fen,opt)=>opt.key==='vs'?new Promise(r=>resolveReply=r):Promise.resolve(null);
  app.vsStart(C.START,'w',5,'free');assert.equal(get('vsHint').disabled,true);
@@ -105,6 +105,11 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  assert.match(get('weekBasis').textContent,/Priorité choisie : Finale/);
  app.openCoachGoals();for(let d=0;d<7;d++)get('weekDay'+d).checked=false;
  get('weekSave').onclick();assert.match(get('weekMsg').textContent,/au moins un jour/);
+ app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);const opening=app.openingState();const openingKey=opening.rep+':'+opening.line[1];
+ st.rep[openingKey]={b:4,due:0};opening.errs=0;opening.helped=false;opening.learn=false;app.opDone();assert.equal(C.trophyFor(st,'opening',openingKey).rank,2);app.opDone();
+ app.go('end');const endId=vm.runInContext('EG[0].id',ctx);app.egStart(endId);app.egState().assisted=true;app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,1);app.egStart(endId);app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,2);
+ app.go('progress');assert.match(get('trophySummary').textContent,/3 trophées/);assert.equal(C.trophySummary(st).gold,3);
+ delete st.trophies;st.trophies={};app.migrateTrophies();assert.equal(C.trophyFor(st,'opening',openingKey).rank,2);assert.equal(C.trophyFor(st,'final',endId).rank,1);assert.equal(C.trophyFor(st,'lesson','centre').rank,2);
  app.launchCoachOpening({rep:'b_e5',i:0});assert.equal(app.openingState().rep,'b_e5');assert.equal(app.openingState().idx,0);app.go('home');
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
  assert.match(get('genB').innerHTML,/settings-preview/);assert.match(get('genB').innerHTML,/Contraste renforcé/);assert.match(get('genB').innerHTML,/Installer Coach échecs/);
@@ -297,13 +302,13 @@ test('Extraction réelle du coup joué et de la correction : donnée légale, au
  const incomplete={...R,ev:[{...R.ev[0],depth:4},R.ev[1]]};assert.equal(ctx.harvest({...g,id:'g2'},incomplete),0);
 });
 
-test('Académie : 12 cours, 24 positions valides et non terminales, 12 QCM et solutions jouables',()=>{
- assert.equal(A.lessons.length,12);assert.equal(new Set(A.lessons.map(l=>l.id)).size,12);
- for(const lv of [1,2,3])assert.equal(A.lessons.filter(l=>l.level===lv).length,4);
+test('Académie : 36 cours, 72 positions valides et non terminales, 36 QCM et solutions jouables',()=>{
+ assert.equal(A.lessons.length,36);assert.equal(new Set(A.lessons.map(l=>l.id)).size,36);
+ for(const lv of [1,2,3])assert.equal(A.lessons.filter(l=>l.level===lv).length,12);
  for(const l of A.lessons){
   assert.equal(l.tasks.length,2);assert.equal(l.quiz.choices.length,3);assert.ok(l.quiz.correct>=0&&l.quiz.correct<3);
   assert.ok(l.theory&&l.quiz.explanation);
-  for(const t of l.tasks){const c=new Chess();assert.ok(c.load(t.fen),l.id);assert.ok(!c.game_over(),l.id);assert.ok(t.answers.length);for(const u of t.answers)assert.ok(A.evaluate(Chess,t,u),l.id+' '+u);assert.equal(A.evaluate(Chess,t,'a1a1'),false);}
+  for(const t of l.tasks){const c=new Chess();assert.ok(c.load(t.fen),l.id);assert.ok(C.safeFen(Chess,t.fen),l.id);assert.ok(!c.game_over(),l.id);assert.ok(t.answers.length);for(const u of t.answers)assert.ok(A.evaluate(Chess,t,u),l.id+' '+u);assert.equal(A.evaluate(Chess,t,'a1a1'),false);}
  }
 });
 test('Académie : accepter tous les mats légaux et refuser un coup légal hors consigne',()=>{
@@ -399,7 +404,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.2/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.3/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -551,4 +556,32 @@ test('V3.1 : contraste de la palette texte et boutons dans les deux thèmes',()=
  const l=hex=>{const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
  const contrast=(a,b)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
  for(const [a,b] of [['#182b24','#fffefa'],['#4a6257','#f4f3ed'],['#ffffff','#255c42'],['#f0f5ef','#1c2b25'],['#b8c9bd','#111d19'],['#13271c','#b6dfa9'],['#d4e5d7','#17372b'],['#78500a','#fffefa'],['#f3cc81','#1c2b25']])assert.ok(contrast(a,b)>=4.5,a+' on '+b);
+});
+
+test('V3.2 : trophées permanents, uniques, améliorables et compatibles avec les sauvegardes',()=>{
+ const s=C.defaults();const xp=s.rewards.total;
+ assert.equal(C.unlockTrophy(s,'opening','x','Variante',1),false);
+ assert.equal(C.unlockTrophy(s,'opening','x','Variante',2,null),true);
+ assert.equal(C.unlockTrophy(s,'opening','x','Variante',2),false);
+ s.rep.x={b:0,due:0};assert.equal(C.trophyFor(s,'opening','x').rank,2);
+ assert.equal(C.unlockTrophy(s,'lesson','centre','Centre',1,100),true);
+ assert.equal(C.unlockTrophy(s,'lesson','centre','Centre',2,200),true);
+ assert.equal(C.unlockTrophy(s,'lesson','centre','Centre',1,300),false);
+ assert.equal(C.unlockTrophy(s,'final','x','Finale',1),true);
+ assert.equal(C.trophySummary(s).items.length,3);assert.equal(C.trophySummary(s).gold,2);assert.equal(s.rewards.total,xp);
+ const b={app:'coach-echecs',v:2,profile:null,state:s,pref:C.prefDefaults(),games:[]};
+ assert.deepEqual(C.validateBackup(b,Chess).state.trophies,s.trophies);
+ const old=structuredClone(b);delete old.state.trophies;assert.deepEqual(C.validateBackup(old,Chess).state.trophies,{});
+ const bad=structuredClone(b);Object.values(bad.state.trophies)[0].rank=3;assert.throws(()=>C.validateBackup(bad,Chess),/trophées/);
+});
+test('V3.2 : catalogue par niveau, thème, recherche accent-insensible et avancement',()=>{
+ const flat=groups=>groups.flatMap(g=>g.groups.flatMap(c=>c.lessons));
+ assert.equal(flat(A.catalog()).length,36);
+ assert.equal(flat(A.catalog({}, {level:2})).length,12);
+ assert.ok(flat(A.catalog({}, {category:'end'})).every(l=>l.category==='end'));
+ assert.ok(flat(A.catalog({}, {query:'echec'})).length>0);
+ const p={centre:{best:3,attempts:1},roque:{best:1,attempts:1}};
+ assert.deepEqual(flat(A.catalog(p,{status:'done'})).map(l=>l.id),['centre']);
+ assert.deepEqual(flat(A.catalog(p,{status:'review'})).map(l=>l.id),['roque']);
+ assert.equal(flat(A.catalog(p,{status:'new'})).length,34);
 });

@@ -123,7 +123,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <div class="bar" role="progressbar" aria-label="Progression de la séance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hPlanTrack"><i id="hPlanBar" style="width:0"></i></div>
     </div>
   </div>
-  <div class="home-actions"><button class="btn start-session" id="homeStart">Commencer ma séance <span aria-hidden="true">→</span></button><button class="btn sec" id="homeProgress">Ma progression</button></div>
+  <div class="home-actions"><button class="btn start-session" id="homeStart">Commencer ma séance <span aria-hidden="true">→</span></button><button class="btn sec" id="homeProgress">Ma progression <span class="small" id="homeTrophyCount"></span></button></div>
   <div class="home-section-head"><h2>Mon entraînement</h2></div>
   <div class="tiles" id="tiles"></div>
   <div class="home-quick">
@@ -156,6 +156,12 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="card" id="insWeak"></div>
     <div class="card" id="insOpen"></div>
   </div>
+  <section class="card trophy-panel" aria-labelledby="trophyTitle">
+    <h3 id="trophyTitle">🏆 Mes trophées</h3><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
+    <p class="small">Or : variante maîtrisée au niveau 5, leçon 3/3 ou finale réussie sans aide. Argent : leçon terminée ou finale réussie avec aide. Un trophée acquis reste dans ta collection.</p>
+    <label class="trophy-filter">Afficher les trophées<select id="trophyFilter"><option value="all">Tous</option><option value="opening">Ouvertures</option><option value="lesson">Leçons</option><option value="final">Finales</option></select></label>
+    <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
+  </section>
   <section class="card reward-panel" aria-labelledby="rewardTitle">
     <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
     <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
@@ -484,8 +490,14 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <nav class="section-nav" aria-label="Apprentissage"><button type="button" data-v="open">Ouvertures</button><button type="button" data-v="academy" aria-current="page">Académie</button></nav>
   <div class="sect-h"><h2>Académie</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
-    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
-    <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Fondamentaux</button><button data-level="2" aria-pressed="false">Tactique</button><button data-level="3" aria-pressed="false">Stratégie</button></div>
+    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="36" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
+    <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Débutant</button><button data-level="2" aria-pressed="false">Intermédiaire</button><button data-level="3" aria-pressed="false">Avancé</button></div>
+    <div class="ac-control-grid">
+      <label>Rechercher une leçon<input id="acSearch" type="search" placeholder="Ex. roque, pion, mat"></label>
+      <label>Thème<select id="acCategory"><option value="all">Tous les thèmes</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
+      <label>Progression<select id="acStatus"><option value="all">Toutes</option><option value="new">À découvrir</option><option value="review">À revoir</option><option value="done">Validées</option></select></label>
+      <button id="acClear" class="btn sec">Effacer les filtres</button>
+    </div><p id="acCount" class="small mut" role="status"></p>
     <div id="acList" class="ac-list"></div>
   </div>
   <div id="acLesson" class="hide">

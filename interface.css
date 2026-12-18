@@ -330,3 +330,21 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 @media(max-width:600px){.hero .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .stat:last-child{grid-column:1/-1;display:flex;align-items:center;gap:8px}.hero .stat:last-child b{font-size:1.15rem}}
 .board-toolbar{justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .board-turn{font-size:.9375rem;color:var(--ink);font-weight:650;line-height:1.35}
+
+/* V3.2 — académie structurée et collection de trophées */
+.ac-list{grid-template-columns:1fr;gap:22px}
+.ac-group{display:grid;gap:12px;min-width:0}
+.ac-group h3{margin:0;border-bottom:1px solid var(--line);padding-bottom:8px}
+.ac-category h4{margin:0 0 8px;font-size:1rem;color:var(--ink)}
+.ac-category-grid,.trophy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.ac-category-grid .ac-card{width:100%;min-height:90px}
+.ac-control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
+.ac-control-grid label,.trophy-filter{display:grid;gap:5px;font-size:.9rem;font-weight:600;min-width:0}
+.ac-control-grid input,.ac-control-grid select,.trophy-filter select{width:100%;min-width:0;min-height:44px}
+.trophy-panel{display:grid;gap:10px;margin-top:16px}
+.trophy-panel h3,.trophy-panel p{margin:0}
+.trophy-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.trophy-card div{display:grid;gap:4px;overflow-wrap:anywhere;min-width:0}
+.trophy-medal{font-size:30px;flex-shrink:0}
+.trophy-mini{font-size:1em;white-space:nowrap;display:inline-block}
+#homeTrophyCount{display:block;font-weight:500;font-size:.78em}
