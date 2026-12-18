@@ -166,10 +166,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
     <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
     <p class="tiny mut" id="rewardNext"></p>
+    <div class="rank-card"><span id="rankIcon" class="rank-icon" aria-hidden="true">♟</span><div><h4 id="rankName">Apprenti</h4><p class="small mut" id="rankNext"></p><p class="tiny mut">Rang d’entraînement, indépendant de ton Elo.</p></div></div>
     <div class="reward-tabs" aria-label="Période des défis"><button id="rewardDay" aria-pressed="true">Aujourd'hui</button><button id="rewardWeek" aria-pressed="false">Cette semaine</button></div>
     <div id="rewardQuests" class="reward-quests"></div>
-    <h3 class="reward-subhead">Récompenses</h3><div id="rewardBadges" class="reward-badges"></div>
-    <details class="tiny mut"><summary>Comment gagner de l'XP ?</summary><p>Problème sans erreur ni indice : 5 XP (10 par jour). Variante mémorisée sans aide : 10 XP (3). Finale réussie sans indice ni annulation : 15 XP (2). Revue d'au moins 10 coups évalués : 20 XP (2). Une même activité ne compte qu'une fois par jour. Défis remis à zéro à minuit ou le lundi. L'XP commence en V2.4 et ne change pas ton Elo.</p></details>
+    <div class="mission-card" id="rewardMission"></div>
+    <div class="collection-head"><h3 class="reward-subhead">Collection de badges</h3><b id="badgeCount"></b></div>
+    <label class="trophy-filter">Filtrer les badges<select id="badgeFilter"><option value="all">Tous les badges</option><option value="earned">Obtenus</option><option value="locked">À débloquer</option><option value="common">Communs</option><option value="rare">Rares</option><option value="epic">Épiques</option><option value="legendary">Légendaires</option></select></label>
+    <div id="rewardBadges" class="reward-badges"></div><button id="badgeMore" class="btn sec hide">Voir plus de badges</button>
+    <details class="tiny mut"><summary>Comment gagner de l'XP ?</summary><p>Problème sans erreur ni indice : 5 XP (10 par jour). Variante mémorisée sans aide : 10 XP (3). Finale réussie sans indice ni annulation : 15 XP (2). Revue d'au moins 10 coups évalués : 20 XP (2). Une même activité ne compte qu'une fois par jour. Défis remis à zéro à minuit ou le lundi. Les missions donnent des distinctions, pas d’XP supplémentaire. Réussis 2 objectifs sur 4 par jour ou 3 sur 4 par semaine. Les missions ne sont pas obligatoires et les badges acquis restent dans ta collection. L'XP commence en V2.4 et ne change pas ton Elo.</p></details>
   </section>
 </section>
 
@@ -632,6 +636,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 </div>
 
 <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+<div class="achievement-notice hide" id="achievementNotice" role="status" aria-live="polite"></div>
 
 <link rel="stylesheet" href="interface.css">
 <script src="chess.js"></script>

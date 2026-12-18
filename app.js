@@ -23,6 +23,18 @@ S.coachGoals=C.coachGoals(S.coachGoals);
 S.pzReview=S.pzReview||{};S.attempts=Array.isArray(S.attempts)?S.attempts:[];
 for(const [key,value] of Object.entries(S.pzDone||{}))if(value===2&&!S.pzReview[key])S.pzReview[key]={box:0,due:0};
 const save = () => store.set('state', S);
+function saveAchievements(announce=true,rankBefore=null){
+ const old=S.achievements,{next,events}=C.advanceAchievements(S);
+ S.achievements=next;
+ const ok=save();if(!ok){S.achievements=old;return false;}
+ if(announce){
+   const rank=C.trainingRank(S.rewards.total),labels=[...events];
+   if(rankBefore&&rank.name!==rankBefore.name)labels.unshift('Nouveau rang : '+rank.name);
+   else if(rankBefore&&rank.level>rankBefore.level)labels.unshift('Niveau '+rank.level+' atteint !');
+   if(labels.length)celebrate(labels);
+ }
+ return true;
+}
 const today = () => { const k = todayKey(); if (!S.days[k]) S.days[k] = { pz: 0, ln: 0, eg: 0, an: 0 }; return S.days[k]; };
 let lastBumpSaved=true;
 function bump(kind, reward) {
@@ -32,10 +44,20 @@ function bump(kind, reward) {
     const yk = y.getFullYear() + '-' + String(y.getMonth()+1).padStart(2,'0') + '-' + String(y.getDate()).padStart(2,'0');
     S.streak = S.lastDay === yk ? S.streak + 1 : 1; S.lastDay = k;
   }
+  const rankBefore=C.trainingRank(S.rewards.total);
   const xp=reward?C.recordReward(S,kind,reward.id,reward.eligible):0;
-  lastBumpSaved=save(); renderHome(); return xp;
+  lastBumpSaved=saveAchievements(true,rankBefore); renderHome(); return xp;
 }
 
+let celebrationT;
+function celebrate(labels){
+ const e=$('achievementNotice');clearTimeout(celebrationT);
+ const list=Array.isArray(labels)?labels:[labels];
+ e.textContent='🏆 '+list.slice(0,3).join(' · ')+(list.length>3?' · +'+(list.length-3)+' récompenses':'');
+ e.className='achievement-notice';
+ if(PREF.anim&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){void e.offsetWidth;e.className+=' celebrate';}
+ celebrationT=setTimeout(()=>{e.className='achievement-notice hide';},3800);
+}
 let toastT;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), 2600); }
 async function copy(txt) { try { await navigator.clipboard.writeText(txt); toast('Copié'); } catch (e) { showGen('Copier', '<textarea rows="5" readonly>' + esc(txt) + '</textarea>'); } }
@@ -540,9 +562,18 @@ addEventListener('appinstalled',()=>{installEvent=null;updateInstall();toast('Ap
 
 /* ---------- Accueil ---------- */
 const ICO = { open: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-wb"/></svg>', puz: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-bn"/></svg>', end: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-wk"/></svg>', ana: '<svg class="t-ico" viewBox="0 0 40 40"><use href="#p-bq"/></svg>' };
-let rewardPeriod='day';
+let rewardPeriod='day',badgeLimit=8;
+const BADGE_RARITIES={common:'Commun',rare:'Rare',epic:'Épique',legendary:'Légendaire'};
+function renderAchievementCollection(){
+ const R=C.achievementSummary(S),filter=$('badgeFilter').value||'all',shown=R.badges.filter(b=>filter==='all'||filter==='earned'&&b.earned||filter==='locked'&&!b.earned||filter===b.rarity);
+ $('badgeCount').textContent=R.earned+' / '+R.badges.length;
+ $('rewardBadges').innerHTML=shown.slice(0,badgeLimit).map(b=>`<article class="reward-badge badge-${b.rarity} ${b.earned?'earned':''}"><span aria-hidden="true">${b.icon}</span><b>${esc(b.label)}</b><span class="badge-rarity">${BADGE_RARITIES[b.rarity]}</span><small>${b.earned?'Obtenu ✓':Math.min(b.n,b.target)+' / '+b.target}</small><small class="badge-condition">${esc(b.condition)}</small></article>`).join('')||'<p class="small mut">Aucun badge dans cette catégorie pour le moment.</p>';
+ $('badgeMore').classList.toggle('hide',shown.length<=badgeLimit);
+}
+$('badgeFilter').onchange=()=>{badgeLimit=8;renderAchievementCollection();};
+$('badgeMore').onclick=()=>{badgeLimit+=12;renderAchievementCollection();};
 function renderRewards(){
- const R=C.rewardSummary(S),quests=R[rewardPeriod];
+ const R=C.rewardSummary(S),quests=R[rewardPeriod],A=C.achievementSummary(S),m=A.missions[rewardPeriod];
  $('rewardLevel').textContent='Niveau '+R.level;
  $('rewardXP').textContent=R.total+' XP au total';
  $('rewardNext').textContent=(100-R.progress)+' XP avant le niveau '+(R.level+1);
@@ -551,7 +582,11 @@ function renderRewards(){
  $('rewardDay').setAttribute('aria-pressed',String(rewardPeriod==='day'));
  $('rewardWeek').setAttribute('aria-pressed',String(rewardPeriod==='week'));
  $('rewardQuests').innerHTML=quests.map(q=>`<button class="reward-quest" data-v="${q.view}"><span>${esc(q.label)}</span><b>${Math.min(q.n,q.target)} / ${q.target}${q.n>=q.target?' ✓':''}</b><span class="bar" aria-hidden="true"><i style="width:${Math.min(100,q.n/q.target*100)}%"></i></span></button>`).join('');
- $('rewardBadges').innerHTML=R.badges.map(b=>`<div class="reward-badge ${b.n>=b.target?'earned':''}"><span aria-hidden="true">${b.icon}</span><b>${esc(b.label)}</b><small>${b.n>=b.target?'Obtenu ✓':Math.min(b.n,b.target)+' / '+b.target}</small></div>`).join('');
+ $('rankName').textContent=A.rank.name;
+ $('rankIcon').textContent=A.rank.icon;
+ $('rankNext').textContent=A.rank.next?A.rank.next.xp+' XP avant le rang '+A.rank.next.name+' (niveau '+A.rank.next.level+')':'Rang maximum atteint !';
+ $('rewardMission').innerHTML=`<div class="collection-head"><b>${rewardPeriod==='day'?'Mission du jour':'Mission de la semaine'}</b><strong>${Math.min(m.n,m.target)} / ${m.target}</strong></div><p>${m.claimed?'✓ Distinction obtenue pour cette période.':m.n>=m.target?'Mission remplie · distinction à enregistrer lors de la prochaine sauvegarde.':'Complète '+m.target+' des 4 objectifs ci-dessus.'}</p><div class="bar" role="progressbar" aria-label="Progression de la mission" aria-valuenow="${Math.min(m.n,m.target)}" aria-valuemin="0" aria-valuemax="${m.target}"><i style="width:${Math.min(100,m.n/m.target*100)}%"></i></div><p class="small mut">${m.stamps} distinction${m.stamps===1?'':'s'} ${rewardPeriod==='day'?'quotidienne(s)':'hebdomadaire(s)'} obtenue(s) au total.</p>`;
+ renderAchievementCollection();
 }
 $('rewardDay').onclick=()=>{rewardPeriod='day';renderRewards();};
 $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
@@ -799,7 +834,7 @@ function renderOpList(){
   $('opCount').textContent=results.length+' variante'+(results.length===1?'':'s');
   $('opLines').innerHTML=results.length?results.map(x=>{
     const R2=REP[x.rep], l=R2.lines[x.i], active=op.line&&op.rep===x.rep&&op.idx===x.i;
-    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · Examen réussi':''}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
+    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · 🎓 Examen réussi':''}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
   }).join(''):'<p class="small mut">Aucune variante ne correspond. Essaie un autre filtre ou élargis la recherche.</p>';
   const n=results.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx);
   $('opPrevLine').disabled=n<=0;
@@ -970,8 +1005,8 @@ function opDone() {
     op.finished=true;op.examPassed=true;
     const k=repKey(op.rep,op.idx),old=S.rep[k];
     S.rep[k]={...(old||{b:0,due:0}),examAt:Date.now()};
-    const saved=save();if(!saved){if(old)S.rep[k]=old;else delete S.rep[k];}
-    setFb('opFb',saved?'ok':'info',saved?'✓ Examen réussi : tous tes coups sont corrects, sans aide. Résultat enregistré. Les révisions et XP restent inchangés.':'Examen réussi, mais stockage indisponible : résultat non enregistré.');
+    const saved=saveAchievements();if(!saved){if(old)S.rep[k]=old;else delete S.rep[k];}
+    setFb('opFb',saved?'ok':'info',saved?'✓ Examen réussi : tous tes coups sont corrects, sans aide. Résultat enregistré. Il compte pour les badges d’examen. Les révisions et XP restent inchangés.':'Examen réussi, mais stockage indisponible : résultat non enregistré.');
     opBoard.arrows([]);renderOpList();opControls();return;
   }
   op.finished=true;
@@ -1998,7 +2033,7 @@ function acAnswer(i){
 function acNext(){
  if(!ac||ac.finished||!ac.answered)return;
  if(ac.step===2){
-  ac.finished=true;C.recordLesson(S,ac.lesson.id,ac.score);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,ac.score===3?2:1);ac.saved=save();renderAcademyHome();renderAcademy();renderTrophies();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
+  ac.finished=true;C.recordLesson(S,ac.lesson.id,ac.score);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,ac.score===3?2:1);ac.saved=saveAchievements();renderAcademyHome();renderAcademy();renderTrophies();renderRewards();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
  }
  ac.step++;ac.independent=true;ac.answered=false;ac.feedback='';ac.feedbackKind='info';ac.c=ac.step<2?new Chess(ac.lesson.tasks[ac.step].fen):null;renderAcStep();
 }
@@ -2102,7 +2137,7 @@ $('weekEdit').onclick=openCoachGoals;
 const TROPHY_LABELS={opening:'Ouverture',lesson:'Leçon',final:'Finale'};
 let trophyLimit=8;
 function trophyBadge(kind,key){const t=C.trophyFor(S,kind,key);return t?` <span class="trophy-mini" aria-label="Trophée ${t.rank===2?'or':'argent'}" title="Trophée ${t.rank===2?'or':'argent'}">${t.rank===2?'🏆':'🥈'}</span>`:'';}
-function announceTrophy(kind,key){const t=C.trophyFor(S,kind,key);if(t)toast((t.rank===2?'🏆 Trophée or : ':'🥈 Trophée argent : ')+t.title);}
+function announceTrophy(kind,key){const t=C.trophyFor(S,kind,key);if(t){const message=(t.rank===2?'Trophée or : ':'Trophée argent : ')+t.title;toast((t.rank===2?'🏆 ':'🥈 ')+message);if($('achievementNotice').className.includes('hide'))celebrate(message);}}
 function migrateTrophies(){
  if(!C.validTrophies(S.trophies))return;
  let changed=false;
@@ -2122,7 +2157,7 @@ function renderTrophies(){
 $('trophyFilter').onchange=()=>{trophyLimit=8;renderTrophies();};
 $('trophyMore').onclick=()=>{trophyLimit+=12;renderTrophies();};
 function start(snap) {
-  mergeMyRep();migrateTrophies();
+  mergeMyRep();migrateTrophies();if(C.advanceAchievements(S).events.length)saveAchievements(false);
   const v = (snap && snap.view) || location.hash.slice(1);
   go(['home', 'open', 'puz', 'end', 'ana', 'academy', 'progress'].includes(v) ? v : 'home');
   if (!profile) openOnb(1);

@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),academy:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults()});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults()});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -97,6 +97,89 @@ function rewardSummary(state,now=new Date()){
  ].map(([label,icon,n,target])=>({label,icon,n,target}));
  return {total:r.total,level:Math.floor(r.total/100)+1,progress:r.total%100,day:quests(day,false),week:quests(week,true),badges};
 }
+// V3.6 : rangs pédagogiques et collection permanente, sans toucher au calcul d'XP.
+const TRAINING_RANKS=[
+ [1,'Apprenti','♟'],[5,'Explorateur','♞'],[10,'Stratège','♝'],[20,'Tacticien','♜'],
+ [35,'Expert du répertoire','♛'],[50,'Maître de l’entraînement','♚'],[75,'Légende','✦']
+];
+function trainingRank(total){
+ const level=Math.floor(Math.max(0,total||0)/100)+1;
+ let i=0;while(i+1<TRAINING_RANKS.length&&level>=TRAINING_RANKS[i+1][0])i++;
+ const r=TRAINING_RANKS[i],next=TRAINING_RANKS[i+1];
+ return {level,name:r[1],icon:r[2],next:next?{name:next[1],level:next[0],xp:Math.max(0,(next[0]-1)*100-total)}:null};
+}
+const ACHIEVEMENTS=[
+ // id, label, icone, rareté, métrique, objectif, condition
+ ['pz1','Premiers calculs','♟','common','pz',1,'Résolution sans erreur ni indice, créditée en XP'],
+ ['pz25','Œil tactique','♞','rare','pz',25,'Résolutions tactiques créditées en XP'],
+ ['ln10','Répertoire solide','♝','rare','ln',10,'Révisions de variante créditées en XP'],
+ ['eg5','Technicien des finales','♜','rare','eg',5,'Finales créditées en XP'],
+ ['an5','Esprit d’analyse','♛','rare','an',5,'Revues de partie créditées en XP'],
+ ['xp500','En pleine progression','♚','rare','xp',500,'XP cumulés'],
+ ['pz100','Vision tactique','⚡','epic','pz',100,'Résolutions tactiques créditées en XP'],
+ ['ln50','Mémoire de fer','🧠','epic','ln',50,'Révisions de variante créditées en XP'],
+ ['an20','Le débriefing','🔍','epic','an',20,'Revues de partie créditées en XP'],
+ ['exam1','Premier examen','🎓','common','exams',1,'Variante distincte réussie en examen sans aide'],
+ ['exam5','Mémoire d’ouverture','📖','rare','exams',5,'Variantes distinctes réussies en examen sans aide'],
+ ['exam20','Bibliothèque vivante','📚','epic','exams',20,'Variantes distinctes réussies en examen sans aide'],
+ ['exam50','Mémoire légendaire','💎','legendary','exams',50,'Variantes distinctes réussies en examen sans aide'],
+ ['master1','Premier répertoire','🏅','common','openGold',1,'Trophée or de variante maîtrisée'],
+ ['master5','Bâtisseur','🧱','rare','openGold',5,'Trophées or de variantes maîtrisées'],
+ ['master20','Architecte des ouvertures','🏛️','epic','openGold',20,'Trophées or de variantes maîtrisées'],
+ ['master84','Atlas des ouvertures','🗺️','legendary','openGold',84,'Trophées or de variantes distinctes, standard ou personnelles'],
+ ['lesson5','Élève appliqué','✏️','rare','lessonGold',5,'Leçons distinctes réussies à 3/3'],
+ ['lesson15','Académicien','📘','epic','lessonGold',15,'Leçons distinctes réussies à 3/3'],
+ ['lesson36','Savant des échecs','🎓','legendary','lessonGold',36,'Leçons distinctes réussies à 3/3'],
+ ['final5','Finisseur','♜','rare','finalGold',5,'Finales distinctes réussies sans aide (trophées or)'],
+ ['final19','Roi des finales','👑','legendary','finalGold',19,'Finales distinctes réussies sans aide (trophées or)'],
+ ['day1','Belle journée','☀️','common','days',1,'Missions quotidiennes réussies (2 objectifs sur 4)'],
+ ['day7','Sept journées actives','🌟','rare','days',7,'Missions quotidiennes réussies, non nécessairement consécutives'],
+ ['day30','Régularité','🔥','epic','days',30,'Missions quotidiennes réussies, non nécessairement consécutives'],
+ ['week1','Semaine réussie','🗓️','common','weeks',1,'Missions hebdomadaires réussies (3 objectifs sur 4)'],
+ ['week4','Un mois d’efforts','🏵️','epic','weeks',4,'Missions hebdomadaires réussies, non nécessairement consécutives'],
+ ['week12','Endurance','🏆','legendary','weeks',12,'Missions hebdomadaires réussies, non nécessairement consécutives']
+];
+const achievementDefaults=()=>({earned:{},day:{count:0,last:null},week:{count:0,last:null}});
+const achievementIds=new Set(ACHIEVEMENTS.map(a=>a[0]));
+function validAchievements(a){
+ const stamp=x=>isObj(x)&&Number.isSafeInteger(x.count)&&number(x.count,0,1e6)&&(x.last===null?x.count===0:x.count>0&&typeof x.last==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.last)&&Number.isFinite(Date.parse(x.last))&&new Date(x.last).toISOString().slice(0,10)===x.last);
+ return isObj(a)&&isObj(a.earned)&&Object.keys(a.earned).every(id=>achievementIds.has(id)&&Number.isSafeInteger(a.earned[id])&&number(a.earned[id],0,8.64e15))&&stamp(a.day)&&stamp(a.week);
+}
+function achievementMissions(state,now=new Date()){
+ const r=rewardSummary(state,now),monday=new Date(now);
+ monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+ const a=state.achievements||achievementDefaults();
+ return {day:{key:dateKey(now),n:r.day.filter(q=>q.n>=q.target).length,target:2,stamps:a.day.count,claimed:a.day.last===dateKey(now)},
+  week:{key:dateKey(monday),n:r.week.filter(q=>q.n>=q.target).length,target:3,stamps:a.week.count,claimed:a.week.last===dateKey(monday)}};
+}
+function achievementMetrics(state){
+ const r=state.rewards||rewardDefaults(),a=state.achievements||achievementDefaults(),t=trophySummary(state).items;
+ return {...r.counts,xp:r.total,exams:Object.values(state.rep||{}).filter(x=>number(x?.examAt,1,8.64e15)).length,
+  openGold:t.filter(x=>x.kind==='opening'&&x.rank===2).length,lessonGold:t.filter(x=>x.kind==='lesson'&&x.rank===2).length,
+  finalGold:t.filter(x=>x.kind==='final'&&x.rank===2).length,days:a.day.count,weeks:a.week.count};
+}
+function achievementSummary(state,now=new Date()){
+ const a=state.achievements||achievementDefaults(),m=achievementMetrics(state);
+ const badges=ACHIEVEMENTS.map(([id,label,icon,rarity,metric,target,condition])=>({id,label,icon,rarity,n:m[metric]||0,target,condition,earned:Object.hasOwn(a.earned,id)}));
+ return {badges,earned:badges.filter(x=>x.earned).length,rank:trainingRank(state.rewards?.total||0),missions:achievementMissions(state,now)};
+}
+// Calcul pur : l'appelant enregistre le résultat avec la progression dans la même sauvegarde.
+function advanceAchievements(state,now=new Date()){
+ const old=validAchievements(state.achievements)?state.achievements:achievementDefaults();
+ const next={earned:{...old.earned},day:{...old.day},week:{...old.week}},missions=achievementMissions({...state,achievements:old},now),events=[];
+ for(const kind of ['day','week']){
+  const m=missions[kind],s=next[kind];
+  if(m.n>=m.target&&(!s.last||m.key>s.last)&&s.count<1e6){
+   s.count++;s.last=m.key;events.push(kind==='day'?'Mission du jour réussie':'Mission de la semaine réussie');
+  }
+ }
+ const metrics=achievementMetrics({...state,achievements:next});
+ for(const [id,label,icon,rarity,metric,target] of ACHIEVEMENTS){
+  if(!Object.hasOwn(next.earned,id)&&(metrics[metric]||0)>=target){next.earned[id]=now.getTime();events.push(label);}
+ }
+ return {next,events};
+}
+
 // Training games are local and never enter the Chess.com statistics.
 function trainingOutcome(c){
  if(c.in_checkmate())return {result:c.turn()==='w'?'0-1':'1-0',reason:'mate'};
@@ -198,6 +281,7 @@ function validateBackup(d,Chess){
  if(!validAcademy(state.academy))throw Error('progression de l’académie invalide');
  if(!validTrophies(state.trophies))throw Error('trophées invalides');
  if(!rewardValid(state.rewards))throw Error('récompenses invalides');
+ if(!validAchievements(state.achievements))throw Error('collection de badges invalide');
  if(!Array.isArray(state.coachReviews)||state.coachReviews.length>100||!state.coachReviews.every(x=>isObj(x)&&text(x.id,4000)&&number(x.at,0,8.64e15)&&['w','b'].includes(x.side)&&number(x.n,1,1500)&&number(x.quality,0,100)&&number(x.major,0,x.n)&&isObj(x.phases)&&['op','mid','end'].every(k=>isObj(x.phases[k])&&number(x.phases[k].n,0,x.n)&&number(x.phases[k].e,0,x.phases[k].n))&&Object.values(x.phases).length===3&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].n,0)===x.n&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].e,0)===x.major))throw Error('bilans du coach invalides');
  return {profile:p,state,pref,games};
 }
@@ -546,5 +630,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });
