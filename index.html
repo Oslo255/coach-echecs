@@ -6,7 +6,8 @@
 <title>Coach d'échecs</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
 <meta name="description" content="Coach d’échecs personnalisé : ouvertures, problèmes tactiques, finales et analyse de parties avec Stockfish.">
-<meta name="theme-color" content="#121212">
+<meta name="theme-color" content="#142723">
+<link rel="preload" href="interface.css" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -14,8 +15,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Coach échecs">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#5b646b,#9fb0b9);--line:light-dark(#e3e7ea,#24343d);--panel:light-dark(#eef3f6,#172630);--acc:#e3120b;--pri:light-dark(#2e6f8e,#5fa8cc);--pri-ink:#fff;--ok:light-dark(#1d7a45,#4cc283);--warn:light-dark(#b86e00,#f0ad3c);--lt:#f0d9b5;--dk:#b58863;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -43,11 +42,13 @@ button{cursor:pointer}
 .dot.on{background:#4cc283}.dot.busy{background:#f0ad3c}
 main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))}
 </style>
+<a class="skip-link" id="skipContent" href="#mainContent">Aller au contenu</a>
 <header class="top">
   <h1><svg viewBox="0 0 40 40"><use href="#p-wn"/></svg>Coach d'échecs</h1>
-  <button class="chip" id="engChip" title="État du moteur"><span class="dot" id="engDot"></span><span id="engTxt">Stockfish…</span></button>
+  <button class="chip" id="engChip" title="État du moteur" aria-label="État du moteur"><span class="dot" id="engDot"></span><span id="engTxt">Stockfish…</span></button>
   <button class="chip" id="profChip" aria-label="Profil et réglages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
 </header>
+<div id="connectionStatus" class="connection-status hide" role="status">Hors connexion · synchronisation Chess.com indisponible</div>
 
 <style>
 .btn{border:0;border-radius:12px;padding:12px 16px;min-height:44px;background:var(--pri);color:var(--pri-ink);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -72,7 +73,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 </style>
 
 <div id="storageWarning" class="storage-warning hide" role="alert">La progression n’a pas pu être enregistrée. Exporte ta sauvegarde dans les réglages avant de fermer l’application.</div>
-<main>
+<main id="mainContent" tabindex="-1">
 <!-- ======== ACCUEIL ======== -->
 <style>
 .hero{background:#121212;color:#fff;border-radius:20px;padding:20px;display:grid;gap:14px;margin-bottom:18px}
@@ -121,7 +122,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
   </div>
   <div class="card coach-focus" aria-labelledby="coachTitle">
-    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.7</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
+    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.8</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
     <p id="coachReason" class="small"></p>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div>
   </div>
@@ -517,7 +518,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
   <div class="sheet">
     <div class="steps"><i class="on" id="st1"></i><i id="st2"></i></div>
     <div id="onb1">
-      <h2 id="onbT">Bienvenue !</h2>
+      <h2 id="onbT" tabindex="-1">Bienvenue !</h2>
       <p class="mut" style="margin:0">Trois questions pour construire ton programme d'entraînement.</p>
       <div class="field">
         <label for="fUser">Ton pseudo Chess.com</label>
@@ -573,7 +574,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <div class="modal hide" id="mGen" role="dialog" aria-modal="true" aria-labelledby="genT">
   <div class="sheet">
-    <h2 id="genT"></h2>
+    <h2 id="genT" tabindex="-1"></h2>
     <div id="genB"></div>
     <button class="btn sec" id="genClose" style="width:100%;margin-top:16px">Fermer</button>
   </div>
@@ -585,6 +586,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
 
+<link rel="stylesheet" href="interface.css">
 <script src="chess.js"></script>
 <script src="data.js"></script>
 <script src="core.js"></script>

@@ -95,6 +95,12 @@ test('Démarrage et navigation dans les six écrans avec DOM simulé',async()=>{
  app.eng.run=originalRun;app.go('home');assert.match(get('trainingHome').textContent,/3 entraînement/);
 
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
+ assert.match(get('genB').innerHTML,/settings-preview/);assert.match(get('genB').innerHTML,/Contraste renforcé/);assert.match(get('genB').innerHTML,/Installer Coach échecs/);
+ const setPref=(k,v)=>{const parent=new El();parent.dataset.k=k;const button=new El();button.dataset.v=v;button.parentElement=parent;get('genB').onclick({target:{closest:()=>button}});};
+ setPref('board','sauge');setPref('boardSize','large');setPref('targets','false');setPref('contrast','true');
+ const prefs=JSON.parse(ls.getItem('cc_bundle_v2')).pref;assert.equal(prefs.board,'sauge');assert.equal(prefs.boardSize,'large');assert.equal(prefs.targets,false);assert.equal(prefs.contrast,true);
+ assert.equal(doc.documentElement.dataset.board,'sauge');assert.equal(doc.documentElement.dataset.boardSize,'large');
+ app.go('bogus');assert.equal(loc.hash,'#home');
  app.openProfiles();assert.match(get('genB').innerHTML,/Profils sauvegardés/);
  app.showBackupPreview([C.asBackup({profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]})]);assert.match(get('genB').innerHTML,/Choisis un profil/);
 });
@@ -355,4 +361,45 @@ test('Stockfish réel : réponse légale après e4 avec niveau réduit puis rép
    }else if(line==='readyok'&&stage===3){stage=4;child.stdin.write('position fen '+c.fen()+'\ngo depth 8\n');}
   }});child.stdin.write('uci\n');
  });assert.equal(c.history().length,3);}finally{child.kill();}
+});
+
+test('V2.8 : anciennes préférences migrées et valeurs invalides normalisées',()=>{
+ const old={board:'vert',sound:false,anim:false,coords:false,theme:'dark'};
+ const p=C.validPref(old);
+ assert.equal(p.board,'vert');assert.equal(p.sound,false);assert.equal(p.theme,'dark');
+ assert.equal(p.boardSize,'standard');assert.equal(p.targets,true);assert.equal(p.lastMove,true);
+ assert.equal(C.validPref({board:'javascript:bad',boardSize:1,contrast:'yes'}).board,'bois');
+ assert.equal(C.validPref({board:'sauge',boardSize:1,contrast:'yes'}).boardSize,'standard');
+ assert.equal(C.validPref(null).contrast,false);
+});
+test('V2.8 : réglages enrichis exportables et restauration stricte',()=>{
+ const pref={...C.prefDefaults(),board:'ardoise',boardSize:'large',contrast:true,targets:false,lastMove:false,largeText:true};
+ const b=C.asBackup({profile:null,state:C.defaults(),pref,games:[]});
+ assert.deepEqual(C.validateBackup(b,Chess).pref,pref);
+ for(const bad of [{board:'pink'},{boardSize:'unlimited'},{contrast:1},{targets:'false'},{lastMove:null},{largeText:0}]){
+  assert.throws(()=>C.validateBackup({...b,pref:{...pref,...bad}},Chess),/préférences/);
+ }
+ for(const board of ['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire'])assert.equal(C.validateBackup({...b,pref:{...pref,board}},Chess).pref.board,board);
+});
+test('V2.8 : navigation conserve les six destinations et la feuille de style locale',()=>{
+ const html=read('index.html'), nav=html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];
+ const destinations=[...nav.matchAll(/data-v="([^"]+)"/g)].map(x=>x[1]);
+ assert.deepEqual(destinations,['home','open','puz','end','ana','academy']);
+ for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
+ assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v4\.9/);
+ const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
+ assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
+});
+test('V2.8 : état hors ligne calculé sur les réponses réellement mises en cache',async()=>{
+ const handlers={},keys=new Set(),messages=[];
+ const cache={match:async u=>keys.has(u)?{ok:true}:undefined,addAll:async urls=>urls.forEach(u=>keys.add(u)),put:async u=>keys.add(u)};
+ const ctx=vm.createContext({URL,location:{origin:'https://example.test'},self:{registration:{scope:'https://example.test/coach/'},addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>cache},fetch:async()=>({ok:true})});
+ vm.runInContext(read('sw.js'),ctx);
+ const fire=async(type)=>{let work;handlers.message({data:{type},ports:[{postMessage:m=>messages.push(m)}],waitUntil:p=>work=p});await work;return messages.at(-1);};
+ const empty=await fire('OFFLINE_STATUS');assert.equal(empty.ready,false);assert.equal(empty.cached,0);
+ let install;handlers.install({waitUntil:p=>install=p});await install;
+ const partial=await fire('OFFLINE_STATUS');assert.equal(partial.ready,false);assert.ok(partial.cached>0&&partial.cached<partial.total);
+ assert.equal((await fire('OFFLINE_DOWNLOAD')).ok,true);const full=await fire('OFFLINE_STATUS');assert.equal(full.ready,true);assert.equal(full.cached,full.total);
+ keys.delete('https://example.test/coach/interface.css');assert.equal((await fire('OFFLINE_STATUS')).ready,false);
 });
