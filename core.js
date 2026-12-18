@@ -42,10 +42,74 @@ function validateBackup(d,Chess){
  return {profile:p,state,pref,games};
 }
 function createStore(ls,onError=()=>{}){
- const KEY='cc_bundle_v2',legacy=['profile','state','pref','games'];
- function read(){const raw=ls.getItem(KEY);if(raw)return JSON.parse(raw);const out={};for(const k of legacy){const v=ls.getItem('cc_'+k);if(v!==null)out[k]=JSON.parse(v);}return out;}
- function replace(value){try{ls.setItem(KEY,JSON.stringify(value));for(const k of legacy){try{ls.removeItem('cc_'+k);}catch{}}return true;}catch(e){onError(e);return false;}}
- return {get(k,d){try{const v=read()[k];return v===undefined?d:v;}catch(e){onError(e);return d;}},set(k,v){try{return replace({...read(),[k]:v});}catch(e){onError(e);return false;}},replace,archive(user,value){try{ls.setItem('cc_archive_'+encodeURIComponent(userKey(user)),JSON.stringify(value));return true;}catch(e){onError(e);return false;}},archived(user){try{return JSON.parse(ls.getItem('cc_archive_'+encodeURIComponent(userKey(user)))||'null');}catch(e){onError(e);return null;}},reset(){try{const keys=[];for(let i=0;i<ls.length;i++)keys.push(ls.key(i));for(const k of keys)if(k===KEY||legacy.includes(k.slice(3))&&k.startsWith('cc_')||k.startsWith('cc_archive_'))ls.removeItem(k);return true;}catch(e){onError(e);return false;}}};
+ const KEY='cc_bundle_v2',legacy=['profile','state','pref','games'],ARCH='cc_archive_',REC='cc_recovery_';
+ const key=(prefix,user)=>prefix+encodeURIComponent(userKey(user));
+ const stamp=()=>[ls.getItem(KEY),...legacy.map(k=>ls.getItem('cc_'+k))];
+ let expected;try{expected=stamp();}catch(e){onError(e);}
+ const conflict=()=>{const e=Error('Un autre onglet a modifié la progression. Exporte tes changements puis recharge.');e.code='CONFLICT';return e;};
+ function check(){const now=stamp();if(!expected||now.some((v,i)=>v!==expected[i]))throw conflict();}
+ function read(){const raw=ls.getItem(KEY);if(raw!==null){const b=JSON.parse(raw);if(!isObj(b))throw Error('stockage illisible');return b;}const out={};for(const k of legacy){const v=ls.getItem('cc_'+k);if(v!==null)out[k]=JSON.parse(v);}return out;}
+ function write(value){check();ls.setItem(KEY,JSON.stringify(value));for(const k of legacy){try{ls.removeItem('cc_'+k);}catch{}}expected=stamp();return true;}
+ function attempt(fn,fallback=false){try{return fn();}catch(e){onError(e);return fallback;}}
+ function readSlot(prefix,user){const raw=ls.getItem(key(prefix,user));return raw===null?null:JSON.parse(raw);}
+ function writeSlot(prefix,user,value){return attempt(()=>{check();ls.setItem(key(prefix,user),JSON.stringify(value));return true;});}
+ function list(prefix){return attempt(()=>{const out=[];for(let i=0;i<ls.length;i++){const k=ls.key(i);if(!k?.startsWith(prefix))continue;let user;try{user=decodeURIComponent(k.slice(prefix.length));const value=JSON.parse(ls.getItem(k));if(!isObj(value))throw Error('format');out.push({user,value});}catch{out.push({user:user??k.slice(prefix.length),error:'Archive illisible'});}}return out;},[{user:'?',error:'Stockage inaccessible'}]);}
+ return {
+  get(k,d){return attempt(()=>{const v=read()[k];return v===undefined?d:v;},d);},
+  set(k,v){return attempt(()=>{check();return write({...read(),[k]:v});});},
+  replace(value){return attempt(()=>write(value));},
+  archive(user,value){return writeSlot(ARCH,user,value);},
+  archived(user){return attempt(()=>readSlot(ARCH,user),null);},
+  hasArchive(user){return attempt(()=>ls.getItem(key(ARCH,user))!==null,true);},
+  archives(){return list(ARCH);},
+  checkpoint(user,value){return writeSlot(REC,user,value);},
+  recovery(user){return attempt(()=>readSlot(REC,user),null);},
+  removeCheckpoint(user){return attempt(()=>{check();ls.removeItem(key(REC,user));return true;});},
+  recoveries(){return list(REC);},
+  isCurrent(){return attempt(()=>{check();return true;});},
+  reset(){return attempt(()=>{check();const keys=[];for(let i=0;i<ls.length;i++)keys.push(ls.key(i));for(const k of keys)if(k===KEY||legacy.includes(k.slice(3))&&k.startsWith('cc_')||k.startsWith(ARCH)||k.startsWith(REC))ls.removeItem(k);expected=stamp();return true;});}
+ };
+}
+function asBackup(bundle,date=new Date().toISOString()){
+ return {app:'coach-echecs',v:2,date,profile:bundle.profile??null,state:bundle.state,pref:bundle.pref,games:bundle.games};
+}
+function backupEntries(data){
+ if(data?.app==='coach-echecs'&&[1,2].includes(data.v))return [data];
+ if(data?.app!=='coach-echecs-device'||data.v!==1||!Array.isArray(data.profiles)||!data.profiles.length||data.profiles.length>100)throw Error('format de sauvegarde non reconnu');
+ const users=new Set();for(const b of data.profiles){if(!isObj(b)||b.app!=='coach-echecs'||![1,2].includes(b.v))throw Error('profil non reconnu');const k=userKey(b.profile?.user);if(users.has(k))throw Error('profils en double');users.add(k);}
+ return data.profiles;
+}
+function deviceBackup(current,archives,date=new Date().toISOString()){
+ const active=userKey(current.profile?.user),profiles=[asBackup(current,date)],seen=new Set([active]);
+ for(const x of archives){if(x.user===active)continue;if(x.error||!x.value||userKey(x.value.profile?.user)!==x.user)throw Error('Une archive est illisible : export complet impossible. Exporte les autres séparément.');
+ if(seen.has(x.user))throw Error('profil en double');seen.add(x.user);profiles.push(asBackup(x.value,date));}
+ if(profiles.length>100)throw Error('Trop de profils : exporte-les séparément.');
+ return {app:'coach-echecs-device',v:1,date,profiles};
+}
+function activateLocal(store,current,target,Chess){
+ const next=validateBackup(asBackup(target),Chess), from=userKey(current.profile?.user),to=userKey(next.profile?.user);
+ if(!to||from===to)throw Error('Sélectionne un autre profil valide.');
+ if(!store.isCurrent())throw Error('Données modifiées ailleurs.');
+ if(from&&!store.archive(from,current))throw Error('Impossible de conserver le profil actif : changement annulé.');
+ if(!from&&!store.checkpoint('',current))throw Error('Impossible de conserver la progression sans profil.');
+ if(!store.replace(next))throw Error('Stockage plein ou indisponible : changement annulé.');
+ return next;
+}
+function restoreLocal(store,current,backup,Chess){
+ const next=validateBackup(backup,Chess),from=userKey(current.profile?.user),to=userKey(next.profile?.user);
+ if(!store.isCurrent())throw Error('Données modifiées ailleurs.');
+ if(from!==to){
+  if(!to)throw Error('Cette sauvegarde ne contient pas de pseudo. Active un profil sans pseudo avant de l’importer.');
+  if(store.hasArchive(to))throw Error('Ce profil existe déjà sur cet appareil. Active-le avant de restaurer cette sauvegarde.');
+  return activateLocal(store,current,next,Chess);
+ }
+ const previous=store.recovery(from);
+ if(!store.checkpoint(from,current))throw Error('Impossible de créer le point de restauration : import annulé.');
+ if(!store.replace(next)){
+  if(previous)store.checkpoint(from,previous);else store.removeCheckpoint(from);
+  throw Error('Stockage plein ou indisponible : import annulé.');
+ }
+ return next;
 }
 function plan(profile,state){const minutes=profile?.time||30;const w=({elo:[.25,.4,.15,.2],open:[.45,.3,.1,.15],tac:[.15,.6,.1,.15],end:[.15,.3,.4,.15]}[profile?.goal]||[.25,.4,.15,.2]).slice();const insight=coachInsights(state);const ph=insight.games?insight.phases:(state.phase||{});const options=[['op',0],['mid',1],['end',2]].filter(([k])=>ph[k]?.n>=12).sort((a,b)=>ph[b[0]].e/ph[b[0]].n-ph[a[0]].e/ph[a[0]].n);let reason='Plan selon ton objectif et ton temps disponible.';if(options.length&&ph[options[0][0]].e/ph[options[0][0]].n>=.10){w[options[0][1]]+=.16;reason='Temps renforcé : '+({op:'ouvertures',mid:'tactique et milieu de partie',end:'finales'}[options[0][0]])+' (erreurs observées dans tes analyses).';}if(insight.theme){w[1]+=.10;reason+=' Renforcement tactique sur un thème difficile.';}const due=Object.values(state.pzReview||{}).filter(x=>x.due<=Date.now()).length;if(due>3){w[1]+=.12;reason+=' Des problèmes attendent une révision.';}const sum=w.reduce((a,b)=>a+b,0);const min=w.map(x=>Math.floor(x/sum*minutes));let remaining=minutes-min.reduce((a,b)=>a+b,0);for(let i=0;remaining>0;i=(i+1)%4,remaining--)min[i]++;return {ln:Math.max(1,Math.round(min[0]/2.5)),pz:Math.max(1,Math.round(min[1]/1.5)),eg:Math.max(1,Math.round(min[2]/6)),an:Math.max(1,Math.round(min[3]/12)),min,reason,due};}
 // A smooth pedagogical evaluation index, not a calibrated win probability.
@@ -120,5 +184,5 @@ function openingPosition(Chess,moves,ply){
  return {c,last};
 }
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
-return {START,defaults,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition};
+return {START,defaults,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

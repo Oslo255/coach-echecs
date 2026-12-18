@@ -1,6 +1,6 @@
 /* Coach d'échecs — cache versionné et limité à cette application */
 const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PREFIX+'v4.3';
+const CACHE=PREFIX+'v4.4';
 const CORE=['./','index.html','app.js','core.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html'];
 const ENGINES=['stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'];
 const abs=p=>new URL(p,self.registration.scope).href;
