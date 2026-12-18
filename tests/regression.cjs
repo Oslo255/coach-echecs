@@ -42,15 +42,57 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,anaLoadFen,anaChess,reviewGame};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,opStart,anaLoadFen,anaChess,reviewGame,anaMove};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','home'])app.go(key);
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  assert.equal(await app.eng.ready,true);
  const r=await app.eng.run(C.START,{depth:15});assert.equal(r.best,'e2e4');
+ get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
+ await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
 });
 test('Stockfish 18 réel : UCI, readyok, évaluation et meilleur coup',async()=>{
  const {spawn}=require('node:child_process');const child=spawn(process.execPath,['stockfish-18-lite-single.js'],{cwd:root,stdio:['pipe','pipe','pipe']});
  try{const output=await new Promise((resolve,reject)=>{let buf='',sent=false;const timer=setTimeout(()=>reject(Error('Stockfish timeout')),15000);child.on('error',e=>{clearTimeout(timer);reject(e)});child.stdout.on('data',d=>{buf+=d.toString();if(buf.includes('readyok')&&!sent){sent=true;child.stdin.write('position startpos\ngo depth 8\n');}if(/bestmove [a-h][1-8][a-h][1-8]/.test(buf)){clearTimeout(timer);resolve(buf);}});child.stdin.write('uci\nisready\n');});assert.match(output,/uciok/);assert.match(output,/readyok/);assert.match(output,/info depth 8/);assert.match(output,/bestmove [a-h][1-8][a-h][1-8]/);}finally{child.kill();}
+});
+
+test('Indice pédagogique symétrique, borné, et mat signé',()=>{
+ assert.equal(C.evalIndex({cp:0},'w'),50);
+ assert.ok(Math.abs(C.evalIndex({cp:150},'w')+C.evalIndex({cp:150},'b')-100)<1e-8);
+ assert.equal(C.evalIndex({mate:0,cp:10000},'w'),100);
+ assert.equal(C.evalIndex({mate:-2},'w'),0);
+ assert.equal(C.evalIndex({mate:0}),null);
+});
+test('Classification : joueur noir, meilleur coup et évaluation incomplète',()=>{
+ const R={fens:[C.START,C.START,C.START],mvs:[{color:'b',from:'e7',to:'e5'},{color:'w',from:'e2',to:'e4'},{color:'w',from:'e2',to:'e3'}],ev:[{s:{cp:0},pv:['d7d5']},{s:{cp:400},pv:['e2e4']},{s:{cp:0},pv:['d2d4'],depth:4,requestedDepth:10},{s:{cp:0},pv:[]}]};
+ const x=C.analyseMoves(R);assert.equal(x[0].k,'blunder');assert.equal(x[1].k,'unknown');assert.equal(x[2].k,'unknown');
+ R.ev[2].depth=10;assert.equal(C.analyseMoves(R)[1].k,'best');
+});
+test('Phase : la finale est reconnue même très tôt et le milieu de partie très tard',()=>{
+ assert.equal(C.phaseOf('8/8/8/4k3/8/8/8/4K2Q w - - 0 1'),'end');
+ assert.equal(C.phaseOf(C.START),'op');
+ assert.equal(C.phaseOf(C.START.replace(/ 1$/,' 18')),'mid');
+});
+test('Diagnostic récent : taille minimale, pondération et priorité',()=>{
+ const p={op:{n:2,e:2},mid:{n:15,e:2},end:{n:12,e:5}};
+ const r={id:'a',at:Date.now(),side:'w',n:29,quality:90,major:9,phases:p};
+ const d=C.coachInsights({coachReviews:[r],th:{fork:{n:10,ok:3},mat:{n:1,ok:0}}});
+ assert.equal(d.priority,'end');assert.equal(d.n,29);assert.equal(d.theme,'fork');
+ assert.equal(C.coachInsights({coachReviews:[]}).quality,null);
+});
+test('Bilan coach : restauration ancienne et nouvelle, refus des entrées invalides',()=>{
+ const b={app:'coach-echecs',v:2,profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]};
+ const old={...b,state:{...b.state}};delete old.state.coachReviews;
+ assert.deepEqual(C.validateBackup(old,Chess).state.coachReviews,[]);
+ const r={id:'a',at:Date.now(),side:'w',n:2,quality:90,major:1,phases:{op:{n:2,e:1},mid:{n:0,e:0},end:{n:0,e:0}}};
+ assert.equal(C.validateBackup({...b,state:{...b.state,coachReviews:[r]}},Chess).state.coachReviews[0].id,'a');
+ assert.throws(()=>C.validateBackup({...b,state:{...b.state,coachReviews:[{...r,quality:101}]}},Chess));
+});
+
+test('Sauvegarde réelle : dates modernes des révisions et des tentatives',()=>{
+ const now=Date.now();const state=C.defaults();state.rep.test={b:1,due:now+86400000};
+ state.pzReview.L0={box:1,due:now+86400000};state.attempts=[{at:now,kind:'clean'}];
+ const b={app:'coach-echecs',v:2,profile:null,state,pref:C.prefDefaults(),games:[]};
+ assert.equal(C.validateBackup(b,Chess).state.attempts[0].at,now);
 });

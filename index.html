@@ -120,9 +120,9 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
   </div>
   <div class="card coach-focus" aria-labelledby="coachTitle">
-    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
+    <div class="coach-head"><div><div class="small mut">Entraînement personnalisé · V2.1</div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
     <p id="coachReason" class="small"></p>
-    <div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div>
+    <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div>
   </div>
   <div class="tiles" id="tiles"></div>
   <div class="ins">
@@ -363,6 +363,9 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <div id="anaRev" class="hide" style="margin-top:10px">
           <svg class="graph" id="anaGraph"></svg>
           <div class="revsum" id="anaSum"></div>
+          <div class="small mut" id="anaQuality" style="margin-top:8px"></div>
+          <div class="row" style="margin-top:10px"><button class="btn sm sec" id="anaCriticalPrev">Erreur précédente</button><button class="btn sm sec" id="anaCriticalNext">Erreur suivante</button></div>
+          <div class="card" style="margin-top:10px" id="anaLesson" aria-live="polite"></div>
         </div>
         <div class="row" style="margin-top:12px">
           <button class="btn sm" id="anaReview">Revue complète</button>

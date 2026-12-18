@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[]});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[]});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto'});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -26,7 +26,7 @@ function validateBackup(d,Chess){
  for(const k of ['pzElo','pzRun','streak'])if(!number(state[k]))throw Error('statistiques invalides');
  for(const k of ['pzDone','reviewed','egDone','rep','days','pzReview'])if(!isObj(state[k]))throw Error('progression invalide');
  for(const k of ['pzDone','reviewed','egDone'])if(!Object.values(state[k]).every(x=>number(x,0,2)))throw Error('progression invalide');
- if(!Object.values(state.rep).every(x=>isObj(x)&&number(x.b,0,5)&&number(x.due,-1e12)))throw Error('révisions invalides');
+ if(!Object.values(state.rep).every(x=>isObj(x)&&number(x.b,0,5)&&number(x.due,-1e12,8.64e15)))throw Error('révisions invalides');
  if(!Object.values(state.days).every(x=>isObj(x)&&['pz','ln','eg','an'].every(k=>number(x[k]))))throw Error('activité invalide');
  if(state.repSel!==null&&(!isObj(state.repSel)||!Object.values(state.repSel).every(x=>text(x,100))))throw Error('répertoire invalide');
  if(state.lastDay!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(state.lastDay))throw Error('date invalide');
@@ -36,8 +36,9 @@ function validateBackup(d,Chess){
  if(state.phase!==undefined&&(!isObj(state.phase)||!['op','mid','end'].every(k=>isObj(state.phase[k])&&number(state.phase[k].n)&&number(state.phase[k].e,0,state.phase[k].n))))throw Error('phases invalides');
  if(state.ccStats!==undefined&&(!isObj(state.ccStats)||!Object.entries(state.ccStats).every(([k,v])=>['rapid','blitz','bullet','daily'].includes(k)&&number(v,0,5000))))throw Error('Elo invalide');
  if(state.pzHist!==undefined&&(!Array.isArray(state.pzHist)||!state.pzHist.every(x=>Array.isArray(x)&&text(x[0],10)&&number(x[1]))))throw Error('historique invalide');
- if(!Object.values(state.pzReview).every(x=>isObj(x)&&number(x.due)&&number(x.box,0,5)))throw Error('révisions tactiques invalides');
- if(!Array.isArray(state.attempts)||!state.attempts.every(x=>isObj(x)&&number(x.at)&&['clean','retry','hint','abandoned'].includes(x.kind)))throw Error('tentatives invalides');
+ if(!Object.values(state.pzReview).every(x=>isObj(x)&&number(x.due,0,8.64e15)&&number(x.box,0,5)))throw Error('révisions tactiques invalides');
+ if(!Array.isArray(state.attempts)||!state.attempts.every(x=>isObj(x)&&number(x.at,0,8.64e15)&&['clean','retry','hint','abandoned'].includes(x.kind)))throw Error('tentatives invalides');
+ if(!Array.isArray(state.coachReviews)||state.coachReviews.length>100||!state.coachReviews.every(x=>isObj(x)&&text(x.id,4000)&&number(x.at,0,8.64e15)&&['w','b'].includes(x.side)&&number(x.n,1,1500)&&number(x.quality,0,100)&&number(x.major,0,x.n)&&isObj(x.phases)&&['op','mid','end'].every(k=>isObj(x.phases[k])&&number(x.phases[k].n,0,x.n)&&number(x.phases[k].e,0,x.phases[k].n))&&Object.values(x.phases).length===3&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].n,0)===x.n&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].e,0)===x.major))throw Error('bilans du coach invalides');
  return {profile:p,state,pref,games};
 }
 function createStore(ls,onError=()=>{}){
@@ -46,7 +47,52 @@ function createStore(ls,onError=()=>{}){
  function replace(value){try{ls.setItem(KEY,JSON.stringify(value));for(const k of legacy){try{ls.removeItem('cc_'+k);}catch{}}return true;}catch(e){onError(e);return false;}}
  return {get(k,d){try{const v=read()[k];return v===undefined?d:v;}catch(e){onError(e);return d;}},set(k,v){try{return replace({...read(),[k]:v});}catch(e){onError(e);return false;}},replace,archive(user,value){try{ls.setItem('cc_archive_'+encodeURIComponent(userKey(user)),JSON.stringify(value));return true;}catch(e){onError(e);return false;}},archived(user){try{return JSON.parse(ls.getItem('cc_archive_'+encodeURIComponent(userKey(user)))||'null');}catch(e){onError(e);return null;}},reset(){try{const keys=[];for(let i=0;i<ls.length;i++)keys.push(ls.key(i));for(const k of keys)if(k===KEY||legacy.includes(k.slice(3))&&k.startsWith('cc_')||k.startsWith('cc_archive_'))ls.removeItem(k);return true;}catch(e){onError(e);return false;}}};
 }
-function plan(profile,state){const minutes=profile?.time||30;const w=({elo:[.25,.4,.15,.2],open:[.45,.3,.1,.15],tac:[.15,.6,.1,.15],end:[.15,.3,.4,.15]}[profile?.goal]||[.25,.4,.15,.2]).slice();const ph=state.phase||{};const options=[['op',0],['mid',1],['end',2]].filter(([k])=>ph[k]?.n>=12).sort((a,b)=>ph[b[0]].e/ph[b[0]].n-ph[a[0]].e/ph[a[0]].n);let reason='Plan selon ton objectif et ton temps disponible.';if(options.length&&ph[options[0][0]].e/ph[options[0][0]].n>=.10){w[options[0][1]]+=.16;reason='Temps renforcé : '+({op:'ouvertures',mid:'tactique et milieu de partie',end:'finales'}[options[0][0]])+' (erreurs observées dans tes analyses).';}const due=Object.values(state.pzReview||{}).filter(x=>x.due<=Date.now()).length;if(due>3){w[1]+=.12;reason+=' Des problèmes attendent une révision.';}const sum=w.reduce((a,b)=>a+b,0);const min=w.map(x=>Math.floor(x/sum*minutes));let remaining=minutes-min.reduce((a,b)=>a+b,0);for(let i=0;remaining>0;i=(i+1)%4,remaining--)min[i]++;return {ln:Math.max(1,Math.round(min[0]/2.5)),pz:Math.max(1,Math.round(min[1]/1.5)),eg:Math.max(1,Math.round(min[2]/6)),an:Math.max(1,Math.round(min[3]/12)),min,reason,due};}
+function plan(profile,state){const minutes=profile?.time||30;const w=({elo:[.25,.4,.15,.2],open:[.45,.3,.1,.15],tac:[.15,.6,.1,.15],end:[.15,.3,.4,.15]}[profile?.goal]||[.25,.4,.15,.2]).slice();const insight=coachInsights(state);const ph=insight.games?insight.phases:(state.phase||{});const options=[['op',0],['mid',1],['end',2]].filter(([k])=>ph[k]?.n>=12).sort((a,b)=>ph[b[0]].e/ph[b[0]].n-ph[a[0]].e/ph[a[0]].n);let reason='Plan selon ton objectif et ton temps disponible.';if(options.length&&ph[options[0][0]].e/ph[options[0][0]].n>=.10){w[options[0][1]]+=.16;reason='Temps renforcé : '+({op:'ouvertures',mid:'tactique et milieu de partie',end:'finales'}[options[0][0]])+' (erreurs observées dans tes analyses).';}if(insight.theme){w[1]+=.10;reason+=' Renforcement tactique sur un thème difficile.';}const due=Object.values(state.pzReview||{}).filter(x=>x.due<=Date.now()).length;if(due>3){w[1]+=.12;reason+=' Des problèmes attendent une révision.';}const sum=w.reduce((a,b)=>a+b,0);const min=w.map(x=>Math.floor(x/sum*minutes));let remaining=minutes-min.reduce((a,b)=>a+b,0);for(let i=0;remaining>0;i=(i+1)%4,remaining--)min[i]++;return {ln:Math.max(1,Math.round(min[0]/2.5)),pz:Math.max(1,Math.round(min[1]/1.5)),eg:Math.max(1,Math.round(min[2]/6)),an:Math.max(1,Math.round(min[3]/12)),min,reason,due};}
+// A smooth pedagogical evaluation index, not a calibrated win probability.
+function evalIndex(s,side='w'){
+ if(!s||!['w','b'].includes(side))return null;
+ let v;
+ if(s.mate!==undefined){const sign=s.mate===0?Math.sign(s.cp||0):Math.sign(s.mate);if(!sign)return null;v=sign;}
+ else if(Number.isFinite(s.cp))v=Math.tanh(s.cp/400);
+ else return null;
+ return 50+50*v*(side==='w'?1:-1);
+}
+function phaseOf(fen){
+ const [board,,,,,full]=fen.split(' ');const vals={q:9,r:5,b:3,n:3};
+ let material=0;for(const c of board)material+=vals[c.toLowerCase()]||0;
+ return material<=26?'end':Number(full)<=12?'op':'mid';
+}
+function analyseMoves(R){
+ return R.mvs.map((m,i)=>{
+  const a=R.ev[i], b=R.ev[i+1],before=evalIndex(a?.s,m.color),after=evalIndex(b?.s,m.color);
+  const played=m.from+m.to+(m.promotion||''),best=a?.pv?.[0];
+  const phase=phaseOf(R.fens[i]);
+  if(before===null||after===null||!validUci(best)||[a,b].some(e=>e?.requestedDepth&&(!Number.isFinite(e.depth)||e.depth<e.requestedDepth)))return {k:'unknown',loss:null,phase,best:null};
+  const loss=Math.max(0,before-after);
+  const k=played===best?'best':loss>=25?'blunder':loss>=12?'mistake':loss>=5?'inacc':'ok';
+  return {k,loss:played===best?0:loss,before,after,best,phase};
+ });
+}
+function reviewSummary(R,side){
+ const phases={op:{n:0,e:0},mid:{n:0,e:0},end:{n:0,e:0}};
+ let n=0,loss=0,major=0;
+ const marks=R.coach||analyseMoves(R);
+ marks.forEach((x,i)=>{if(R.mvs[i].color!==side||x.k==='unknown')return;
+  n++;loss+=x.loss;phases[x.phase].n++;if(x.k==='blunder'||x.k==='mistake'){major++;phases[x.phase].e++;}
+ });
+ return {n,quality:n?Math.round(100-loss/n):null,major,phases};
+}
+function coachInsights(state){
+ const reviews=Array.isArray(state.coachReviews)?state.coachReviews:[];
+ const recent=reviews.filter(x=>x&&x.n>0).slice(-10);
+ const phases={op:{n:0,e:0},mid:{n:0,e:0},end:{n:0,e:0}};
+ let n=0, weighted=0;
+ for(const r of recent){n+=r.n;weighted+=r.quality*r.n;for(const k of Object.keys(phases)){phases[k].n+=r.phases[k].n;phases[k].e+=r.phases[k].e;}}
+ const eligible=Object.keys(phases).filter(k=>phases[k].n>=12).sort((a,b)=>phases[b].e/phases[b].n-phases[a].e/phases[a].n);
+ const priority=eligible.find(k=>phases[k].e/phases[k].n>=.10)||null;
+ const themes=Object.entries(state.th||{}).filter(([,v])=>v.n>=8&&v.ok/v.n<.65).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n);
+ return {games:recent.length,n,quality:n?Math.round(weighted/n):null,priority,phases,theme:themes[0]?.[0]||null};
+}
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
-return {START,defaults,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj};
+return {START,defaults,prefDefaults,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights};
 });
