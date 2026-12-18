@@ -42,13 +42,20 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:()=>[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','home'])app.go(key);
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
  assert.equal(get('rewardXP').textContent,'5 XP au total');assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
+ const st=app.state();st.mine.push({id:'mine-1',fen:C.START,moves:['e2e4'],rating:1200,src:'test',coachPhase:'op',coachEvidence:{played:'d2d4',best:'e2e4',before:70,after:40,ply:1}});
+ app.openPersonal('op');await new Promise(r=>setTimeout(r,25));assert.equal(app.puzzleState().p.key,'mmine-1');
+ assert.match(get('pzPersonalCounts').textContent,/1 nouvelles/);assert.equal(get('pzLesson').textContent,'');
+ await app.pzMove(C.uciObj('e2e4'));assert.match(get('pzLesson').textContent,/d4.*e4.*70 → 40/);assert.match(get('pzPersonalCounts').textContent,/1 déjà travaillées/);
+ const saved=JSON.stringify(st.pzReview['mmine-1']),elo=st.pzElo;get('pzPersonalMode').value='replay';get('pzPersonalMode').onchange();await new Promise(r=>setTimeout(r,25));assert.equal(get('pzMode').disabled,true);await app.pzMove(C.uciObj('e2e4'));assert.equal(st.pzElo,elo);assert.equal(JSON.stringify(st.pzReview['mmine-1']),saved);assert.equal(get('rewardXP').textContent,'10 XP au total');
+ app.go('home');assert.match(get('coachPersonal').textContent,/Aucune correction échue/);
+
  assert.equal(await app.eng.ready,true);
  const r=await app.eng.run(C.START,{depth:15});assert.equal(r.best,'e2e4');
  app.go('open');app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(4);
@@ -58,7 +65,7 @@ test('Démarrage et navigation dans les cinq écrans avec DOM simulé',async()=>
  app.opSetMode('train');assert.equal(app.openingState().ply,0);app.opMove({from:'e2',to:'e4'});
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
- await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'5 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
+ await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
  app.openProfiles();assert.match(get('genB').innerHTML,/Profils sauvegardés/);
  app.showBackupPreview([C.asBackup({profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]})]);assert.match(get('genB').innerHTML,/Choisis un profil/);
@@ -198,4 +205,48 @@ test('Récompenses : migration sans XP inventé, export et rejet des données ma
  C.recordReward(s,'ln','e4 e5',true,new Date(2026,11,18,12));
  assert.deepEqual(C.validateBackup(JSON.parse(JSON.stringify(b)),Chess).state.rewards,s.rewards);
  for(const r of [{...s.rewards,total:123},{...s.rewards,counts:{pz:-1,ln:1,eg:0,an:0}}, {...s.rewards,days:{'2026-12-18':{'bad':1}}}])assert.throws(()=>C.validateBackup({...b,state:{...s,rewards:r}},Chess),/récompenses/);
+});
+
+test('File personnelle : priorité aux révisions dues, filtres, anciennes corrections et rejeu',()=>{
+ const s=C.defaults(),now=Date.now(),fen=C.START;
+ s.mine=[{id:'fresh',fen,coachPhase:'op',coachPriority:80},{id:'due',fen,coachPhase:'op',coachPriority:10},{id:'later',fen,coachPhase:'mid',coachPriority:90},{id:'legacy',fen},{id:'failed',fen,coachPhase:'end'}];
+ s.pzReview.mdue={box:1,due:now-1};s.pzReview.mlater={box:3,due:now+1000};s.pzDone.mlegacy=1;s.pzDone.mfailed=2;
+ const q=C.personalQueue(s,'all','ready',now);
+ assert.deepEqual(q.counts,{new:1,due:2,later:1,completed:1});
+ assert.deepEqual(q.items.map(x=>x.key),['mdue','mfailed','mfresh']);
+ assert.deepEqual(C.personalQueue(s,'op','new',now).items.map(x=>x.key),['mfresh']);
+ assert.deepEqual(C.personalQueue(s,'end','due',now).items.map(x=>x.key),['mfailed']);
+ assert.equal(C.personalQueue(s,'all','replay',now).items.length,5);
+ assert.equal(C.personalQueue(s,'mid','ready',now).items.length,0);
+ assert.equal(C.personalQueue(s,'op','replay',now).counts.completed,1);
+});
+test('Coach : comparaison de deux groupes suffisamment documentés, sans inventer une tendance',()=>{
+ const s=C.defaults(),review=(i,major)=>({id:String(i),n:12,major});
+ s.coachReviews=Array.from({length:7},(_,i)=>review(i,4));assert.equal(C.coachTrend(s),null);
+ s.coachReviews=Array.from({length:10},(_,i)=>review(i,i<5?4:1));
+ const t=C.coachTrend(s);assert.equal(t.previous.n,60);assert.equal(t.current.n,60);assert.equal(t.delta,-25);
+ s.coachReviews=Array.from({length:10},(_,i)=>({id:String(i),n:2,major:1}));assert.equal(C.coachTrend(s),null);
+});
+test('Plan : les positions personnelles renforcent la tactique sans changer le budget',()=>{
+ const s=C.defaults(),p={time:30,goal:'elo'};const a=C.plan(p,s);
+ s.mine=[{id:'x',fen:C.START,coachPhase:'op'}];
+ const b=C.plan(p,s);assert.equal(b.personal,1);assert.ok(b.min[1]>=a.min[1]);assert.equal(b.min.reduce((x,y)=>x+y),30);
+});
+test('Sauvegarde : nouvelles preuves échiquéennes validées, anciennes corrections conservées',()=>{
+ const s=C.defaults();const p={id:'a',src:'partie',rating:1300,fen:C.START,moves:['e2e4'],coachPhase:'op',coachEvidence:{played:'d2d4',best:'e2e4',before:65,after:40,ply:1}};
+ s.mine=[p];const b={app:'coach-echecs',v:2,profile:null,state:s,pref:C.prefDefaults(),games:[]};
+ assert.deepEqual(C.validateBackup(b,Chess).state.mine[0].coachEvidence,p.coachEvidence);
+ for(const ev of [{...p.coachEvidence,played:'e2e5'},{...p.coachEvidence,best:'d2d4'},{...p.coachEvidence,after:95},{...p.coachEvidence,ply:0}])assert.throws(()=>C.validateBackup({...b,state:{...s,mine:[{...p,coachEvidence:ev}]}},Chess),/exercices/);
+ const old={...p};delete old.coachEvidence;assert.equal(C.validateBackup({...b,state:{...s,mine:[old]}},Chess).state.mine.length,1);
+});
+
+test('Extraction réelle du coup joué et de la correction : donnée légale, aucune duplication',()=>{
+ const s=C.defaults(),c=new Chess();const m=c.move('d4');
+ const R={fens:[C.START,c.fen()],mvs:[m],ev:[{s:{cp:0},pv:['e2e4'],depth:12,requestedDepth:12},{s:{cp:-400},pv:['d7d5'],depth:12,requestedDepth:12}]};
+ const ctx=vm.createContext({C,Chess,S:s,myColor:()=> 'w',scoreNum:x=>x.cp});
+ vm.runInContext(source.slice(source.indexOf('const evNum'),source.indexOf('const isPersonalGame'))+source.slice(source.indexOf('function nonPawn'),source.indexOf("$('pzGen').onclick")),ctx);
+ const g={id:'g1',w:'a',b:'b',we:1500,be:1500,d:'2026-12-18'};
+ assert.equal(ctx.harvest(g,R),1);assert.equal(ctx.harvest(g,R),0);assert.equal(s.mine.length,1);
+ const p=s.mine[0];assert.equal(p.coachEvidence.played,'d2d4');assert.equal(p.coachEvidence.best,'e2e4');assert.ok(p.coachEvidence.before>p.coachEvidence.after);
+ const incomplete={...R,ev:[{...R.ev[0],depth:4},R.ev[1]]};assert.equal(ctx.harvest({...g,id:'g2'},incomplete),0);
 });
