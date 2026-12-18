@@ -374,3 +374,12 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 .coach-focus-row span{font-size:.85rem}
 .review-depth{display:grid;gap:4px;flex:1 1 190px;font-size:.85rem;font-weight:600}
 .review-depth select{min-height:44px;width:100%;min-width:0}
+
+/* V3.5 — progression et fiches d'ouverture */
+.opening-mastery{padding:10px 0;display:grid;gap:6px;line-height:1.45}
+.opening-mastery .bar{height:8px}
+.opening-guide summary{cursor:pointer;min-height:44px;font-weight:700;padding:10px 0}
+.opening-guide dl{display:grid;gap:5px;margin:8px 0}
+.opening-guide dt{font-weight:700}
+.opening-guide dd{margin:0 0 10px;line-height:1.55}
+#opExamScore:not(:empty){padding:8px 0;font-weight:700}

@@ -269,10 +269,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <input type="search" id="opSearch" placeholder="Ex. Sicilienne, Najdorf, e4 c5" autocomplete="off">
       <div class="op-filters">
         <label class="lbl">Parcourir<select id="opScope"><option value="current">Ce répertoire</option><option value="group">Cette catégorie</option><option value="all">Tous les répertoires</option></select></label>
-        <label class="lbl">Progression<select id="opFilter"><option value="all">Toutes</option><option value="due">À réviser</option><option value="new">À découvrir</option><option value="mastered">Maîtrisées</option></select></label>
+        <label class="lbl">Progression<select id="opFilter"><option value="all">Toutes</option><option value="due">À réviser</option><option value="new">À découvrir</option><option value="mastered">Maîtrisées</option><option value="examtodo">Examen à réussir</option><option value="examined">Examen réussi</option></select></label>
       </div>
       <div class="row" style="justify-content:space-between"><span class="lbl" id="opCount" aria-live="polite"></span><span class="lbl" id="opDue"></span></div>
-      <div class="lines op-list" id="opLines"></div>
+      <div id="opMastery" class="opening-mastery"></div><div class="lines op-list" id="opLines"></div>
       <button class="btn sm ghost" id="opClear" style="margin-top:8px">Effacer les filtres</button>
     </details>
     <div id="opBoardArea">
@@ -283,6 +283,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <div class="seg" id="opModes" role="group" aria-label="Mode d’ouverture" style="margin-top:10px">
           <button data-mode="explore" aria-pressed="false">Explorer</button>
           <button data-mode="train" aria-pressed="true">S’entraîner</button>
+          <button data-mode="exam" aria-pressed="false">Examen</button>
         </div>
       </div>
       <div class="board-toolbar"><span class="board-turn" id="opBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="op" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="opBoard"></div></div>
@@ -300,6 +301,11 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <button class="btn sm ghost" id="opAnalyse">Analyser cette position</button>
       </div>
       <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div>
+      <div class="small" id="opExamScore" aria-live="polite"></div>
+      <details class="card opening-guide" id="opGuide" open style="margin-top:10px">
+        <summary>Comprendre la variante</summary>
+        <div id="opGuideContent"></div>
+      </details>
       <div class="card" style="margin-top:10px">
         <h3 class="panel-title">Coups de la variante</h3>
         <div class="mvs" id="opMoves" style="margin-top:8px"></div>

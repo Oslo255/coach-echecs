@@ -2,14 +2,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const C=require('../core.js'),{Chess}=require('../chess.js'),A=require('../academy.js');
-const source=read('app.js'),data=vm.runInNewContext(read('data.js')+';({REP,PUZ,EG})'),puzzles=JSON.parse(read('puzzles-db.json'));
+const source=read('app.js'),data=vm.runInNewContext(read('data.js')+';({REP,PUZ,EG,OPENING_GUIDES,OPENING_TRAPS})'),puzzles=JSON.parse(read('puzzles-db.json'));
 function memoryStorage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k),map};}
 function context(){
  const a=source;const part=(l,r)=>a.slice(a.indexOf(l),a.indexOf(r,a.indexOf(l)));
  const ctx=vm.createContext({Chess,CoachCore:C,C,START:C.START,console,genStop:false,profile:{user:'alice'},games:[],eng:{run:async()=>({lines:[{s:{cp:0},pv:['e2e4']}],best:'e2e4'})}});
  vm.runInContext(part('function parsePGN','function tcCat')+part('function userName','function addGames')+part('async function reviewGame','const evNum'),ctx);return ctx;
 }
-test('Base intacte : 5905 problèmes, 74 variantes et 19 finales — coups légaux',()=>{assert.equal(puzzles.length+data.PUZ.length,5905);assert.equal(data.EG.length,19);assert.equal(Object.values(data.REP).reduce((n,r)=>n+r.lines.length,0),74);
+test('Base intacte : 5905 problèmes, 84 variantes et 19 finales — coups légaux',()=>{assert.equal(puzzles.length+data.PUZ.length,5905);assert.equal(data.EG.length,19);assert.equal(Object.values(data.REP).reduce((n,r)=>n+r.lines.length,0),84);
  for(const p of puzzles)assert.ok(C.legalLine(Chess,p[0],[p[1],...p[2].split(' ')],true));
  for(const p of data.PUZ)assert.ok(C.legalLine(Chess,p[0],p[1].split(' '),true));
  for(const r of Object.values(data.REP))for(const l of r.lines)assert.ok(C.legalLine(Chess,C.START,l[1].split(' ')));
@@ -107,6 +107,19 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  get('weekSave').onclick();assert.match(get('weekMsg').textContent,/au moins un jour/);
  app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);const opening=app.openingState();const openingKey=opening.rep+':'+opening.line[1];
  st.rep[openingKey]={b:4,due:0};opening.errs=0;opening.helped=false;opening.learn=false;app.opDone();assert.equal(C.trophyFor(st,'opening',openingKey).rank,2);app.opDone();
+ // Examen exact : pas de flèches, ni d'indice, ni de changement de variante.
+ app.go('open');app.opSelectLine('w_e4',0);assert.match(get('opGuideContent').innerHTML,/Plan de cette variante/);
+ const initialRep=JSON.stringify(st.rep),initialXP=st.rewards.total;
+ app.opSetMode('exam');assert.equal(get('opGuideContent').innerHTML,'');assert.equal(get('opHint').disabled,true);
+ get('opHint').onclick();get('opShow').onclick();assert.equal(app.openingState().helped,false);assert.equal(app.openingState().learn,false);
+ app.opDone();assert.equal(app.openingState().finished,false);
+ app.opMove(C.uciObj('d2d4'));assert.equal(app.openingState().finished,true);assert.match(get('opFb').innerHTML,/Examen non réussi/);assert.equal(JSON.stringify(st.rep),initialRep);
+ get('opRestart').onclick();let ex=app.openingState();while(!ex.finished){if(ex.c.turn()==='w'&&ex.ply<ex.moves.length){const m=new Chess(ex.c.fen()).move(ex.moves[ex.ply]);app.opMove(m);}else await new Promise(r=>setTimeout(r,25));}
+ assert.equal(ex.examHits,ex.examTotal);assert.equal(st.rep[openingKey].b,5);assert.ok(st.rep[openingKey].examAt>0);assert.equal(st.rewards.total,initialXP);assert.match(get('opExamScore').textContent,/Réussi/);assert.match(get('opMastery').innerHTML,/1\/16|1\/17/);assert.ok(JSON.parse(ls.getItem('cc_bundle_v2')).state.rep[openingKey].examAt);
+ app.opSelectLine('b_scan',0);let black=app.openingState();while(!black.finished){if(black.c.turn()==='b'&&black.ply<black.moves.length){const m=new Chess(black.c.fen()).move(black.moves[black.ply]);app.opMove(m);}else await new Promise(r=>setTimeout(r,25));}
+ assert.ok(st.rep[black.rep+':'+black.line[1]].examAt>0);assert.equal(black.examHits,black.examTotal);assert.equal(st.rewards.total,initialXP);
+ app.opSelectLine('b_scan',1);const abandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(abandoned.ply,0);assert.equal(st.rep[abandoned.rep+':'+abandoned.line[1]],undefined);
+ app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);
  app.go('end');const endId=vm.runInContext('EG[0].id',ctx);app.egStart(endId);app.egState().assisted=true;app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,1);app.egStart(endId);app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,2);
  app.go('progress');assert.match(get('trophySummary').textContent,/3 trophées/);assert.equal(C.trophySummary(st).gold,3);
  delete st.trophies;st.trophies={};app.migrateTrophies();assert.equal(C.trophyFor(st,'opening',openingKey).rank,2);assert.equal(C.trophyFor(st,'final',endId).rank,1);assert.equal(C.trophyFor(st,'lesson','centre').rank,2);
@@ -414,7 +427,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.5/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.6/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -623,4 +636,22 @@ test('V3.4 : capture légale sans recapture immédiate, leçon liée, habitudes 
 test('V3.4 : priorités limitées aux erreurs évaluées et au camp sélectionné',()=>{
  const R={mvs:[{color:'w',san:'a3'},{color:'b',san:'a6'},{color:'w',san:'b3'},{color:'b',san:'b6'}],coach:[{k:'inacc',loss:8,phase:'op'},{k:'blunder',loss:38,phase:'op'},{k:'mistake',loss:18,phase:'mid'},{k:'unknown',loss:null,phase:'mid'}]};
  assert.deepEqual(C.coachReviewFocus(R).map(x=>x.i),[1,2,0]);assert.deepEqual(C.coachReviewFocus(R,'w').map(x=>x.i),[2,0]);assert.deepEqual(C.coachReviewFocus(R,'b').map(x=>x.i),[1]);
+});
+
+test('Ouvertures V3.5 : fiches complètes pour les 84 variantes et dix répertoires',()=>{
+ for(const [key,r] of Object.entries(data.REP)){const g=data.OPENING_GUIDES[key];assert.ok(g.goal&&g.risk);assert.equal(g.plans.length,r.lines.length);assert.ok(g.plans.every(x=>x.length>35));}
+});
+test('Ouvertures V3.5 : progression et examens indépendants, filtres et sauvegarde héritée',()=>{
+ const r=data.REP.w_e4,key='w_e4:'+r.lines[0][1],other='w_e4:'+r.lines[1][1],p={[key]:{b:5,due:0},[other]:{b:0,due:0,examAt:1000}};
+ assert.deepEqual(C.openingMastery(r.lines,'w_e4',p),{total:17,mastered:1,examined:1,percent:6});
+ assert.equal(C.openingSearch(data.REP,'w','w_e4','current','examined','',p,2000).length,1);
+ assert.equal(C.openingSearch(data.REP,'w','w_e4','current','examtodo','',p,2000).length,16);
+ const b={app:'coach-echecs',v:2,profile:null,state:{...C.defaults(),rep:p},games:[]};
+ assert.equal(C.validateBackup(b,Chess).state.rep[other].examAt,1000);
+ assert.throws(()=>C.validateBackup({...b,state:{...b.state,rep:{[other]:{b:0,due:0,examAt:'oui'}}}},Chess));
+});
+
+test('Ouvertures V3.5 : quatre exemples de pièges légaux dont trois mats',()=>{
+ const traps=Object.values(data.OPENING_TRAPS);assert.equal(traps.length,4);
+ for(const t of traps){const c=new Chess();for(const m of t.moves.split(' '))assert.ok(c.move(m),t.name+' '+m);if(t.moves.endsWith('#'))assert.ok(c.in_checkmate(),t.name);}
 });
