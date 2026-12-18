@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),academy:{},trainingGames:[]});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),academy:{},trainingGames:[],coachGoals:coachGoalDefaults()});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -135,6 +135,7 @@ function validateBackup(d,Chess){
  if(!Object.values(state.pzReview).every(x=>isObj(x)&&number(x.due,0,8.64e15)&&number(x.box,0,5)))throw Error('révisions tactiques invalides');
  if(!Array.isArray(state.attempts)||!state.attempts.every(x=>isObj(x)&&number(x.at,0,8.64e15)&&['clean','retry','hint','abandoned'].includes(x.kind)))throw Error('tentatives invalides');
  if(!Array.isArray(state.trainingGames)||state.trainingGames.length>60||new Set(state.trainingGames.map(g=>g?.id)).size!==state.trainingGames.length||!state.trainingGames.every(g=>validTraining(g,Chess)))throw Error('parties d’entraînement invalides');
+ if(!validCoachGoals(state.coachGoals))throw Error('objectifs hebdomadaires invalides');
  if(!validAcademy(state.academy))throw Error('progression de l’académie invalide');
  if(!rewardValid(state.rewards))throw Error('récompenses invalides');
  if(!Array.isArray(state.coachReviews)||state.coachReviews.length>100||!state.coachReviews.every(x=>isObj(x)&&text(x.id,4000)&&number(x.at,0,8.64e15)&&['w','b'].includes(x.side)&&number(x.n,1,1500)&&number(x.quality,0,100)&&number(x.major,0,x.n)&&isObj(x.phases)&&['op','mid','end'].every(k=>isObj(x.phases[k])&&number(x.phases[k].n,0,x.n)&&number(x.phases[k].e,0,x.phases[k].n))&&Object.values(x.phases).length===3&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].n,0)===x.n&&['op','mid','end'].reduce((n,k)=>n+x.phases[k].e,0)===x.major))throw Error('bilans du coach invalides');
@@ -308,5 +309,99 @@ function openingPosition(Chess,moves,ply){
  return {c,last};
 }
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
-return {START,defaults,trainingOutcome,recordTraining,validTraining,recordLesson,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+// Plan hebdomadaire V2.9 : indicateurs d'activité et de qualité distincts.
+// Les minutes sont des suggestions, jamais du temps mesuré.
+const coachGoalDefaults=()=>({days:[1,2,3,4,5],focus:'auto',pz:12,ln:3,eg:2,an:1});
+function validCoachGoals(g){
+ return isObj(g)&&Array.isArray(g.days)&&g.days.length>=1&&g.days.length<=7&&new Set(g.days).size===g.days.length&&g.days.every(x=>Number.isInteger(x)&&x>=0&&x<=6)&&['auto','op','mid','end'].includes(g.focus)&&['pz','ln','eg','an'].every(k=>Number.isInteger(g[k])&&number(g[k],0,200));
+}
+function coachGoals(g){return validCoachGoals(g)?{days:[...g.days].sort((a,b)=>(a+6)%7-(b+6)%7),focus:g.focus,pz:g.pz,ln:g.ln,eg:g.eg,an:g.an}:coachGoalDefaults();}
+function localDay(now,offset=0){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+offset);return d;}
+function weekStart(now){return localDay(now,-(now.getDay()+6)%7);}
+function coachPeriod(state,start,end){
+ const totals={pz:0,ln:0,eg:0,an:0},active=[],days=[];
+ for(let d=localDay(start);d<end;d=localDay(d,1)){
+  const key=dateKey(d),row=state.days?.[key]||{},counts={};
+  for(const k of Object.keys(totals)){counts[k]=number(row[k])?row[k]:0;totals[k]+=counts[k];}
+  if(Object.values(counts).some(n=>n>0))active.push(key);
+  days.push({date:key,counts,active:active.includes(key)});
+ }
+ const attempts={clean:0,retry:0,hint:0,abandoned:0};
+ for(const x of state.attempts||[])if(x.at>=+start&&x.at<+end&&Object.hasOwn(attempts,x.kind))attempts[x.kind]++;
+ const nAttempt=Object.values(attempts).reduce((a,b)=>a+b,0);
+ const unique=new Map();
+ for(const r of state.coachReviews||[])if(r.at>=+start&&r.at<+end&&r.n>0&&(!unique.has(r.id)||unique.get(r.id).at<=r.at))unique.set(r.id,r);
+ const reviews=[...unique.values()];
+ const n=reviews.reduce((s,r)=>s+r.n,0),major=reviews.reduce((s,r)=>s+r.major,0);
+ const quality=n?Math.round(reviews.reduce((s,r)=>s+r.quality*r.n,0)/n):null;
+ const tacticalPoints=new Map();
+ for(const x of state.pzHist||[])if(Array.isArray(x)&&typeof x[0]==='string'&&x[0]>=dateKey(start)&&x[0]<dateKey(end)&&number(x[1],0,1e9))tacticalPoints.set(x[0],x[1]);
+ const points=[...tacticalPoints].sort((a,b)=>a[0].localeCompare(b[0]));
+ const tacticalElo=points.length?{first:points[0][1],last:points.at(-1)[1],points:points.length,delta:points.length>=2?points.at(-1)[1]-points[0][1]:null}:null;
+ return {totals,active,days,attempts,nAttempt,cleanRate:nAttempt?Math.round(attempts.clean/nAttempt*100):null,reviews:reviews.length,n,major,quality,errorRate:n?Math.round(1000*major/n)/10:null,tacticalElo};
+}
+function weeklyCoachReport(state,now=new Date()){
+ const start=weekStart(now),end=localDay(now,1),prevStart=localDay(start,-7),prevEnd=localDay(end,-7),goals=coachGoals(state.coachGoals);
+ const current=coachPeriod(state,start,end),previous=coachPeriod(state,prevStart,prevEnd);
+ const targetDays=goals.days.length,plannedActive=current.active.filter(k=>goals.days.includes(new Date(k+'T12:00:00').getDay())).length;
+ // No claim of improvement unless both samples are sufficiently large.
+ const compare={clean:current.nAttempt>=10&&previous.nAttempt>=10?current.cleanRate-previous.cleanRate:null,errors:current.reviews>=3&&previous.reviews>=3&&current.n>=30&&previous.n>=30?Math.round((current.errorRate-previous.errorRate)*10)/10:null};
+ return {start:dateKey(start),through:dateKey(now),prevStart:dateKey(prevStart),prevThrough:dateKey(localDay(prevEnd,-1)),goals,current,previous,targetDays,plannedActive,compare};
+}
+function recurringWeaknesses(state){
+ const byId=new Map();for(const r of state.coachReviews||[])if(r?.id&&r.n>0&&(!byId.has(r.id)||byId.get(r.id).at<=r.at))byId.set(r.id,r);
+ const recent=[...byId.values()].sort((a,b)=>b.at-a.at).slice(0,10),phases=[];
+ for(const phase of ['op','mid','end']){
+  let n=0,e=0,games=0;for(const r of recent){const p=r.phases?.[phase];if(!p)continue;n+=p.n;e+=p.e;if(p.e>0)games++;}
+  if(n>=12&&e>=3&&games>=2&&e/n>=.1)phases.push({phase,n,e,games,rate:Math.round(e/n*100)});
+ }
+ phases.sort((a,b)=>b.rate-a.rate||b.e-a.e);
+ const allowed=['mate2','mate3','fork','disc','sac','promo','end','mat'];
+ const themes=Object.entries(state.th||{}).filter(([k,t])=>allowed.includes(k)&&t.n>=8&&t.n-t.ok>=3&&t.ok/t.n<.65).map(([theme,t])=>({theme,n:t.n,miss:t.n-t.ok,rate:Math.round(100*t.ok/t.n)})).sort((a,b)=>a.rate-b.rate||b.n-a.n);
+ return {sample:recent.length,phases,themes};
+}
+function weeklyCoachPlan(profile,state,elo,now=new Date()){
+ const goals=coachGoals(state.coachGoals),weak=recurringWeaknesses(state),insight=coachInsights(state);
+ const known=number(elo,100,5000),level=!known?'inconnu':elo<1000?'fondations':elo<1600?'intermédiaire':'avancé';
+ const weights=({fondations:[2,5,3,1],intermédiaire:[3,5,2,2],avancé:[4,3,3,3],inconnu:[3,4,2,2]}[level]).slice();
+ const phase=goals.focus!=='auto'?goals.focus:weak.phases[0]?.phase||insight.priority||({open:'op',tac:'mid',end:'end'}[profile?.goal])||null;
+ const phaseIndex={op:0,mid:1,end:2};if(phase)weights[phaseIndex[phase]]+=3;
+ if(weak.themes.length||personalQueue(state).items.length)weights[1]+=2;
+ const order=[0,1,2,3].sort((a,b)=>weights[b]-weights[a]||a-b);
+ if(goals.focus!=='auto'){const ix=phaseIndex[goals.focus];order.splice(order.indexOf(ix),1);order.unshift(ix);}
+ const daily=[15,30,45,60,90,120].includes(profile?.time)?profile.time:30;
+ const start=weekStart(now),week=[];
+ let index=0;
+ for(let i=0;i<7;i++){
+  const d=localDay(start,i),day=d.getDay(),scheduled=goals.days.includes(day);
+  let blocks=[];
+  if(scheduled){
+   const main=index%2===0?order[0]:order[1+Math.floor(index/2)%3];
+   const secondary=main===order[0]?order[1+Math.floor(index/2)%3]:order[0];
+   const first=Math.ceil(daily*.6/5)*5;
+   blocks=[{kind:['ln','pz','eg','an'][main],minutes:first},{kind:['ln','pz','eg','an'][secondary],minutes:daily-first}].filter(b=>b.minutes>0);
+   index++;
+  }
+  week.push({date:dateKey(d),day,scheduled,blocks,minutes:scheduled?daily:0});
+ }
+ return {level,elo:known?elo:null,phase,manual:goals.focus!=='auto',daily,weeklyMinutes:goals.days.length*daily,week,weak};
+}
+// Exact SAN prefix in own imported games, not a causal estimate of win chances.
+function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=Date.now()){
+ const recent=playerGames.slice(-100),out=[];
+ for(const group of ['w','be4','bd4']){
+  const rep=selected[group];if(!openingKeys(reps,group).includes(rep))continue;
+  const gs=recent.filter(g=>Array.isArray(g.moves)&&(group==='w'?g.side==='w':g.side==='b'&&g.moves[0]===(group==='be4'?'e4':'d4')));
+  const candidates=reps[rep].lines.map((l,i)=>{
+   const moves=l[1].split(' '),stat=progress[rep+':'+l[1]],due=!stat||stat.due<=now,level=stat?.b||0;
+   let matched=0;for(const g of gs){let n=0;while(n<moves.length&&n<g.moves.length&&moves[n]===g.moves[n])n++;if(n>=Math.min(4,moves.length)&&n>=3)matched++;}
+   return {group,rep,i,name:l[0],repName:reps[rep].name,due,level,matched,sample:gs.length};
+  });
+  candidates.sort((a,b)=>Number(b.due)-Number(a.due)||b.matched-a.matched||a.level-b.level||a.i-b.i);
+  if(candidates.length)out.push(candidates[0]);
+ }
+ return out;
+}
+
+return {START,defaults,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

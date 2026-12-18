@@ -18,6 +18,7 @@ const store = C.createStore(localStorage, (err) => {
 let profile = store.get('profile', null);
 let games = store.get('games', []).filter(g => g && typeof g.w === 'string' && typeof g.b === 'string' && Array.isArray(g.m));
 let S = Object.assign(C.defaults(), store.get('state', {}));
+S.coachGoals=C.coachGoals(S.coachGoals);
 S.pzReview=S.pzReview||{};S.attempts=Array.isArray(S.attempts)?S.attempts:[];
 for(const [key,value] of Object.entries(S.pzDone||{}))if(value===2&&!S.pzReview[key])S.pzReview[key]={box:0,due:0};
 const save = () => store.set('state', S);
@@ -500,7 +501,7 @@ $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home')renderHome();});
 function renderHome() {
-  renderRewards();renderAcademyHome();renderTrainingHome();
+  renderRewards();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();
   const d = new Date();
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hHello').textContent = 'Bonjour' + (profile?.user ? ' ' + profile.user : '') + ' !';
@@ -1674,6 +1675,7 @@ function openSettings() {
   const preview='<div class="settings-preview" aria-hidden="true">'+['wp','bn','','bk','','wn','bp','wk'].map((piece,i)=>'<span class="'+(i===1?'preview-last':i===2?'preview-target':'')+'">'+(piece?'<svg viewBox="0 0 40 40"><use href="#p-'+piece+'"/></svg>':'')+'</span>').join('')+'</div>';
   showGen('Réglages', `
     <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>
+    <div class="field"><label>Programme du coach</label><button class="btn sm sec" id="setGoals">Mes objectifs hebdomadaires</button></div>
     <div class="field"><label>Couleurs de l'échiquier</label>${preview}<div class="opts" data-k="board">${palette.map(([v,l,c1,c2])=>`<button type="button" data-v="${v}" aria-pressed="${PREF.board===v}"><i class="swatch" aria-hidden="true" style="--sw1:${c1};--sw2:${c2}"></i>${l}</button>`).join('')}</div></div>
     <div class="field"><label>Apparence</label>${opt('theme', [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']])}</div>
     <div class="field"><label>Taille de l'échiquier</label>${opt('boardSize',[['compact','Compact'],['standard','Standard'],['large','Grand']])}<div class="tiny mut">La taille s’adapte à la largeur disponible.</div></div>
@@ -1685,7 +1687,7 @@ function openSettings() {
     <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>
     <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div>
     <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.8 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces : Cburnett (CC BY-SA 3.0). Application indépendante, non affiliée à Chess.com. · Version 2.9 (bêta) · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -1699,6 +1701,7 @@ function openSettings() {
   refreshOfflineStatus();
   $('setProf').onclick = () => { if(canChangeProfile()){closeGen();openOnb(1);} };
   $('setProfiles').onclick=openProfiles;
+  $('setGoals').onclick=openCoachGoals;
   $('setOffline').onclick=async()=>{const btn=$('setOffline'),msg=$('offlineMsg');btn.disabled=true;msg.textContent='Téléchargement des ressources…';try{if(!navigator.serviceWorker)throw Error('Service worker indisponible');const reg=await navigator.serviceWorker.getRegistration();const sw=reg?.active;if(!sw)throw Error('Recharge la page avant de télécharger');await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>reject(Error('Délai dépassé')),90000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();e.data.ok?resolve():reject(Error(e.data.error||'Téléchargement incomplet'));};sw.postMessage({type:'OFFLINE_DOWNLOAD'},[channel.port2]);});msg.textContent='Ressources téléchargées.';refreshOfflineStatus();}catch(e){msg.textContent='Échec : '+e.message;}finally{btn.disabled=false;}};
 
   $('setExp').onclick=()=>downloadBackup(C.asBackup(currentBundle()),'coach-echecs-'+todayKey()+'.json',$('setMsg'));
@@ -1801,6 +1804,91 @@ $('acHint').onclick=()=>{if(!ac||ac.finished||ac.answered||ac.step>=2)return;ac.
 $('acNext').onclick=acNext;
 $('acBack').onclick=$('acResultBack').onclick=()=>{ac=null;renderAcademy();window.scrollTo(0,0);};
 $('acRestart').onclick=$('acResultAgain').onclick=()=>{if(ac)acStart(ac.lesson.id);};
+
+/* ---------- V2.9 : programme de semaine, bilan, objectifs ---------- */
+const COACH_DAY=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const COACH_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse'};
+const COACH_PHASE={op:'Ouverture',mid:'Milieu de partie',end:'Finale'};
+let weekRecommendations=[];
+function coachOpenings(){
+ const selection=chooseRep().sel;
+ for(const k of ['w','be4','bd4']){
+  const chosen=S.repSel?.[k];
+  if(chosen&&C.openingKeys(REP,k).includes(chosen))selection[k]=chosen;
+  else if(REP['my_'+k])selection[k]='my_'+k;
+ }
+ return C.coachOpeningRecommendations(REP,selection,myGames().map(g=>({side:myColor(g),moves:g.m})),S.rep);
+}
+function coachLaunch(kind,phase='all'){
+ if(kind==='ln'){
+  const rec=coachOpenings().sort((a,b)=>Number(b.due)-Number(a.due)||b.matched-a.matched||a.level-b.level)[0];if(!rec){go('open');return;}
+  launchCoachOpening(rec);return;
+ }
+ if(kind==='pz'){
+  if(C.personalQueue(S,phase).items.length){openPersonal(phase);return;}
+  if(phase==='all'&&C.personalQueue(S).items.length){openPersonal('all');return;}
+  const theme=C.recurringWeaknesses(S).themes[0]?.theme||'all';
+  pz={...pz,src:'base',th:theme,p:null};go('puz');return;
+ }
+ if(kind==='eg'){go('end');return;}
+ if(kind==='an'){go('ana');$('anaGames').click();}
+}
+function launchCoachOpening(rec){
+ if(!rec||!REP[rec.rep]?.lines[rec.i])return;
+ opScope='current';opFilter='all';opQuery='';
+ opSetMode('train');go('open');opSelectLine(rec.rep,rec.i,true);
+}
+function renderWeeklyCoach(){
+ const now=new Date(),P=C.weeklyCoachPlan(profile,S,mainElo(),now),R=C.weeklyCoachReport(S,now),goals=R.goals;
+ const fmt=k=>new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+ const rate=(v,n)=>v===null?'—':v+' % ('+n+')';
+ const todayPlan=P.week.find(x=>x.date===todayKey());
+ $('weekSubtitle').textContent=fmt(R.start)+' – '+fmt(P.week[6].date)+' · '+P.weeklyMinutes+' min proposées';
+ $('weekBasis').textContent=(P.elo===null?'Elo de partie indisponible : programme équilibré.':'Elo de partie : '+P.elo+' · niveau pédagogique '+P.level+'.')+(P.phase?' Priorité '+(P.manual?'choisie':'suggérée')+' : '+COACH_PHASE[P.phase]+'.':'')+' Les durées sont indicatives.';
+ $('weekToday').innerHTML=todayPlan?.scheduled?'<div class="week-task-list">'+todayPlan.blocks.map(b=>`<button class="ln" data-week-task="${b.kind}"><span class="nm">${COACH_NAMES[b.kind]}<span class="sb">${b.minutes} minutes proposées</span></span><span class="week-go">Commencer →</span></button>`).join('')+'</div>':'<p class="small mut">Jour libre selon ton planning. Tu peux toujours t’entraîner ou modifier tes jours.</p>';
+ $('weekDays').innerHTML=P.week.map(d=>{
+  const completed=R.current.active.includes(d.date);
+  return `<div class="week-day ${d.date===todayKey()?'current':''}"><div><b>${COACH_DAY[d.day]}</b><span class="tiny mut"> ${fmt(d.date)}</span></div><div class="small">${d.scheduled?d.blocks.map(b=>COACH_NAMES[b.kind]+' '+b.minutes+' min').join(' · '):'Jour libre'}</div><span class="tiny ${completed?'week-done':'mut'}">${completed?'Activité enregistrée ✓':d.scheduled?'Planifié':'Repos'}</span></div>`;
+ }).join('');
+ const rows=[['Jours planifiés avec activité',R.plannedActive,R.targetDays],...Object.keys(COACH_NAMES).map(k=>[COACH_NAMES[k],R.current.totals[k],goals[k]])];
+ $('weekGoals').innerHTML=rows.map(([name,value,target])=>`<div class="week-goal"><div class="row"><b>${name}</b><span>${target?value+' / '+target:value+' · sans objectif'}</span></div>${target?'<div class="bar" role="progressbar" aria-label="'+esc(name)+'" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+Math.min(value,target)+'"><i style="width:'+Math.min(100,value/target*100)+'%"></i></div>':''}</div>`).join('');
+ const c=R.current,p=R.previous;
+ const delta=v=>v===null?'Échantillon insuffisant pour comparer.':(v>0?'+':'')+v+' points de pourcentage par rapport à la période précédente.';
+ const eloText=t=>t?t.delta===null?t.last+' (1 relevé)':t.first+' → '+t.last+' ('+(t.delta>0?'+':'')+t.delta+')':'—';
+ const statRows=[['Elo tactique interne (relevés)',eloText(c.tacticalElo),eloText(p.tacticalElo)],['Jours actifs',c.active.length,p.active.length],['Problèmes résolus',c.totals.pz,p.totals.pz],['Variantes terminées',c.totals.ln,p.totals.ln],['Finales réussies',c.totals.eg,p.totals.eg],['Revues terminées',c.totals.an,p.totals.an],['Tentatives tactiques sans aide ni erreur',rate(c.cleanRate,c.nAttempt),rate(p.cleanRate,p.nAttempt)],['Parties personnelles évaluées',c.reviews,p.reviews],['Erreurs majeures par coup évalué',rate(c.errorRate,c.n),rate(p.errorRate,p.n)]];
+ $('weekReport').innerHTML=`<p class="small mut">Du ${fmt(R.start)} au ${fmt(R.through)} (aujourd’hui inclus, journée en cours) comparé aux mêmes jours de la semaine précédente, du ${fmt(R.prevStart)} au ${fmt(R.prevThrough)}.</p><div class="week-report-table" role="table" aria-label="Bilan comparatif"><div role="row" class="week-report-row"><b role="columnheader">Activité</b><b role="columnheader">Cette semaine</b><b role="columnheader">Précédente</b></div>${statRows.map(([name,a,b])=>`<div class="week-report-row" role="row"><span role="rowheader">${name}</span><span role="cell">${a}</span><span role="cell">${b}</span></div>`).join('')}</div><p class="tiny mut">Tactique : ${delta(R.compare.clean)} Erreurs majeures : ${delta(R.compare.errors)} Pour l’Elo tactique interne, variation entre le premier et le dernier relevé de chaque période. Pour les pourcentages, les parenthèses indiquent la taille d’échantillon. Les tentatives peuvent inclure du rejeu (historique limité aux 3 000 dernières) ; les abandons n’entrent pas dans les problèmes résolus. Les analyses sont comptées à leur dernière date d’évaluation (100 dernières), pas à la date des parties ; les entraînements contre Stockfish ne sont pas inclus dans les parties personnelles.</p>`;
+ const W=P.weak;
+ $('weekWeakness').innerHTML=(W.phases.length?W.phases.map(x=>`<div class="week-weak"><b>${COACH_PHASE[x.phase]}</b><span class="small">${x.e} erreurs majeures sur ${x.n} coups évalués, dans ${x.games} parties distinctes.</span><button class="btn sm sec" data-week-phase="${x.phase}">Travailler cette phase</button></div>`).join(''):'<p class="small mut">Pas de phase récurrente établie sur les dix dernières parties personnelles analysées. Il faut au moins trois erreurs dans deux parties et douze coups évalués dans la phase.</p>')+(W.themes.length?W.themes.slice(0,3).map(x=>`<div class="week-weak"><b>${esc(thName(x.theme))}</b><span class="small">${x.rate} % de réussites · ${x.n} exercices enregistrés pour ce thème.</span><button class="btn sm sec" data-week-theme="${esc(x.theme)}">Exercices ciblés</button></div>`).join(''):'<p class="small mut">Pas de thème tactique faible suffisamment documenté (8 exercices minimum).</p>');
+ weekRecommendations=coachOpenings();
+ $('weekOpening').innerHTML=weekRecommendations.map((r,i)=>`<div class="week-weak"><b>${esc(r.name)}</b><span class="tiny mut">${esc(r.repName)} · ${r.due?'À revoir ou découvrir':'Révision planifiée'} · ${r.level}/5</span><span class="small">${r.matched?r.matched+' / '+r.sample+' parties de cette catégorie partagent le début exact de la variante.':r.sample?'Aucun début exact retrouvé dans '+r.sample+' parties de cette catégorie ; suggestion de révision.':'Suggestion du répertoire, sans historique suffisant.'}</span><button class="btn sm sec" data-week-opening="${i}">Réviser la variante</button></div>`).join('');
+}
+$('weekPanel').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.weekTask){coachLaunch(b.dataset.weekTask);return;}
+ if(b.dataset.weekPhase){
+  const ph=b.dataset.weekPhase;
+  if(C.personalQueue(S,ph).items.length)openPersonal(ph);
+  else if(ph==='op')coachLaunch('ln');else if(ph==='end')coachLaunch('eg');else coachLaunch('pz',ph);
+  return;
+ }
+ if(b.dataset.weekTheme&&THEMES.some(x=>x[0]===b.dataset.weekTheme)){pz={...pz,src:'base',th:b.dataset.weekTheme,p:null};go('puz');return;}
+ if(b.dataset.weekOpening!==undefined)launchCoachOpening(weekRecommendations[Number(b.dataset.weekOpening)]);
+});
+function openCoachGoals(){
+ const g=C.coachGoals(S.coachGoals);
+ showGen('Mes objectifs hebdomadaires',`<p class="small mut">Choisis les jours d’entraînement et les objectifs que tu souhaites atteindre. Le temps par jour et la cible Elo restent modifiables depuis ton profil.</p><fieldset class="field week-field"><legend>Jours planifiés</legend><div class="week-checks">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" id="weekDay${d}" ${g.days.includes(d)?'checked':''}> ${COACH_DAY[d]}</label>`).join('')}</div></fieldset><div class="field"><label for="weekFocus">Priorité</label><select id="weekFocus">${[['auto','Automatique'],['op','Ouvertures'],['mid','Milieu de partie'],['end','Finales']].map(([v,n])=>`<option value="${v}" ${g.focus===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="week-goal-inputs">${Object.keys(COACH_NAMES).map(k=>`<div class="field"><label for="weekGoal${k}">${COACH_NAMES[k]} / semaine</label><input id="weekGoal${k}" type="number" min="0" max="200" step="1" value="${g[k]}" inputmode="numeric"></div>`).join('')}</div><p class="tiny mut">0 = pas d’objectif pour cette activité. La rotation des activités s’adapte au nombre de jours choisis. Les modifications s’appliquent à la semaine en cours.</p><div class="row"><button id="weekSave" class="btn">Enregistrer</button><button id="weekReset" class="btn sec">Valeurs par défaut</button></div><p id="weekMsg" role="status" class="small"></p>`);
+ const fill=x=>{for(let d=0;d<7;d++)$('weekDay'+d).checked=x.days.includes(d);$('weekFocus').value=x.focus;for(const k of Object.keys(COACH_NAMES))$('weekGoal'+k).value=x[k];};
+ $('weekReset').onclick=()=>fill(C.coachGoalDefaults());
+ $('weekSave').onclick=()=>{
+  const days=[0,1,2,3,4,5,6].filter(d=>$('weekDay'+d).checked),next={days,focus:$('weekFocus').value};
+  for(const k of Object.keys(COACH_NAMES)){const input=$('weekGoal'+k).value;next[k]=String(input).trim()===''?NaN:Number(input);}
+  if(!C.validCoachGoals(next)){$('weekMsg').textContent='Choisis au moins un jour et des objectifs entiers entre 0 et 200.';return;}
+  const old=S.coachGoals;S.coachGoals=C.coachGoals(next);
+  if(!save()){S.coachGoals=old;$('weekMsg').textContent='Enregistrement impossible. Réessaie.';return;}
+  closeGen();renderHome();toast('Objectifs enregistrés');
+ };
+}
+$('weekEdit').onclick=openCoachGoals;
 
 /* ---------- Démarrage ---------- */
 function start(snap) {
