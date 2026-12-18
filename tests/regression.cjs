@@ -44,12 +44,12 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  vm.runInContext(read('data.js'),ctx);
  vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
- assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
+ assert.match(get('hHello').textContent,/Bonjour/);assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.equal(get('rankName').textContent,'Apprenti');assert.equal(get('badgeCount').textContent,'0 / 28');assert.match(get('rewardMission').innerHTML,/Mission du jour/);assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
  for(const key of ['open','puz','end','ana','academy','progress','home'])app.go(key);
  get('homeStart').onclick();assert.equal(loc.hash,'#open');get('homeProgress').onclick();assert.equal(loc.hash,'#progress');get('progressPlan').onclick();assert.equal(loc.hash,'#home');
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
- assert.equal(get('rewardXP').textContent,'5 XP au total');assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
+ assert.equal(get('rewardXP').textContent,'5 XP au total');assert.ok(Object.hasOwn(app.state().achievements.earned,'pz1'));assert.match(get('achievementNotice').textContent,/Premiers calculs/);assert.equal(get('badgeCount').textContent,'1 / 28');get('badgeFilter').value='earned';get('badgeFilter').onchange();assert.match(get('rewardBadges').innerHTML,/Premiers calculs/);assert.doesNotMatch(get('rewardBadges').innerHTML,/Œil tactique/);get('badgeFilter').value='all';get('badgeFilter').onchange();get('badgeMore').onclick();assert.match(get('rewardBadges').innerHTML,/Mémoire légendaire/);assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
  const st=app.state();st.mine.push({id:'mine-1',fen:C.START,moves:['e2e4'],rating:1200,src:'test',coachPhase:'op',coachEvidence:{played:'d2d4',best:'e2e4',before:70,after:40,ply:1}});
  app.openPersonal('op');await new Promise(r=>setTimeout(r,25));assert.equal(app.puzzleState().p.key,'mmine-1');
  assert.match(get('pzPersonalCounts').textContent,/1 nouvelles/);assert.equal(get('pzLesson').textContent,'');
@@ -115,7 +115,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.opDone();assert.equal(app.openingState().finished,false);
  app.opMove(C.uciObj('d2d4'));assert.equal(app.openingState().finished,true);assert.match(get('opFb').innerHTML,/Examen non réussi/);assert.equal(JSON.stringify(st.rep),initialRep);
  get('opRestart').onclick();let ex=app.openingState();while(!ex.finished){if(ex.c.turn()==='w'&&ex.ply<ex.moves.length){const m=new Chess(ex.c.fen()).move(ex.moves[ex.ply]);app.opMove(m);}else await new Promise(r=>setTimeout(r,25));}
- assert.equal(ex.examHits,ex.examTotal);assert.equal(st.rep[openingKey].b,5);assert.ok(st.rep[openingKey].examAt>0);assert.equal(st.rewards.total,initialXP);assert.match(get('opExamScore').textContent,/Réussi/);assert.match(get('opMastery').innerHTML,/1\/16|1\/17/);assert.ok(JSON.parse(ls.getItem('cc_bundle_v2')).state.rep[openingKey].examAt);
+ assert.equal(ex.examHits,ex.examTotal);assert.equal(st.rep[openingKey].b,5);assert.ok(st.rep[openingKey].examAt>0);assert.equal(st.rewards.total,initialXP);assert.match(get('opExamScore').textContent,/Réussi/);assert.match(get('opMastery').innerHTML,/1\/16|1\/17/);assert.ok(JSON.parse(ls.getItem('cc_bundle_v2')).state.rep[openingKey].examAt);assert.ok(Object.hasOwn(st.achievements.earned,'exam1'));assert.ok(Object.hasOwn(JSON.parse(ls.getItem('cc_bundle_v2')).state.achievements.earned,'exam1'));
  app.opSelectLine('b_scan',0);let black=app.openingState();while(!black.finished){if(black.c.turn()==='b'&&black.ply<black.moves.length){const m=new Chess(black.c.fen()).move(black.moves[black.ply]);app.opMove(m);}else await new Promise(r=>setTimeout(r,25));}
  assert.ok(st.rep[black.rep+':'+black.line[1]].examAt>0);assert.equal(black.examHits,black.examTotal);assert.equal(st.rewards.total,initialXP);
  app.opSelectLine('b_scan',1);const abandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(abandoned.ply,0);assert.equal(st.rep[abandoned.rep+':'+abandoned.line[1]],undefined);
@@ -427,7 +427,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.6/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.7/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -654,4 +654,46 @@ test('Ouvertures V3.5 : progression et examens indépendants, filtres et sauvega
 test('Ouvertures V3.5 : quatre exemples de pièges légaux dont trois mats',()=>{
  const traps=Object.values(data.OPENING_TRAPS);assert.equal(traps.length,4);
  for(const t of traps){const c=new Chess();for(const m of t.moves.split(' '))assert.ok(c.move(m),t.name+' '+m);if(t.moves.endsWith('#'))assert.ok(c.in_checkmate(),t.name);}
+});
+
+test('V3.6 : sept rangs pédagogiques, échelons et XP existants inchangés',()=>{
+ const thresholds=[0,400,900,1900,3400,4900,7400],r=thresholds.map(C.trainingRank);
+ assert.equal(new Set(r.map(x=>x.name)).size,7);assert.equal(r[0].name,'Apprenti');assert.equal(r[0].next.xp,400);assert.equal(C.trainingRank(399).next.xp,1);assert.equal(r[6].next,null);assert.equal(C.trainingRank(7399).next.xp,1);assert.equal(C.trainingRank(500).level,6);
+});
+test('V3.6 : missions indépendantes, une distinction par période, semaine du lundi et pas de perte après interruption',()=>{
+ const s=C.defaults(),d=new Date(2026,11,19,12),sun=new Date(2026,11,20,12),mon=new Date(2026,11,21,12);
+ const credit=(kind,n,now)=>{for(let i=0;i<n;i++)C.recordReward(s,kind,kind+i,true,now);};
+ credit('pz',10,d);credit('ln',3,d);credit('eg',2,d);credit('an',2,d);
+ const before=s.rewards.total,first=C.advanceAchievements(s,d);assert.equal(first.next.day.count,1);assert.equal(first.next.week.count,1);
+ assert.ok(first.events.includes('Mission du jour réussie'));assert.ok(first.events.includes('Mission de la semaine réussie'));assert.ok(Object.hasOwn(first.next.earned,'day1'));
+ assert.equal(s.achievements.day.count,0);s.achievements=first.next;
+ assert.deepEqual(C.advanceAchievements(s,d).events,[]);assert.equal(s.rewards.total,before);
+ credit('pz',3,sun);credit('ln',1,sun);s.achievements=C.advanceAchievements(s,sun).next;assert.equal(s.achievements.day.count,2);assert.equal(s.achievements.week.count,1);
+ assert.equal(C.advanceAchievements(s,d).next.day.count,2);
+ const a=C.achievementSummary(s,mon);assert.equal(a.missions.day.n,0);assert.equal(a.missions.week.n,0);assert.equal(a.missions.day.stamps,2);
+ assert.equal(a.missions.week.claimed,false);assert.equal(a.badges.length,28);assert.equal(new Set(a.badges.map(b=>b.rarity)).size,4);
+ // Record remains after a new week, without inventing XP or penalizing inactivity.
+ assert.equal(C.advanceAchievements(s,mon).next.week.count,1);
+});
+test('V3.6 : badges de maîtrise et examen sur variantes distinctes, permanence et migration',()=>{
+ const s=C.defaults(),now=new Date(2026,11,19,12);s.rep.x={b:5,due:0,examAt:now.getTime()};
+ C.unlockTrophy(s,'opening','x','Exemple',2,null);
+ s.achievements=C.advanceAchievements(s,now).next;
+ assert.ok(Object.hasOwn(s.achievements.earned,'exam1'));assert.ok(Object.hasOwn(s.achievements.earned,'master1'));
+ assert.equal(C.achievementSummary(s,now).badges.find(b=>b.id==='exam5').n,1);
+ s.rep.x.examAt+=1000;assert.equal(C.achievementSummary(s,now).badges.find(b=>b.id==='exam5').n,1);
+ delete s.rep.x;assert.ok(C.advanceAchievements(s,now).next.earned.exam1);
+ assert.equal(s.rewards.total,0);
+ const b={app:'coach-echecs',v:2,profile:null,state:s,pref:C.prefDefaults(),games:[]};
+ assert.deepEqual(C.validateBackup(JSON.parse(JSON.stringify(b)),Chess).state.achievements,s.achievements);
+ const old=structuredClone(b);delete old.state.achievements;assert.deepEqual(C.validateBackup(old,Chess).state.achievements,C.achievementDefaults());
+ for(const bad of [{...s.achievements,earned:{invented:1}},{...s.achievements,day:{count:1,last:null}},{...s.achievements,week:{count:1,last:'2026-02-31'}}]){
+  assert.throws(()=>C.validateBackup({...b,state:{...s,achievements:bad}},Chess),/badge/);
+ }
+});
+test('V3.6 : notifications accessibles et animation désactivable',()=>{
+ assert.match(read('index.html'),/id="achievementNotice" role="status" aria-live="polite"/);
+ assert.match(source,/PREF\.anim&&!window\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\)\.matches/);
+ assert.match(read('interface.css'),/@media\(prefers-reduced-motion:reduce\)\{\.achievement-notice\.celebrate\{animation:none/);
+ assert.match(read('index.html'),/id="badgeFilter"/);
 });
