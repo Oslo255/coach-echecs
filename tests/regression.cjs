@@ -66,7 +66,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.opSetMode('train');assert.equal(app.openingState().ply,0);app.opMove({from:'e2',to:'e4'});
  app.opSetMode('explore');await new Promise(r=>setTimeout(r,25));assert.equal(app.openingState().ply,0);
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
- assert.equal(app.boards().ana.quality,'book');await get('anaReview').onclick();assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
+ assert.equal(app.boards().ana.quality,'book');const reviewRun=app.eng.run,depths=[];app.eng.run=(fen,opt,...rest)=>{if(opt.key==='rev')depths.push(opt.depth);return reviewRun.call(app.eng,fen,opt,...rest);};get('anaReviewDepth').value='15';await get('anaReview').onclick();assert.ok(depths.length>=2&&depths.every(d=>d===15));app.eng.run=reviewRun;get('anaReviewDepth').value='12';assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
  app.go('academy');assert.equal(get('acProgress').textContent,'0 / 36');assert.match(get('acList').innerHTML,/Contrôler le centre/);
  const xpBefore=st.rewards.total,eloBefore=st.pzElo;
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
@@ -117,6 +117,9 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  assert.equal(app.boards().ana.quality,'blunder');assert.match(get('anaMoveQuality').textContent,/Gaffe/);assert.equal(app.boards().ana.cells.a3.badge.textContent,'??');
  get('anaFirst').onclick();assert.equal(app.boards().ana.quality,null);get('anaLast').onclick();assert.equal(app.boards().ana.quality,'blunder');
  get('anaFlip').onclick();assert.equal(app.boards().ana.cells.a3.badge.textContent,'??');
+ assert.match(get('anaLesson').innerHTML,/Gaffe/);assert.match(get('anaLesson').innerHTML,/Alternative Stockfish/);assert.match(get('anaLesson').innerHTML,/Ajouter et travailler la correction/);
+ const savedXP=st.rewards.total,savedElo=st.pzElo,prevMine=st.mine.length;get('anaPracticeCorrection').onclick();await new Promise(r=>setTimeout(r,25));
+ assert.equal(st.mine.length,prevMine+1);assert.equal(app.puzzleState().p.moves[0],'e2e4');assert.ok(app.puzzleState().p.replay);await app.pzMove(C.uciObj('e2e4'));assert.equal(st.rewards.total,savedXP);assert.equal(st.pzElo,savedElo);
  get('anaOn').checked=false;app.eng.run=originalRun;app.go('home');
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
  assert.match(get('genB').innerHTML,/settings-preview/);assert.match(get('genB').innerHTML,/Contraste renforcé/);assert.match(get('genB').innerHTML,/Installer Coach échecs/);
@@ -411,7 +414,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.4/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v5\.5/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -524,7 +527,7 @@ test('V3.0 : catalogue de maîtres épuisé, rejeu sans réinitialiser la progre
  const state=C.defaults();for(let i=0;i<data.PUZ.length;i++)state.pzDone['b'+i]=true;
  const before=JSON.stringify(state.pzDone),elo=state.pzElo;
  const ctx=vm.createContext({C,S:state,PUZ:data.PUZ,LDB:[],pz:{src:'base',th:'master'}});
- vm.runInContext(source.slice(source.indexOf('function pzPick()'),source.indexOf('async function pzNext()'))+source.slice(source.indexOf('function pzResult('),source.indexOf('\n}',source.indexOf('function pzResult('))+2),ctx);
+ vm.runInContext(source.slice(source.indexOf('function pzPick()'),source.indexOf('async function pzNext('))+source.slice(source.indexOf('function pzResult('),source.indexOf('\n}',source.indexOf('function pzResult('))+2),ctx);
  const p=ctx.pzPick();assert.equal(p.replay,true);assert.ok(state.pzDone[p.key]);ctx.pz.p=p;
  assert.equal(ctx.pzResult(true),0);assert.equal(state.pzElo,elo);assert.equal(JSON.stringify(state.pzDone),before);
 });
@@ -600,4 +603,24 @@ test('V3.3 : classification fidèle au moteur, théorie limitée au catalogue et
  assert.equal(C.moveBadgeKind({k:'unknown'}),'unknown');assert.equal(C.moveBadgeKind(null,true),'book');
  assert.equal(C.moveBadgeKind({k:'blunder'},true),'blunder');assert.equal(C.moveBadgeKind({k:'best'},true),'book');assert.equal(C.moveBadgeKind(null,false,true),'mate');
  assert.match(read('interface.css'),/\.sq \.move-quality\{[^}]*bottom:2px;right:2px/);assert.match(read('index.html'),/id="anaMoveQuality" role="status"/);
+});
+
+test('V3.4 : diagnostic de mat en un et réponse légale du moteur, sans prétendre une ligne forcée',()=>{
+ const c=new Chess();c.move('f3');c.move('e5');
+ const d=C.coachMoveFacts(Chess,c.fen(),'g2g4','e2e4','d8h4','op');
+ assert.equal(d.topic,'mate');assert.equal(d.lesson,'mat');assert.match(d.threats.join(' '),/Qh4#/);assert.equal(d.response.san,'Qh4#');assert.match(d.response.facts.join(' '),/mat/);
+ assert.equal(C.coachMoveFacts(Chess,c.fen(),'a1a8','e2e4'),null);
+ const invalid=C.coachMoveFacts(Chess,c.fen(),'g2g4','a1a8','a8a1','op');assert.equal(invalid.best,null);assert.equal(invalid.response,null);
+});
+test('V3.4 : capture légale sans recapture immédiate, leçon liée, habitudes dédupliquées',()=>{
+ const f='4k3/8/8/3r4/8/8/3Q4/4K3 w - - 0 1';
+ const d=C.coachMoveFacts(Chess,f,'d2d3','d2d5','d5d3','mid');
+ assert.equal(d.topic,'material');assert.equal(d.lesson,'prise');assert.match(d.threats.join(' '),/Rxd3.*dame.*sans recapture/);assert.equal(d.best,'Qxd5');
+ const p=(played,src='ta partie contre Bob')=>({fen:f,src,coachPhase:'mid',coachEvidence:{played,best:'d2d5'}});
+ const h=C.coachHabits(Chess,[p('d2d3'),p('d2d3'),p('d2d4'),p('d2d1','Correction de revue')]);assert.equal(h.sample,2);assert.equal(h.patterns[0].n,2);assert.equal(h.patterns[0].id,'material');
+ assert.equal(C.coachHabits(Chess,[p('d2d3')]).patterns.length,0);
+});
+test('V3.4 : priorités limitées aux erreurs évaluées et au camp sélectionné',()=>{
+ const R={mvs:[{color:'w',san:'a3'},{color:'b',san:'a6'},{color:'w',san:'b3'},{color:'b',san:'b6'}],coach:[{k:'inacc',loss:8,phase:'op'},{k:'blunder',loss:38,phase:'op'},{k:'mistake',loss:18,phase:'mid'},{k:'unknown',loss:null,phase:'mid'}]};
+ assert.deepEqual(C.coachReviewFocus(R).map(x=>x.i),[1,2,0]);assert.deepEqual(C.coachReviewFocus(R,'w').map(x=>x.i),[2,0]);assert.deepEqual(C.coachReviewFocus(R,'b').map(x=>x.i),[1]);
 });

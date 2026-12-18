@@ -338,6 +338,67 @@ function moveBadgeKind(evaluation,book=false,mate=false){
  if(book)return 'book';
  return ['best','ok'].includes(k)?k:'unknown';
 }
+// Observations vérifiables à partir des coups légaux, sans prétendre déduire
+// une intention ni prouver qu'une variante du moteur est forcée.
+const COACH_PIECES={p:'pion',n:'cavalier',b:'fou',r:'tour',q:'dame',k:'roi'};
+const COACH_VALUE={p:1,n:3,b:3,r:5,q:9,k:0};
+const COACH_TOPICS={mate:{label:'Menaces de mat',lesson:'mat'},material:{label:'Pièces exposées et captures',lesson:'prise'},check:{label:'Échecs et sécurité du roi',lesson:'parer-echecs'},opening:{label:'Développement et centre',lesson:'developpement'},ending:{label:'Activité des pièces en finale',lesson:'roi-actif'},calculation:{label:'Calcul des variantes',lesson:'double-attaque'}};
+function coachMoveFacts(Chess,fen,played,best,reply=null,phase=phaseOf(fen)){
+ try{
+  if(!validUci(played)||!safeFen(Chess,fen))return null;
+  const c=new Chess(fen),m=c.move(uciObj(played));if(!m)return null;
+  const after=c.fen(),a=new Chess(fen),b=validUci(best)?a.move(uciObj(best)):null;
+  const facts=[],alternatives=[],threats=[];let topic=null;
+  const desc=x=>COACH_PIECES[x]||'pièce';
+  const describe=(move,board,out)=>{
+   if(move.captured)out.push('Capture : '+desc(move.captured)+' sur '+(move.flags.includes('e')?move.to[0]+move.from[1]:move.to)+'.');
+   if(board.in_checkmate())out.push('Échec et mat.');
+   else if(board.in_check())out.push('Échec au roi adverse.');
+   if(move.promotion)out.push('Promotion en '+desc(move.promotion)+'.');
+   if(move.flags.includes('k')||move.flags.includes('q'))out.push('Roque : roi et tour repositionnés.');
+  };
+  describe(m,c,facts);if(b)describe(b,a,alternatives);
+  let response=null;
+  if(!c.game_over()){
+   const legal=c.moves({verbose:true});
+   const mates=legal.filter(v=>v.san.endsWith('#'));
+   if(mates.length){topic='mate';threats.push('L’adversaire dispose d’un mat en un : '+mates.slice(0,3).map(v=>v.san).join(', ')+'.');}
+   const exposed=[];
+   // Seules les captures légales et les recaptures immédiatement disponibles sont testées.
+   for(const v of legal.filter(v=>v.captured&&(COACH_VALUE[v.captured]||0)>=3)){
+    const z=new Chess(after);z.move(v);
+    const rec=z.moves({verbose:true}).some(r=>r.to===v.to&&r.captured);
+    if(!rec)exposed.push(v);
+   }
+   exposed.sort((x,y)=>COACH_VALUE[y.captured]-COACH_VALUE[x.captured]);
+   if(exposed.length){if(!topic)topic='material';const v=exposed[0];threats.push('Capture légale à surveiller : '+v.san+' ('+desc(v.captured)+'), sans recapture immédiate sur '+v.to+'.');}
+   if(validUci(reply)){
+    const z=new Chess(after),r=z.move(uciObj(reply));
+    if(r){response={san:r.san,from:r.from,to:r.to,facts:[]};describe(r,z,response.facts);if(!topic&&z.in_check())topic='check';}
+   }
+  }
+  if(b&&b.san.endsWith('#')&&!m.san.endsWith('#')){topic='mate';alternatives.push('Le coup proposé termine immédiatement la partie, contrairement au coup joué.');}
+  if(!topic&&b?.captured&&COACH_VALUE[b.captured]>=3&&!m.captured){topic='material';alternatives.push('Le coup proposé réalise une capture que le coup joué ne réalise pas.');}
+  topic=topic||(phase==='op'?'opening':phase==='end'?'ending':'calculation');
+  return {played:m.san,best:b?.san||null,after,facts,alternatives,threats,response,topic,...COACH_TOPICS[topic]};
+ }catch{return null;}
+}
+function coachHabits(Chess,mine){
+ const seen=new Set(),counts={};let sample=0;
+ for(const p of (Array.isArray(mine)?mine:[]).slice(-80).reverse()){
+  if(sample>=30)break;
+  const e=p?.coachEvidence;if(!e||!/^ta partie contre |^entraînement Stockfish/.test(p.src||''))continue;
+  const key=p.fen+'|'+e.played;if(seen.has(key))continue;seen.add(key);
+  const x=coachMoveFacts(Chess,p.fen,e.played,e.best,null,p.coachPhase);
+  if(!x)continue;sample++;if(!['mate','material','check'].includes(x.topic))continue;
+  counts[x.topic]=(counts[x.topic]||0)+1;
+ }
+ return {sample,patterns:Object.entries(counts).filter(([,n])=>n>=2).map(([id,n])=>({id,n,...COACH_TOPICS[id]})).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id))};
+}
+function coachReviewFocus(R,side=null){
+ const marks=R.coach||analyseMoves(R), rows=marks.map((x,i)=>({i,kind:x.k,loss:x.loss,phase:x.phase,color:R.mvs[i].color,san:R.mvs[i].san})).filter(x=>(!side||x.color===side)&&['blunder','mistake','inacc'].includes(x.kind)&&Number.isFinite(x.loss));
+ return rows.sort((a,b)=>b.loss-a.loss||a.i-b.i).slice(0,3);
+}
 function reviewSummary(R,side){
  const phases={op:{n:0,e:0},mid:{n:0,e:0},end:{n:0,e:0}};
  let n=0,loss=0,major=0;
@@ -479,5 +540,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,trainingOutcome,recordTraining,validTraining,recordLesson,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,prefDefaults,validPref,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingSearch,openingBranches,openingPosition,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });
