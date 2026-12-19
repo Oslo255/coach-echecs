@@ -1887,7 +1887,171 @@ function closeGen() {
 }
 document.addEventListener('keydown',e=>{
  const mod=['mPromo','mGen','mOnb'].map($).find(m=>!m.classList.contains('hide'));if(!mod)return;
- i…3279 tokens truncated…or.serviceWorker?.controller;if(!sw)throw Error('Recharge la page pour activer le mode hors connexion.');
+ if(e.key==='Escape'&&mod.id==='mGen'){e.preventDefault();closeGen();return;}
+ if(e.key!=='Tab')return;
+ const items=[...mod.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')].filter(el=>el.getClientRects().length&&el.tabIndex>=0);
+ if(!items.length){e.preventDefault();return;}
+ const index=items.indexOf(document.activeElement);
+ if(index<0||(e.shiftKey&&index===0)||(!e.shiftKey&&index===items.length-1)){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}
+});
+$('genClose').onclick = closeGen;
+$('mGen').addEventListener('click', e => { if (e.target.id === 'mGen') closeGen(); });
+
+/* ---------- Accueil : fenêtre de démarrage ---------- */
+let onb = { time: 30, goal: 'elo' };
+function opts(el, list, val, key) {
+  el.innerHTML = list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(val)}">${esc(l)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; onb[key] = key === 'time' ? +b.dataset.v : b.dataset.v; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+}
+function openOnb(step) {
+  onb = { time: profile?.time || 30, goal: profile?.goal || 'elo' };
+  $('fUser').value = profile?.user || ''; $('fTarget').value = profile?.target || '';
+  opts($('fTime'), TIMES.map(t => [t, t < 60 ? t + ' min' : Math.floor(t / 60) + ' h' + (t % 60 ? ' ' + (t % 60) : '')]), onb.time, 'time');
+  opts($('fGoal'), GOALS, onb.goal, 'goal');
+  $('onbMsg').textContent = ''; $('fPaste').value = ''; $('fPgn').value = '';
+  onbStep(step || 1); $('mOnb').classList.remove('hide');$('onbT').focus?.();
+}
+let syncOk = 0;
+function onbStep(n) {
+  $('onb1').classList.toggle('hide', n !== 1); $('onb2').classList.toggle('hide', n !== 2);
+  $('st2').classList.toggle('on', n === 2);
+  if (n === 2) {
+    const u = ($('fUser').value || profile?.user || '').trim();
+    if (!u) { $('onbLinks').innerHTML = '<p class="small mut">Indique ton pseudo à l\'étape précédente pour voir tes liens.</p>'; return; }
+    const d = new Date(), L = [];
+    for (let k = 0; k < 4; k++) { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); const y = x.getFullYear(), m = String(x.getMonth() + 1).padStart(2, '0'); L.push(`<a class="mlink" href="https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/${y}/${m}/pgn" target="_blank" rel="noopener">${x.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}<span>Télécharger ↓</span></a>`); }
+    L.push(`<a class="mlink" href="https://www.chess.com/games/archive/${encodeURIComponent(u)}" target="_blank" rel="noopener">Toutes mes parties sur Chess.com<span>Ouvrir ↗</span></a>`);
+    $('onbLinks').innerHTML = L.join('');
+    onbSync(u);
+  }
+}
+async function onbSync(u) {
+  if (syncing) return; syncing = true; syncOk = 0;
+  $('syncDot').className = 'dot busy'; $('syncT').textContent = 'Connexion à Chess.com…'; $('syncS').textContent = ''; $('syncBar').style.width = '3%'; $('syncRetry').classList.add('hide');
+  try {
+    const list = await ccSync(u, (t, p) => { $('syncS').textContent = t; $('syncBar').style.width = Math.round(p * 100) + '%'; });
+    const n = addGames(list); syncOk = 1; initPzElo();
+    $('syncDot').className = 'dot on'; $('syncT').textContent = '✓ Connecté à Chess.com'; $('syncBar').style.width = '100%';
+    $('syncS').textContent = list.length ? `${list.length} parties récupérées${n < list.length ? ' (' + n + ' nouvelles)' : ''}. Touche « Commencer ».` : 'Compte trouvé, mais aucune partie récente.';
+    syncOk = n || 1;
+  } catch (e) {
+    $('syncDot').className = 'dot';
+    if (e.nf) { $('syncT').textContent = 'Compte introuvable'; $('syncS').textContent = `Aucun joueur « ${u} » sur Chess.com. Vérifie l'orthographe avec « Retour ».`; }
+    else { $('syncT').textContent = 'Chess.com ne répond pas'; $('syncS').textContent = 'Réessaie dans un instant, ou importe tes parties à la main ci-dessous.'; $('manBox').open = true; }
+    $('syncRetry').classList.remove('hide');
+  }
+  syncing = false;
+}
+$('syncRetry').onclick = () => onbSync(($('fUser').value || profile?.user || '').trim());
+function currentBundle(){return {profile,state:S,games,pref:PREF};}
+let manualImportBusy=false;
+function canChangeProfile(){
+ if(ana.vs){toast('Arrête ou termine ton entraînement avant de changer de profil.');return false;}
+ if(manualImportBusy||syncing||reviewBusy||opRepBuildBusy||eg.lock||ana.vsBusy||pz.lock&&pz.p){toast('Attends la fin du calcul ou de la synchronisation avant de changer de profil.');return false;}
+ return true;
+}
+function reloadProfile(){location.hash='home';location.reload();}
+function saveProfile() {
+  const t=+$('fTarget').value,user=$('fUser').value.trim();
+  if(!user||user.length>100){toast('Indique un pseudo de 1 à 100 caractères.');return false;}
+  const next={user,time:onb.time,goal:onb.goal,target:t>=400&&t<=3000?t:null};
+  if((profile&&C.userKey(profile.user)!==C.userKey(user))||(!profile&&store.hasArchive(user))){
+    if(!canChangeProfile())return false;
+    if(!confirm('Changer de joueur ? La progression actuelle sera conservée séparément sur cet appareil.'))return false;
+    try{
+      const old=store.archived(user);
+      if(!old&&store.hasArchive(user))throw Error('Ce profil archivé est illisible. Aucun changement effectué.');
+      const target=old||{profile:next,state:C.defaults(),games:[],pref:PREF};
+      C.activateLocal(store,currentBundle(),target,Chess);reloadProfile();return false;
+    }catch(e){toast(e.message);return false;}
+  }
+  if(profile?.pzInit)next.pzInit=profile.pzInit;
+  if(!store.set('profile',next))return false;
+  profile=next;return true;
+}
+$('onbNext').onclick = () => { if (!$('fUser').value.trim()) { $('fUser').focus(); $('fUser').placeholder = 'Ton pseudo est nécessaire'; return; } if(saveProfile())onbStep(2); };
+$('onbBack').onclick = () => onbStep(1);
+$('onbSkip').onclick = () => { if (!profile&&!saveProfile())return; finishOnb(0); };
+$('onbDone').onclick=async()=>{
+ if(manualImportBusy)return;manualImportBusy=true;
+ const owner=profile,btn=$('onbDone');btn.disabled=true;
+ try{
+  let txt=$('fPaste').value;
+  const files=[...$('fPgn').files];if(txt.length+files.reduce((n,f)=>n+f.size,0)>20*1024*1024)throw Error('Import limité à 20 Mo par lot.');
+  for(const f of files)txt+='\n\n'+await f.text();
+  if(profile!==owner)return;
+  let n=0;
+  if(txt.trim()){
+    const list=parsePGN(txt),u=userName();
+    const matching=list.filter(g=>u&&[g.w,g.b].some(name=>name.toLowerCase()===u));
+    if(!list.length){$('onbMsg').textContent='Aucune partie reconnue dans ce fichier ou ce texte.';return;}
+    if(!matching.length){$('onbMsg').textContent='Aucune partie ne correspond au pseudo « '+(profile?.user||'')+' ». Aucune partie enregistrée.';return;}
+    n=addGames(matching);
+    if(matching.length<list.length)toast((list.length-matching.length)+' partie(s) d’autres joueurs ignorée(s).');
+  }else if(!syncOk){$('onbMsg').textContent=syncing?'Patiente, la récupération est en cours…':'Aucune partie récupérée : réessaie, importe un fichier, ou touche « Plus tard ».';return;}
+  initPzElo();finishOnb(n||(syncOk>1?syncOk:0));
+ }catch(e){$('onbMsg').textContent='Import impossible : '+e.message;}
+ finally{manualImportBusy=false;btn.disabled=false;}
+};
+function finishOnb(n) {
+  $('mOnb').classList.add('hide');
+  if (n) toast(n + ' partie' + (n > 1 ? 's' : '') + ' importée' + (n > 1 ? 's' : '') + ' · répertoire mis à jour');
+  op.line = null; renderHome();
+}
+$('engChip').onclick=async()=>{if(eng.ok){toast(eng.name+' tourne dans ton navigateur.');return;}if(!eng.booting)eng.ready=eng.boot();toast('Chargement du moteur…');if(await eng.ready){toast(eng.name+' prêt');if(view==='ana')anaRefresh();}else toast('Moteur indisponible : vérifie la connexion ou le cache.');};
+
+/* ---------- Réglages, sauvegarde, restauration ---------- */
+function downloadBackup(data,name,msg){
+ try{
+   const json=JSON.stringify(data),blob=new Blob([json],{type:'application/json'});if(blob.size>20*1024*1024)throw Error('Cette sauvegarde dépasse 20 Mo : exporte les profils séparément si possible.');const a=document.createElement('a'),url=URL.createObjectURL(blob);
+   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+   if(msg)msg.textContent='Téléchargement demandé. Vérifie le fichier dans tes téléchargements.';
+ }catch(e){if(msg)msg.textContent='Export impossible : '+e.message;}
+}
+function openProfiles(){
+ const active=C.userKey(profile?.user), archived=store.archives().filter(x=>x.user!==active);
+ showGen('Profils sur cet appareil',`<p class="small mut">Les profils sont séparés, sans compte en ligne ni mot de passe. Ils ne sont pas protégés des autres personnes utilisant ce navigateur.</p>
+ <div class="card"><b>${esc(profile?.user||'Sans pseudo')}</b><div class="small mut">Profil actif · ${games.length} parties · ${Object.keys(S.rep).length} lignes révisées</div></div>
+ <div class="row" style="margin-top:12px"><button class="btn sm" id="profileNew">Ajouter un profil</button><button class="btn sm sec" id="profilesBack">Retour aux réglages</button></div>
+ <h3 style="margin-top:16px;font-size:20px">Profils sauvegardés</h3><div id="profilesList">`+
+ (archived.length?archived.map((x,i)=>`<div class="card" style="margin-top:8px"><b>${esc(x.value?.profile?.user||x.user||'Sans pseudo')}</b><div class="small mut">${x.error?esc(x.error):esc((x.value?.games?.length||0)+' parties')}</div>${x.error?'':`<div class="row" style="margin-top:8px"><button class="btn sm" data-local="switch" data-i="${i}">Activer</button><button class="btn sm sec" data-local="export" data-i="${i}">Exporter</button></div>`}</div>`).join(''):'<p class="small mut">Aucun autre profil sauvegardé.</p>')+'</div><div class="small" id="profilesMsg" role="status"></div>');
+ $('profilesBack').onclick=openSettings;
+ $('profileNew').onclick=()=>{if(!canChangeProfile())return;closeGen();openOnb(1);$('fUser').value='';$('fUser').focus();};
+ $('genB').onclick=e=>{
+  const b=e.target.closest('[data-local]');if(!b)return;
+  const x=archived[+b.dataset.i],msg=$('profilesMsg');if(!x?.value)return;
+  if(b.dataset.local==='export'){downloadBackup(C.asBackup(x.value),'coach-echecs-profil-'+todayKey()+'.json',msg);return;}
+  if(!canChangeProfile())return;
+  try{
+    if(!confirm('Activer '+(x.value.profile?.user||x.user)+' ? Ton profil actuel sera sauvegardé séparément.'))return;
+    const fresh=store.archived(x.user);if(!fresh)throw Error('Profil indisponible.');
+    C.activateLocal(store,currentBundle(),fresh,Chess);reloadProfile();
+  }catch(err){msg.textContent=err.message;}
+ };
+}
+function showBackupPreview(entries){
+ showGen('Vérifier la sauvegarde',`<p class="small mut">Sélectionne le profil à restaurer. Le profil actif sera conservé avant tout remplacement. L’import ne fusionne pas automatiquement les données.</p><div id="backupList">`+
+ entries.map((b,i)=>`<button class="ln" data-backup="${i}"><span class="nm">${esc(b.profile?.user||'Sans pseudo')}<span class="sb">${esc(Array.isArray(b.games)?b.games.length:'?')} parties · ${esc(typeof b.date==='string'?b.date.slice(0,10):'date inconnue')}</span></span></button>`).join('')+'</div><div id="backupDetail" class="small mut" style="margin-top:10px">Choisis un profil pour vérifier son contenu.</div><button class="btn sm hide" id="backupApply" style="margin-top:10px">Restaurer ce profil</button><button class="btn sm ghost" id="backupCancel" style="margin-top:10px">Retour</button>');
+ $('backupCancel').onclick=openSettings;let selected=null,busy=false;
+ $('genB').onclick=e=>{
+   const b=e.target.closest('[data-backup]');if(!b||busy)return;
+   try{const entry=entries[+b.dataset.backup];const v=C.validateBackup(entry,Chess);selected=entry;
+     $('backupDetail').textContent=(v.profile?.user||'Sans pseudo')+' · '+v.games.length+' parties · '+Object.keys(v.state.pzDone).length+' exercices tentés · '+Object.keys(v.state.rep).length+' lignes de répertoire. Format validé.';
+     $('backupApply').classList.remove('hide');
+   }catch(err){selected=null;$('backupDetail').textContent='Sauvegarde invalide : '+err.message;$('backupApply').classList.add('hide');}
+ };
+ $('backupApply').onclick=()=>{
+   if(!selected||busy||!canChangeProfile())return;
+   if(!confirm('Restaurer ce profil ? La progression active sera conservée avant le remplacement.'))return;
+   busy=true;
+   try{C.restoreLocal(store,currentBundle(),selected,Chess);reloadProfile();}
+   catch(err){$('backupDetail').textContent=err.message;busy=false;}
+ };
+}
+async function refreshOfflineStatus(){
+ const msg=$('cacheStatus');if(!msg)return;
+ try{
+  const sw=navigator.serviceWorker?.controller;if(!sw)throw Error('Recharge la page pour activer le mode hors connexion.');
   const result=await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();reject(Error('État non vérifié'));},2500);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};sw.postMessage({type:'OFFLINE_STATUS'},[channel.port2]);});
   msg.textContent=result.total?result.ready?'Ressources disponibles hors connexion.':result.cached+' / '+result.total+' ressources en cache. Télécharge les fichiers manquants.':'État du cache non vérifié.';
  }catch(e){msg.textContent=e.message;}
