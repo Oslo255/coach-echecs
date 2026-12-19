@@ -73,6 +73,25 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
     page.locator('#stClose').click()
+    page.locator('button[data-v=puz]').last.click()
+    page.locator('#v-puz button[data-v=end]').click()
+    page.locator('#efLevel').select_option('1')
+    page.locator('[data-ef-id=fin-1-mate]').click()
+    assert page.locator('#egBoard .sq').count()==64
+    assert page.locator('#efQuestion').is_visible()
+    page.locator('[data-ef-choice="0"]').click()
+    page.locator('#efNextQuestion').click()
+    page.locator('[data-ef-choice="1"]').click()
+    page.locator('#efNextQuestion').click()
+    assert not page.locator('#efQuiz').is_visible()
+    for width in [320,390,768,1280]:
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
+    page.locator('#egBack').click()
+    page.locator('#efExamStart').click()
+    assert page.locator('#efExamTrack').is_visible()
+    assert not page.locator('#egHint').is_visible()
+    page.locator('#egBack').click()
     assert not errors,errors
     print('Chromium: navigation, 4 indices, question, 64 cases, analyse vers coach, absence de débordement à 320/390/768/1280 px; aucune erreur JS.')
     browser.close()

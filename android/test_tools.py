@@ -10,11 +10,11 @@ class Tools(unittest.TestCase):
             with self.assertRaises(ValueError):
                 statement(package, fingerprint)
     def test_bundle(self):
-        xml = '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.example.coach" android:versionCode="460" android:versionName="4.6"><uses-sdk android:targetSdkVersion="36"/></manifest>'
-        self.assertTrue(verify(xml,"fr.example.coach",460))
-        for bad in [xml.replace('"36"','"35"'),xml.replace('"460"','"459"'),xml.replace('"4.6"','"2.9"')]:
+        xml = '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.example.coach" android:versionCode="470" android:versionName="4.7"><uses-sdk android:targetSdkVersion="36"/></manifest>'
+        self.assertTrue(verify(xml,"fr.example.coach",470))
+        for bad in [xml.replace('"36"','"35"'),xml.replace('"470"','"469"'),xml.replace('"4.7"','"2.9"')]:
             with self.assertRaises(ValueError):
-                verify(bad,"fr.example.coach",460)
+                verify(bad,"fr.example.coach",470)
 
 if __name__ == "__main__":
     unittest.main()

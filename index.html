@@ -420,18 +420,32 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 </style>
 <section id="v-end" class="view hide">
   <nav class="section-nav" aria-label="Exercices"><button type="button" data-v="puz">Problèmes</button><button type="button" data-v="end" aria-current="page">Finales</button></nav>
-  <div class="sect-h"><h2>Finales</h2><span class="small mut"><b id="egDone">0</b> / <span id="egTot"></span> maîtrisées</span></div>
+  <div class="sect-h"><h2>Finales</h2><span class="small mut"><b id="egDone">0</b> / <span id="egTot"></span> classiques réussies</span></div>
+  <div id="efHome" class="card">
+    <h3>Parcours de maîtrise des finales</h3>
+    <p id="efSummary" class="small mut"></p>
+    <label class="field">Niveau<select id="efLevel"><option value="1">1 · Fondations</option><option value="2">2 · Technique de club</option><option value="3">3 · Finales avancées</option></select></label>
+    <div id="efLessons" class="ci-list"></div>
+    <button id="efExamStart" class="btn sec">Passer l’examen sans aide</button>
+    <p id="efExamStatus" class="small mut"></p>
+    <p class="tiny mut">L’examen comporte quatre positions symétriques du cours, jouées contre Stockfish sans conseil, annulation ni reprise. Quatre objectifs atteints valident le niveau. Quitter interrompt l’examen.</p>
+  </div>
   <div id="egList"></div>
   <div id="egPlay" class="hide">
     <button class="btn sm ghost" id="egBack" style="margin-bottom:12px">← Toutes les finales</button>
     <div class="play">
       <div>
         <div class="board-toolbar"><span class="board-turn" id="egBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="eg" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="egBoard"></div></div>
+        <div id="efQuiz" class="card hide">
+          <h4 id="efQuestion"></h4><div id="efChoices" class="ci-questions"></div><p id="efExplanation" class="small" role="status" aria-live="polite"></p>
+          <button id="efNextQuestion" class="btn hide">Continuer</button>
+        </div>
+        <p id="efExamTrack" class="small mut hide"></p>
         <div class="fb info board-feedback" id="egFb" role="status" aria-live="polite"></div><div class="ctl">
           <button class="btn sec sm" id="egHint">Indice</button>
           <button class="btn sec sm" id="egUndo">Annuler</button>
           <button class="btn sec sm" id="egAna">Analyser</button>
-          <button class="btn sm" id="egRestart">Rejouer</button>
+          <button class="btn sm" id="egRestart">Rejouer</button><button class="btn hide" id="efNext">Position suivante</button>
         </div>
       </div>
       <div style="display:grid;gap:12px">
@@ -784,6 +798,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 <script src="academy.js"></script>
 <script src="academy-deep.js"></script>
 <script src="strategy.js"></script>
+<script src="finals.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
