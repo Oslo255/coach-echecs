@@ -637,6 +637,26 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div class="fb info" id="ciAnswer" role="status" aria-live="polite">Choisis une question.</div>
     </div>
   </div>
+  <div class="card" id="stCard">
+    <h3>Stratégie du milieu de partie</h3>
+    <p class="small mut" id="stSummary"></p>
+    <div id="stOptions">
+      <label class="field">Thème<select id="stTheme"><option value="auto">Conseillé selon ma progression</option><option value="attack">Attaque et initiative</option><option value="defence">Défense et prophylaxie</option><option value="pawns">Structures de pions</option><option value="sacrifice">Sacrifices et calcul</option></select></label>
+      <button id="stStart" class="btn">Travailler un plan</button>
+      <details class="ui-disclosure"><summary>Ma maîtrise par thème</summary><div id="stStats" class="ci-list"></div><p class="tiny mut">Consolidé après deux réussites autonomes espacées, à partir de la date de révision. Les reprises immédiates ne font pas avancer la maîtrise.</p></details>
+    </div>
+    <div id="stPractice" class="hide">
+      <div class="row"><h4 id="stTitle"></h4><button id="stClose" class="btn sm sec">Quitter</button></div>
+      <p class="small mut" id="stTurn"></p>
+      <div class="bwrap ci-board-wrap"><div id="stBoard"></div></div>
+      <p id="stPrompt"></p>
+      <div id="stChoices" class="ci-questions"></div>
+      <div id="stFeedback" class="fb info" role="status" aria-live="polite"></div>
+      <p id="stExplain" class="small"></p>
+      <div class="ci-actions"><button id="stHint" class="btn sec hide">Indice</button><button id="stReplay" class="btn sec">Recommencer</button><button id="stNext" class="btn hide">Autre position</button><button id="stContinue" class="btn sec hide">Continuer contre Stockfish</button></div>
+      <p class="tiny mut">Variante pédagogique : d’autres réponses légales peuvent exister. Le résultat ne mesure pas ton Elo.</p>
+    </div>
+  </div>
   <div class="card ci-profile" id="ciProfile">
     <h3>Ma progression avec le coach</h3>
     <p class="small mut">Résultats sur tes positions travaillées, pas une estimation de ton niveau général.</p>
@@ -763,6 +783,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 <script src="core.js"></script>
 <script src="academy.js"></script>
 <script src="academy-deep.js"></script>
+<script src="strategy.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

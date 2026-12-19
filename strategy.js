@@ -1,0 +1,57 @@
+/* Coach d'échecs : positions pédagogiques originales et trois variantes tactiques
+   sélectionnées dans la base Lichess déjà distribuée (voir THIRD_PARTY_NOTICES.md). */
+(function(root,factory){const s=factory();if(typeof module==='object'&&module.exports)module.exports=s;else root.CoachStrategy=s;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+const themes={attack:'Attaque et initiative',defence:'Défense et prophylaxie',pawns:'Structures de pions',sacrifice:'Sacrifices et calcul'};
+const positions=[
+ {id:'attack-1',theme:'attack',level:1,title:'Doubler les tours',fen:'r4rk1/ppp2ppp/2n1b3/4p3/4P3/2N1B3/PPP2PPP/R4RK1 w - - 0 16',
+ question:'Quelle colonne est ouverte, sans pion des deux camps ?',choices:['La colonne e','La colonne d','La colonne a'],correct:1,
+ explain:'La colonne d ne contient aucun pion. Les tours peuvent se relayer et se soutenir sur cette colonne.',
+ line:['a1d1','a7a6','d1d3','h7h6','f1d1'],goals:['Place la tour a1 sur la colonne ouverte.','Libère la première rangée en avançant la tour sur d3.','Double les tours sur la colonne d.'],feedback:['La tour occupe la colonne ouverte.','La tour d3 laisse d1 libre.','Les deux tours se soutiennent sur la colonne d.'],takeaway:'Une colonne ouverte est une voie d’entrée, à condition de vérifier les pièces adverses.'},
+ {id:'attack-2',theme:'attack',level:2,title:'Préparer une batterie sur h7',fen:'r4rk1/ppp2ppp/2n1b3/4p3/8/2NB1N2/PPPQ1PPP/R4RK1 w - - 0 16',
+ question:'Quelle pièce peut viser h7 le long de la diagonale d3–h7 ?',choices:['Le cavalier c3','La tour a1','Le fou d3'],correct:2,
+ explain:'Le fou d3 pointe vers h7. La dame peut renforcer la diagonale, mais il faut contrôler les réponses.',
+ line:['d2e3','a7a6','e3e4'],goals:['Approche la dame de l’aile roi par e3.','Place ta dame sur e4 pour viser h7 avec le fou.'],feedback:['La dame est prête à aller vers l’aile roi.','La dame e4 vise h7 et le fou d3 la soutient sur la même diagonale.'],takeaway:'Une batterie concentre la pression ; le prochain coup n’est pas nécessairement une capture sur h7.'},
+ {id:'attack-3',theme:'attack',level:3,title:'Ouvrir des lignes sur l’aile roi',fen:'r4rk1/ppp2p1p/2n1b1p1/4p3/4P3/2N1BN2/PPP2PPP/2KR3R w - - 0 18',
+ question:'Quel plan pourrait ouvrir la colonne h tout en gardant ton roi à l’autre aile ?',choices:['Avancer le pion h','Reculer le roi sur h1','Doubler les pions a'],correct:0,
+ explain:'Avec les rois sur des ailes opposées, la poussée h peut ouvrir une ligne vers le roi adverse sans affaiblir directement les pions devant ton propre roi.',
+ line:['h2h4','a7a6','h4h5'],goals:['Avance le pion h de deux cases.','Conteste le pion g6 sur l’aile du roi noir.'],feedback:['Le pion h avance ; surveille les réactions au centre.','Le pion h5 attaque g6, mais gxh5 est également possible.'],takeaway:'Une poussée d’aile ne justifie pas de négliger les menaces centrales.'},
+ {id:'defence-1',theme:'defence',level:1,title:'Une case de fuite pour le roi',fen:'r4rk1/1pp2ppp/p1n1b3/4p3/4P3/2N1B3/PPP2PPP/R4RK1 w - - 0 16',
+ question:'Pourquoi le roi g1 manque-t-il de cases de fuite ?',choices:['Ses pions f2, g2 et h2 ferment sa deuxième rangée','La dame est trop avancée','Il ne reste aucun pion noir'],correct:0,
+ explain:'Créer une case de fuite peut éviter certaines menaces de mat du couloir. Il faut vérifier qu’elle ne soit pas attaquée.',
+ line:['h2h3','b7b6','g1h2'],goals:['Crée une case de fuite h2.','Vérifie cette case en y déplaçant le roi dans cet exemple.'],feedback:['h2 est libérée.','Le roi atteint légalement la case h2.'],takeaway:'En partie réelle, créer une case de fuite ne signifie pas que le roi doive y aller immédiatement.'},
+ {id:'defence-2',theme:'defence',level:2,title:'Échanger une pièce active',fen:'r4rk1/p1p2ppp/2n5/1p2p3/2b1P3/2N1N3/PPPB1PPP/R2Q1RK1 w - - 0 17',
+ question:'Le fou c4 attaque quelle tour en diagonale ?',choices:['La tour a1','La tour f1','Les deux tours'],correct:1,
+ explain:'Le fou c4 vise d3, e2 puis f1. L’échange ou l’interposition peut neutraliser cette ligne.',
+ line:['e3c4','b5c4','d1e2'],goals:['Échange le fou c4 avec ton cavalier e3.','Après la reprise du pion noir, attaque-le avec la dame en e2.'],feedback:['Le cavalier capture le fou qui menaçait la tour f1.','La dame e2 vise le pion c4 ; vérifie les autres possibilités adverses.'],takeaway:'Échanger une pièce active peut résoudre une menace précise sans perdre de matériel.'},
+ {id:'defence-3',theme:'defence',level:3,title:'Bloquer un pion passé',fen:'r4rk1/pp3ppp/2n5/8/3p4/2N1B3/PP3PPP/R4RK1 w - - 0 24',
+ question:'Quelle case doit-on contrôler pour empêcher le pion noir d4 d’avancer ?',choices:['d5','e4','d3'],correct:2,
+ explain:'Le pion noir avance vers d3. Une pièce devant lui l’immobilise ; il reste dangereux s’il peut capturer ailleurs.',
+ line:['f1d1','a7a6','d1d3'],goals:['Place la tour f1 sur la colonne d.','Bloque physiquement le pion d4 en plaçant la tour sur d3.'],feedback:['La tour se rapproche du pion passé.','Le pion d4 ne peut pas avancer en d3 tant que la tour est présente.'],takeaway:'Un blocus empêche l’avancée directe du pion, mais il faut protéger la pièce qui le bloque.'},
+ {id:'pawns-1',theme:'pawns',level:1,title:'Attaquer la chaîne de pions',fen:'r4rk1/pp3ppp/2n1p3/3pP3/3P4/2N1B3/PP3PPP/R4RK1 w - - 0 18',
+ question:'Quel pion noir peut être attaqué par une poussée f4–f5 ?',choices:['e6','a7','h7'],correct:0,
+ explain:'Le pion e6 soutient d5 et peut être contesté par f5. Une rupture change la structure.',
+ line:['f2f4','a7a6','f4f5'],goals:['Prépare la rupture avec f4.','Conteste e6 avec f5.'],feedback:['Le pion f4 soutient e5.','Le pion f5 vise e6 ; il faudra calculer les échanges.'],takeaway:'Une rupture vise un point d’appui de la chaîne adverse.'},
+ {id:'pawns-2',theme:'pawns',level:2,title:'Exploiter un pion passé',fen:'r4rk1/pp3ppp/2n5/3Pp3/8/2N1B3/PP3PPP/R4RK1 w - - 0 24',
+ question:'Le pion d5 est-il déjà passé ?',choices:['Oui, même si un pion adverse se trouvait devant lui sur une colonne adjacente','Non, le pion e5 est sur une colonne adjacente mais à la même rangée','Oui, aucun pion adverse ne se trouve devant lui sur c, d ou e'],correct:2,
+ explain:'Les pions adverses situés derrière ou à la même rangée ne peuvent pas empêcher directement sa progression par capture. Le pion d5 est passé ; des pièces peuvent toutefois le bloquer.',
+ line:['d5d6','a7a6','d6d7'],goals:['Avance le pion passé sur d6.','Dans cette réponse illustrative, avance sur d7.'],feedback:['Le pion se rapproche de la promotion.','Le pion est à une case de la promotion, mais d8 doit rester accessible.'],takeaway:'Un pion passé mobilise les pièces adverses ; vérifie les blocages et les captures.'},
+ {id:'pawns-3',theme:'pawns',level:3,title:'Installer un cavalier en avant-poste',fen:'r4rk1/pp3ppp/2n5/3Pp3/2P5/2N1B3/PP3PPP/R4RK1 w - - 0 22',
+ question:'Quelle case est soutenue par le pion c4 et ne peut pas être attaquée par un pion noir c ou e ?',choices:['d5','f5','b5'],correct:0,
+ explain:'Le pion c4 soutient d5. Les pions noirs c et e ne peuvent pas attaquer d5 par une poussée depuis les positions actuelles. Le pion blanc d5 doit cependant libérer la case.',
+ line:['d5d6','a7a6','c3d5'],goals:['Libère d5 en avançant le pion.','Installe le cavalier sur d5.'],feedback:['La case d5 est libre.','Le cavalier est soutenu par c4 et aucun pion noir c ou e ne peut le déloger directement.'],takeaway:'Un avant-poste est une case durable pour une pièce, mais les échanges restent possibles.'},
+ {id:'sacrifice-1',theme:'sacrifice',level:1,title:'Sacrifice de dame et mat du couloir',fen:'4rk2/pp3rpp/4R3/q7/8/1Q6/PPP2PPP/4R1K1 b - - 0 24',source:'Lichess',
+ question:'Quel défaut du roi blanc rend possible cette combinaison ?',choices:['Les pions devant le roi limitent ses fuites','Le roi est au centre','La dame noire est invulnérable'],correct:0,
+ explain:'Le roi blanc est enfermé et les tours sont alignées sur la colonne e. Calcule les échecs et les reprises.',
+ line:['a5e1','e6e1','e8e1'],goals:['Sacrifie la dame avec échec sur e1.','Après la reprise de la tour blanche, termine par le mat.'],feedback:['La dame attire la tour e6 sur e1.','La tour noire donne mat sur la première rangée.'],takeaway:'Le sacrifice est justifié par le mat dans la variante calculée.',mate:true},
+ {id:'sacrifice-2',theme:'sacrifice',level:2,title:'Détourner un défenseur du couloir',fen:'6k1/1ppR1rpp/2n1N3/p3p3/2P5/P1r4P/5PP1/3R2K1 w - - 2 29',source:'Lichess',
+ question:'Quel est l’objectif du premier échec de tour ?',choices:['Éviter tous les échanges','Attirer le cavalier sur d8 et libérer la seconde tour','Gagner un pion a'],correct:1,
+ explain:'Les deux tours blanches coopèrent ; la première attire le cavalier, la seconde exploite la huitième rangée.',
+ line:['d7d8','c6d8','d1d8','f7f8','d8f8'],goals:['Donne échec avec la tour d7 sur d8.','Reprends avec la seconde tour et maintiens l’échec.','Capture la tour qui s’interpose pour mater.'],feedback:['Le cavalier est attiré sur d8.','Le roi noir doit répondre à l’échec.','Mat : la tour f8 contrôle la huitième rangée.'],takeaway:'Calcule jusqu’à la fin des interpositions avant de sacrifier.',mate:true},
+ {id:'sacrifice-3',theme:'sacrifice',level:3,title:'Attirer le roi et ouvrir une ligne',fen:'6rk/2r2qpp/p1n5/1p2p2Q/6R1/2P1B2P/PP3P1K/6R1 w - - 8 36',source:'Lichess',
+ question:'Pourquoi sacrifier la dame sur h7 ?',choices:['Pour abandonner l’attaque','Pour échanger toutes les pièces','Pour attirer le roi sur h7 et exploiter la colonne h'],correct:2,
+ explain:'La dame attire le roi sur h7. Les tours exploitent ensuite la colonne h, avec le soutien du fou.',
+ line:['h5h7','h8h7','g4h4','f7h5','h4h5'],goals:['Capture en h7 avec la dame et donne échec.','Après la capture du roi, donne échec avec la tour sur h4.','Capture la dame qui bloque la colonne et termine.'],feedback:['Le roi noir vient sur h7.','La colonne h donne une ligne d’échec.','La prise de la dame interposée donne mat.'],takeaway:'Une attraction doit être suivie d’une suite forcée vérifiée.',mate:true}
+];
+return {themes,positions};
+});

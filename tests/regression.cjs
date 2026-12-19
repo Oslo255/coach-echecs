@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const C=require('../core.js'),{Chess}=require('../chess.js'),A=require('../academy.js'),D=require('../academy-deep.js');
+const C=require('../core.js'),{Chess}=require('../chess.js'),A=require('../academy.js'),D=require('../academy-deep.js'),ST=require('../strategy.js');
 const source=read('app.js'),data=vm.runInNewContext(read('data.js')+';({REP,PUZ,EG,OPENING_GUIDES,OPENING_TRAPS})'),puzzles=JSON.parse(read('puzzles-db.json'));
 function memoryStorage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k),map};}
 function context(){
@@ -27,7 +27,7 @@ test('Compteur consécutif : hier conservé, rupture remet à zéro',()=>{const 
 test('Coach adaptatif : respecte le budget et augmente le temps des finales si faiblesse observée',()=>{const p={time:30,goal:'elo'};const a=C.plan(p,{}),b=C.plan(p,{phase:{end:{n:30,e:15}}});assert.equal(b.min.reduce((x,y)=>x+y),30);assert.ok(b.min[2]>a.min[2]);});
 test('Révisions : réussite espace les échéances, échec rapproche',()=>{const a=C.reviewSchedule(null,'clean',1000),b=C.reviewSchedule(a,'clean',1000),c=C.reviewSchedule(b,'retry',1000);assert.ok(b.due>a.due);assert.ok(c.due<a.due);assert.equal(c.box,0);});
 test('Règles : roque, prise en passant, promotion, mat, pat',()=>{let c=new Chess();for(const m of ['e4','e5','Nf3','Nc6','Bc4','Nf6','O-O'])assert.ok(c.move(m));c=new Chess();for(const m of ['e4','a6','e5','d5','exd6'])assert.ok(c.move(m));for(const p of ['q','r','b','n'])assert.ok(new Chess('8/P7/8/8/8/8/4k3/6K1 w - - 0 1').move({from:'a7',to:'a8',promotion:p}));assert.ok(new Chess('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1').in_checkmate());assert.ok(new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1').in_stalemate());});
-test('Ressources hors ligne : tous les fichiers précachés présents',()=>{for(const f of ['index.html','app.js','core.js','academy.js','academy-deep.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'])assert.ok(fs.statSync(path.join(root,f)).size>0,f);});
+test('Ressources hors ligne : tous les fichiers précachés présents',()=>{for(const f of ['index.html','app.js','core.js','academy.js','academy-deep.js','strategy.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'])assert.ok(fs.statSync(path.join(root,f)).size>0,f);});
 test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>{
  class El {constructor(id=''){this.id=id;this.dataset={};this.style={};this.className='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};this.firstChild={style:{}};this.clientWidth=320;this.checked=true;this.value='';this._html='';this.cells=[];}
  set innerHTML(v){this._html=String(v);this.cells=[...this._html.matchAll(/data-sq="([a-h][1-8])"/g)].map(m=>{const el=new El();el.dataset.sq=m[1];return el;});}
@@ -40,9 +40,9 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
   terminate(){}
  }
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
- const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
+ const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,CoachStrategy:ST,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci,ciSessionStart,ciSessionResume,ciSessionSkip,ciSessionReset,ciTrainingCatalog,omStart,omMove,omHint,omState:()=>om,omClose,opStyleRender,opStyleApply};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci,ciSessionStart,ciSessionResume,ciSessionSkip,ciSessionReset,ciTrainingCatalog,omStart,omMove,omHint,omState:()=>om,omClose,opStyleRender,opStyleApply,strategyStart,strategyAnswer,strategyMove,strategyHint,strategyState:()=>strategy,strategyClose};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);
  assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('homeSummary').open,false);assert.equal(get('weekPanel').open,false);
@@ -60,6 +60,12 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  await app.ciStart(cp2);await app.ciMove(C.uciObj('c2c4'));await app.ciMove(C.uciObj('b1c3'));await app.ciMove(C.uciObj('c1g5'));
  assert.equal(app.state().coachPractice[C.coachPracticeKey(C.coachPositionId(cp2))].clean,1);assert.equal(app.state().pzElo,coachBefore);assert.equal(app.state().rewards.total,coachXP);
  app.ciAsk('trade');assert.match(get('ciAnswer').textContent,/dame/);app.go('home');assert.equal(app.ciState(),null);
+ // V4.6 : plan, essai incorrect, indice et coups, abandon non enregistré.
+ app.go('coach');app.strategyStart(ST.positions[0]);app.strategyAnswer(0);assert.equal(app.strategyState().phase,'quiz');app.strategyAnswer(1);app.strategyHint();app.strategyHint();
+ for(let i=0;i<ST.positions[0].line.length;i+=2)await app.strategyMove(C.uciObj(ST.positions[0].line[i]));
+ assert.equal(app.strategyState().phase,'done');assert.equal(app.state().strategy['attack-1'].clean,0);assert.equal(app.state().strategy['attack-1'].attempts,1);
+ app.strategyStart(ST.positions[9]);app.strategyAnswer(0);await app.strategyMove(C.uciObj(ST.positions[9].line[0]));await app.strategyMove(C.uciObj(ST.positions[9].line[2]));assert.equal(app.strategyState().c.in_checkmate(),true);assert.equal(app.state().strategy['sacrifice-1'].box,1);
+ app.strategyStart(ST.positions[1]);app.go('home');assert.equal(app.strategyState(),null);assert.equal(app.state().strategy['attack-2'],undefined);assert.equal(app.state().pzElo,coachBefore);assert.equal(app.state().rewards.total,coachXP);
  app.go('coach');assert.match(get('ciDiagEvidence').textContent,/Analyse tes parties/);assert.match(get('ciMilestoneText').textContent,/Elo/);get('ciSessionSize').value='3';get('ciSessionFocus').value='mate';
  const catalog=app.ciTrainingCatalog();assert.ok(catalog.length>=50);assert.ok(catalog.every(p=>C.legalLine(Chess,p.fen,p.moves,true)));
  await app.ciSessionStart();const ses=app.state().coachSession;assert.match(get('ciSessionGoal').textContent,/Objectif/);assert.equal(ses.items.length,3);assert.ok(ses.items.every(x=>x.topic==='mate'));
@@ -490,7 +496,7 @@ test('V2.8 : navigation conserve les huit destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','coach','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.6/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.7/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -978,4 +984,32 @@ test('V4.5 : répertoire choisi par style ou premier choix réellement observé'
  const plan=C.openingStylePlan(data.REP,'auto',games,1516);assert.equal(plan.find(x=>x.group==='w').rep,'w_d4');assert.equal(plan.find(x=>x.group==='be4').rep,'b_sic');assert.equal(plan.length,3);
  const solid=C.openingStylePlan(data.REP,'solid',games,1516);assert.equal(solid.find(x=>x.group==='be4').rep,'b_caro');assert.ok(solid.every(x=>data.REP[x.rep]));
  assert.equal(C.openingStylePlan(data.REP,'active',[],1000).find(x=>x.group==='be4').rep,'b_sic');
+});
+
+
+test('V4.6 : douze positions distinctes, les réponses et le déroulement sont légaux ; les sacrifices aboutissent au mat',()=>{
+ assert.equal(ST.positions.length,12);assert.equal(new Set(ST.positions.map(p=>p.id)).size,12);assert.equal(new Set(ST.positions.map(p=>p.fen)).size,12);
+ for(const theme of Object.keys(ST.themes))assert.deepEqual(ST.positions.filter(p=>p.theme===theme).map(p=>p.level),[1,2,3]);
+ for(const p of ST.positions){
+  assert.ok(C.safeFen(Chess,p.fen),p.id);assert.ok(C.legalLine(Chess,p.fen,p.line,true),p.id);
+  assert.equal(p.goals.length,Math.ceil(p.line.length/2));assert.equal(p.feedback.length,p.goals.length);assert.equal(p.choices.length,3);assert.ok(p.correct>=0&&p.correct<3);
+  const c=new Chess(p.fen);for(const u of p.line)assert.ok(c.move(C.uciObj(u)));
+  if(p.mate){assert.ok(c.in_checkmate(),p.id);assert.ok(puzzles.some(x=>{const z=new Chess(x[0]);z.move(C.uciObj(x[1]));return z.fen()===p.fen&&x[2]===p.line.join(' ');}));}
+ }
+ assert.match(read('sw.js'),/'strategy.js'/);assert.match(read('index.html'),/src="strategy.js"/);
+});
+test('V4.6 : les exercices progressent à la date de révision, sans XP ni Elo ; les sauvegardes anciennes migrent',()=>{
+ const state=C.defaults(),now=Date.now();assert.ok(C.recordStrategy(state,'attack-1',true,now));const due=state.strategy['attack-1'].due;assert.equal(state.strategy['attack-1'].box,1);
+ assert.ok(C.recordStrategy(state,'attack-1',true,now+1));assert.equal(state.strategy['attack-1'].box,1);assert.equal(state.strategy['attack-1'].due,due);
+ assert.ok(C.recordStrategy(state,'attack-1',true,due));assert.equal(state.strategy['attack-1'].box,2);
+ assert.ok(C.recordStrategy(state,'attack-1',false,due+1));assert.equal(state.strategy['attack-1'].box,0);assert.equal(state.pzElo,1200);assert.equal(state.rewards.total,0);
+ assert.equal(C.recordStrategy(state,'__proto__',true,now),false);assert.equal(C.validStrategy(state.strategy),true);assert.equal(C.validStrategy({'attack-1':{attempts:1,clean:3,box:3,due:2,last:1}}),false);
+ const old=C.defaults();delete old.strategy;const backup={app:'coach-echecs',v:2,profile:null,state:old,games:[]};assert.deepEqual(C.validateBackup(backup,Chess).state.strategy,{});
+ assert.throws(()=>C.validateBackup({...backup,state:{...old,strategy:{'attack-1':{attempts:1,clean:2,box:2,due:2,last:1}}}},Chess));
+});
+test('V4.6 : recommande une difficulté adaptée, respecte le thème et donne priorité aux révisions dues',()=>{
+ const s=C.defaults(),now=Date.now();assert.equal(C.strategyPick(ST.positions,s.strategy,'pawns',3,null,now).id,'pawns-3');
+ C.recordStrategy(s,'pawns-1',false,now-3600000);
+ assert.equal(C.strategyPick(ST.positions,s.strategy,'pawns',3,null,now).id,'pawns-1');assert.notEqual(C.strategyPick(ST.positions,s.strategy,'pawns',3,'pawns-1',now).id,'pawns-1');
+ assert.equal(C.strategyPick(ST.positions,s.strategy,'defence',2,null,now).id,'defence-2');
 });
