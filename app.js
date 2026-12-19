@@ -1961,7 +1961,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.0 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.1 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2071,7 +2071,7 @@ function acFeedback(kind,msg){ac.feedback=msg;ac.feedbackKind=kind;setFb('acFeed
 function renderAcStep(){
  if(ac.mode==='exam')return renderAcExam();
  $('acExamCorrections').classList.add('hide');$('acResultAgain').textContent='Refaire le cours';
- const l=ac.lesson,step=ac.steps[ac.step],total=ac.steps.length,seq=step.kind==='sequence',boardStep=step.kind!=='quiz';
+ const l=ac.lesson,step=ac.steps[ac.step],total=ac.steps.length,seq=step.kind==='sequence',boardStep=step.kind!=='quiz',positionQuiz=step.kind==='quiz'&&!!step.quiz.fen;
  $('acTitle').textContent=l.title;$('acTheory').textContent=l.theory+' Durée indicative : 6 à 10 min. Prends le temps de calculer avant chaque coup.';
  $('acPractice').classList.toggle('hide',ac.finished);$('acResult').classList.toggle('hide',!ac.finished);
  if(ac.finished){$('acResultTitle').textContent=ac.score===total?'Compétence approfondie !':'Cours terminé';$('acResultScore').textContent=ac.score+' / '+total+' étapes autonomes';$('acResultText').textContent=ac.score===total?'Toutes les étapes ont été réussies sans erreur ni indice.':'Refais le cours sans erreur ni indice pour valider le parcours approfondi.';if(ac.trophy&&ac.saved)$('acResultText').textContent+=ac.score===total?' 🏆 Trophée or obtenu !':' 🥈 Trophée argent obtenu !';if(!ac.saved)$('acResultText').textContent+=' Progression non enregistrée sur cet appareil.';return;}
@@ -2079,10 +2079,10 @@ function renderAcStep(){
  $('acStepLabel').textContent=(ac.step+1)+' / '+total+' · '+(seq?'Variante guidée · coup '+Math.min(turns,Math.floor(ac.ply/2)+1)+'/'+turns:boardStep?'Position à jouer':'Question');
  $('acScore').textContent=ac.score+' / '+total;$('acStepBar').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i<=ac.step?'on':'')+'"></i>').join('');
  $('acQuestion').textContent=seq?(ac.answered?step.goal:step.prompts[Math.floor(ac.ply/2)]):boardStep?step.task.prompt:step.quiz.prompt;
- $('acBoardWrap').classList.toggle('hide',!boardStep);$('acQuiz').classList.toggle('hide',boardStep);
+ $('acBoardWrap').classList.toggle('hide',!boardStep&&!positionQuiz);$('acQuiz').classList.toggle('hide',boardStep);
  $('acHint').classList.toggle('hide',!boardStep);$('acHint').disabled=ac.answered;$('acNext').disabled=!ac.answered;$('acNext').textContent=ac.step===total-1?'Terminer':'Continuer';
  if(boardStep){acBoard.flip((seq?step.fen:step.task.fen).split(' ')[1]);acBoard.setChess(ac.c);}
- else $('acQuiz').innerHTML=step.quiz.choices.map((x,i)=>'<button data-answer="'+i+'"'+(ac.answered?' disabled':'')+'>'+esc(x)+'</button>').join('');
+ else {if(positionQuiz){acBoard.flip(step.quiz.fen.split(' ')[1]);acBoard.setChess(ac.c);}$('acQuiz').innerHTML=step.quiz.choices.map((x,i)=>'<button data-answer="'+i+'"'+(ac.answered?' disabled':'')+'>'+esc(x)+'</button>').join('');}
  setFb('acFeedback',ac.feedbackKind||'info',esc(ac.feedback||(seq?'Joue la variante proposée. D’autres coups peuvent aussi être valables en partie réelle.'+(step.source?' Source : '+step.source+'.':''):boardStep?'Joue le coup demandé sur l’échiquier.':'Choisis une réponse.')));$('acFeedback').classList.add('ac-feedback');
 }
 function acMove(mv){
@@ -2114,7 +2114,7 @@ function acNext(){
  if(ac.step===ac.steps.length-1){
   ac.finished=true;const perfect=ac.score===ac.steps.length;C.recordDeepLesson(S,ac.lesson.id,ac.score);C.recordLesson(S,ac.lesson.id,perfect?3:ac.score>=8?2:ac.score>0?1:0);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,perfect?2:1);ac.saved=saveAchievements();renderAcademyHome();renderAcademy();renderTrophies();renderRewards();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
  }
- ac.step++;ac.ply=0;ac.independent=true;ac.answered=false;ac.feedback='';ac.feedbackKind='info';const step=ac.steps[ac.step];ac.c=step.kind==='quiz'?null:new Chess(step.kind==='sequence'?step.fen:step.task.fen);renderAcStep();
+ ac.step++;ac.ply=0;ac.independent=true;ac.answered=false;ac.feedback='';ac.feedbackKind='info';const step=ac.steps[ac.step];ac.c=step.kind==='quiz'?(step.quiz.fen?new Chess(step.quiz.fen):null):new Chess(step.kind==='sequence'?step.fen:step.task.fen);renderAcStep();
 }
 $('acFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b){acFilter=b.dataset.level;renderAcademy();}});
 $('acCategory').onchange=$('acStatus').onchange=$('acSearch').oninput=renderAcademy;

@@ -76,7 +76,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
  app.acMove(C.uciObj('g1f3'));assert.equal(app.academyState().score,0);
  app.acMove(C.uciObj('e2e4'));get('acNext').onclick();get('acHint').onclick();app.acMove(C.uciObj('e7e5'));get('acNext').onclick();
- const finishDeep=()=>{while(!app.academyState().finished){const a=app.academyState(),s=a.steps[a.step];if(!a.answered){if(s.kind==='quiz')app.acAnswer(s.quiz.correct);else if(s.kind==='sequence'){while(!a.answered)app.acMove(C.uciObj(s.line[a.ply]));}else app.acMove(C.uciObj(s.task.answers[0]));}app.acNext();}};
+ const finishDeep=()=>{while(!app.academyState().finished){const a=app.academyState(),s=a.steps[a.step];if(!a.answered){if(s.kind==='quiz'){if(s.quiz.fen){assert.equal(app.boards().ac.c.fen(),new Chess(s.quiz.fen).fen());assert.equal(app.boards().ac.o.canMove(),false);assert.equal(app.boards().ac.orient,s.quiz.fen.split(' ')[1]);}app.acAnswer(s.quiz.correct);}else if(s.kind==='sequence'){while(!a.answered)app.acMove(C.uciObj(s.line[a.ply]));}else app.acMove(C.uciObj(s.task.answers[0]));}app.acNext();}};
  app.acAnswer(0);get('acNext').onclick();finishDeep();assert.equal(st.academyDeep.centre.best,10);assert.equal(st.academy.centre.best,2);assert.equal(C.trophyFor(st,'lesson','centre').rank,1);assert.match(get('acResultTitle').textContent,/Cours terminé/);
  get('acResultAgain').onclick();app.acMove(C.uciObj('d2d4'));app.acNext();app.acMove(C.uciObj('d7d5'));app.acNext();app.acAnswer(0);app.acNext();finishDeep();app.acNext();assert.equal(st.academyDeep.centre.best,12);assert.equal(st.academy.centre.best,3);assert.equal(st.academy.centre.attempts,2);assert.equal(C.trophyFor(st,'lesson','centre').rank,2);assert.equal(C.trophySummary(st).items.length,1);assert.match(get('trophySummary').textContent,/1 or/);
  assert.equal(st.pzElo,eloBefore);assert.equal(st.rewards.total,xpBefore);assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).state.academy.centre.best,3);
@@ -456,7 +456,7 @@ test('V2.8 : navigation conserve les sept destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.1/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.2/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -727,8 +727,8 @@ test('V3.6 : notifications accessibles et animation désactivable',()=>{
  assert.match(read('index.html'),/id="badgeFilter"/);
 });
 
-test('V3.7 : conservation exacte des 36 anciennes leçons, 64 nouvelles identités',()=>{
- const crypto=require('node:crypto');assert.equal(crypto.createHash('sha256').update(JSON.stringify(A.lessons.slice(0,36))).digest('hex'),'b83f4c1c737040e3e96a6e74a1df2e70e4503c78dc67f4a868d099e01a7fe257');
+test('V4.1 : contenu des 36 anciennes leçons après correction pédagogique, identités conservées',()=>{
+ const crypto=require('node:crypto');assert.equal(crypto.createHash('sha256').update(JSON.stringify(A.lessons.slice(0,36))).digest('hex'),'c77d503f9070dac5790400e16cdbf1773bb1963134377fdea977884382d6b7b6');
 });
 test('V3.7 : parcours personnalisable, exclut les compétences validées et respecte les filtres',()=>{
  const path=A.learningPath({},1516,{});assert.equal(path.length,6);assert.equal(path[0].level,3);
@@ -806,13 +806,29 @@ test('V3.9 : commandes essentielles et détails repliables sans identifiants dup
  assert.match(css,/\.ui-disclosure:not\(\[open\]\)>:not\(summary\)/);assert.match(source,/\$\('pzPersonalTools'\)\.open=true/);
 });
 
-test('V4.0 : les 100 cours gardent le contenu original et proposent six QCM et quatre variantes légales',()=>{
+test('V4.1 : les 100 cours conservent leurs deux positions et proposent six QCM et quatre variantes légales',()=>{
  for(const l of A.lessons){const steps=D.course(l,Chess);assert.equal(steps.length,12,l.id);assert.deepEqual(steps.slice(0,3),[{kind:'board',task:l.tasks[0]},{kind:'board',task:l.tasks[1]},{kind:'quiz',quiz:l.quiz}]);
- assert.equal(steps.filter(s=>s.kind==='quiz').length,6);assert.equal(steps.filter(s=>s.kind==='sequence').length,4);let moves=2;
+ assert.equal(steps.filter(s=>s.kind==='quiz').length,6);assert.equal(steps.filter(s=>s.kind==='sequence').length,4);assert.equal(new Set(steps.filter(s=>s.kind==='sequence').map(s=>s.fen+' '+s.line.join(' '))).size,4);let moves=2;
  for(const s of steps){if(s.kind==='quiz'){assert.equal(s.quiz.choices.length,3);assert.equal(new Set(s.quiz.choices).size,3);assert.ok(s.quiz.choices[s.quiz.correct]);assert.ok(s.quiz.explanation);}
  if(s.kind==='sequence'){const c=new Chess(s.fen),side=c.turn();assert.ok(s.line.length>=3&&s.line.length%2===1);assert.equal(s.prompts.length,Math.ceil(s.line.length/2));for(const [i,u] of s.line.entries()){assert.ok(!c.game_over(),l.id);assert.equal(c.turn()===side,i%2===0);assert.ok(c.move(C.uciObj(u)),l.id+' '+u);}moves+=Math.ceil(s.line.length/2);}}
  assert.ok(moves>=10&&moves<=14,l.id);}
 });
 test('V4.0 : progression approfondie indépendante des anciens trophées et sauvegardes',()=>{
  const s=C.defaults();C.recordLesson(s,'centre',3,1000);C.unlockTrophy(s,'lesson','centre','Centre',2,1000);assert.equal(C.recordDeepLesson(s,'centre',5,2000),true);assert.equal(C.recordDeepLesson(s,'centre',3,3000),true);assert.deepEqual(s.academyDeep.centre,{best:5,attempts:2,at:3000});assert.equal(C.recordDeepLesson(s,'centre',13),false);assert.equal(C.recordDeepLesson(s,'constructor',12),false);assert.equal(s.academy.centre.best,3);assert.equal(C.trophyFor(s,'lesson','centre').rank,2);assert.ok(C.validAcademyDeep(s.academyDeep));assert.ok(!C.validAcademyDeep({centre:{best:13,attempts:1,at:1}}));
+});
+test('V4.1 : chaque leçon reçoit trois QCM propres et deux QCM sur échiquier avec un seul choix valide',()=>{
+ const originalKinds=new Set(),ids=new Set();
+ for(const l of A.lessons){assert.ok(!ids.has(l.id));ids.add(l.id);const s=D.course(l,Chess),q=s.filter(x=>x.kind==='quiz');assert.equal(q.length,6);const position=q.filter(x=>x.quiz.fen);assert.equal(position.length,2);
+ for(const [i,p] of position.entries()){const t=l.tasks[i];assert.equal(p.quiz.fen,t.fen);assert.ok(p.quiz.prompt.includes(t.prompt));assert.equal(p.quiz.candidates.length,3);for(const [j,u] of p.quiz.candidates.entries())assert.equal(A.evaluate(Chess,t,u),j===p.quiz.correct,l.id+' '+u);}
+ for(const step of [s[4],s[6],s[11]]){assert.equal(step.kind,'quiz');assert.ok(!originalKinds.has(step.quiz.prompt),l.id+' '+step.quiz.prompt);originalKinds.add(step.quiz.prompt);}
+ }
+ assert.equal(ids.size,100);assert.equal(originalKinds.size,300);
+});
+test('V4.1 : les variantes de mat et de promotion spécifique atteignent réellement le motif',()=>{
+ for(const id of ['mat','couloir','mat-tour-protegee','mat-escaliers','mat-promotion','mat-dame-face','mat-tour-ligne','end-maitrise-pat','end-mat-coordination']){
+  const l=A.lessons.find(t=>t.id===id);for(const s of D.course(l,Chess).filter(x=>x.kind==='sequence')){const c=new Chess(s.fen);let m;for(const u of s.line)m=c.move(C.uciObj(u));assert.ok(c.in_checkmate(),id);if(id==='mat-promotion')assert.ok(m.promotion,id);}
+ }
+ for(const [id,p] of [['promotion-tour','r'],['promotion-fou','b'],['promotion-cavalier','n'],['end-promotion-choix','n']]){
+  for(const s of D.course(A.lessons.find(t=>t.id===id),Chess).filter(x=>x.kind==='sequence')){const c=new Chess(s.fen),m=c.move(C.uciObj(s.line[0]));assert.equal(m.promotion,p,id);if(id==='end-promotion-choix')assert.ok(c.in_check(),id);}
+ }
 });
