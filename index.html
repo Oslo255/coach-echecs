@@ -168,7 +168,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   </div></details>
   <details class="card trophy-panel ui-disclosure" data-full-open><summary id="trophyTitle">Mes trophées</summary><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
     <p class="small">Or : variante maîtrisée au niveau 5, leçon approfondie 12/12 (anciens trophées conservés) ou finale réussie sans aide. Argent : leçon terminée ou finale réussie avec aide. Un trophée acquis reste dans ta collection.</p>
-    <label class="trophy-filter">Afficher les trophées<select id="trophyFilter"><option value="all">Tous</option><option value="opening">Ouvertures</option><option value="lesson">Leçons</option><option value="final">Finales</option></select></label>
+    <label class="trophy-filter">Afficher les trophées<select id="trophyFilter"><option value="all">Tous</option><option value="opening">Ouvertures</option><option value="lesson">Leçons</option><option value="final">Finales</option><option value="tactical">Tactique</option></select></label>
     <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
   </details>
   <details class="card reward-panel ui-disclosure" data-full-open><summary>Défis, rang et badges</summary>
@@ -360,6 +360,19 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 <section id="v-puz" class="view hide">
   <nav class="section-nav" aria-label="Exercices"><button type="button" data-v="puz" aria-current="page">Problèmes</button><button type="button" data-v="end">Finales</button></nav>
   <div class="sect-h"><h2>Problèmes</h2><span class="small mut">Ton Elo : <b id="pzElo">1200</b></span></div>
+  <section class="card tc-panel" aria-label="Entraînement tactique personnalisé">
+    <div id="tcSetup"><h3 class="panel-title">Séance tactique</h3><p id="tcAdvice" class="small mut"></p>
+      <div class="tc-options"><label>Objectif<select id="tcMode"><option value="mix">Adaptatif · 5 problèmes</option><option value="combo">Combinaisons · 3 coups ou plus</option><option value="review">Réviser mes erreurs et acquis</option></select></label>
+      <label class="row small"><input type="checkbox" id="tcTimed"> Défi : 90 secondes par position, sans aide</label></div>
+      <button class="btn" id="tcStart">Commencer la séance</button>
+      <p class="small mut">Progression et trophées séparés de ton Elo classé.</p>
+    </div>
+    <div id="tcActive" class="hide"><div class="tc-heading"><h3 id="tcTitle" class="panel-title"></h3><b id="tcClock" aria-label="Temps restant"></b></div>
+      <p id="tcProgress" role="status"></p><p id="tcTarget" class="small mut"></p>
+      <button class="btn sec sm" id="tcStop">Quitter la séance</button>
+    </div>
+    <details class="ui-disclosure"><summary>Ma maîtrise tactique</summary><div id="tcStats"></div></details>
+  </section>
   <details class="card exercise-filters" id="pzFilters"><summary>Filtres <span id="pzFilterLabel" class="small mut"></span></summary>
   <div class="seg" id="pzSeg" role="group" aria-label="Source des problèmes">
     <button data-k="base" aria-pressed="true">Base classée</button>

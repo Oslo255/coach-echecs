@@ -1,0 +1,9 @@
+# V4.8 — Parcours tactique adaptatif
+- Dans Problèmes, une séance optionnelle de cinq positions distinctes ajuste le niveau cible de +80 après une réussite sans aide, -100 après une erreur, une aide, un passage ou un dépassement du temps (bornes 600–3000). Ce niveau est pédagogique, pas un nouvel Elo officiel.
+- Trois modes : adaptatif (alternance de révisions et de nouvelles positions quand disponibles, priorité aux thèmes faibles), combinaisons (au moins trois coups du joueur dans la ligne prévue), révisions échues (jusqu'à cinq).
+- Les 5 905 positions existantes et les corrections personnelles restent disponibles. Les révisions tiennent compte des anciennes échéances puis utilisent la nouvelle progression de séance, indépendante du classement historique.
+- Chronomètre facultatif de 90 secondes par position, après le coup de mise en place. Il continue en arrière-plan ; le temps de vérification moteur est compris. Indices et solution désactivés pendant un défi. Analyse désactivée pendant toute séance.
+- Une position passée ou expirée fournit la suite proposée et revient dans la file après environ une heure. Une réussite autonome espace les révisions (1, 3, 7, 16, 35 jours). Statistiques par motif et taux de résolution sans aide. Un abandon de la séance conserve les résultats déjà terminés, pas la position inachevée.
+- Trophées tactiques : argent à 3/5 ou 4/5, or à 5/5, pour chacun des quatre types de séances. Les séances écourtées ne donnent pas de trophée. Aucun changement de l'Elo classé, XP, anciennes statistiques ou anciennes fonctionnalités.
+- Sauvegardes anciennes compatibles ; nouveaux champs validés ; cache v6.9 et kit Android 4.8 / 480. Pas d'AAB généré.
+- Tests : 114 JavaScript, 2 Python ; DOM simulé : cinq combinaisons réellement jouées, trophée, expiration et non-régression. Recette Chromium ajoutée, non exécutée car le binaire /usr/lib/chromium/chromium manque.

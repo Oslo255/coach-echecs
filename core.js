@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyDeep:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults(),coachPractice:{},coachBadges:{},coachSession:null,coachPracticeLog:[],openingMixed:{stats:{},branches:{}},strategy:{},finalCourse:{lessons:{},exams:{}}});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyDeep:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults(),coachPractice:{},coachBadges:{},coachSession:null,coachPracticeLog:[],openingMixed:{stats:{},branches:{}},strategy:{},finalCourse:{lessons:{},exams:{}},tactical:tacticalDefaults()});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false,accent:'forest',pieces:'classic',dashboard:'balanced',statsPeriod:'30',uiMode:'simple',coachLevel:'auto',coachVoice:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -49,7 +49,7 @@ function rewardId(value){
  return h.toString(16).padStart(16,'0');
 }
 const trophyKey=(kind,key)=>kind+':'+rewardId(key);
-const trophyKinds=['opening','lesson','final'];
+const trophyKinds=['opening','lesson','final','tactical'];
 function validTrophies(map){
  return isObj(map)&&Object.keys(map).length<=6000&&Object.entries(map).every(([k,t])=>isObj(t)&&trophyKinds.includes(t.kind)&&new RegExp('^'+t.kind+':[0-9a-f]{16}$').test(k)&&text(t.title,400)&&t.title.trim()&&[1,2].includes(t.rank)&&(t.kind!=='opening'||t.rank===2)&&(t.at===null||Number.isInteger(t.at)&&number(t.at,0,8.64e15)));
 }
@@ -61,7 +61,7 @@ function unlockTrophy(state,kind,key,title,rank,at=Date.now()){
  map[id]={kind,title,rank,at};return true;
 }
 function trophySummary(state){
- const counts={opening:0,lesson:0,final:0},items=Object.values(state.trophies||{}).filter(t=>t&&trophyKinds.includes(t.kind)).sort((a,b)=>(b.at??-1)-(a.at??-1)||a.title.localeCompare(b.title,'fr'));
+ const counts={opening:0,lesson:0,final:0,tactical:0},items=Object.values(state.trophies||{}).filter(t=>t&&trophyKinds.includes(t.kind)).sort((a,b)=>(b.at??-1)-(a.at??-1)||a.title.localeCompare(b.title,'fr'));
  for(const t of items)counts[t.kind]++;
  return {counts,items,gold:items.filter(t=>t.rank===2).length};
 }
@@ -304,6 +304,7 @@ function validateBackup(d,Chess){
  if(!Object.values(state.pzReview).every(x=>isObj(x)&&number(x.due,0,8.64e15)&&number(x.box,0,5)))throw Error('révisions tactiques invalides');
  if(!Array.isArray(state.attempts)||!state.attempts.every(x=>isObj(x)&&number(x.at,0,8.64e15)&&['clean','retry','hint','abandoned'].includes(x.kind)))throw Error('tentatives invalides');
  if(!Array.isArray(state.trainingGames)||state.trainingGames.length>60||new Set(state.trainingGames.map(g=>g?.id)).size!==state.trainingGames.length||!state.trainingGames.every(g=>validTraining(g,Chess)))throw Error('parties d’entraînement invalides');
+ if(!validTactical(state.tactical))throw Error('progression tactique invalide');
  if(!validFinalCourse(state.finalCourse))throw Error('progression du parcours final invalide');
  if(!validStrategy(state.strategy))throw Error('progression stratégique invalide');
  if(!validOpeningMixed(state.openingMixed))throw Error('entraînement varié invalide');
@@ -934,5 +935,53 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingTransition,openingStylePlan,validFinalCourse,recordFinalLesson,recordFinalExam,finalExamPlan,finalObjective,validStrategy,recordStrategy,strategyPick,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+// V4.8 : parcours tactique indépendant de l'Elo classé et des anciennes statistiques.
+const tacticalThemes=['mate1','mate2','mate3','fork','disc','sac','promo','end','mat'];
+const tacticalModes=['mix','combo','review'];
+const tacticalKinds=['clean','assisted','skip','timeout'];
+const tacticalKey=k=>typeof k==='string'&&(/^[Lb]\d{1,6}$/.test(k)||(/^m.+$/.test(k)&&k.length<=4001))&&!['__proto__','constructor','prototype'].includes(k);
+const tacticalDefaults=()=>({items:{},themes:{},sessions:{}});
+function validTactical(x){
+ const n=(v,min,max)=>Number.isSafeInteger(v)&&number(v,min,max);
+ return isObj(x)&&isObj(x.items)&&Object.keys(x.items).length<=12000&&isObj(x.themes)&&isObj(x.sessions)&&
+ Object.entries(x.items).every(([k,r])=>tacticalKey(k)&&isObj(r)&&n(r.n,1,1e6)&&n(r.clean,0,r.n)&&n(r.box,0,5)&&n(r.due,0,8.64e15)&&n(r.at,0,8.64e15)&&tacticalKinds.includes(r.last))&&
+ Object.entries(x.themes).every(([k,r])=>tacticalThemes.includes(k)&&isObj(r)&&n(r.n,1,1e9)&&n(r.clean,0,r.n))&&
+ Object.entries(x.sessions).every(([k,r])=>['mix','combo','review','timed'].includes(k)&&isObj(r)&&n(r.n,1,1e6)&&n(r.best,0,5));
+}
+function tacticalWeak(state){
+ const recent=state.tactical?.themes||{},old=state.th||{};
+ return tacticalThemes.map(k=>{const a=recent[k],b=old[k];const n=(a?.n||0)*2+(b?.n||0),ok=(a?.clean||0)*2+(b?.ok||0);return {k,n,rate:(ok+2)/(n+4)};}).filter(r=>r.n>=4).sort((a,b)=>a.rate-b.rate).filter(r=>r.rate<.75).slice(0,2).map(r=>r.k);
+}
+function tacticalDue(state,key,now){
+ const own=state.tactical?.items?.[key],legacy=state.pzReview?.[key];
+ return own?own.due<=now:legacy?legacy.due<=now:state.pzDone?.[key]===2;
+}
+function tacticalPick(pool,state,mode,target,seen=[],now=Date.now(),random=Math.random){
+ if(!tacticalModes.includes(mode))return null;
+ const used=new Set(seen),weak=new Set(tacticalWeak(state)),items=state.tactical?.items||{};
+ const candidates=pool.filter(p=>tacticalKey(p.key)&&!used.has(p.key)&&number(p.rating,0,10000)&&Array.isArray(p.moves)&&p.moves.length&&
+ (mode!=='combo'||p.moves.length>=5)&&(mode!=='review'||tacticalDue(state,p.key,now))&&(mode==='review'||!items[p.key]||tacticalDue(state,p.key,now)));
+ const due=candidates.filter(p=>tacticalDue(state,p.key,now));
+ // En séance mixte on alterne révision et découverte, sans répéter une position.
+ const selected=mode==='review'||(mode==='mix'&&seen.length%2===0&&due.length)?due:candidates;
+ const list=(selected.length?selected:candidates).map(p=>({p,score:Math.abs(p.rating-target)-(p.th||[]).filter(t=>weak.has(t)).length*180+(state.pzDone?.[p.key]===1&&!tacticalDue(state,p.key,now)?150:0)})).sort((a,b)=>a.score-b.score);
+ const near=list.slice(0,Math.min(8,list.length)).filter(x=>x.score<=list[0].score+80);
+ return near[Math.min(near.length-1,Math.max(0,Math.floor(random()*near.length)))]?.p||null;
+}
+function tacticalTarget(rating,kind){return Math.max(600,Math.min(3000,Math.round(rating+(kind==='clean'?80:-100))));}
+function recordTactical(state,p,kind,now=Date.now()){
+ if(!tacticalKey(p?.key)||!tacticalKinds.includes(kind)||!Number.isSafeInteger(now)||!number(now,0,8.63e15)||!validTactical(state.tactical))return false;
+ const a=state.tactical,old=a.items[p.key];if((old?.n||0)>=1e6||(!old&&Object.keys(a.items).length>=12000))return false;
+ const clean=kind==='clean',box=clean?Math.min(5,(old?.box||0)+1):0;
+ a.items[p.key]={n:(old?.n||0)+1,clean:(old?.clean||0)+Number(clean),box,due:now+[.04,1,3,7,16,35][box]*86400000,at:now,last:kind};
+ for(const k of new Set((p.th||[]).filter(t=>tacticalThemes.includes(t)))){const r=a.themes[k]||(a.themes[k]={n:0,clean:0});if(r.n<1e9){r.n++;r.clean+=Number(clean);}}
+ return true;
+}
+function recordTacticalSession(state,mode,score){
+ if(!['mix','combo','review','timed'].includes(mode)||!Number.isInteger(score)||!number(score,0,5)||!validTactical(state.tactical))return false;
+ const a=state.tactical.sessions,old=a[mode];if((old?.n||0)>=1e6)return false;
+ a[mode]={n:(old?.n||0)+1,best:Math.max(old?.best||0,score)};return true;
+}
+
+return {START,defaults,tacticalDefaults,validTactical,tacticalWeak,tacticalDue,tacticalPick,tacticalTarget,recordTactical,recordTacticalSession,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingTransition,openingStylePlan,validFinalCourse,recordFinalLesson,recordFinalExam,finalExamPlan,finalObjective,validStrategy,recordStrategy,strategyPick,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });
