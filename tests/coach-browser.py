@@ -1,0 +1,33 @@
+"""Recette Chromium locale : serveur HTTP sur 8765, CHROMIUM_PATH facultatif."""
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
+    ctx=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    ctx.add_init_script("""if(!localStorage.getItem('cc_bundle_v2')) {localStorage.setItem('cc_profile', JSON.stringify({user:'',time:30,goal:'elo',target:1600}));localStorage.setItem('cc_state',JSON.stringify({lastSync:Date.now()}));}""")
+    page=ctx.new_page()
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.goto('http://127.0.0.1:8765/#coach')
+    page.locator('#ciTrain').click()
+    page.wait_for_function("!document.getElementById('ciHint').disabled")
+    for step in range(4): page.locator('#ciHint').click()
+    assert 'Solution' in page.locator('#ciFeedback').inner_text()
+    assert page.locator('#ciBoard .sq').count()==64
+    page.locator('#ciAskShow').click()
+    page.locator('[data-ci-q=trade]').click()
+    assert 'dame' in page.locator('#ciAnswer').inner_text()
+    page.screenshot(path='/tmp/coach42-mobile.png',full_page=True)
+    for width in [320,390,768,1280]:
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
+    page.locator('#ciAnalysis').click()
+    assert page.locator('#v-ana').is_visible()
+    page.locator('#anaBoard [data-sq=e2]').click()
+    page.locator('#anaBoard [data-sq=e4]').click()
+    page.locator('#anaCoachOpen').click()
+    assert page.locator('#ciPractice').is_visible()
+    assert 'Position' in page.locator('#ciPositionInfo').inner_text()
+    assert not errors,errors
+    print('Chromium: navigation, 4 indices, question, 64 cases, analyse vers coach, absence de débordement à 320/390/768/1280 px; aucune erreur JS.')
+    browser.close()

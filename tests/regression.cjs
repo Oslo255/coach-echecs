@@ -28,7 +28,7 @@ test('Coach adaptatif : respecte le budget et augmente le temps des finales si f
 test('Révisions : réussite espace les échéances, échec rapproche',()=>{const a=C.reviewSchedule(null,'clean',1000),b=C.reviewSchedule(a,'clean',1000),c=C.reviewSchedule(b,'retry',1000);assert.ok(b.due>a.due);assert.ok(c.due<a.due);assert.equal(c.box,0);});
 test('Règles : roque, prise en passant, promotion, mat, pat',()=>{let c=new Chess();for(const m of ['e4','e5','Nf3','Nc6','Bc4','Nf6','O-O'])assert.ok(c.move(m));c=new Chess();for(const m of ['e4','a6','e5','d5','exd6'])assert.ok(c.move(m));for(const p of ['q','r','b','n'])assert.ok(new Chess('8/P7/8/8/8/8/4k3/6K1 w - - 0 1').move({from:'a7',to:'a8',promotion:p}));assert.ok(new Chess('7k/6Q1/6K1/8/8/8/8/8 b - - 0 1').in_checkmate());assert.ok(new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1').in_stalemate());});
 test('Ressources hors ligne : tous les fichiers précachés présents',()=>{for(const f of ['index.html','app.js','core.js','academy.js','academy-deep.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'])assert.ok(fs.statSync(path.join(root,f)).size>0,f);});
-test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>{
+test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>{
  class El {constructor(id=''){this.id=id;this.dataset={};this.style={};this.className='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};this.firstChild={style:{}};this.clientWidth=320;this.checked=true;this.value='';this._html='';this.cells=[];}
  set innerHTML(v){this._html=String(v);this.cells=[...this._html.matchAll(/data-sq="([a-h][1-8])"/g)].map(m=>{const el=new El();el.dataset.sq=m[1];return el;});}
  get innerHTML(){return this._html;} click(){if(!this.disabled)return this.onclick?.();} addEventListener(){} setAttribute(){} querySelectorAll(q){return q==='.sq'?this.cells:[];} querySelector(q){if(q==='.mk'||q==='.cur')return null;if(q==='.move-quality')return this.badge||null;this.children??={};return this.children[q]??=new El();} appendChild(el){if(el.className==='move-quality'){this.badge=el;el.remove=()=>{this.badge=null;};}} scrollIntoView(){} }
@@ -42,14 +42,24 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);
  assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('homeSummary').open,false);assert.equal(get('weekPanel').open,false);
  get('homeDisplay').onclick();assert.equal(doc.documentElement.dataset.uiMode,'full');assert.equal(get('weekPanel').open,true);assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).pref.uiMode,'full');
  get('homeDisplay').onclick();assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('weekPanel').open,false);assert.equal(get('homeDisplay').textContent,'Affichage complet');
  assert.equal(get('quickLessons').textContent,'0 / 100');assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.equal(get('rankName').textContent,'Apprenti');assert.equal(get('badgeCount').textContent,'0 / 28');assert.match(get('rewardMission').innerHTML,/Mission du jour/);assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
- for(const key of ['open','puz','end','ana','academy','progress','home'])app.go(key);
+ for(const key of ['open','puz','end','ana','academy','coach','progress','home'])app.go(key);
+ const coachBefore=app.state().pzElo,coachXP=app.state().rewards.total;
+ const cp={id:'ci-test',fen:C.START,moves:['e2e4','e7e5','g1f3','b8c6','f1c4'],topic:'opening',src:'Test'};
+ await app.ciStart(cp); assert.equal(app.ciState().ref.pv[0],'e2e4');
+ for(let i=0;i<4;i++)app.ciHint();assert.equal(app.ciState().hint,4);assert.match(get('ciFeedback').innerHTML,/Solution/);
+ await app.ciMove(C.uciObj('e2e4'));await app.ciMove(C.uciObj('g1f3'));await app.ciMove(C.uciObj('f1c4'));
+ assert.equal(app.ciState().done,true);assert.equal(app.state().coachPractice[C.coachPracticeKey(C.coachPositionId(cp))].last,'assisted');
+ const c2=new Chess();c2.move('d4');c2.move('d5');const cp2={id:'ci-test2',fen:c2.fen(),moves:['c2c4','e7e6','b1c3','g8f6','c1g5'],topic:'opening',src:'Test'};
+ await app.ciStart(cp2);await app.ciMove(C.uciObj('c2c4'));await app.ciMove(C.uciObj('b1c3'));await app.ciMove(C.uciObj('c1g5'));
+ assert.equal(app.state().coachPractice[C.coachPracticeKey(C.coachPositionId(cp2))].clean,1);assert.equal(app.state().pzElo,coachBefore);assert.equal(app.state().rewards.total,coachXP);
+ app.ciAsk('trade');assert.match(get('ciAnswer').textContent,/dame/);app.go('home');assert.equal(app.ciState(),null);
  get('homeStart').onclick();assert.equal(loc.hash,'#open');get('homeProgress').onclick();assert.equal(loc.hash,'#progress');get('progressPlan').onclick();assert.equal(loc.hash,'#home');assert.equal(get('weekPanel').open,true);
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
@@ -113,7 +123,7 @@ test('Démarrage et navigation dans les sept écrans avec DOM simulé',async()=>
  app.vsStart('7k/5Q2/6K1/8/8/8/8/8 w - - 0 1','w',10,'guided');app.anaMove(C.uciObj('f7g7'));assert.equal(st.trainingGames.length,2);assert.equal(st.trainingGames[1].reason,'mate');assert.equal(st.trainingGames[1].result,'1-0');assert.equal(app.trainingState().vs,null);
  app.anaLoadTraining(st.trainingGames[0]);assert.equal(app.trainingState().idx,2);
  app.eng.run=async(fen,opt)=>{const first=fen===C.START,best=first?'d2d4':fen.split(' ')[1]==='b'?'e7e5':'g1f3';return {best,lines:[{s:{cp:first?100:-300},pv:[best],d:12}]};};
- app.vsStart(C.START,'w',5,'guided');await get('vsHint').onclick();assert.match(get('vsAdvice').textContent,/Suggestion Stockfish/);
+ app.vsStart(C.START,'w',5,'guided');await get('vsHint').onclick();assert.match(get('vsAdvice').textContent,/centre|menaces/);await get('vsHint').onclick();assert.match(get('vsAdvice').textContent,/pion/);await get('vsHint').onclick();assert.match(get('vsAdvice').textContent,/flèche/);await get('vsHint').onclick();assert.match(get('vsAdvice').textContent,/Suggestion Stockfish/);
  await app.anaMove(C.uciObj('e2e4'));assert.match(get('vsAdvice').textContent,/Coup à revoir/);assert.equal(app.trainingState().idx,2);
  app.go('home');assert.equal(app.trainingState().vs.paused,true);app.go('ana');app.vsFinish('abandon');
  const nMine=st.mine.length;await get('vsReview').onclick();await new Promise(r=>setTimeout(r,25));assert.equal(st.trainingGames[2].review.major,1);assert.equal(st.mine.length,nMine+1);assert.equal(st.coachReviews.length,0);assert.match(get('vsReviewInfo').textContent,/1 erreur/);
@@ -450,13 +460,13 @@ test('V2.8 : réglages enrichis exportables et restauration stricte',()=>{
  }
  for(const board of ['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire'])assert.equal(C.validateBackup({...b,pref:{...pref,board}},Chess).pref.board,board);
 });
-test('V2.8 : navigation conserve les sept destinations et la feuille de style locale',()=>{
+test('V2.8 : navigation conserve les huit destinations et la feuille de style locale',()=>{
  const html=read('index.html'), nav=html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];
  const destinations=[...nav.matchAll(/data-v="([^"]+)"/g)].map(x=>x[1]);
- assert.deepEqual(destinations,['home','open','puz','end','ana','academy','progress']);
+ assert.deepEqual(destinations,['home','open','puz','end','ana','academy','coach','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.2/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.3/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -573,9 +583,9 @@ test('V3.0 : catalogue de maîtres épuisé, rejeu sans réinitialiser la progre
  const p=ctx.pzPick();assert.equal(p.replay,true);assert.ok(state.pzDone[p.key]);ctx.pz.p=p;
  assert.equal(ctx.pzResult(true),0);assert.equal(state.pzElo,elo);assert.equal(JSON.stringify(state.pzDone),before);
 });
-test('V3.1 : navigation mobile groupée, écran progression indépendant et accès aux sept écrans',()=>{
+test('V3.1 : navigation mobile groupée, écran progression indépendant et accès aux huit écrans',()=>{
  const html=read('index.html'), nav=html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];
- assert.deepEqual([...nav.matchAll(/data-v="([^"]+)"/g)].map(x=>x[1]),['home','open','puz','end','ana','academy','progress']);
+ assert.deepEqual([...nav.matchAll(/data-v="([^"]+)"/g)].map(x=>x[1]),['home','open','puz','end','ana','academy','coach','progress']);
  const home=html.slice(html.indexOf('<section id="v-home"'),html.indexOf('<section id="v-progress"'));
  const progress=html.slice(html.indexOf('<section id="v-progress"'),html.indexOf('<!-- ======== ÉCHIQUIER'));
  for(const id of ['weekPanel','homeStart','homeProgress','tiles','coachAction','academyHomeGo','trainingHomeGo'])assert.match(home,new RegExp('id="'+id+'"'));
@@ -831,4 +841,26 @@ test('V4.1 : les variantes de mat et de promotion spécifique atteignent réelle
  for(const [id,p] of [['promotion-tour','r'],['promotion-fou','b'],['promotion-cavalier','n'],['end-promotion-choix','n']]){
   for(const s of D.course(A.lessons.find(t=>t.id===id),Chess).filter(x=>x.kind==='sequence')){const c=new Chess(s.fen),m=c.move(C.uciObj(s.line[0]));assert.equal(m.promotion,p,id);if(id==='end-promotion-choix')assert.ok(c.in_check(),id);}
  }
+});
+test('V4.2 : maîtrise espacée, trois positions distinctes et pas de XP/Elo artificiel',()=>{
+ const s=C.defaults(),now=1000000,day=86400000;
+ for(const p of ['a','b','c']){assert.equal(C.recordCoachPractice(s,p,'opening','clean',3,now).entry.clean,1);assert.equal(C.recordCoachPractice(s,p,'opening','clean',3,now+1).entry.clean,1);assert.equal(C.recordCoachPractice(s,p,'opening','clean',3,now+day).entry.clean,2);}
+ assert.ok(s.coachBadges.opening);assert.equal(C.coachPracticeProfile(s,now+day).find(x=>x.id==='opening').mastered,3);assert.equal(s.pzElo,1200);assert.equal(s.rewards.total,0);
+ assert.equal(C.recordCoachPractice(s,'a','material','assisted',3,now+day+1).entry.topic,'opening');assert.equal(s.coachPractice[C.coachPracticeKey('a')].clean,0);
+ assert.equal(C.recordCoachPractice(s,'b','opening','partial',1,now+day+2).entry.clean,2);assert.ok(C.validCoachPractice(s.coachPractice,s.coachBadges));
+ const backup={app:'coach-echecs',v:2,profile:{user:'alice',time:30,goal:'elo',target:1600},state:s,pref:C.prefDefaults(),games:[]};
+ assert.ok(C.validateBackup(backup,Chess).state.coachBadges.opening);assert.throws(()=>C.validateBackup({...backup,state:{...s,coachPractice:{invalid:{}}}},Chess));
+});
+test('V4.2 : comparaison des coups des deux couleurs et des mats',()=>{
+ assert.equal(C.comparableCoachScore({cp:50},{cp:30},'w'),true);assert.equal(C.comparableCoachScore({cp:50},{cp:20},'w'),false);
+ assert.equal(C.comparableCoachScore({cp:-50},{cp:-30},'b'),true);assert.equal(C.comparableCoachScore({cp:-50},{cp:0},'b'),false);
+ assert.equal(C.comparableCoachScore({mate:3},{mate:2},'w'),true);assert.equal(C.comparableCoachScore({mate:-3},{mate:-5},'b'),false);assert.equal(C.comparableCoachScore({mate:3},{cp:500},'w'),false);assert.equal(C.comparableCoachScore(null,{cp:1},'w'),null);
+});
+test('V4.2 : profondeur et premier coup confirmés avant comparaison moteur',()=>{
+ const r={best:'e2e4',lines:[{d:15,s:{cp:25},pv:['e2e4','e7e5','e4e6']}]};
+ assert.deepEqual(C.coachEngineLine(Chess,C.START,r,15).pv,['e2e4','e7e5']);assert.equal(C.coachEngineLine(Chess,C.START,r,16),null);assert.equal(C.coachEngineLine(Chess,C.START,r,15,'d2d4'),null);assert.equal(C.coachEngineLine(Chess,C.START,{...r,best:'d2d4'},15),null);
+});
+test('V4.2 : file personnelle dédupliquée et état de révision',()=>{
+ const s=C.defaults(),p={id:'a',fen:C.START,coachEvidence:{},coachPriority:12};s.mine=[p,{...p,id:'b',fen:C.START.replace('0 1','2 3')}];
+ assert.equal(C.coachPracticeQueue(s,0).length,1);assert.equal(C.coachPracticeQueue(s,0)[0].status,'new');C.recordCoachPractice(s,C.coachPositionId(p),'opening','clean',3,1000);assert.equal(C.coachPracticeQueue(s,1001)[0].status,'later');assert.equal(C.coachPracticeQueue(s,1000+86400000)[0].status,'due');
 });
