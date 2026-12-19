@@ -543,3 +543,11 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 #ciSessionProgress.hide,#ciSessionOptions.hide,.ci-session button.hide{display:none}
 #ciMoveExplain:empty,#ciSessionSummary:empty{display:none}
 #ciMoveExplain:not(:empty){border-left:3px solid var(--acc);padding-left:10px}
+
+/* V4.4 — diagnostic succinct, détails sur demande */
+.ci-diagnostic{display:grid;gap:10px}
+.ci-diagnostic .ui-disclosure{min-width:0}
+.ci-diagnostic .ui-disclosure[open]{display:grid;gap:10px}
+.ci-diag-btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.ci-diag-btn span{font-size:.82rem;color:var(--mut)}
+#ciSessionGoal:empty{display:none}

@@ -60,9 +60,9 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  await app.ciStart(cp2);await app.ciMove(C.uciObj('c2c4'));await app.ciMove(C.uciObj('b1c3'));await app.ciMove(C.uciObj('c1g5'));
  assert.equal(app.state().coachPractice[C.coachPracticeKey(C.coachPositionId(cp2))].clean,1);assert.equal(app.state().pzElo,coachBefore);assert.equal(app.state().rewards.total,coachXP);
  app.ciAsk('trade');assert.match(get('ciAnswer').textContent,/dame/);app.go('home');assert.equal(app.ciState(),null);
- app.go('coach');get('ciSessionSize').value='3';get('ciSessionFocus').value='mate';
+ app.go('coach');assert.match(get('ciDiagEvidence').textContent,/Analyse tes parties/);assert.match(get('ciMilestoneText').textContent,/Elo/);get('ciSessionSize').value='3';get('ciSessionFocus').value='mate';
  const catalog=app.ciTrainingCatalog();assert.ok(catalog.length>=50);assert.ok(catalog.every(p=>C.legalLine(Chess,p.fen,p.moves,true)));
- await app.ciSessionStart();const ses=app.state().coachSession;assert.equal(ses.items.length,3);assert.ok(ses.items.every(x=>x.topic==='mate'));
+ await app.ciSessionStart();const ses=app.state().coachSession;assert.match(get('ciSessionGoal').textContent,/Objectif/);assert.equal(ses.items.length,3);assert.ok(ses.items.every(x=>x.topic==='mate'));
  const key=app.ciState().sessionKey;app.go('home');app.go('coach');await app.ciSessionResume();assert.equal(app.ciState().sessionKey,key);
  while(!app.ciState().done){const session=app.ciState();assert.ok(session.ref);await app.ciMove(C.uciObj(session.ref.pv[0]));}
  assert.equal(ses.items[0].result,'clean');assert.match(get('ciMoveExplain').textContent,/: /);
@@ -477,7 +477,7 @@ test('V2.8 : navigation conserve les huit destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','coach','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.4/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.5/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -896,4 +896,48 @@ test('V4.3 : séance validée, résultats non cumulables et historique séparé 
  assert.throws(()=>C.validateBackup({...backup,state:{...s,coachSession:{...t,items:[t.items[0],t.items[0]]}}},Chess));
  const old={...s};delete old.coachSession;assert.equal(C.validateBackup({...backup,state:old},Chess).state.coachSession,null);
  assert.equal(s.pzElo,1200);assert.equal(s.rewards.total,0);assert.deepEqual(s.coachPractice,{});
+});
+
+test('V4.4 : diagnostic sur un vrai mat en un, du seul camp et des coups suffisamment évalués',()=>{
+ const c=new Chess();c.move('f3');c.move('e5');const before=c.fen(),m=c.move('g4');
+ const R={fens:[before,c.fen()],mvs:[m],ev:[{s:{cp:0},pv:['e2e4'],depth:15,requestedDepth:15},{s:{mate:-1},pv:['d8h4'],depth:15,requestedDepth:15}]};
+ const d=C.coachGameDiagnosis(Chess,R,'w','chesscom');assert.equal(d.topics.mate,1);assert.ok(C.validCoachGameDiagnosis(d,1));
+ assert.equal(C.coachGameDiagnosis(Chess,R,'b').topics.mate,0);
+ assert.equal(C.coachGameDiagnosis(Chess,{...R,ev:[{...R.ev[0],depth:3},R.ev[1]]},'w').topics.mate,0);
+});
+test('V4.4 : erreurs récurrentes sur deux parties distinctes, relecture non comptée deux fois',()=>{
+ const s=C.defaults(),make=(id,n,at=1)=>({id,at,side:'w',n:10,major:n,quality:70,phases:{op:{n:10,e:n},mid:{n:0,e:0},end:{n:0,e:0}},diagnostic:{source:'chesscom',topics:{mate:n,material:0,check:0,opening:0,ending:0,calculation:0}}});
+ s.coachReviews=[make('a',2),make('a',2,2)];
+ assert.equal(C.coachPersonalDiagnosis(s).priority,null);
+ s.coachReviews.push(make('b',1),{...make('c',1),diagnostic:undefined});delete s.coachReviews[3].diagnostic;
+ const d=C.coachPersonalDiagnosis(s);assert.equal(d.games,3);assert.equal(d.detailed,2);assert.equal(d.classified,3);assert.equal(d.priority,'mate');
+ const backup={app:'coach-echecs',v:2,profile:null,state:s,pref:C.prefDefaults(),games:[]};assert.equal(C.validateBackup(backup,Chess).state.coachReviews.length,4);
+ s.coachReviews[0].diagnostic.topics.mate=99;assert.throws(()=>C.validateBackup(backup,Chess),/bilans/);
+});
+test('V4.4 : bilan hebdomadaire comparable sans gonfler les résultats par les relectures',()=>{
+ const s=C.defaults(),now=new Date(2026,11,19,12),prev=new Date(2026,11,7,10),current=new Date(2026,11,14,10);
+ for(let i=0;i<5;i++){C.recordCoachPractice(s,'prev-'+i,'material',i<2?'clean':'assisted',1,+prev+i);C.recordCoachPractice(s,'now-'+i,'material',i<4?'clean':'assisted',1,+current+i);}
+ C.recordCoachPractice(s,'now-4','material','clean',1,+current+100);
+ C.recordCoachPractice(s,'partial','material','partial',1,+current+200);
+ const w=C.coachWeeklyPractice(s,now);assert.equal(w.current.n,5);assert.equal(w.current.clean,4);assert.equal(w.current.partial,1);assert.equal(w.previous.n,5);assert.equal(w.delta,40);
+ assert.equal(C.coachWeeklyPractice(C.defaults(),now).delta,null);assert.ok(C.validCoachPracticeLog(s.coachPracticeLog));
+ const backup={app:'coach-echecs',v:2,profile:null,state:s,pref:C.prefDefaults(),games:[]};assert.ok(C.validateBackup(backup,Chess).state.coachPracticeLog.length);
+ assert.throws(()=>C.validateBackup({...backup,state:{...s,coachPracticeLog:[{key:'invalid',topic:'opening',at:1,kind:'clean'}]}},Chess));
+});
+test('V4.4 : prochain palier réel et objectif atteignable dans une séance personnalisée',()=>{
+ const s=C.defaults(),m=C.coachMilestone({target:1700},1516,s);
+ assert.equal(m.next,1600);assert.equal(m.gap,84);assert.ok(m.skills.every(x=>x.status==='measure'));
+ assert.equal(C.coachMilestone({target:1500},1516,s).reached,true);assert.equal(C.coachMilestone({target:1700},null,s).gap,null);
+ const p={id:'a',fen:C.START,topic:'opening'},ses=C.coachSessionPlan(s,[p],'opening','opening',2,8,1);
+ assert.deepEqual(ses.goal,{topic:'opening',clean:1});assert.equal(C.validCoachSession({...ses,goal:{topic:'opening',clean:2}}),false);
+ const old={...ses};delete old.goal;assert.ok(C.validCoachSession(old));
+});
+test('V4.4 : la revue réelle conserve le diagnostic personnel, isole les autres parties et remplace les doublons',()=>{
+ const s=C.defaults(),c=new Chess();c.move('f3');c.move('e5');const before=c.fen(),m=c.move('g4');
+ const R={fens:[before,c.fen()],mvs:[m],ev:[{s:{cp:0},pv:['e2e4'],depth:15,requestedDepth:15},{s:{mate:-1},pv:['d8h4'],depth:15,requestedDepth:15}]};
+ const ctx=vm.createContext({C,Chess,S:s,userName:()=> 'alice',myColor:()=> 'w',URL});
+ vm.runInContext(source.slice(source.indexOf('const isPersonalGame'),source.indexOf('function nonPawn')),ctx);
+ const g={id:'g1',w:'Alice',b:'Bob',r:'0-1',url:'https://www.chess.com/game/live/123'};
+ ctx.rememberCoach(g,R);ctx.rememberCoach(g,R);assert.equal(s.coachReviews.length,1);assert.equal(s.coachReviews[0].diagnostic.source,'chesscom');assert.equal(s.coachReviews[0].diagnostic.topics.mate,1);
+ ctx.rememberCoach({...g,id:'other',w:'Charlie'},R);ctx.rememberCoach({...g,id:'unfinished',r:'*'},R);assert.equal(s.coachReviews.length,1);
 });

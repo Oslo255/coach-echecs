@@ -565,6 +565,22 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <p class="tiny mut" id="ciVoiceStatus"></p>
     </details>
   </div>
+  <div class="card ci-diagnostic" id="ciDiagnostic">
+    <h3>Mon diagnostic</h3>
+    <p id="ciDiagPriority" class="small"></p>
+    <p id="ciDiagEvidence" class="small mut"></p>
+    <button id="ciDiagAnalyze" class="btn sec">Analyser ou compléter mes parties</button>
+    <details class="ui-disclosure"><summary>Mes erreurs et habitudes</summary><div id="ciDiagTopics" class="ci-list"></div><p class="tiny mut">Les motifs sont des observations de coups évalués, pas des causes certaines de tes défaites.</p></details>
+    <details class="ui-disclosure"><summary>Mon bilan de la semaine</summary>
+      <h4>Cette semaine</h4><p id="ciWeekNow" class="small"></p>
+      <h4>Semaine précédente, mêmes jours</h4><p id="ciWeekPrev" class="small"></p>
+      <p class="small mut" id="ciWeekDelta"></p><p class="small mut" id="ciWeekGames"></p><p class="tiny mut">Historique des exercices depuis la V4.4, limité aux 600 derniers résultats.</p>
+    </details>
+    <details class="ui-disclosure"><summary>Mon prochain palier Elo</summary>
+      <p id="ciMilestoneText" class="small"></p><div class="ci-list" id="ciSkills"></div>
+      <p class="tiny mut">Ces compétences orientent tes exercices ; elles ne prédisent ni ne garantissent un gain Elo.</p>
+    </details>
+  </div>
   <div class="card ci-session" id="ciSessionCard">
     <h3>Ma séance personnalisée</h3>
     <p class="small mut" id="ciSessionIntro">Enchaîne plusieurs positions : révisions, erreurs personnelles et exercices adaptés.</p>
@@ -576,7 +592,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <p class="small" id="ciSessionCount"></p>
       <div class="bar" role="progressbar" aria-label="Progression de la séance" id="ciSessionBar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <ol class="ci-session-list" id="ciSessionItems"></ol>
-      <p id="ciSessionSummary" class="small mut"></p>
+      <p id="ciSessionGoal" class="small"></p><p id="ciSessionSummary" class="small mut"></p>
     </div>
     <div class="ci-actions"><button class="btn" id="ciSessionStart">Démarrer la séance</button><button class="btn sec hide" id="ciSessionResume">Reprendre la séance</button><button class="btn sec hide" id="ciSessionSkip">Passer cette position</button><button class="btn sec hide" id="ciSessionReset">Nouvelle séance</button></div>
     <p class="tiny mut">Les séances sont enregistrées sur cet appareil. Les positions non terminées ne comptent pas comme réussies.</p>

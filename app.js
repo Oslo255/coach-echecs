@@ -1306,7 +1306,9 @@ function rememberCoach(g,R){
   const me=myColor(g);if(!g.id||!['w','b'].includes(me))return;
   const summary=C.reviewSummary(R,me);if(!summary.n)return;
   S.coachReviews=(S.coachReviews||[]).filter(x=>x.id!==g.id);
-  S.coachReviews.push({id:g.id,at:Date.now(),side:me,...summary});
+  let source='pgn';try{const u=new URL(g.url);if(u.protocol==='https:'&&['chess.com','www.chess.com'].includes(u.hostname)&&/^\/game\/(live|daily)\//.test(u.pathname))source='chesscom';}catch{}
+  const diagnostic=C.coachGameDiagnosis(Chess,R,me,source);
+  S.coachReviews.push({id:g.id,at:Date.now(),side:me,...summary,diagnostic});
   S.coachReviews=S.coachReviews.slice(-100);
 }
 function nonPawn(fen) { const V = { q: 9, r: 5, b: 3, n: 3 }; let t = 0; for (const ch of fen.split(' ')[0]) { const v = V[ch.toLowerCase()]; if (v) t += v; } return t; }
@@ -1344,11 +1346,14 @@ function harvestTraining(g,R){
   S.mine.push({id,fen,moves:[x.best],rating:Math.max(400,Math.min(5000,Math.round(S.pzElo))),src:'entraînement Stockfish · '+new Date(g.at).toLocaleDateString('fr-FR')+' · demi-coup '+(i+1),mate:0,coachPriority:Math.round(x.loss),coachPhase:x.phase,coachEvidence:{played,best:x.best,before:x.before,after:x.after,ply:i+1}});n++;
  });return n;
 }
+let coachRefreshDetails=false;
 $('pzGen').onclick = async () => {
+  const refreshDetails=coachRefreshDetails;coachRefreshDetails=false;
   $('pzPersonalTools').open=true;
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
-  const mg = myGames().filter(g => !S.reviewed[g.id]).slice(-10).reverse();
+  const knownDetails=new Set((S.coachReviews||[]).filter(r=>r.diagnostic).map(r=>r.id));
+  const mg = myGames().filter(g => !S.reviewed[g.id]||refreshDetails&&!knownDetails.has(g.id)).slice(-10).reverse();
   if (!mg.length) { $('pzGenTxt').textContent = games.length ? 'Toutes tes parties récentes sont déjà analysées.' : 'Récupère d\'abord tes parties (Accueil).'; if (!games.length) openOnb(profile?.user?2:1); return; }
   genStop = false; reviewBusy=true; $('pzGen').disabled = true; $('pzGenStop').classList.remove('hide'); $('pzGenBar').classList.remove('hide');
   let made = 0,interrupted=false;
@@ -1971,7 +1976,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.3 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.4 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2340,12 +2345,32 @@ function ciMsg(kind,msg,speak=true){setFb('ciFeedback',kind,esc(msg));if(speak)c
 function ciTopic(p){if(p.topic&&Object.hasOwn(C.COACH_LABELS,p.topic))return p.topic;const e=p.coachEvidence;if(e){const detail=C.coachMoveFacts(Chess,p.fen,e.played,e.best,null,p.coachPhase);if(detail)return detail.topic;}return p.coachPhase==='op'?'opening':p.coachPhase==='end'?'ending':'calculation';}
 function ciPriority(){
  const due=C.coachPracticeQueue(S).find(r=>r.status!=='later');if(due)return ciTopic(due.p);
+ const priority=C.coachPersonalDiagnosis(S).priority;if(priority)return priority;
  const habit=C.coachHabits(Chess,S.mine).patterns[0]?.id;if(habit)return habit;
  const weak=C.recurringWeaknesses(S),phase=weak.phases[0]?.phase;
  if(phase)return phase==='op'?'opening':phase==='end'?'ending':'calculation';
  if(weak.themes[0]){const k=weak.themes[0].theme;return /^mate/.test(k)?'mate':k==='mat'?'material':k==='end'||k==='promo'?'ending':'calculation';}
  const stats=C.coachPracticeProfile(S).filter(x=>x.rate!==null&&x.rate<70).sort((a,b)=>a.rate-b.rate);if(stats.length)return stats[0].id;
  return profile?.goal==='open'?'opening':profile?.goal==='end'?'ending':profile?.goal==='tac'?'calculation':'calculation';
+}
+const CI_SKILL_STATUS={reinforce:'À renforcer',consolidated:'Consolidée sur exercices',measure:'À évaluer'};
+function ciDiagnosisRender(){
+ const d=C.coachPersonalDiagnosis(S),m=C.coachMilestone(profile,mainElo(),S,d),w=C.coachWeeklyPractice(S),r=C.weeklyCoachReport(S);
+ const rating=ratings(),cat=CAT[rating.main]||'';
+ $('ciDiagEvidence').textContent=d.detailed?d.detailed+' partie(s) diagnostiquée(s) sur '+d.games+' revues récentes, dont '+d.chesscom+' avec lien Chess.com · '+d.classified+' erreurs majeures classées.':d.games?'Les anciennes revues sont conservées. Complète leur diagnostic pour identifier les motifs.':'Analyse tes parties pour connaître tes faiblesses réelles.';
+ $('ciDiagPriority').textContent=d.priority?'Habitude à corriger : '+C.COACH_LABELS[d.priority]+'.':d.detailed?'Aucune habitude confirmée (au moins 3 erreurs sur 2 parties).':'Pas encore de diagnostic détaillé.';
+ $('ciDiagTopics').innerHTML=d.topics.filter(x=>x.count).map(x=>'<button class="btn sec ci-diag-btn" data-ci-focus="'+x.id+'"><b>'+esc(C.COACH_LABELS[x.id])+'</b><span>'+x.count+' erreur(s) · '+x.games+' partie(s)'+(x.recurring?' · récurrent':' · observation')+'</span></button>').join('')||'<p class="small mut">Aucun motif détaillé disponible.</p>';
+ $('ciWeekNow').textContent=w.current.n?w.current.clean+' / '+w.current.n+' positions réussies sans aide (première tentative terminée)':'Aucune position évaluée cette semaine.';
+ $('ciWeekPrev').textContent=w.previous.n?w.previous.clean+' / '+w.previous.n+' positions réussies sans aide':'Aucune donnée comparable la semaine passée.';
+ $('ciWeekDelta').textContent=w.delta===null?'Évolution des exercices : au moins 5 positions distinctes par période sont nécessaires.':'Évolution des exercices : '+(w.delta>0?'+':'')+w.delta+' points de pourcentage.';
+ $('ciWeekGames').textContent='Revues : '+r.current.reviews+' cette semaine · '+r.previous.reviews+' la semaine précédente (mêmes jours). '+(r.compare.errors===null?'Échantillon insuffisant pour comparer les taux d’erreurs majeures.':'Évolution du taux d’erreurs majeures : '+(r.compare.errors>0?'+':'')+r.compare.errors+' points.');
+ $('ciMilestoneText').textContent=m.rating===null?'Aucun Elo connu : importe tes parties pour suivre ton objectif.':m.reached?'Objectif de '+m.target+' Elo atteint ('+m.rating+' '+cat+').':m.rating+' Elo '+cat+' · prochain palier : '+m.next+' ('+m.gap+' points)'+(m.target?' · objectif final '+m.target:'')+'.';
+ $('ciSkills').innerHTML=m.skills.map(x=>'<button class="btn sec ci-diag-btn" data-ci-focus="'+x.id+'"><b>'+esc(C.COACH_LABELS[x.id])+'</b><span>'+CI_SKILL_STATUS[x.status]+' · '+x.mastered+' consolidée(s)'+(x.errors?' · '+x.errors+' erreur(s) sur '+x.games+' partie(s)':'')+'</span></button>').join('');
+}
+function ciFocusTheme(topic){
+ if(!Object.hasOwn(C.COACH_LABELS,topic))return;
+ if(ciSessionCurrent()){toast('Termine ou clôture ta séance actuelle avant de choisir un autre thème.');$('ciSessionCard').scrollIntoView?.({block:'start'});return;}
+ $('ciSessionFocus').value=topic;$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
 }
 function ciProfile(){
  const stat=C.coachPracticeProfile(S);$('ciStats').innerHTML=stat.map(x=>'<div class="ci-row"><div class="row"><b>'+esc(x.label)+'</b><span>'+ (x.rate===null?'—':x.rate+' %')+'</span></div><div class="small mut">'+(x.n?x.clean+' / '+x.n+' positions réussies sans aide lors de la dernière séance · '+x.mastered+' consolidées · '+x.due+' à revoir'+(x.next?' · Prochaine révision : '+esc(new Date(x.next).toLocaleDateString('fr-FR')):''):'Pas encore de position évaluée')+'</div>'+(x.rate===null?'':'<div class="bar" role="progressbar" aria-label="'+esc(x.label)+'" aria-valuenow="'+x.rate+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+x.rate+'%"></i></div>')+'</div>').join('');
@@ -2367,7 +2392,7 @@ function ciEnter(){
  $('ciRecommendation').textContent='Priorité conseillée : '+C.COACH_LABELS[ciPriority()]+(due?' · '+due+' correction(s) disponible(s)':' · exercices guidés disponibles')+' · '+({beginner:'débutant',intermediate:'intermédiaire',advanced:'avancé'}[level]);
  $('ciLevel').value=PREF.coachLevel;$('ciVoice').checked=PREF.coachVoice&&ciVoiceAvailable();$('ciVoice').disabled=!ciVoiceAvailable();
  $('ciVoiceStatus').textContent=ciVoiceAvailable()?'Voix et qualité selon les voix françaises disponibles sur ton appareil.':'Synthèse vocale non disponible sur ce navigateur.';
- $('ciPractice').classList.toggle('hide',!ci);$('ciQueue').classList.toggle('hide',!ciQueueOpen);if(ciQueueOpen)ciQueueRender();ciProfile();ciSessionRender();
+ $('ciPractice').classList.toggle('hide',!ci);$('ciQueue').classList.toggle('hide',!ciQueueOpen);if(ciQueueOpen)ciQueueRender();ciProfile();ciSessionRender();ciDiagnosisRender();
 }
 let ciCatalog=null;
 function ciTrainingCatalog(){
@@ -2401,6 +2426,7 @@ function ciSessionRender(){
  const pc=Math.round(r.finished/r.total*100);$('ciSessionBar').setAttribute('aria-valuenow',String(pc));$('ciSessionBar').firstChild.style.width=pc+'%';
  const labels={clean:'Réussie sans aide',assisted:'Réussie avec aide',partial:'Incomplète',skipped:'Passée'};
  $('ciSessionItems').innerHTML=ses.items.map(x=>'<li'+(x===pending?' aria-current="step"':'')+'>'+esc(C.COACH_LABELS[x.topic]+' · '+(x.kind==='personal'?'Correction personnelle':'Exercice guidé')+' · '+(labels[x.result]||(x===pending?'À faire maintenant':'À venir')) )+'</li>').join('');
+ $('ciSessionGoal').textContent=ses.goal?'Objectif : '+C.COACH_LABELS[ses.goal.topic]+' en priorité · '+ses.goal.clean+' position(s) sans aide sur '+r.total+(pending?'':r.clean>=ses.goal.clean?' — objectif atteint !':' — objectif à retravailler.'):'';
  $('ciSessionSummary').textContent=r.finished?r.clean+' sans aide · '+r.assisted+' avec aide · '+r.partial+' incomplète(s) · '+r.skipped+' passée(s)':'';
 }
 function ciSessionSave(next){
@@ -2515,10 +2541,10 @@ async function ciMove(mv){
 }
 function ciFinish(s,complete,msg){
  if(!ciCurrent(s)||s.recorded)return;s.done=true;s.lock=false;s.recorded=true;
- const kind=complete?(s.assisted?'assisted':'clean'):'partial',old=JSON.parse(JSON.stringify({practice:S.coachPractice,badges:S.coachBadges,session:S.coachSession}));
+ const kind=complete?(s.assisted?'assisted':'clean'):'partial',old=JSON.parse(JSON.stringify({practice:S.coachPractice,badges:S.coachBadges,session:S.coachSession,log:S.coachPracticeLog}));
  const result=C.recordCoachPractice(S,C.coachPositionId(s.p),s.topic,kind,s.moves);
  const ses=ciSessionCurrent();if(result&&s.sessionKey&&ses?.started===s.sessionStarted)C.coachSessionResult(ses,s.sessionKey,kind);
- const saved=!!result&&save();if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;S.coachSession=old.session;}ciSessionRender();
+ const saved=!!result&&save();if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;S.coachSession=old.session;S.coachPracticeLog=old.log;}ciSessionRender();ciDiagnosisRender();
  ciRenderPractice();ciProfile();if(ciQueueOpen)ciQueueRender();
  ciMsg(complete?'ok':'info',msg+(complete?(s.assisted?' Réussite avec accompagnement.':' Réussite sans aide.'):'')+(saved?' Révision planifiée selon ton résultat.':' Résultat non enregistré.')+(saved&&result.earned?' 🏆 Trophée du coach gagné !':''));
  if(saved&&result.earned)celebrate(['Trophée du coach : '+C.COACH_LABELS[s.topic]]);
@@ -2585,6 +2611,8 @@ $('ciFilter').onchange=ciQueueRender;
 $('ciQueueList').addEventListener('click',e=>{const b=e.target.closest('[data-ci-row]');if(b){const r=ciRows[Number(b.dataset.ciRow)];if(r)ciStart(r.p);}});
 $('ciProgressGo').onclick=()=>{ciProfile();$('ciProfile').scrollIntoView?.({block:'start'});};
 $('ciImport').onclick=()=>{openPersonal();$('pzGen').click();};
+$('ciDiagAnalyze').onclick=()=>{if(reviewBusy){toast('Une revue de partie est déjà en cours.');return;}coachRefreshDetails=true;openPersonal();$('pzGen').click();};
+for(const id of ['ciDiagTopics','ciSkills'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-ci-focus]');if(b)ciFocusTheme(b.dataset.ciFocus);});
 $('ciGuidedGame').onclick=()=>{go('ana');if(ana.vs){toast('Reprends ta partie d’entraînement en cours.');return;}if(reviewBusy){toast('Attends la fin de la revue.');return;}$('anaVs').click();if(!$('vsDifficulty')||!$('vsMode'))return;$('vsDifficulty').value=String({beginner:0,intermediate:5,advanced:10}[ciLevel()]);$('vsMode').value='guided';};
 $('ciLevel').onchange=()=>{if(ciPref('coachLevel',$('ciLevel').value))ciEnter();};
 $('ciVoice').onchange=()=>{if(ciPref('coachVoice',$('ciVoice').checked)){if(PREF.coachVoice)ciSay('Coach vocal activé.');else ciSilence();}ciEnter();};
