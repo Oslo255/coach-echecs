@@ -9,6 +9,16 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#coach')
+    assert page.locator('#ciDiagnostic').is_visible()
+    assert page.locator('#ciDiagEvidence').inner_text()
+    page.locator('#ciDiagnostic summary').nth(1).click()
+    assert page.locator('#ciWeekNow').is_visible()
+    page.locator('#ciDiagnostic summary').nth(1).click()
+    page.locator('#ciDiagnostic summary').nth(2).click()
+    assert page.locator('#ciSkills button').count()==6
+    page.locator('#ciSkills button').first.click()
+    assert page.locator('#ciSessionFocus').input_value()!='auto'
+    page.locator('#ciDiagnostic summary').nth(2).click()
     page.locator('#ciSessionFocus').select_option('mate')
     page.locator('#ciSessionSize').select_option('3')
     page.locator('#ciSessionStart').click()
