@@ -191,7 +191,7 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  const playDepth=async(session)=>{for(let k=0;k<200&&!session.finished;k++){if(session.c.turn()===data.REP[session.rep].side&&session.ply<session.moves.length){const m=new Chess(session.c.fen()).move(session.moves[session.ply]);app.opMove(m);}else await new Promise(r=>setTimeout(r,25));}assert.equal(session.finished,true);};
  await playDepth(deep);assert.equal(st.openingDepth.records[deep.depth.key].n,1);assert.equal(st.openingDepth.records[deep.depth.key].clean,0);
  get('opRestart').onclick();deep=app.openingState();assert.equal(deep.learn,false);await playDepth(deep);assert.equal(st.openingDepth.records[deep.depth.key].clean,1);assert.equal(JSON.stringify(st.rep),previousRep);assert.equal(st.rewards.total,previousXp);
- const deepKey=deep.depth.key;get('opDepthTarget').value='18';get('opDepthTarget').onchange();assert.equal(app.openingState().depth.actual,18);assert.notEqual(app.openingState().depth.key,deepKey);assert.equal(st.openingDepth.records[deepKey].clean,1);
+ const deepKey=deep.depth.key;get('opDepthTarget').value='18';get('opDepthTarget').onchange();assert.equal(app.openingState().depth.actual,18);get('opDepthTarget').value='30';get('opDepthTarget').onchange();assert.equal(app.openingState().depth.actual,30);assert.notEqual(app.openingState().depth.key,deepKey);assert.equal(st.openingDepth.records[deepKey].clean,1);
  app.opSelectLine('b_scan',0);const depthAbandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(depthAbandoned.ply,0);assert.equal(st.openingDepth.records[depthAbandoned.depth.key],undefined);
  app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);
  app.go('end');const endId=vm.runInContext('EG[0].id',ctx);app.egStart(endId);app.egState().assisted=true;app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,1);app.egStart(endId);app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,2);
@@ -1187,19 +1187,19 @@ test('V5.0 : les 100 cours et leurs 1200 étapes d’origine restent exactement 
 
 test('V5.1 : seuils Elo, réglage manuel, profondeur réellement atteinte par les 84 variantes',()=>{
  const R=data.REP,E=data.OPENING_DEPTH_LINES;
- assert.deepEqual([null,799,800,1199,1200,1516,1599,1600,1999,2000].map(C.recommendedOpeningDepth),[8,5,8,8,12,12,12,15,15,18]);
+ assert.deepEqual([null,799,800,1199,1200,1516,1599,1600,1799,1800,1999,2000,2199,2200,2399,2400,2800].map(C.recommendedOpeningDepth),[8,5,8,8,12,12,12,15,15,18,18,22,22,26,26,30,30]);
  let n=0;for(const [rep,r] of Object.entries(R))for(const [i,l] of r.lines.entries()){
   const ext=E[rep][i];assert.equal(ext.base,l[1]);assert.ok(ext.minDepth>=13);
   const c=new Chess();for(const m of ext.base.split(' ').concat(ext.extension.split(' ')))assert.ok(c.move(m),rep+' '+i+' '+m);
-  assert.equal(c.history().length,36);n++;
-  for(const wanted of [5,8,12,15,18]){
+  const plies=c.history().length;assert.ok(plies>=36&&plies<=60);if(plies<60)assert.ok(c.game_over());n++;
+  for(const wanted of [5,8,12,15,18,22,26,30]){
    const d=C.openingDepthPlan(Chess,rep,l,r.side,ext,1516,wanted);
-   assert.equal(d.actual,wanted);assert.equal(d.moves.length,2*wanted-(r.side==='w'?1:0));
+   const available=r.side==='w'?Math.ceil(plies/2):Math.floor(plies/2);assert.equal(d.actual,Math.min(wanted,available));assert.equal(d.moves.length,2*d.actual-(r.side==='w'?1:0));
    assert.ok(d.moves.slice(0,Math.min(d.moves.length,d.baseLength)).every((m,j)=>m===l[1].split(' ')[j]));
   }
  }
  assert.equal(n,84);
- const personal=C.openingDepthPlan(Chess,'my_w',['Personnel','e4 e5 Nf3 Nc6'],'w',null,2200);assert.equal(personal.actual,2);assert.equal(personal.wanted,18);assert.equal(personal.extended,false);
+ const personal=C.openingDepthPlan(Chess,'my_w',['Personnel','e4 e5 Nf3 Nc6'],'w',null,2200);assert.equal(personal.actual,2);assert.equal(personal.wanted,26);assert.equal(personal.extended,false);
  const broken=C.openingDepthPlan(Chess,'w_e4',R.w_e4.lines[0],'w',{...E.w_e4[0],extension:'Qz9'},2200);assert.equal(broken.extended,false);assert.equal(broken.actual,9);
 });
 test('V5.1 : résultats par longueur indépendants, dates de révision et migration sauvegarde',()=>{

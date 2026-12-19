@@ -990,7 +990,7 @@ function opDepthRender(){
  const visible=opMode==='depth';$('opDepthPanel').classList.toggle('hide',!visible);if(!visible)return;
  const elo=mainElo(),target=S.openingDepth?.target||0,wanted=target||C.recommendedOpeningDepth(elo);
  $('opDepthTarget').value=String(target);
- $('opDepthInfo').textContent=(target?'Choix manuel : ':elo?'Elo Chess.com '+elo+' : ':'Elo inconnu : ')+wanted+' coups à jouer par toi. Les suites au-delà du catalogue sont des exemples calculés par Stockfish, pas de la théorie forcée.';
+ $('opDepthInfo').textContent=(target?'Choix manuel : ':elo?'Elo Chess.com '+elo+' : ':'Elo inconnu : ')+wanted+' coups à jouer par toi. Les suites au-delà du catalogue sont des exemples calculés par Stockfish, pas de la théorie forcée ; elles peuvent atteindre le milieu de partie.';
  const d=op.depth;
  if(!d){$('opDepthStage').textContent='Choisis une variante. Première répétition guidée, puis essaie sans aide.';return;}
  const rec=S.openingDepth?.records[d.key],played=op.c.history({verbose:true}).filter(m=>m.color===REP[op.rep].side).length;

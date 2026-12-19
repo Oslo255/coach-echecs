@@ -721,9 +721,9 @@ function openingPosition(Chess,moves,ply){
  return {c,last};
 }
 // V5.1 : profondeur pédagogique en coups du joueur, indépendante de la maîtrise historique.
-const openingDepthTargets=[0,5,8,12,15,18];
+const openingDepthTargets=[0,5,8,12,15,18,22,26,30];
 function recommendedOpeningDepth(elo){
- return !number(elo,100,5000)?8:elo<800?5:elo<1200?8:elo<1600?12:elo<2000?15:18;
+ return !number(elo,100,5000)?8:elo<800?5:elo<1200?8:elo<1600?12:elo<1800?15:elo<2000?18:elo<2200?22:elo<2400?26:30;
 }
 function validOpeningDepth(s){
  return isObj(s)&&openingDepthTargets.includes(s.target)&&isObj(s.records)&&Object.keys(s.records).length<=3000&&Object.entries(s.records).every(([k,r])=>/^d:[0-9a-f]{16}$/.test(k)&&isObj(r)&&['n','clean','due'].every(x=>Number.isSafeInteger(r[x])&&number(r[x],0,x==='due'?8.64e15:1e6))&&r.n>0&&r.clean<=r.n);
