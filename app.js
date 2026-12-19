@@ -1971,7 +1971,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.2 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.3 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2348,7 +2348,7 @@ function ciPriority(){
  return profile?.goal==='open'?'opening':profile?.goal==='end'?'ending':profile?.goal==='tac'?'calculation':'calculation';
 }
 function ciProfile(){
- const stat=C.coachPracticeProfile(S);$('ciStats').innerHTML=stat.map(x=>'<div class="ci-row"><div class="row"><b>'+esc(x.label)+'</b><span>'+ (x.rate===null?'—':x.rate+' %')+'</span></div><div class="small mut">'+(x.n?x.clean+' / '+x.n+' positions réussies sans aide lors de la dernière séance · '+x.mastered+' consolidées · '+x.due+' à revoir':'Pas encore de position évaluée')+'</div>'+(x.rate===null?'':'<div class="bar" role="progressbar" aria-label="'+esc(x.label)+'" aria-valuenow="'+x.rate+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+x.rate+'%"></i></div>')+'</div>').join('');
+ const stat=C.coachPracticeProfile(S);$('ciStats').innerHTML=stat.map(x=>'<div class="ci-row"><div class="row"><b>'+esc(x.label)+'</b><span>'+ (x.rate===null?'—':x.rate+' %')+'</span></div><div class="small mut">'+(x.n?x.clean+' / '+x.n+' positions réussies sans aide lors de la dernière séance · '+x.mastered+' consolidées · '+x.due+' à revoir'+(x.next?' · Prochaine révision : '+esc(new Date(x.next).toLocaleDateString('fr-FR')):''):'Pas encore de position évaluée')+'</div>'+(x.rate===null?'':'<div class="bar" role="progressbar" aria-label="'+esc(x.label)+'" aria-valuenow="'+x.rate+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+x.rate+'%"></i></div>')+'</div>').join('');
  $('ciBadges').innerHTML=stat.filter(x=>x.badge!==null).map(x=>'<div class="ci-row"><b>🏆 '+esc(x.label)+'</b><span class="small mut">Trois positions consolidées sans aide</span></div>').join('')||'<p class="small mut">Aucun trophée du coach pour le moment.</p>';
 }
 function ciQueueRender(){
@@ -2367,17 +2367,70 @@ function ciEnter(){
  $('ciRecommendation').textContent='Priorité conseillée : '+C.COACH_LABELS[ciPriority()]+(due?' · '+due+' correction(s) disponible(s)':' · exercices guidés disponibles')+' · '+({beginner:'débutant',intermediate:'intermédiaire',advanced:'avancé'}[level]);
  $('ciLevel').value=PREF.coachLevel;$('ciVoice').checked=PREF.coachVoice&&ciVoiceAvailable();$('ciVoice').disabled=!ciVoiceAvailable();
  $('ciVoiceStatus').textContent=ciVoiceAvailable()?'Voix et qualité selon les voix françaises disponibles sur ton appareil.':'Synthèse vocale non disponible sur ce navigateur.';
- $('ciPractice').classList.toggle('hide',!ci);$('ciQueue').classList.toggle('hide',!ciQueueOpen);if(ciQueueOpen)ciQueueRender();ciProfile();
+ $('ciPractice').classList.toggle('hide',!ci);$('ciQueue').classList.toggle('hide',!ciQueueOpen);if(ciQueueOpen)ciQueueRender();ciProfile();ciSessionRender();
 }
-function ciPickTraining(){
- const topic=ciPriority(),ids=CI_TOPICS[topic]||CI_TOPICS.calculation,level={beginner:1,intermediate:2,advanced:3}[ciLevel()];
- const choices=[];for(const id of ids){const l=A.lessons.find(x=>x.id===id);if(!l)continue;
-  for(const s of D.course(l,Chess).filter(x=>x.kind==='sequence')){
-   const p={id:'coach:'+id+':'+s.fen,fen:s.fen,moves:s.line.slice(),topic,src:'Exercice guidé · '+l.title,coachPhase:l.phase,level:l.level,goal:s.goal};
-   const rec=S.coachPractice[C.coachPracticeKey(C.coachPositionId(p))];choices.push({p,rec,due:rec?.due||0,dist:Math.abs(l.level-level)});
+let ciCatalog=null;
+function ciTrainingCatalog(){
+ if(ciCatalog)return ciCatalog;
+ ciCatalog=[];
+ for(const [topic,ids] of Object.entries(CI_TOPICS))for(const id of ids){
+  const l=A.lessons.find(x=>x.id===id);if(!l)continue;
+  for(const step of D.course(l,Chess).filter(x=>x.kind==='sequence'))if(C.legalLine(Chess,step.fen,step.line,true)){
+   ciCatalog.push({id:'coach:'+id+':'+step.fen,fen:step.fen,moves:step.line.slice(),topic,src:'Exercice guidé · '+l.title,coachPhase:l.phase,level:l.level,goal:step.goal,lessonId:l.id});
   }
  }
+ return ciCatalog;
+}
+function ciPool(){
+ return [...C.coachPracticeQueue(S).map(r=>({...r.p,topic:ciTopic(r.p)})),...ciTrainingCatalog()];
+}
+function ciPickTraining(){
+ const topic=ciPriority(),level={beginner:1,intermediate:2,advanced:3}[ciLevel()];
+ const choices=ciTrainingCatalog().filter(p=>p.topic===topic).map(p=>{const rec=S.coachPractice[C.coachPracticeKey(C.coachPositionId(p))];return {p,rec,due:rec?.due||0,dist:Math.abs(p.level-level)};});
  const now=Date.now();choices.sort((a,b)=>Number(C.coachPositionId(a.p)===C.coachPositionId(ci?.p))-Number(C.coachPositionId(b.p)===C.coachPositionId(ci?.p))||Number(a.due>now)-Number(b.due>now)||Number(!a.rec)-Number(!b.rec)||a.dist-b.dist||a.due-b.due);return choices[0]?.p;
+}
+function ciSessionCurrent(){return C.validCoachSession(S.coachSession)?S.coachSession:null;}
+function ciSessionRender(){
+ const ses=ciSessionCurrent(),r=C.coachSessionSummary(ses),pending=ses?.items.find(x=>x.result===null);
+ $('ciSessionOptions').classList.toggle('hide',!!ses);$('ciSessionProgress').classList.toggle('hide',!ses);
+ $('ciSessionStart').classList.toggle('hide',!!ses);$('ciSessionResume').classList.toggle('hide',!pending);$('ciSessionSkip').classList.toggle('hide',!pending);$('ciSessionReset').classList.toggle('hide',!ses);
+ $('ciSessionResume').textContent=r.finished?'Position suivante':'Reprendre la séance';
+ $('ciSessionIntro').textContent=ses?(pending?'Ta séance est sauvegardée. Tu peux reprendre quand tu veux.':'Séance terminée. Voici tes résultats.'):'Enchaîne plusieurs positions : révisions, erreurs personnelles et exercices adaptés.';
+ if(!ses)return;
+ $('ciSessionCount').textContent=r.finished+' / '+r.total+' positions traitées';
+ const pc=Math.round(r.finished/r.total*100);$('ciSessionBar').setAttribute('aria-valuenow',String(pc));$('ciSessionBar').firstChild.style.width=pc+'%';
+ const labels={clean:'Réussie sans aide',assisted:'Réussie avec aide',partial:'Incomplète',skipped:'Passée'};
+ $('ciSessionItems').innerHTML=ses.items.map(x=>'<li'+(x===pending?' aria-current="step"':'')+'>'+esc(C.COACH_LABELS[x.topic]+' · '+(x.kind==='personal'?'Correction personnelle':'Exercice guidé')+' · '+(labels[x.result]||(x===pending?'À faire maintenant':'À venir')) )+'</li>').join('');
+ $('ciSessionSummary').textContent=r.finished?r.clean+' sans aide · '+r.assisted+' avec aide · '+r.partial+' incomplète(s) · '+r.skipped+' passée(s)':'';
+}
+function ciSessionSave(next){
+ const previous=S.coachSession;S.coachSession=next;if(!save()){S.coachSession=previous;toast('Séance non enregistrée.');return false;}ciSessionRender();return true;
+}
+function ciSessionStart(){
+ if(ciSessionCurrent())return ciSessionResume();
+ const n=Number($('ciSessionSize').value)||5,focus=$('ciSessionFocus').value||'auto',level={beginner:1,intermediate:2,advanced:3}[ciLevel()];
+ const ses=C.coachSessionPlan(S,ciPool(),focus,ciPriority(),level,n);
+ if(!ses){toast('Aucune nouvelle position ni révision échue pour ce thème. Essaie un autre thème ou un entraînement libre.');return;}
+ if(ciSessionSave(ses))return ciSessionResume();
+}
+function ciSessionResume(){
+ const ses=ciSessionCurrent(),item=ses?.items.find(x=>x.result===null);if(!item){ciSessionRender();$('ciSessionCard').scrollIntoView?.({block:'start'});return;}
+ if(ci?.sessionStarted===ses.started&&ci.sessionKey===item.key&&!ci.done){$('ciPractice').scrollIntoView?.({block:'start'});return;}
+ const pool=ciPool();const p=pool.find(x=>x.id===item.sourceId&&C.coachPracticeKey(C.coachPositionId(x))===item.key)||pool.find(x=>C.coachPracticeKey(C.coachPositionId(x))===item.key&&x.topic===item.topic&&!!x.coachEvidence===(item.kind==='personal'))||pool.find(x=>C.coachPracticeKey(C.coachPositionId(x))===item.key);
+ if(!p){toast('Cette position n’est plus disponible. Passe-la pour poursuivre la séance.');return;}
+ return ciStart(p,{key:item.key,started:ses.started});
+}
+function ciSessionSkip(){
+ const ses=ciSessionCurrent(),item=ses?.items.find(x=>x.result===null);if(!item)return;
+ const next=JSON.parse(JSON.stringify(ses));if(!C.coachSessionResult(next,item.key,'skipped')||!ciSessionSave(next))return;
+ if(ci?.sessionStarted===ses.started&&ci.sessionKey===item.key){eng.cancel('ci');ciSilence();ci=null;$('ciPractice').classList.add('hide');}
+ return ciSessionResume();
+}
+function ciSessionReset(){
+ const ses=ciSessionCurrent();if(!ses)return;
+ if(ses.items.some(x=>x.result===null)&&!confirm('Abandonner la séance en cours ? Les corrections déjà enregistrées seront conservées.'))return;
+ if(!ciSessionSave(null))return;
+ if(ci?.sessionStarted===ses.started){eng.cancel('ci');ciSilence();ci=null;$('ciPractice').classList.add('hide');}
 }
 function ciRunTraining(){
  const due=C.coachPracticeQueue(S).find(x=>x.status!=='later'&&C.coachPositionId(x.p)!==C.coachPositionId(ci?.p));
@@ -2391,16 +2444,16 @@ function ciRenderPractice(){
  $('ciPositionInfo').textContent=ci.mode==='understand'?'Position avant le coup étudié.':(ci.p.src||'Correction personnelle')+(ci.p.goal?' · '+ci.p.goal:'');
  $('ciLine').textContent=ci.history.length?'Coups joués : '+ci.history.join(' '):'';
  $('ciHint').classList.toggle('hide',ci.mode!=='practice');$('ciHint').disabled=ci.lock||ci.done||!ci.ref;$('ciHint').textContent=ci.hint>=4?'Solution affichée':'Indice '+(ci.hint+1)+'/4';if(ci.hint>=4)$('ciHint').disabled=true;
- $('ciRetry').classList.toggle('hide',ci.mode!=='practice');$('ciRetry').disabled=false;$('ciNext').classList.toggle('hide',ci.mode!=='practice'||!ci.done);
- ciBoard.flip(ci.side);ciBoard.setChess(ci.c,ci.lastMove);$('ciAskShow').disabled=ci.lock;
+ $('ciRetry').classList.toggle('hide',ci.mode!=='practice');$('ciRetry').disabled=false;$('ciNext').classList.toggle('hide',ci.mode!=='practice'||!ci.done);$('ciNext').textContent=ci.sessionKey?'Continuer la séance':'Autre position';
+ ciBoard.flip(ci.side);ciBoard.setChess(ci.c,ci.lastMove);$('ciAskShow').disabled=ci.lock;const lesson=A.lessons.find(l=>l.id===(ci.p.lessonId||CI_TOPICS[ci.topic]?.[0]));$('ciRelatedLesson').classList.toggle('hide',!lesson);if(lesson)$('ciRelatedLesson').textContent='Leçon : '+lesson.title;
 }
 function ciStoredLine(fen,line){return Array.isArray(line)&&line.length&&C.legalLine(Chess,fen,line,true)?line.slice(0,5):null;}
-async function ciStart(p){
+async function ciStart(p,session=null){
  if(!p||!C.safeFen(Chess,p.fen)||!C.legalLine(Chess,p.fen,p.moves,true))return toast('Position de correction indisponible.');
  if(view!=='coach')go('coach');eng.cancel('ci');ciSilence();
  const personal=!!p.coachEvidence;
- ci={p,topic:ciTopic(p),mode:'practice',c:new Chess(p.fen),side:p.fen.split(' ')[1],moves:0,target:personal?3:Math.min(3,Math.ceil(p.moves.length/2)),history:[],hint:0,assisted:false,done:false,lock:true,ref:null,fallback:p.moves.slice(0,5),personal,recorded:false};
- $('ciDialog').classList.add('hide');$('ciAnswer').textContent='Choisis une question.';ciRenderPractice();$('ciPractice').scrollIntoView?.({block:'start'});return ciPrepare(ci);
+ ci={p,topic:ciTopic(p),mode:'practice',c:new Chess(p.fen),side:p.fen.split(' ')[1],moves:0,target:personal?3:Math.min(3,Math.ceil(p.moves.length/2)),history:[],hint:0,assisted:false,done:false,lock:true,ref:null,fallback:p.moves.slice(0,5),personal,recorded:false,sessionKey:session?.key||null,sessionStarted:session?.started??null};
+ $('ciDialog').classList.add('hide');$('ciAnswer').textContent='Choisis une question.';$('ciMoveExplain').textContent='';ciRenderPractice();$('ciPractice').scrollIntoView?.({block:'start'});return ciPrepare(ci);
 }
 async function ciPrepare(s){
  if(!ciCurrent(s)||s.done)return;
@@ -2444,6 +2497,9 @@ async function ciMove(mv){
   const facts=C.coachMoveFacts(Chess,fen,u,exp,alt?.pv[1],s.p.coachPhase);
   ciMsg('bad','Ce coup est moins favorable dans la comparaison moteur. '+(facts?.threats[0]||ciPlan(s.topic))+' Essaie une autre solution.');return;
  }
+ const explanation=C.coachMoveFacts(Chess,fen,u,exp,chosen.pv[1],s.p.coachPhase);
+ s.lastRejected=null;$('ciAnswer').textContent='Choisis une question sur la position actuelle.';
+ $('ciMoveExplain').textContent=(m.san+' : '+(explanation?.facts.join(' ')||'Coup légal joué.')+(explanation?.threats.length?' '+explanation.threats[0]:''));
  s.lock=true;const played=s.c.move(mv);s.moves++;s.history.push(played.san);s.lastMove=played;
  ciRenderPractice();
  if(s.c.game_over()||s.moves>=s.target){ciFinish(s,true,alternative?'Variante validée : bon travail !':'Correction terminée : bon travail !');return;}
@@ -2459,9 +2515,10 @@ async function ciMove(mv){
 }
 function ciFinish(s,complete,msg){
  if(!ciCurrent(s)||s.recorded)return;s.done=true;s.lock=false;s.recorded=true;
- const kind=complete?(s.assisted?'assisted':'clean'):'partial',old=JSON.parse(JSON.stringify({practice:S.coachPractice,badges:S.coachBadges}));
+ const kind=complete?(s.assisted?'assisted':'clean'):'partial',old=JSON.parse(JSON.stringify({practice:S.coachPractice,badges:S.coachBadges,session:S.coachSession}));
  const result=C.recordCoachPractice(S,C.coachPositionId(s.p),s.topic,kind,s.moves);
- const saved=!!result&&save();if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;}
+ const ses=ciSessionCurrent();if(result&&s.sessionKey&&ses?.started===s.sessionStarted)C.coachSessionResult(ses,s.sessionKey,kind);
+ const saved=!!result&&save();if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;S.coachSession=old.session;}ciSessionRender();
  ciRenderPractice();ciProfile();if(ciQueueOpen)ciQueueRender();
  ciMsg(complete?'ok':'info',msg+(complete?(s.assisted?' Réussite avec accompagnement.':' Réussite sans aide.'):'')+(saved?' Révision planifiée selon ton résultat.':' Résultat non enregistré.')+(saved&&result.earned?' 🏆 Trophée du coach gagné !':''));
  if(saved&&result.earned)celebrate(['Trophée du coach : '+C.COACH_LABELS[s.topic]]);
@@ -2475,7 +2532,7 @@ function ciUnderstand(ctx=null){
  if(!ctx?.move){go('ana');return;}
  const played=ctx.move.from+ctx.move.to+(ctx.move.promotion||''),x=ctx.x,known=x&&x.k!=='unknown',best=known&&C.validUci(x.best)?x.best:null;
  const detail=C.coachMoveFacts(Chess,ctx.fen,played,best,ctx.reply,x?.phase);if(!detail)return toast('Position indisponible.');
- if(view!=='coach')go('coach');eng.cancel('ci');ciSilence();
+ if(view!=='coach')go('coach');eng.cancel('ci');ciSilence();$('ciMoveExplain').textContent='';
  ci={mode:'understand',p:{fen:ctx.fen,src:'Position étudiée',moves:best?[best]:[played]},c:new Chess(ctx.fen),side:ctx.fen.split(' ')[1],topic:detail.topic,history:[],lock:false,done:false,hint:0,ref:best?{pv:[best],s:null,d:0}:null,ctx:{...ctx,played,best,detail}};
  $('ciDialog').classList.remove('hide');ciRenderPractice();$('ciPractice').scrollIntoView?.({block:'start'});ciAsk('why');
 }
@@ -2521,7 +2578,8 @@ $('coachHomeOpen').onclick=()=>navigate('coach');
 $('anaCoachOpen').onclick=()=>{if(ana.idx&&!ana.vs)ciUnderstand();else navigate('coach');};
 $('ciAnalysis').onclick=()=>navigate('ana');
 $('ciUnderstand').onclick=()=>ciUnderstand();
-$('ciTrain').onclick=ciRunTraining;$('ciNext').onclick=ciRunTraining;
+$('ciTrain').onclick=ciRunTraining;$('ciNext').onclick=()=>ci?.sessionKey?ciSessionResume():ciRunTraining();
+$('ciSessionStart').onclick=ciSessionStart;$('ciSessionResume').onclick=ciSessionResume;$('ciSessionSkip').onclick=ciSessionSkip;$('ciSessionReset').onclick=ciSessionReset;
 $('ciCorrect').onclick=()=>{ciQueueOpen=true;$('ciQueue').classList.remove('hide');ciQueueRender();$('ciQueue').scrollIntoView?.({block:'start'});};
 $('ciFilter').onchange=ciQueueRender;
 $('ciQueueList').addEventListener('click',e=>{const b=e.target.closest('[data-ci-row]');if(b){const r=ciRows[Number(b.dataset.ciRow)];if(r)ciStart(r.p);}});
@@ -2531,7 +2589,8 @@ $('ciGuidedGame').onclick=()=>{go('ana');if(ana.vs){toast('Reprends ta partie d�
 $('ciLevel').onchange=()=>{if(ciPref('coachLevel',$('ciLevel').value))ciEnter();};
 $('ciVoice').onchange=()=>{if(ciPref('coachVoice',$('ciVoice').checked)){if(PREF.coachVoice)ciSay('Coach vocal activé.');else ciSilence();}ciEnter();};
 $('ciHint').onclick=ciHint;
-$('ciRetry').onclick=()=>{if(ci)ciStart(ci.p);};
+$('ciRetry').onclick=()=>{if(ci){const ses=ciSessionCurrent(),pending=ses?.items.find(x=>x.key===ci.sessionKey&&x.result===null);ciStart(ci.p,pending&&ses.started===ci.sessionStarted?{key:pending.key,started:ses.started}:null);}};
+$('ciRelatedLesson').onclick=()=>{const l=ci&&A.lessons.find(x=>x.id===(ci.p.lessonId||CI_TOPICS[ci.topic]?.[0]));if(l){go('academy');acStart(l.id);}};
 $('ciAskShow').onclick=()=>{$('ciDialog').classList.toggle('hide');};
 $('ciQuestions').innerHTML=CI_QUESTIONS.map(([id,label])=>'<button class="btn sec sm" data-ci-q="'+id+'">'+esc(label)+'</button>').join('');
 $('ciQuestions').addEventListener('click',e=>{const b=e.target.closest('[data-ci-q]');if(b)ciAsk(b.dataset.ciQ);});

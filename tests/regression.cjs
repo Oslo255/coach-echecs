@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci,ciSessionStart,ciSessionResume,ciSessionSkip,ciSessionReset,ciTrainingCatalog};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);
  assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('homeSummary').open,false);assert.equal(get('weekPanel').open,false);
@@ -60,6 +60,17 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  await app.ciStart(cp2);await app.ciMove(C.uciObj('c2c4'));await app.ciMove(C.uciObj('b1c3'));await app.ciMove(C.uciObj('c1g5'));
  assert.equal(app.state().coachPractice[C.coachPracticeKey(C.coachPositionId(cp2))].clean,1);assert.equal(app.state().pzElo,coachBefore);assert.equal(app.state().rewards.total,coachXP);
  app.ciAsk('trade');assert.match(get('ciAnswer').textContent,/dame/);app.go('home');assert.equal(app.ciState(),null);
+ app.go('coach');get('ciSessionSize').value='3';get('ciSessionFocus').value='mate';
+ const catalog=app.ciTrainingCatalog();assert.ok(catalog.length>=50);assert.ok(catalog.every(p=>C.legalLine(Chess,p.fen,p.moves,true)));
+ await app.ciSessionStart();const ses=app.state().coachSession;assert.equal(ses.items.length,3);assert.ok(ses.items.every(x=>x.topic==='mate'));
+ const key=app.ciState().sessionKey;app.go('home');app.go('coach');await app.ciSessionResume();assert.equal(app.ciState().sessionKey,key);
+ while(!app.ciState().done){const session=app.ciState();assert.ok(session.ref);await app.ciMove(C.uciObj(session.ref.pv[0]));}
+ assert.equal(ses.items[0].result,'clean');assert.match(get('ciMoveExplain').textContent,/: /);
+ await app.ciSessionResume();const skipKey=app.ciState().sessionKey,preSkip=JSON.stringify(app.state().coachPractice);await app.ciSessionSkip();
+ assert.equal(app.state().coachSession.items[1].result,'skipped');assert.equal(JSON.stringify(app.state().coachPractice),preSkip);assert.equal(app.state().coachPractice[skipKey],undefined);
+ assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).state.coachSession.items[1].result,'skipped');assert.equal(app.state().pzElo,coachBefore);assert.equal(app.state().rewards.total,coachXP);
+ app.ciSessionReset();assert.equal(app.state().coachSession,null);app.go('home');
+
  get('homeStart').onclick();assert.equal(loc.hash,'#open');get('homeProgress').onclick();assert.equal(loc.hash,'#progress');get('progressPlan').onclick();assert.equal(loc.hash,'#home');assert.equal(get('weekPanel').open,true);
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
@@ -466,7 +477,7 @@ test('V2.8 : navigation conserve les huit destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','coach','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.3/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.4/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -863,4 +874,26 @@ test('V4.2 : profondeur et premier coup confirmés avant comparaison moteur',()=
 test('V4.2 : file personnelle dédupliquée et état de révision',()=>{
  const s=C.defaults(),p={id:'a',fen:C.START,coachEvidence:{},coachPriority:12};s.mine=[p,{...p,id:'b',fen:C.START.replace('0 1','2 3')}];
  assert.equal(C.coachPracticeQueue(s,0).length,1);assert.equal(C.coachPracticeQueue(s,0)[0].status,'new');C.recordCoachPractice(s,C.coachPositionId(p),'opening','clean',3,1000);assert.equal(C.coachPracticeQueue(s,1001)[0].status,'later');assert.equal(C.coachPracticeQueue(s,1000+86400000)[0].status,'due');
+});
+
+test('V4.3 : séance sélectionne les révisions échues, puis les erreurs personnelles, sans doublons ni révisions anticipées',()=>{
+ const s=C.defaults(),now=4*86400000,base=new Chess(),mk=(move,topic,personal=false,level=2)=>{const c=new Chess();c.move(move);return {fen:c.fen(),id:move,topic,level,...(personal?{coachEvidence:{},coachPriority:8}:{})};};
+ const due=mk('e4','opening'),later=mk('d4','opening'),personal=mk('Nf3','calculation',true),guided=mk('c4','material'),other=mk('b3','check');
+ C.recordCoachPractice(s,C.coachPositionId(due),'opening','clean',1,now-2*86400000);
+ C.recordCoachPractice(s,C.coachPositionId(later),'opening','clean',1,now);
+ const pool=[guided,personal,later,due,other,{...due,fen:due.fen.replace('0 1','12 2')}];
+ const session=C.coachSessionPlan(s,pool,'auto','material',2,3,now);assert.ok(C.validCoachSession(session));
+ const key=p=>C.coachPracticeKey(C.coachPositionId(p));assert.equal(session.items[0].key,key(due));assert.equal(session.items[1].key,key(personal));assert.equal(session.items[2].key,key(guided));assert.ok(!session.items.some(x=>x.key===key(later)));assert.equal(new Set(session.items.map(x=>x.key)).size,3);
+ assert.deepEqual(C.coachSessionPlan(s,pool,'opening','opening',2,8,now).items.map(x=>x.key),[key(due)]);
+ assert.equal(C.coachSessionPlan(s,[later],'auto','opening',2,3,now),null);
+});
+test('V4.3 : séance validée, résultats non cumulables et historique séparé du classement',()=>{
+ const s=C.defaults(),pool=[{id:'p',fen:C.START,topic:'opening'}],t=C.coachSessionPlan(s,pool,'auto','opening',2,3,1000),k=t.items[0].key;
+ assert.ok(C.coachSessionResult(t,k,'skipped'));assert.equal(C.coachSessionResult(t,k,'clean'),false);
+ assert.deepEqual(C.coachSessionSummary(t),{total:1,finished:1,clean:0,assisted:0,partial:0,skipped:1});s.coachSession=t;
+ const backup={app:'coach-echecs',v:2,profile:{user:'alice',time:30,goal:'elo',target:1600},state:s,pref:C.prefDefaults(),games:[]};
+ assert.deepEqual(C.validateBackup(backup,Chess).state.coachSession,t);
+ assert.throws(()=>C.validateBackup({...backup,state:{...s,coachSession:{...t,items:[t.items[0],t.items[0]]}}},Chess));
+ const old={...s};delete old.coachSession;assert.equal(C.validateBackup({...backup,state:old},Chess).state.coachSession,null);
+ assert.equal(s.pzElo,1200);assert.equal(s.rewards.total,0);assert.deepEqual(s.coachPractice,{});
 });

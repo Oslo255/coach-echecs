@@ -565,6 +565,22 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <p class="tiny mut" id="ciVoiceStatus"></p>
     </details>
   </div>
+  <div class="card ci-session" id="ciSessionCard">
+    <h3>Ma séance personnalisée</h3>
+    <p class="small mut" id="ciSessionIntro">Enchaîne plusieurs positions : révisions, erreurs personnelles et exercices adaptés.</p>
+    <div id="ciSessionOptions" class="ci-actions">
+      <label class="field">Thème<select id="ciSessionFocus"><option value="auto">Conseillé par le coach</option><option value="opening">Ouvertures</option><option value="material">Captures et pièces exposées</option><option value="mate">Menaces de mat</option><option value="check">Sécurité du roi</option><option value="ending">Finales</option><option value="calculation">Calcul des variantes</option></select></label>
+      <label class="field">Nombre de positions<select id="ciSessionSize"><option value="3">3 · courte</option><option value="5" selected>5 · standard</option><option value="8">8 · approfondie</option></select></label>
+    </div>
+    <div id="ciSessionProgress" class="hide" aria-live="polite">
+      <p class="small" id="ciSessionCount"></p>
+      <div class="bar" role="progressbar" aria-label="Progression de la séance" id="ciSessionBar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <ol class="ci-session-list" id="ciSessionItems"></ol>
+      <p id="ciSessionSummary" class="small mut"></p>
+    </div>
+    <div class="ci-actions"><button class="btn" id="ciSessionStart">Démarrer la séance</button><button class="btn sec hide" id="ciSessionResume">Reprendre la séance</button><button class="btn sec hide" id="ciSessionSkip">Passer cette position</button><button class="btn sec hide" id="ciSessionReset">Nouvelle séance</button></div>
+    <p class="tiny mut">Les séances sont enregistrées sur cet appareil. Les positions non terminées ne comptent pas comme réussies.</p>
+  </div>
   <div id="ciQueue" class="card hide" aria-labelledby="ciQueueTitle">
     <h3 id="ciQueueTitle">Mes corrections</h3>
     <p class="small mut" id="ciQueueSummary"></p>
@@ -577,9 +593,9 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <p id="ciPositionInfo" class="small"></p>
     <div class="board-toolbar"><span class="board-turn" id="ciBoardTurn">Trait —</span></div>
     <div class="bwrap ci-board-wrap"><div id="ciBoard"></div></div>
-    <p class="small mut" id="ciLine"></p>
+    <p class="small mut" id="ciLine"></p><p class="small" id="ciMoveExplain" aria-live="polite"></p>
     <div id="ciFeedback" class="fb info" role="status" aria-live="polite"></div>
-    <div class="ci-actions"><button id="ciHint" class="btn sec">Indice</button><button id="ciRetry" class="btn sec">Recommencer</button><button id="ciNext" class="btn hide">Autre position</button><button id="ciAskShow" class="btn sec">Question au coach</button></div>
+    <div class="ci-actions"><button id="ciHint" class="btn sec">Indice</button><button id="ciRetry" class="btn sec">Recommencer</button><button id="ciNext" class="btn hide">Autre position</button><button id="ciAskShow" class="btn sec">Question au coach</button><button id="ciRelatedLesson" class="btn sec hide">Leçon associée</button></div>
     <div id="ciDialog" class="hide ci-dialog">
       <h4>Que veux-tu comprendre ?</h4>
       <div id="ciQuestions" class="ci-questions"></div>
