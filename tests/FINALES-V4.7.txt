@@ -1,0 +1,15 @@
+Stockfish 18 Lite — profondeur 18, évaluation du camp au trait, 19 décembre 2026
+Ces évaluations indicatives ne remplacent pas les tablebases.
+
+fin-1-mate score mate 2 bestmove c6c7 ponder a8a7
+fin-1-pawn score mate 9 bestmove e6f5 ponder h2g3
+fin-1-rook score cp 437 bestmove f2e1 ponder d4e4
+fin-1-defence score cp -74 bestmove h8h7 ponder f5g5
+fin-2-mate score cp 423 bestmove e7d6 ponder e4f3
+fin-2-pawn score cp 1232 bestmove d5d6 ponder e8d8
+fin-2-rook score mate 4 bestmove d7d8q ponder f7g7
+fin-2-defence score cp -5 bestmove e7e6 ponder e4f4
+fin-3-mate score mate 5 bestmove f6g6 ponder h8g8
+fin-3-pawn score cp 521 bestmove b4b3 ponder a2b3
+fin-3-rook score cp 451 bestmove d1d4 ponder e7e6
+fin-3-defence score cp -11 bestmove e8f7 ponder h2h7

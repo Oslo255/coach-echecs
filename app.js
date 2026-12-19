@@ -520,6 +520,7 @@ let view = 'home';
 function go(v) {
   if(!['home','open','puz','end','ana','academy','progress','coach'].includes(v))return;
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
+  if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
   if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
   if(view==='open'&&v!=='open'){if(om)omClose(false);if(opMode==='exam'&&!op.finished)resetOpening();}
   if(view!==v)resetBoardSize();
@@ -1463,59 +1464,127 @@ $('pzGen').onclick = async () => {
 $('pzGenStop').onclick = () => { genStop = true; eng.cancel('rev'); };
 
 /* ---------- Finales ---------- */
-let eg = { d: null, c: null, user: 'w', lock: false, over: false, hist: [] };
-const egBoard = new Board($('egBoard'), { color: () => eg.user, canMove: () => eg.d && !eg.lock && !eg.over && eg.c.turn() === eg.user, onMove: m => egMove(m) });
+const EF=globalThis.CoachFinals;
+let eg = {d:null,mode:'legacy',c:null,user:'w',lock:false,over:false,hist:[]},efExam=null;
+const egBoard = new Board($('egBoard'), { color: () => eg.user, canMove: () => view==='end'&&eg.d&&!eg.lock&&!eg.over&&!eg.quizActive&&eg.c.turn()===eg.user, onMove: egMove });
 const GOALTXT = { mate: 'Mater', promote: 'Promouvoir', draw: 'Défendre' };
+function efRender(){
+ const r=S.finalCourse,level=Number($('efLevel').value)||1,items=EF.lessons.filter(p=>p.level===level);
+ $('efSummary').textContent=EF.lessons.filter(p=>r.lessons[p.id]?.clean).length+' / '+EF.lessons.length+' nouvelles finales réussies sans aide · 19 finales classiques conservées.';
+ $('efLessons').innerHTML=items.map(p=>{const rec=r.lessons[p.id];return '<button class="btn sec ef-item" data-ef-id="'+p.id+'"><span>'+esc(p.name)+'</span><span class="tiny mut">'+esc(rec?.clean?'🏆 Réussie sans aide':rec?.wins?'🥈 Réussie avec aide':'À travailler')+'</span></button>';}).join('');
+ const exam=r.exams[level];$('efExamStatus').textContent=exam?'Meilleur résultat : '+exam.best+' / 4 · '+exam.attempts+' tentative(s)'+(exam.best===4?' · 🏆 Niveau validé':''):'Pas encore d’examen pour ce niveau.';
+}
 function egInit() {
-  $('egTot').textContent = EG.length; $('egDone').textContent = EG.filter(e=>S.egDone[e.id]).length;
-  if (eg.d) return;
-  const groups = [...new Set(EG.map(e => e.g))];
-  $('egList').innerHTML = groups.map(g => `<div class="eggrp"><h3>${esc(g)}</h3><div class="egl">` + EG.filter(e => e.g === g).map(e => `<button class="eg" data-id="${e.id}"><span class="ck ${S.egDone[e.id] ? 'on' : ''}">${S.egDone[e.id] ? '✓' : ''}</span><span class="nm">${esc(e.name)}${trophyBadge("final",e.id)}<span class="sb">${e.goal === 'draw' ? 'Tu défends : tenir la nulle' : e.goal === 'mate' ? 'Objectif : mater' : 'Objectif : aller à dame'}</span></span><svg viewBox="0 0 40 40" width="34" height="34"><use href="#p-${e.fen.split(' ')[1]}${e.goal === 'mate' ? 'k' : e.goal === 'draw' ? 'r' : 'p'}"/></svg></button>`).join('') + '</div></div>').join('');
+ $('egTot').textContent=EG.length;$('egDone').textContent=EG.filter(e=>S.egDone[e.id]).length;efRender();
+ if(eg.d)return;
+ $('egList').innerHTML=[...new Set(EG.map(e=>e.g))].map(g=>'<div class="eggrp"><h3>'+esc(g)+'</h3><div class="egl">'+EG.filter(e=>e.g===g).map(e=>'<button class="eg" data-id="'+e.id+'"><span class="ck '+(S.egDone[e.id]?'on':'')+'">'+(S.egDone[e.id]?'✓':'')+'</span><span class="nm">'+esc(e.name)+trophyBadge("final",e.id)+'<span class="sb">'+(e.goal==='draw'?'Tu défends : tenir la nulle':e.goal==='mate'?'Objectif : mater':'Objectif : aller à dame')+'</span></span><svg viewBox="0 0 40 40" width="34" height="34"><use href="#p-'+e.fen.split(' ')[1]+(e.goal==='mate'?'k':e.goal==='draw'?'r':'p')+'"/></svg></button>').join('')+'</div></div>').join('');
 }
-$('egList').addEventListener('click', e => { const b = e.target.closest('.eg'); if (b) egStart(b.dataset.id); });
-function egStart(id) {
-  const d = EG.find(x => x.id === id);
-  eg = { d, c: new Chess(d.fen), user: d.fen.split(' ')[1], lock: false, over: false, hist: [], um: 0, assisted:false };
-  $('egList').classList.add('hide'); $('egPlay').classList.remove('hide');
-  $('egName').textContent = d.name; $('egTip').textContent = d.tip;
-  $('egGoal').textContent = GOALTXT[d.goal]; $('egGoal').className = 'goal' + (d.goal === 'draw' ? ' d' : '');
-  egBoard.flip(eg.user); egBoard.setChess(eg.c);
-  setFb('egFb', 'info', `<span class="turn ${eg.user}"></span><span>${d.goal === 'draw' ? `Tiens ${d.n} coups sans perdre contre Stockfish.` : d.goal === 'mate' ? 'Donne mat à Stockfish.' : 'Amène ton pion à dame.'}</span>`);
-  window.scrollTo(0, 0);
+function egClose(){
+ eng.cancel('eg');eng.cancel('egh');efExam=null;eg={d:null,mode:'legacy',lock:false,over:false,hist:[]};
+ $('egPlay').classList.add('hide');$('egList').classList.remove('hide');$('efHome').classList.remove('hide');$('efQuiz').classList.add('hide');$('efNext').classList.add('hide');
+ egInit();
 }
-function egCheck(last) {
-  const c = eg.c, d = eg.d;
-  if (c.in_checkmate()) { const winner = c.turn() === 'w' ? 'b' : 'w'; return winner === eg.user ? egEnd(true, 'Échec et mat ! Bravo.') : egEnd(false, 'Tu es mat. Recommence et suis le plan.'); }
-  if (c.in_draw() || c.in_stalemate()) { const why = c.in_stalemate() ? 'Pat' : c.insufficient_material() ? 'Matériel insuffisant' : c.in_threefold_repetition() ? 'Triple répétition' : 'Règle des 50 coups'; return d.goal === 'draw' ? egEnd(true, why + ' : nulle obtenue ✓') : egEnd(false, why + ' : c\'est nulle, la victoire t\'a échappé.'); }
-  if (last?.promotion && last.color===eg.user && d.goal==='promote'&&last.promotion==='q') return egEnd(true,'Objectif de promotion en dame atteint ✓ (victoire non garantie).');
-  if (d.goal === 'draw' && eg.um >= d.n) return egEnd(true, `${d.n} coups tenus : objectif de défense atteint ✓ (nulle théorique non garantie)`);
-  if (d.goal !== 'draw' && eg.um >= 60) return egEnd(false, 'Trop de coups : réessaie avec un plan plus direct.');
-  return false;
+function egControls(){
+ const exam=eg.mode==='exam',quiz=eg.quizActive,disabled=eg.lock||quiz||eg.over;
+ for(const id of ['egHint','egUndo','egAna','egRestart']){$(id).classList.toggle('hide',exam);$(id).disabled=(id==='egRestart'?false:id==='egAna'?quiz:disabled);}
+ $('egUndo').disabled=disabled||!eg.hist.length;
+ $('efQuiz').classList.toggle('hide',!quiz);
+ $('efExamTrack').classList.toggle('hide',!exam);$('efNext').classList.toggle('hide',!(exam&&eg.over&&efExam&&efExam.index<efExam.items.length));
+ $('egBoardTurn').textContent=eg.over?'Position terminée':eg.c.turn()==='w'?'Trait aux blancs':'Trait aux noirs';
 }
-function egEnd(ok, msg) {
-  if(eg.over)return true;eg.over = true;let xp=0,earned=false;
-  if (ok) { if (!S.egDone[eg.d.id]) S.egDone[eg.d.id] = 1; earned=C.unlockTrophy(S,'final',eg.d.id,eg.d.name,eg.assisted?1:2);xp=bump('eg',{id:eg.d.id,eligible:!eg.assisted});if(earned&&lastBumpSaved)announceTrophy('final',eg.d.id);egInit(); }
-  setFb('egFb', ok ? 'ok' : 'bad', (ok ? '✓ ' : '✗ ') + esc(msg)+(xp?' · +'+xp+' XP':'')+(earned&&lastBumpSaved?' · '+(eg.assisted?'🥈 Trophée argent !':'🏆 Trophée or !'):''));
-  return true;
+function egStart(id,mode='legacy',examPosition=null) {
+ const d=mode==='exam'?examPosition:mode==='lesson'?EF.lessons.find(x=>x.id===id):EG.find(x=>x.id===id);
+ if(!d||!C.safeFen(Chess,d.fen)||C.trainingOutcome(new Chess(d.fen)))return toast('Position indisponible.');
+ eng.cancel('eg');eng.cancel('egh');
+ if(mode!=='exam')efExam=null;
+ eg={d,mode,c:new Chess(d.fen),user:d.fen.split(' ')[1],lock:false,over:false,hist:[],um:0,assisted:false,quizActive:mode==='lesson',quizIndex:0,quizAnswered:false};
+ $('egList').classList.add('hide');$('efHome').classList.add('hide');$('egPlay').classList.remove('hide');
+ $('egName').textContent=mode==='exam'?'Examen · '+d.g:d.name;$('egTip').textContent=mode==='exam'?'Aucune indication pendant l’examen.':d.tip;
+ $('egGoal').textContent=GOALTXT[d.goal];$('egGoal').className='goal'+(d.goal==='draw'?' d':'');
+ $('efExamTrack').textContent=mode==='exam'?'Position '+(efExam.index+1)+' / 4 · '+efExam.score+' réussie(s)':'';
+ egBoard.flip(eg.user);egBoard.setChess(eg.c);egControls();
+ if(eg.quizActive){efQuizRender();setFb('egFb','info','Réponds aux deux questions, puis joue la finale.');}
+ else egPrompt();
+ window.scrollTo(0,0);
 }
-async function egMove(mv) {
-  const session=eg; if(eg.lock||eg.over||!eg.d)return; eg.hist.push(eg.c.fen());
-  const m = eg.c.move(mv); eg.um++; egBoard.setChess(eg.c, m,eg.c.in_checkmate()?'mate':'unknown');
-  if (egCheck(m)) return;
-  setFb('egFb', 'info', `Coup ${eg.um}${eg.d.goal === 'draw' ? ' / ' + eg.d.n : ''} · Stockfish réfléchit…`);
-  eg.lock = true;
-  const r = await eng.run(eg.c.fen(), { movetime: 700, key: 'eg',urgent:true });
-  if(eg!==session||!eg.d)return;eg.lock = false;
-  if (!r || eg.over) {if(!eg.over){eg.c.load(eg.hist.pop());eg.um--;egBoard.setChess(eg.c);setFb('egFb','bad','Moteur interrompu : rejoue ton coup.');}return;}
-  const om = eg.c.move(uciObj(r.best)); egBoard.setChess(eg.c, om,eg.c.in_checkmate()?'mate':'unknown');
-  if (egCheck(om)) return;
-  setFb('egFb', 'info', `<span class="turn ${eg.user}"></span><span>À toi · coup ${eg.um + 1}${eg.d.goal === 'draw' ? ' / ' + eg.d.n : ''}</span>`);
+function egPrompt(){
+ const d=eg.d;setFb('egFb','info',esc(d.goal==='draw'?'Tiens '+d.n+' tours complets sans perdre, ou obtiens la nulle.':d.goal==='mate'?'Donne mat à Stockfish.':'Amène ton pion à dame.')+' '+(eg.user==='w'?'Tu joues les Blancs.':'Tu joues les Noirs.'));
 }
-$('egBack').onclick = () => { eng.cancel('eg'); eg.d = null; $('egPlay').classList.add('hide'); $('egList').classList.remove('hide'); egInit(); };
-$('egRestart').onclick = () => { if (eg.d) { eng.cancel('eg'); egStart(eg.d.id); } };
-$('egUndo').onclick = () => { if (!eg.d || eg.lock || !eg.hist.length) return; eg.assisted=true;eg.c.load(eg.hist.pop()); eg.um = Math.max(0, eg.um - 1); eg.over = false; egBoard.setChess(eg.c); setFb('egFb', 'info', 'Coup annulé. À toi.'); };
-$('egHint').onclick = async () => { if (!eg.d || eg.over || eg.lock) return;const session=eg,fen=eg.c.fen();eg.assisted=true; setFb('egFb', 'info', 'Stockfish cherche…'); const r = await eng.run(eg.c.fen(), { depth: 16, key: 'egh' }); if (r&&eg===session&&eg.d&&!eg.over&&eg.c.fen()===fen) { egBoard.arrows([{ from: r.best.slice(0, 2), to: r.best.slice(2, 4) }]); setFb('egFb', 'info', 'Meilleur coup : la flèche verte.'); } };
-$('egAna').onclick = () => { if (eg.d) { anaLoadFen(eg.c.fen()); go('ana'); } };
+function efQuizRender(){
+ const q=eg.d.quiz[eg.quizIndex];$('efQuestion').textContent='Question '+(eg.quizIndex+1)+' / '+eg.d.quiz.length+' · '+q.question;
+ $('efChoices').innerHTML=q.choices.map((x,i)=>'<button class="btn sec" data-ef-choice="'+i+'">'+esc(x)+'</button>').join('');
+ $('efExplanation').textContent='';$('efNextQuestion').classList.add('hide');
+}
+function efAnswer(i){
+ if(!eg.quizActive||eg.quizAnswered)return;const q=eg.d.quiz[eg.quizIndex];if(!Number.isInteger(i)||i<0||i>=q.choices.length)return;eg.quizAnswered=true;for(const b of $('efChoices').querySelectorAll('button'))b.disabled=true;
+ if(i!==q.correct)eg.assisted=true;
+ $('efExplanation').textContent=(i===q.correct?'Bonne réponse. ':'Réponse correcte : '+q.choices[q.correct]+'. ')+q.explain;
+ $('efNextQuestion').classList.remove('hide');
+}
+function efQuizNext(){
+ if(!eg.quizActive||!eg.quizAnswered)return;eg.quizIndex++;eg.quizAnswered=false;
+ if(eg.quizIndex<eg.d.quiz.length)return efQuizRender();
+ eg.quizActive=false;egControls();egPrompt();egBoard.setChess(eg.c);
+}
+function efExamStart(){
+ if(!eng.ok&&!eng.booting)return toast('Stockfish doit être disponible pour passer l’examen.');
+ const level=Number($('efLevel').value)||1,items=C.finalExamPlan(EF.lessons,level);
+ if(items.length!==4||!items.every(p=>C.safeFen(Chess,p.fen)&&!C.trainingOutcome(new Chess(p.fen))))return toast('Examen indisponible.');
+ efExam={level,items,index:0,score:0};egStart(items[0].id,'exam',items[0]);
+}
+function efExamNext(){if(!efExam||!eg.over||eg.mode!=='exam'||efExam.index>=efExam.items.length)return;const p=efExam.items[efExam.index];egStart(p.id,'exam',p);}
+function efFinish(ok){
+ const old=JSON.parse(JSON.stringify(S.finalCourse)),trophies=JSON.parse(JSON.stringify(S.trophies));
+ let earned=false,recorded=false,key='',extra='';
+ if(eg.mode==='lesson'){
+  key=eg.d.id;recorded=C.recordFinalLesson(S,key,ok,ok&&!eg.assisted);
+  if(recorded&&ok)earned=C.unlockTrophy(S,'final',key,eg.d.name,eg.assisted?1:2);
+ }else if(efExam){
+  efExam.score+=Number(ok&&!eg.assisted);efExam.index++;$('efExamTrack').textContent=efExam.index+' / 4 positions terminées · '+efExam.score+' réussie(s)';
+  extra=' · '+efExam.score+' / '+efExam.index+' objectifs atteints.';
+  if(efExam.index<efExam.items.length)return extra;
+  key='final-exam-'+efExam.level;recorded=C.recordFinalExam(S,efExam.level,efExam.score);
+  if(recorded&&efExam.score===4)earned=C.unlockTrophy(S,'final',key,'Examen finales · '+EF.levels[efExam.level],2);
+  extra+=' '+(efExam.score===4?'Niveau validé !':'Examen terminé : continue à travailler les positions.') ;
+ }
+ if(!recorded||!save()){S.finalCourse=old;S.trophies=trophies;extra+=' Résultat non enregistré.';}
+ else {if(earned)announceTrophy('final',key);extra+=' Résultat enregistré.';}
+ efRender();return extra;
+}
+function egCheck(last){
+ const d=eg.d,r=C.finalObjective(eg.c,d.goal,eg.user,eg.um,d.n||0,last);if(!r)return false;
+ const labels={mate:r.ok?'Échec et mat ! Bravo.':'Tu es mat.',stalemate:'Pat : partie nulle.',material:'Matériel insuffisant : partie nulle.',repetition:'Triple répétition : partie nulle.',fifty:'Règle des 50 coups : partie nulle.',promotion:'Promotion en dame atteinte (victoire non garantie).',held:d.n+' tours complets tenus (nulle théorique non garantie).',limit:'Limite de 60 tours : objectif non atteint.'};
+ return egEnd(r.ok,labels[r.reason]);
+}
+function egEnd(ok,msg) {
+ if(eg.over)return true;eg.over=true;eg.lock=false;let extra='',xp=0,earned=false;
+ if(eg.mode!=='legacy'){extra=efFinish(ok);}
+ else if(ok){if(!S.egDone[eg.d.id])S.egDone[eg.d.id]=1;earned=C.unlockTrophy(S,'final',eg.d.id,eg.d.name,eg.assisted?1:2);xp=bump('eg',{id:eg.d.id,eligible:!eg.assisted});if(earned&&lastBumpSaved)announceTrophy('final',eg.d.id);egInit();}
+ setFb('egFb',ok?'ok':'bad',(ok?'✓ ':'✗ ')+esc(msg+extra)+(xp?' · +'+xp+' XP':'')+(earned&&lastBumpSaved?' · '+(eg.assisted?'🥈 Trophée argent !':'🏆 Trophée or !'):''));egControls();return true;
+}
+function egPosition(){const moves=eg.c.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||''));return 'position fen '+eg.d.fen+(moves.length?' moves '+moves.join(' '):'');}
+function egRollback(){const ply=eg.hist.pop();while(eg.c.history().length>ply)eg.c.undo();eg.um=Math.max(0,eg.um-1);egBoard.setChess(eg.c);egControls();}
+async function egMove(mv){
+ const session=eg;if(view!=='end'||eg.lock||eg.over||eg.quizActive||!eg.d||eg.c.turn()!==eg.user)return;
+ const ply=eg.c.history().length,m=eg.c.move(mv);if(!m)return;eg.hist.push(ply);eg.um++;egBoard.setChess(eg.c,m,eg.c.in_checkmate()?'mate':'unknown');
+ if(egCheck(m))return;
+ eg.lock=true;egControls();setFb('egFb','info','Coup '+eg.um+' · Stockfish réfléchit…');let r;
+ try{r=await eng.run(eg.c.fen(),{movetime:700,key:'eg',position:egPosition(),urgent:true});}catch{}
+ if(eg!==session||!eg.d)return;eg.lock=false;
+ const om=r&&C.validUci(r.best)?eg.c.move(uciObj(r.best)):null;
+ if(!om){egRollback();setFb('egFb','bad','Moteur interrompu : rejoue ton coup. Aucun résultat comptabilisé.');return;}
+ egBoard.setChess(eg.c,om,eg.c.in_checkmate()?'mate':'unknown');if(egCheck(om))return;
+ egControls();setFb('egFb','info','À toi · coup '+(eg.um+1)+(eg.d.goal==='draw'?' / '+eg.d.n:''));
+}
+$('egList').addEventListener('click',e=>{const b=e.target.closest('.eg');if(b)egStart(b.dataset.id);});
+$('efLessons').addEventListener('click',e=>{const b=e.target.closest('[data-ef-id]');if(b)egStart(b.dataset.efId,'lesson');});
+$('efLevel').onchange=efRender;$('efExamStart').onclick=efExamStart;$('efNext').onclick=efExamNext;
+$('efChoices').addEventListener('click',e=>{const b=e.target.closest('[data-ef-choice]');if(b)efAnswer(Number(b.dataset.efChoice));});$('efNextQuestion').onclick=efQuizNext;
+$('egBack').onclick=egClose;
+$('egRestart').onclick=()=>{if(eg.d&&eg.mode!=='exam')egStart(eg.d.id,eg.mode);};
+$('egUndo').onclick=()=>{if(!eg.d||eg.mode==='exam'||eg.quizActive||eg.lock||eg.over||!eg.hist.length)return;eg.assisted=true;egRollback();setFb('egFb','info','Coup annulé. À toi.');};
+$('egHint').onclick=async()=>{if(!eg.d||eg.mode==='exam'||eg.quizActive||eg.over||eg.lock)return;const session=eg,fen=eg.c.fen();eg.assisted=true;setFb('egFb','info','Stockfish cherche…');let r;try{r=await eng.run(fen,{depth:16,key:'egh',position:egPosition()});}catch{}if(eg!==session||eg.over||eg.c.fen()!==fen)return;if(r&&C.validUci(r.best)&&new Chess(fen).move(uciObj(r.best))){egBoard.arrows([{from:r.best.slice(0,2),to:r.best.slice(2,4)}]);setFb('egFb','info','Coup conseillé : la flèche verte.');}else setFb('egFb','info','Indice indisponible.');};
+$('egAna').onclick=()=>{if(eg.d&&eg.mode!=='exam'&&!eg.quizActive){anaLoadFen(eg.c.fen());go('ana');}};
 
 /* ---------- Analyse ---------- */
 let ana = { start: START, mv: [], idx: 0, rev: null, vs: null, game: null };
@@ -2069,7 +2138,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.6 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.7 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2395,6 +2464,8 @@ function migrateTrophies(){
  for(const [r,R] of Object.entries(REP))R.lines.forEach((l,i)=>{const k=repKey(r,i);if(S.rep[k]?.b===5)changed=C.unlockTrophy(S,'opening',k,l[0],2,null)||changed;});
  for(const l of A.lessons){const p=S.academy[l.id];if(p?.attempts)changed=C.unlockTrophy(S,'lesson',l.id,l.title,p.best===3?2:1,null)||changed;}
  for(const e of EG)if(S.egDone[e.id])changed=C.unlockTrophy(S,'final',e.id,e.name,1,null)||changed;
+ for(const e of EF.lessons){const r=S.finalCourse.lessons[e.id];if(r?.wins)changed=C.unlockTrophy(S,'final',e.id,e.name,r.clean?2:1,null)||changed;}
+ for(const [level,r] of Object.entries(S.finalCourse.exams))if(r.best===4)changed=C.unlockTrophy(S,'final','final-exam-'+level,'Examen finales · '+EF.levels[level],2,null)||changed;
  if(changed)save();
 }
 function renderTrophies(){
