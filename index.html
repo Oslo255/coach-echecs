@@ -276,6 +276,9 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <div class="card op-advanced" id="opAdvanced">
     <h3>Entraînement à réponses variées</h3><p class="small mut" id="omOverview">Joue ton répertoire sans connaître à l’avance la réponse adverse.</p>
     <button id="omStart" class="btn">Jouer une ouverture surprise</button>
+    <div class="ol-actions"><button class="btn sec" id="olTreeOpen">Explorer l’arbre</button><button class="btn sec" id="olReview">Réviser mes positions</button><button class="btn sec" id="olExam">Examen du répertoire</button></div>
+    <p id="olOverview" class="small mut" role="status"></p><details class="ui-disclosure" id="olPersonal"><summary>Erreurs d’ouverture dans mes parties</summary><div id="olErrors" class="ci-list"></div><button id="olAnalyze" class="btn sec sm">Accéder à l’analyse de mes parties</button></details>
+
     <details class="ui-disclosure"><summary>Construire un répertoire selon mon style</summary>
       <label class="field">Style de jeu<select id="opStyle"><option value="auto">D’après mes parties</option><option value="solid">Solide et positionnel</option><option value="active">Actif et dynamique</option><option value="balanced">Équilibré</option></select></label>
       <div id="opStylePlan" class="ci-list"></div><button id="opStyleApply" class="btn sec">Appliquer les répertoires proposés</button>
@@ -283,14 +286,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </details>
   </div>
   <div class="card op-mixed hide" id="omPanel">
-    <div class="row"><h3>Ouverture surprise</h3><button class="btn sec sm" id="omClose">Retour aux variantes</button></div>
+    <div class="row"><h3 id="omTitle">Ouverture surprise</h3><button class="btn sec sm" id="omClose">Retour aux variantes</button></div>
     <p id="omName" class="small mut"></p><span id="omTurn" class="small"></span>
     <div class="bwrap om-board-wrap"><div id="omBoard"></div></div>
     <div id="omFeedback" class="fb info" role="status" aria-live="polite"></div>
     <p class="small" id="omExplanation" aria-live="polite"></p>
     <p id="omHistory" class="small mut"></p>
     <div class="ci-actions"><button class="btn sec" id="omHint">Indice</button><button class="btn sec" id="omReplay">Rejouer en variant</button><button class="btn sec hide" id="omContinue">Jouer le milieu de partie</button></div>
-    <div id="omTransition" class="hide"></div>
+    <p id="olScore" class="small hide" role="status"></p><button class="btn hide" id="olNext">Position suivante</button><div id="omTransition" class="hide"></div>
   </div>
   <div class="open-layout" id="opStandardLayout">
     <details class="card op-library" id="opLibrary" open><summary id="opLibrarySummary">Choisir une variante</summary>
@@ -318,7 +321,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         </div>
       </div>
       <div class="board-toolbar"><span class="board-turn" id="opBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="op" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="opBoard"></div></div>
-      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div>
+      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div><p id="opMoveExplain" class="ol-explain hide"></p>
       <div class="ctl" id="opTrainCtrl">
         <button class="btn sec sm" id="opHint">Indice</button>
         <button class="btn sec sm" id="opShow">Montrer</button>
@@ -338,6 +341,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <button class="btn sm ghost" id="opPrevLine">Variante précédente</button><button class="btn sm ghost" id="opNextLine">Variante suivante</button>
         <a class="small" href="#opLibrary" id="opBackLibrary">Retour à la liste</a>
       </div>
+      <details class="card ui-disclosure hide" id="opTree" style="margin-top:10px"><summary>Arbre des variantes</summary><button class="btn sec sm" id="opTreeRoot">Revenir au départ</button><div id="opTreeBody" class="ol-tree"></div><p class="tiny mut">Les nombres indiquent les variantes qui continuent par ce coup. Les positions issues d’ordres de coups différents restent distinctes.</p></details>
       <details class="card opening-guide ui-disclosure" id="opGuide" data-full-open style="margin-top:10px">
         <summary>Comprendre la variante</summary>
         <div id="opGuideContent"></div>
@@ -349,9 +353,9 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 
     </div>
   </div>
-  <details class="card op-details"><summary>Mon répertoire personnel</summary><div id="myRepBox"></div></details>
+  <details class="card op-details" id="opMyRepDetails"><summary>Mon répertoire personnel</summary><div id="myRepBox"></div></details>
   <div class="card hide op-details" id="opDevCard">
-    <div class="lbl">Là où tu quittes le répertoire dans tes parties</div>
+    <div class="lbl">Écarts au répertoire dans tes parties (pas nécessairement des erreurs)</div>
     <div id="opDev"></div>
   </div>
 </section>

@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,CoachStrategy:ST,CoachFinals:EF,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>({ok:true,json:async()=>puzzles}),setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,tcStart,tcNext,tcStop,tcFinish,tcState:()=>tcSession,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci,ciSessionStart,ciSessionResume,ciSessionSkip,ciSessionReset,ciTrainingCatalog,omStart,omMove,omHint,omState:()=>om,omClose,opStyleRender,opStyleApply,strategyStart,strategyAnswer,strategyMove,strategyHint,strategyState:()=>strategy,strategyClose,egMove,egCheck,efAnswer,efQuizNext,efExamStart,efExamNext,efExamState:()=>efExam,egClose};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,tcStart,tcNext,tcStop,tcFinish,tcState:()=>tcSession,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci,ciSessionStart,ciSessionResume,ciSessionSkip,ciSessionReset,ciTrainingCatalog,omStart,omMove,omHint,olStart,olNext,olTreeJump,omState:()=>om,omClose,opStyleRender,opStyleApply,strategyStart,strategyAnswer,strategyMove,strategyHint,strategyState:()=>strategy,strategyClose,egMove,egCheck,efAnswer,efQuizNext,efExamStart,efExamNext,efExamState:()=>efExam,egClose};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);
  assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('homeSummary').open,false);assert.equal(get('weekPanel').open,false);
@@ -214,6 +214,20 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  const timedKey=app.puzzleState().p.key;app.tcState().deadline=Date.now()-1;await app.pzMove(C.uciObj(app.puzzleState().p.moves[0]));
  assert.equal(st.tactical.items[timedKey].last,'timeout');assert.equal(app.tcState().results.length,1);app.tcFinish('clean');assert.equal(app.tcState().results.length,1);
  app.go('home');assert.equal(app.tcState(),null);assert.equal(st.tactical.sessions.timed,undefined);
+
+ // V4.9 : arbre navigable (sans modifier les acquis), examen sur trois positions, révision.
+ app.go('open');app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(1);
+ assert.match(get('opTreeBody').innerHTML,/data-tree-ply="2"/);assert.match(get('opMoveExplain').textContent,/centrale/);
+ const labBefore=JSON.stringify(st.rep),labXP=st.rewards.total,labElo=st.pzElo;
+ app.olTreeJump(5,2);assert.equal(app.openingState().c.history().join(' '),'e4 c5');assert.equal(JSON.stringify(st.rep),labBefore);
+ app.olStart('exam','w_e4');const exLab=app.omState();assert.equal(exLab.queue.length,3);assert.equal(new Set(exLab.queue.map(n=>n.key)).size,3);
+ assert.equal(get('omHint').disabled,true);app.omHint();assert.equal(exLab.helped,false);
+ for(let i=0;i<3;i++){const o=app.omState(),m=new Chess(o.c.fen()).move(o.queue[o.index].children[0].san);app.omMove(m);assert.equal(o.done,true);app.omMove(m);assert.equal(o.results.length,i+1);if(i<2)app.olNext();}
+ assert.equal(st.openingLab.exams.w_e4.best,3);assert.equal(C.trophyFor(st,'opening','opening-lab-w_e4').rank,2);assert.equal(st.rewards.total,labXP);assert.equal(st.pzElo,labElo);assert.equal(JSON.stringify(st.rep),labBefore);
+ app.olNext();assert.equal(app.omState(),null);
+ const node=C.openingLabNodes(Chess,'w_e4',data.REP.w_e4).find(x=>x.side==='w'&&x.prefix.length>=2);
+ st.openingLab.positions[node.key]={n:1,clean:0,box:0,due:0,at:0};app.olStart('review','w_e4');const reviewLab=app.omState();assert.ok(reviewLab.queue.some(x=>x.key===node.key));
+ app.omHint();const mLab=new Chess(reviewLab.c.fen()).move(reviewLab.queue[0].children[0].san);app.omMove(mLab);assert.equal(reviewLab.results[0],false);app.go('home');assert.equal(app.omState(),null);assert.equal(st.openingLab.exams.w_e4.n,1);
  app.launchCoachOpening({rep:'b_e5',i:0});assert.equal(app.openingState().rep,'b_e5');assert.equal(app.openingState().idx,0);app.go('home');
  app.go('ana');app.anaLoadFen(C.START);get('anaOn').checked=true;
  app.eng.run=async(fen,opt)=>({best:'e2e4',depth:20,lines:[{s:{cp:fen===C.START?100:-300},pv:['e2e4'],d:20}]});
@@ -523,7 +537,7 @@ test('V2.8 : navigation conserve les huit destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','coach','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v6\.9/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.0/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -1084,4 +1098,36 @@ test('V4.8 : sauvegardes compatibles, statistiques distinctes et valeurs invalid
  const b={app:'coach-echecs',v:2,profile:null,state:s,games:[]};assert.deepEqual(C.validateBackup(b,Chess).state.tactical,s.tactical);
  const older=C.defaults();delete older.tactical;assert.deepEqual(C.validateBackup({...b,state:older},Chess).state.tactical,C.tacticalDefaults());
  const bad=structuredClone(s);bad.tactical.items.L1.clean=99;assert.throws(()=>C.validateBackup({...b,state:bad},Chess));
+});
+
+test('V4.9 : arbre légal complet, révisions et examens de positions distinctes pour tous les répertoires',()=>{
+ for(const [rep,r] of Object.entries(data.REP)){
+  const nodes=C.openingLabNodes(Chess,rep,r),s=C.defaults();
+  assert.ok(nodes.length);assert.equal(new Set(nodes.map(x=>x.key)).size,nodes.length);
+  for(const node of nodes){const pos=C.openingPosition(Chess,node.prefix,node.prefix.length);assert.ok(pos);assert.equal(pos.c.turn(),node.side);
+   for(const b of node.children){assert.ok(new Chess(pos.c.fen()).move(b.san));assert.ok(b.indices.every(i=>r.lines[i][1].split(' ')[node.prefix.length]===b.san));}}
+  const ex=C.openingLabQueue(nodes,s,r.side,'exam',1e9,()=>.5);assert.equal(ex.length,3);assert.ok(ex.every(x=>x.side===r.side&&x.prefix.length>=2));
+  assert.equal(C.openingLabQueue(nodes,s,r.side,'review',1e9).length,0);
+  assert.ok(C.recordOpeningLab(s,ex[0].key,false,1000));assert.equal(C.openingLabQueue(nodes,s,r.side,'review',1000).length,0);
+  assert.equal(C.openingLabQueue(nodes,s,r.side,'review',3601000)[0].key,ex[0].key);
+  assert.ok(C.recordOpeningLab(s,ex[0].key,true,3601000));assert.equal(C.openingLabQueue(nodes,s,r.side,'review',3601000).length,0);
+ }
+});
+test('V4.9 : données importées, seules les corrections documentées et positions exactes sont retenues',()=>{
+ const game={id:'g-one',side:'w',moves:['e4','e5','a3'],start:C.START},c=new Chess();c.move('e4');c.move('e5');
+ const p={id:'g-one:2',fen:c.fen(),moves:['g1f3'],coachPhase:'op',coachEvidence:{ply:3,played:'a2a3',best:'g1f3',before:75,after:50}};
+ const rows=C.openingGameCorrections(Chess,[p],[game],'w');assert.equal(rows.length,1);assert.equal(rows[0].played,'a3');assert.equal(rows[0].best,'Nf3');
+ assert.equal(C.openingGameCorrections(Chess,[{...p,fen:C.START}],[game],'w').length,0);
+ assert.equal(C.openingGameCorrections(Chess,[{...p,coachEvidence:null}],[game],'w').length,0);
+ assert.equal(C.openingGameCorrections(Chess,[p],[game],'b').length,0);
+ assert.match(C.openingMoveLesson(Chess,C.START,'Nf3').text,/d4, e5/);
+});
+test('V4.9 : révision de la réponse adverse faible, sauvegardes et scores indépendants',()=>{
+ const s=C.defaults(),lines=[['A','e4 e5 Nf3'],['B','e4 c5 Nf3']],key=C.openingLabKey('w_e4',['e4','c5']);
+ assert.ok(C.recordOpeningLab(s,key,false,1000));const a=C.openingMixedReply(Chess,'w_e4',lines,['e4'],s.openingMixed,()=>0,s.openingLab);assert.equal(a.san,'c5');
+ assert.ok(C.recordOpeningLabExam(s,'w_e4',3));assert.ok(C.recordOpeningLabExam(s,'w_e4',2));assert.equal(s.openingLab.exams.w_e4.best,3);
+ assert.equal(C.recordOpeningLabExam(s,'w_e4',4),false);assert.equal(C.recordOpeningLab(s,'__proto__',true),false);assert.deepEqual(s.rep,{});assert.equal(s.rewards.total,0);
+ const b={app:'coach-echecs',v:2,profile:null,state:s,games:[]};assert.deepEqual(C.validateBackup(b,Chess).state.openingLab,s.openingLab);
+ const old=C.defaults();delete old.openingLab;assert.deepEqual(C.validateBackup({...b,state:old},Chess).state.openingLab,C.openingLabDefaults());
+ const bad=structuredClone(s);bad.openingLab.exams.w_e4.best=4;assert.throws(()=>C.validateBackup({...b,state:bad},Chess));
 });
