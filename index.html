@@ -325,9 +325,16 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <h3 id="opName" style="font-size:22px;margin:4px 0 6px"></h3>
         <div class="row" style="justify-content:space-between"><b id="opLineName">Choisis une variante</b><span id="opProgress" class="small mut"></span></div>
         <div class="seg" id="opModes" role="group" aria-label="Mode d’ouverture" style="margin-top:10px">
+          <button data-mode="depth" aria-pressed="true">Selon mon Elo</button>
           <button data-mode="explore" aria-pressed="false">Explorer</button>
-          <button data-mode="train" aria-pressed="true">S’entraîner</button>
+          <button data-mode="train" aria-pressed="false">Ligne d’origine</button>
           <button data-mode="exam" aria-pressed="false">Examen</button>
+        </div>
+        <div id="opDepthPanel" class="opening-depth">
+          <label class="lbl" for="opDepthTarget">Profondeur d’apprentissage</label>
+          <select id="opDepthTarget"><option value="0">Automatique selon mon Elo</option><option value="5">5 coups personnels</option><option value="8">8 coups personnels</option><option value="12">12 coups personnels</option><option value="15">15 coups personnels</option><option value="18">18 coups personnels</option><option value="22">22 coups personnels</option><option value="26">26 coups personnels</option><option value="30">30 coups personnels</option></select>
+          <p id="opDepthInfo" class="small mut" aria-live="polite"></p>
+          <p id="opDepthStage" class="small"></p>
         </div>
       </div>
       <div class="board-toolbar"><span class="board-turn" id="opBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="op" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="opBoard"></div></div>

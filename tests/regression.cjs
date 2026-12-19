@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const C=require('../core.js'),{Chess}=require('../chess.js'),A=require('../academy.js'),D=require('../academy-deep.js'),ST=require('../strategy.js'),EF=require('../finals.js');
-const source=read('app.js'),data=vm.runInNewContext(read('data.js')+';({REP,PUZ,EG,OPENING_GUIDES,OPENING_TRAPS})'),puzzles=JSON.parse(read('puzzles-db.json'));
+const source=read('app.js'),data=vm.runInNewContext(read('data.js')+';({REP,PUZ,EG,OPENING_GUIDES,OPENING_TRAPS,OPENING_DEPTH_LINES})'),puzzles=JSON.parse(read('puzzles-db.json'));
 function memoryStorage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k),map};}
 function context(){
  const a=source;const part=(l,r)=>a.slice(a.indexOf(l),a.indexOf(r,a.indexOf(l)));
@@ -183,6 +183,16 @@ test('Démarrage et navigation dans les huit écrans avec DOM simulé',async()=>
  app.opSelectLine('b_scan',0);let black=app.openingState();while(!black.finished){if(black.c.turn()==='b'&&black.ply<black.moves.length){const m=new Chess(black.c.fen()).move(black.moves[black.ply]);app.opMove(m);}else await new Promise(r=>setTimeout(r,25));}
  assert.ok(st.rep[black.rep+':'+black.line[1]].examAt>0);assert.equal(black.examHits,black.examTotal);assert.equal(st.rewards.total,initialXP);
  app.opSelectLine('b_scan',1);const abandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(abandoned.ply,0);assert.equal(st.rep[abandoned.rep+':'+abandoned.line[1]],undefined);
+ // V5.1: manual depth, first guided, then independent, no changes to legacy stats.
+ app.go('open');app.opSetMode('depth');app.opSelectLine('w_e4',0);
+ get('opDepthTarget').value='12';get('opDepthTarget').onchange();
+ let deep=app.openingState();assert.equal(deep.depth.actual,12);assert.equal(deep.moves.length,23);assert.equal(deep.learn,true);
+ const previousRep=JSON.stringify(st.rep),previousXp=st.rewards.total;
+ const playDepth=async(session)=>{for(let k=0;k<200&&!session.finished;k++){if(session.c.turn()===data.REP[session.rep].side&&session.ply<session.moves.length){const m=new Chess(session.c.fen()).move(session.moves[session.ply]);app.opMove(m);}else await new Promise(r=>setTimeout(r,25));}assert.equal(session.finished,true);};
+ await playDepth(deep);assert.equal(st.openingDepth.records[deep.depth.key].n,1);assert.equal(st.openingDepth.records[deep.depth.key].clean,0);
+ get('opRestart').onclick();deep=app.openingState();assert.equal(deep.learn,false);await playDepth(deep);assert.equal(st.openingDepth.records[deep.depth.key].clean,1);assert.equal(JSON.stringify(st.rep),previousRep);assert.equal(st.rewards.total,previousXp);
+ const deepKey=deep.depth.key;get('opDepthTarget').value='18';get('opDepthTarget').onchange();assert.equal(app.openingState().depth.actual,18);get('opDepthTarget').value='30';get('opDepthTarget').onchange();assert.equal(app.openingState().depth.actual,30);assert.notEqual(app.openingState().depth.key,deepKey);assert.equal(st.openingDepth.records[deepKey].clean,1);
+ app.opSelectLine('b_scan',0);const depthAbandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(depthAbandoned.ply,0);assert.equal(st.openingDepth.records[depthAbandoned.depth.key],undefined);
  app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);
  app.go('end');const endId=vm.runInContext('EG[0].id',ctx);app.egStart(endId);app.egState().assisted=true;app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,1);app.egStart(endId);app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,2);
  // V4.7: questions, partie réelle jusqu'au mat, examen indépendant, moteur invalide.
@@ -537,7 +547,7 @@ test('V2.8 : navigation conserve les huit destinations et la feuille de style lo
  assert.deepEqual(destinations,['home','open','puz','end','ana','academy','coach','progress']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.1/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.2/);
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
 });
@@ -1173,4 +1183,31 @@ test('V5.0 : les 100 cours et leurs 1200 étapes d’origine restent exactement 
  const crypto=require('node:crypto'),hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
  assert.equal(hash(A.lessons.slice(0,100)),'2f40a8eecac56c6e44fba108d60f0fe4cbe16d4eb11052327bb17d67f5971197');
  assert.equal(hash(A.lessons.slice(0,100).map(l=>D.course(l,Chess))),'cce074a5bd15b97ab8de98a238bff6bf2f3c90d376e913acf8e0fcf7759525bd');
+});
+
+test('V5.1 : seuils Elo, réglage manuel, profondeur réellement atteinte par les 84 variantes',()=>{
+ const R=data.REP,E=data.OPENING_DEPTH_LINES;
+ assert.deepEqual([null,799,800,1199,1200,1516,1599,1600,1799,1800,1999,2000,2199,2200,2399,2400,2800].map(C.recommendedOpeningDepth),[8,5,8,8,12,12,12,15,15,18,18,22,22,26,26,30,30]);
+ let n=0;for(const [rep,r] of Object.entries(R))for(const [i,l] of r.lines.entries()){
+  const ext=E[rep][i];assert.equal(ext.base,l[1]);assert.ok(ext.minDepth>=13);
+  const c=new Chess();for(const m of ext.base.split(' ').concat(ext.extension.split(' ')))assert.ok(c.move(m),rep+' '+i+' '+m);
+  const plies=c.history().length;assert.ok(plies>=36&&plies<=60);if(plies<60)assert.ok(c.game_over());n++;
+  for(const wanted of [5,8,12,15,18,22,26,30]){
+   const d=C.openingDepthPlan(Chess,rep,l,r.side,ext,1516,wanted);
+   const available=r.side==='w'?Math.ceil(plies/2):Math.floor(plies/2);assert.equal(d.actual,Math.min(wanted,available));assert.equal(d.moves.length,2*d.actual-(r.side==='w'?1:0));
+   assert.ok(d.moves.slice(0,Math.min(d.moves.length,d.baseLength)).every((m,j)=>m===l[1].split(' ')[j]));
+  }
+ }
+ assert.equal(n,84);
+ const personal=C.openingDepthPlan(Chess,'my_w',['Personnel','e4 e5 Nf3 Nc6'],'w',null,2200);assert.equal(personal.actual,2);assert.equal(personal.wanted,26);assert.equal(personal.extended,false);
+ const broken=C.openingDepthPlan(Chess,'w_e4',R.w_e4.lines[0],'w',{...E.w_e4[0],extension:'Qz9'},2200);assert.equal(broken.extended,false);assert.equal(broken.actual,9);
+});
+test('V5.1 : résultats par longueur indépendants, dates de révision et migration sauvegarde',()=>{
+ const s=C.defaults(),r=data.REP.w_e4,l=r.lines[0],e=data.OPENING_DEPTH_LINES.w_e4[0],a=C.openingDepthPlan(Chess,'w_e4',l,'w',e,700),b=C.openingDepthPlan(Chess,'w_e4',l,'w',e,2200);
+ assert.notEqual(a.key,b.key);const old=JSON.stringify(s.rep);assert.ok(C.recordOpeningDepth(s,a.key,false,1000));assert.equal(s.openingDepth.records[a.key].due,3601000);
+ assert.ok(C.recordOpeningDepth(s,a.key,true,2000));assert.ok(C.recordOpeningDepth(s,a.key,true,3000));assert.equal(s.openingDepth.records[a.key].due,3000+3*864e5);
+ assert.equal(s.openingDepth.records[b.key],undefined);assert.equal(JSON.stringify(s.rep),old);assert.equal(C.recordOpeningDepth(s,'__proto__',true),false);
+ const backup=C.asBackup({profile:null,state:s,pref:C.prefDefaults(),games:[]});assert.deepEqual(C.validateBackup(backup,Chess).state.openingDepth,s.openingDepth);
+ delete backup.state.openingDepth;assert.deepEqual(C.validateBackup(backup,Chess).state.openingDepth,{target:0,records:{}});
+ backup.state.openingDepth={target:100,records:{}};assert.throws(()=>C.validateBackup(backup,Chess),/profondeur/);
 });
