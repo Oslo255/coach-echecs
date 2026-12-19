@@ -884,12 +884,13 @@ function omOverview(){
  $('omOverview').textContent=s?.attempts?s.clean+' / '+s.attempts+' séances surprises sans aide · réponses variées du répertoire sélectionné.':'Joue ton répertoire sans connaître à l’avance la réponse adverse.';
 }
 function omClose(restore=true){
- om=null;$('omPanel').classList.add('hide');$('opAdvanced').classList.remove('hide');$('opStandardLayout').classList.remove('hide');
+ om=null;$('opMyRepDetails').classList.remove('hide');$('omPanel').classList.add('hide');$('opAdvanced').classList.remove('hide');$('opStandardLayout').classList.remove('hide');
  if(restore){openInit();$('opAdvanced').scrollIntoView?.({block:'start'});}
 }
 function omFeedback(kind,msg){setFb('omFeedback',kind,esc(msg));}
 function omRender(){
- if(!om)return;
+ if(!om)return;if(om.lab){olRender(om);return;}
+ $('omTitle').textContent='Ouverture surprise';$('olNext').classList.add('hide');$('olScore').classList.add('hide');$('omHint').classList.remove('hide');$('omReplay').classList.remove('hide');
  $('omName').textContent=REP[om.rep]?.name||om.rep;$('omTurn').textContent=om.done?'Ligne terminée':om.lock?'Réponse adverse…':om.c.turn()===om.side?'À toi de jouer':'L’adversaire joue';
  $('omHistory').textContent=om.prefix.length?'Coups joués : '+om.prefix.join(' '):'';
  $('omHint').disabled=om.done||om.lock||om.c.turn()!==om.side;$('omHint').textContent='Indice '+Math.min(3,om.hints+1)+'/3';
@@ -912,7 +913,7 @@ async function omAdvance(s){
  if(s.c.turn()===s.side){s.lock=false;s.hints=0;omRender();return;}
  s.lock=true;omRender();await sleep(300);
  if(om!==s||view!=='open'||s.done)return;
- const answer=C.openingMixedReply(Chess,s.rep,s.lines,s.prefix,S.openingMixed);
+ const answer=C.openingMixedReply(Chess,s.rep,s.lines,s.prefix,S.openingMixed,Math.random,S.openingLab);
  if(!answer)return omFinish(s);
  const before=s.c.fen(),m=s.c.move(answer.san);if(!m){omClose();return toast('Réponse non disponible.');}
  s.prefix.push(m.san);s.keys.push(answer.key);s.last=m;s.lock=false;
@@ -921,18 +922,18 @@ async function omAdvance(s){
  return omAdvance(s);
 }
 function omMove(mv){
- const s=om;if(!s||view!=='open'||s.done||s.lock||s.c.turn()!==s.side)return;
+ const s=om;if(!s||view!=='open'||s.done||s.lock||s.c.turn()!==s.side)return;if(s.lab)return olMove(s,mv);
  const c=new Chess(s.c.fen()),m=c.move(mv);if(!m)return;
  const branches=C.openingMixedBranches(Chess,s.lines,s.prefix);
- if(!branches.some(b=>b.san===m.san)){s.errors++;omRender();omFeedback('bad',m.san+' ne figure pas dans ce répertoire à cette position. Ce n’est pas forcément une erreur échiquéenne. Essaie une autre ligne.');return;}
- const before=s.c.fen(),played=s.c.move(mv);s.prefix.push(played.san);s.last=played;s.moves++;s.hints=0;
+ if(!branches.some(b=>b.san===m.san)){olTrack(s.rep,s.prefix,false,s);s.errors++;omRender();omFeedback('bad',m.san+' ne figure pas dans ce répertoire à cette position. Ce n’est pas forcément une erreur échiquéenne. Essaie une autre ligne.');return;}
+ olTrack(s.rep,s.prefix,true,s);const before=s.c.fen(),played=s.c.move(mv);s.prefix.push(played.san);s.last=played;s.moves++;s.hints=0;
  $('omExplanation').textContent=played.san+' : '+(C.openingMoveLesson(Chess,before,played.san)?.text||'Coup du répertoire.');
  omFeedback('ok','Coup du répertoire validé.');omRender();return omAdvance(s);
 }
 function omHint(){
- const s=om;if(!s||s.done||s.lock||s.c.turn()!==s.side)return;
+ const s=om;if(!s||s.done||s.lock||s.c.turn()!==s.side||s.lab&&s.mode==='exam')return;
  const branches=C.openingMixedBranches(Chess,s.lines,s.prefix);if(!branches.length)return;
- s.helped=true;s.hints=Math.min(3,s.hints+1);
+ s.helped=true;s.hints=Math.min(3,s.hints+1);if(!s.lab)olTrack(s.rep,s.prefix,false,s);
  if(s.hints===1){const g=OPENING_GUIDES[s.rep];omFeedback('info',g?.goal||'Observe les pièces à développer, le centre et les menaces.');}
  else{
   const c=new Chess(s.c.fen()),m=c.move(branches[0].san);if(!m)return;
@@ -949,7 +950,7 @@ function omFinish(s){
  const R=REP[s.rep],matched=R?.lines.findIndex(l=>l[1]===s.prefix.join(' ')),guide=OPENING_GUIDES[s.rep],trap=OPENING_TRAPS[s.rep];
  const t=C.openingTransition(Chess,s.c.fen(),s.side);
  $('omTransition').innerHTML='<h4>Transition vers le milieu de partie</h4>'+(guide?'<p>'+esc(guide.plans[matched]||guide.goal)+'</p><p class="small"><b>À surveiller :</b> '+esc(guide.risk)+'</p>':'<p class="small">Adapte ton plan à la position obtenue.</p>')+(t?'<p class="small mut">'+esc('Pions centraux : '+(t.centres.join(', ')||'aucun sur d4/e4/d5/e5')+' · colonnes ouvertes : '+(t.open.join(', ')||'aucune')+' · roi : '+t.king)+'</p><ul>'+t.advice.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>':'')+(trap?'<details><summary>Piège illustratif : '+esc(trap.name)+'</summary><p>'+esc(trap.tip)+'</p><p class="small mut">'+esc(trap.moves)+' — exemple distinct, non forcé.</p></details>':'');
- omOverview();
+ omOverview();olOverview();
 }
 function opStyleRender(){
  const style=$('opStyle').value||'auto';opStyleRows=C.openingStylePlan(REP,style,myGames().map(g=>({side:myColor(g),moves:g.m})),mainElo());
@@ -1019,7 +1020,7 @@ function opControls(){
   $('opRestart').textContent=exam?'Recommencer l’examen':'Rejouer';
   $('opNext').textContent=exam?'Variante suivante':'Révision suivante';
   $('opExamScore').textContent=exam&&op.line?('Coups personnels corrects : '+op.examHits+' / '+op.examTotal+' · '+(op.finished?(op.examPassed?'Réussi':'Non réussi'):'Sans aide')):'';
-  opGuideRender();
+  opGuideRender();olTreeRender();olExplain();
   $('opHint').classList.toggle('hide',exam);$('opShow').classList.toggle('hide',exam);
   $('opHint').disabled=$('opShow').disabled=exam||!op.line||op.finished||op.ply>=op.moves?.length||op.c.turn()!==REP[op.rep].side;
 }
@@ -1034,7 +1035,7 @@ function openInit() {
   $('opWhy').textContent=R.mine?(R.verified===true?'Tes propres ouvertures, vérifiées par Stockfish.':'Tes propres ouvertures · vérification à compléter.'):r===recommend?why(op.k):'Répertoire sélectionné manuellement.';
   opBoard.flip(R.side);
   if(!op.line){$('opLibrary').open=true;opBoard.setChess(new Chess());$('opMoves').innerHTML='';}
-  renderOpList();opControls();renderDev(r);renderMyRepCard(r);omOverview();opStyleRender();
+  renderOpList();opControls();renderDev(r);renderMyRepCard(r);omOverview();opStyleRender();olOverview();
 }
 function opSelectRep(rep){
  const k=C.openingGroup(rep);if(!k||!C.openingKeys(REP,k).includes(rep))return false;
@@ -1117,7 +1118,7 @@ function opSetMode(mode){
  if(!['train','explore','exam'].includes(mode)||mode===opMode)return;
  opMode=mode;
  if(PREF.uiMode==='simple'){$('opMovesPanel').open=mode==='explore';$('opGuide').open=mode==='explore';}
- if(op.line){const idx=op.idx;opStart(idx);}else{renderOpList();opControls();}renderDev(curRep());
+ if(op.line){const idx=op.idx;opStart(idx);}else{renderOpList();opControls();}renderDev(curRep());olOverview();
 }
 async function opAuto() {
   const session=op; const side = REP[op.rep].side;
@@ -1132,6 +1133,7 @@ function opMove(mv) {
   const played=new Chess(op.c.fen()).move(mv);const prefix=op.c.history();
   if(opMode==='train'&&played&&played.san!==op.moves[op.ply]){const other=REP[op.rep].lines.findIndex(l=>{const parts=l[1].split(' ');return parts[op.ply]===played.san&&prefix.every((m,i)=>m===parts[i]);});if(other>=0){op.idx=other;op.line=REP[op.rep].lines[other];op.moves=op.line[1].split(' ');op.learn=op.learn||box(op.rep,other)===0;renderOpList();}}
   const exp = new Chess(op.c.fen()).move(op.moves[op.ply]);
+  if(opMode==='train'&&played)olTrack(op.rep,prefix,!op.learn&&played.san===exp?.san,op);
   if (exp && exp.from === mv.from && exp.to === mv.to && (exp.promotion || undefined) === (mv.promotion || undefined)) {
     const m = op.c.move(mv); op.ply++; if(opMode==='exam')op.examHits++; opBoard.setChess(op.c, m,op.rep.startsWith('my_')?'repertoire':'book'); opMovesRender();
     setFb('opFb', 'ok', '✓ ' + esc(m.san) + (op.ply < op.moves.length ? ' — continue' : ''));
@@ -1168,7 +1170,7 @@ function opDone() {
   const xp=bump('ln',{id:k,eligible:good});
   if(earned&&lastBumpSaved)announceTrophy('opening',k);
   setFb('opFb', good ? 'ok' : 'info', good ? `Ligne terminée sans faute ✓ Prochaine révision dans ${days} jour${days > 1 ? 's' : ''}.${xp?' +'+xp+' XP':''}${earned&&lastBumpSaved?' · 🏆 Trophée or !':''}` : `Ligne terminée avec ${op.errs} erreur${op.errs > 1 ? 's' : ''} : elle reviendra vite.`);
-  opBoard.arrows([]);renderOpList();opControls();
+  opBoard.arrows([]);renderOpList();opControls();olOverview();
 }
 $('opSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C.openingKeys(REP,b.dataset.k).length)return;resetOpening(b.dataset.k);openInit();});
 $('opRepSelect').onchange=()=>opSelectRep($('opRepSelect').value);
@@ -1186,13 +1188,124 @@ $('opBackLibrary').onclick=e=>{e.preventDefault();$('opLibrary').open=true;$('op
 $('opAnalyse').onclick=()=>{if(opMode==='explore'&&op.line){anaLoadFen(op.c.fen());go('ana');}};
 $('opNext').onclick=()=>{if(opMode!=='exam')return opStart();if(!op.line)return opStart();const list=opResults(),at=list.findIndex(x=>op.rep===x.rep&&op.idx===x.i);const next=list[at+1];if(next)opSelectLine(next.rep,next.i);else toast('Aucune autre variante dans cette liste.');};
 $('opRestart').onclick=()=>{if(op.line)opStart(op.idx);};
-$('opHint').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.sel=t.from;opBoard.render();setFb('opFb','info','Indice : la pièce à jouer est sélectionnée.');};
-$('opShow').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.arrows([{from:t.from,to:t.to}]);setFb('opFb','info','Le coup du répertoire est '+esc(t.san)+'. À toi de le jouer.');};
+$('opHint').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.sel=t.from;opBoard.render();setFb('opFb','info','Indice : la pièce à jouer est sélectionnée.');};
+$('opShow').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.arrows([{from:t.from,to:t.to}]);setFb('opFb','info','Le coup du répertoire est '+esc(t.san)+'. À toi de le jouer.');};
 $('opChange').onclick=()=>{
  const pre=C.openingKeys(REP,op.k),cur=curRep(),auto=chooseRep().sel[op.k];
  showGen('Choisir le répertoire',`<p class="small mut">Recommandé : <b>${esc(REP[auto].name)}</b></p><div style="display:grid;gap:8px">`+pre.map(k=>`<button class="ln" data-rep="${esc(k)}"><span class="nm">${esc(REP[k].name)}<span class="sb">${REP[k].lines.length} lignes</span></span>${k===cur?'✓':''}</button>`).join('')+'</div>');
  $('genB').onclick=e=>{const b=e.target.closest('[data-rep]');if(b){closeGen();opSelectRep(b.dataset.rep);}};
 };
+
+/* V4.9 : arbre par chemins, révisions ciblées et tests sur positions de répertoire. */
+function olTrack(rep,prefix,clean,session){
+ const key=C.openingLabKey(rep,prefix),tracked=session.tracked||(session.tracked=new Set());
+ if(tracked.has(key))return;tracked.add(key);
+ const old=S.openingLab.positions[key];
+ if(!C.recordOpeningLab(S,key,clean))return;
+ if(!save()){if(old)S.openingLab.positions[key]=old;else delete S.openingLab.positions[key];toast('Révision non enregistrée.');}
+}
+function olTreeRender(){
+ const visible=opMode==='explore'&&!!op.line;
+ $('opTree').classList.toggle('hide',!visible);
+ if(!visible){$('opTreeBody').innerHTML='';return;}
+ const R=REP[op.rep],steps=op.moves.slice(0,op.ply),html=[];
+ for(let depth=0;depth<=steps.length;depth++){
+  const prefix=steps.slice(0,depth),branches=C.openingBranches(R.lines,prefix);
+  if(!branches.length){html.push('<p class="small mut">Fin de variante.</p>');break;}
+  html.push('<div class="ol-tree-level"><span class="small mut">'+(Math.floor(depth/2)+1)+(depth%2?'… Noirs':'. Blancs')+'</span><div class="ol-tree-branches">'+branches.map(b=>{
+   const selected=steps[depth]===b.san,idx=b.indices.includes(op.idx)?op.idx:b.indices[0],n=b.indices.length;
+   return '<button class="btn sm '+(selected?'':'sec')+'" data-tree-i="'+idx+'" data-tree-ply="'+(depth+1)+'" aria-pressed="'+selected+'">'+esc(b.san)+' <span class="tiny">('+n+')</span></button>';
+  }).join('')+'</div></div>');
+ }
+ $('opTreeBody').innerHTML=html.join('');
+}
+function olTreeJump(i,ply){
+ if(opMode!=='explore'||!op.line||!Number.isInteger(i)||!Number.isInteger(ply))return;
+ const line=REP[op.rep].lines[i];if(!line)return;
+ const moves=line[1].split(' '),prefix=op.moves.slice(0,ply-1);
+ if(ply<1||ply>op.ply+1||!prefix.every((m,j)=>moves[j]===m))return;
+ op.idx=i;op.line=line;op.moves=moves;opSeek(ply);renderOpList();$('opTreeBody').querySelector?.('[data-tree-i=+i+][data-tree-ply=+ply+]')?.focus?.({preventScroll:true});
+}
+function olExplain(){
+ const visible=opMode!=='exam'&&op.line&&op.ply>0;
+ $('opMoveExplain').classList.toggle('hide',!visible);
+ if(!visible){$('opMoveExplain').textContent='';return;}
+ const hist=op.c.history(),last=hist.at(-1),prev=C.openingPosition(Chess,hist,hist.length-1);
+ const fact=prev&&C.openingMoveLesson(Chess,prev.c.fen(),last);
+ $('opMoveExplain').textContent=fact?fact.san+' — '+fact.text:'';
+}
+const olNodeCache=new Map();
+function olNodes(rep,R){const fingerprint=R.lines.map(l=>l[1]).join('|'),old=olNodeCache.get(rep);if(old?.fingerprint===fingerprint)return old.nodes;const nodes=C.openingLabNodes(Chess,rep,R);olNodeCache.set(rep,{fingerprint,nodes});return nodes;}
+function olOverview(){
+ const rep=curRep(),R=REP[rep],nodes=olNodes(rep,R),now=Date.now();
+ const due=C.openingLabQueue(nodes,S,R.side,'review',now).length,stat=S.openingLab.exams[rep];
+ $('olOverview').textContent=(due?(due===5?'Au moins 5':due)+' position'+(due>1?'s':'')+' à réviser':'Aucune position à réviser pour le moment')+' · '+(stat?'Meilleur examen : '+stat.best+'/3':'Examen : pas encore tenté');
+ $('olReview').disabled=!due;$('olExam').disabled=nodes.filter(n=>n.side===R.side&&n.prefix.length>=2).length<3;
+ olCorrections();
+}
+let olPersonal=[];
+function olCorrections(){
+ $('olPersonal').classList.toggle('hide',opMode==='exam');if(opMode==='exam'){$('olErrors').innerHTML='';return;}
+ const r=curRep(),R=REP[r],mg=myGames().map(g=>({id:g.id,side:myColor(g),moves:g.m,start:g.start,date:g.d,opp:myColor(g)==='w'?g.b:g.w}));
+ olPersonal=C.openingGameCorrections(Chess,S.mine,mg,R.side);
+ $('olErrors').innerHTML=olPersonal.length?olPersonal.map((x,i)=>'<div class="ci-row"><b>'+esc(x.game.opp||'Partie importée')+' · '+esc(x.game.date||'')+' · coup '+Math.ceil(x.p.coachEvidence.ply/2)+'</b><span>'+esc(x.played)+' : indice pédagogique −'+Math.round(x.loss)+'/100 (analyse enregistrée)</span><button class="btn sm sec" data-ol-correction="'+i+'">Corriger cette position</button></div>').join(''):'<p class="small mut">Aucune erreur d’ouverture documentée pour cette couleur. Analyse tes parties importées pour créer des corrections. Un coup hors répertoire n’est pas nécessairement mauvais.</p>';
+}
+function olStart(mode,rep=curRep()){
+ if(!['review','exam'].includes(mode)||!REP[rep])return;
+ const R=REP[rep],nodes=olNodes(rep,R),queue=C.openingLabQueue(nodes,S,R.side,mode);
+ if(!queue.length||mode==='exam'&&queue.length<3){toast('Pas assez de positions disponibles.');return;}
+ if(op.line&&!op.finished&&opMode!=='explore')resetOpening();
+ om={lab:true,mode,rep,side:R.side,queue,index:0,results:[],unsaved:false};
+ $('opDevCard').classList.add('hide');$('opMyRepDetails').classList.add('hide');
+ $('omPanel').classList.remove('hide');$('opAdvanced').classList.add('hide');$('opStandardLayout').classList.add('hide');
+ $('omPanel').scrollIntoView?.({block:'start'});olLoad(om);
+}
+function olLoad(s){
+ const node=s.queue[s.index],pos=C.openingPosition(Chess,node.prefix,node.prefix.length);
+ if(!pos||pos.c.turn()!==s.side){omClose();return;}
+ Object.assign(s,{c:pos.c,prefix:node.prefix.slice(),last:pos.last,done:false,correct:false,lock:false,helped:false,hints:0,errors:0,lines:REP[s.rep].lines});
+ $('omExplanation').textContent='';olRender(s);omFeedback('info','Trouve une réponse de ton répertoire dans cette position.');
+}
+function olRender(s){
+ $('omTitle').textContent=s.mode==='exam'?'Examen de maîtrise':'Révision de positions';
+ $('omName').textContent=REP[s.rep].name+' · '+(s.index+1)+' / '+s.queue.length;
+ $('omTurn').textContent=s.done?'Position terminée':'À toi de jouer';
+ $('omHistory').textContent='Précédents : '+s.prefix.join(' ');
+ $('omHint').classList.toggle('hide',s.mode==='exam');$('omHint').disabled=s.mode==='exam'||s.done;
+ $('omHint').textContent='Indice';$('omReplay').classList.add('hide');$('omContinue').classList.add('hide');$('omTransition').classList.add('hide');
+ $('olNext').classList.toggle('hide',!s.done);$('olNext').textContent=s.results.length===s.queue.length?'Terminer':'Position suivante';
+ $('olScore').classList.remove('hide');$('olScore').textContent=s.results.length+' / '+s.queue.length+' terminées · '+s.results.filter(Boolean).length+' sans aide';
+ omBoard.flip(s.side);omBoard.setChess(s.c,s.last,s.done&&s.correct?'solution':null);
+}
+function olMove(s,mv){
+ if(om!==s||s.done||s.lock||view!=='open')return;
+ const before=s.c.fen(),m=new Chess(before).move(mv);if(!m)return;
+ const node=s.queue[s.index],correct=node.children.some(b=>b.san===m.san);
+ if(correct){s.last=s.c.move(mv);s.prefix.push(m.san);}
+ const clean=correct&&!s.helped;s.correct=correct;s.done=true;s.results.push(clean);
+ const old=JSON.parse(JSON.stringify(S.openingLab)),trophies=JSON.parse(JSON.stringify(S.trophies));
+ const stored=C.recordOpeningLab(S,node.key,clean);
+ const finished=s.results.length===s.queue.length,score=s.results.filter(Boolean).length;
+ let earned=false;
+ if(stored&&!s.unsaved&&finished&&s.mode==='exam'&&C.recordOpeningLabExam(S,s.rep,score)&&score===3)earned=C.unlockTrophy(S,'opening','opening-lab-'+s.rep,'Maîtrise · '+REP[s.rep].name,2);
+ const saved=stored&&save();
+ if(!saved){s.unsaved=true;S.openingLab=old;S.trophies=trophies;}else if(earned)announceTrophy('opening','opening-lab-'+s.rep);
+ olRender(s);
+ const expected=node.children.map(b=>b.san).join(', ');
+ omFeedback(correct?'ok':'info',(correct?'Réponse du répertoire validée.':'Ce coup est légal, mais hors répertoire. Réponses possibles : '+expected+'.')+(finished?' Bilan : '+score+'/'+s.queue.length+' sans aide.':'')+(!saved?' Résultat non enregistré.':''));
+ $('omExplanation').textContent=correct?C.openingMoveLesson(Chess,before,m.san)?.text||'':C.openingMoveLesson(Chess,before,node.children[0].san)?.text||'';
+}
+function olNext(){
+ const s=om;if(!s?.lab||!s.done)return;
+ if(s.results.length===s.queue.length){omClose();return;}
+ s.index++;olLoad(s);
+}
+$('olNext').onclick=olNext;$('olReview').onclick=()=>olStart('review');$('olExam').onclick=()=>olStart('exam');
+$('olTreeOpen').onclick=()=>{opSetMode('explore');if(!op.line)opStart(0);$('opTree').open=true;$('opTree').scrollIntoView?.({block:'nearest'});};
+$('opTreeRoot').onclick=()=>opSeek(0);
+$('opTreeBody').addEventListener('click',e=>{const b=e.target.closest('[data-tree-i]');if(b)olTreeJump(+b.dataset.treeI,+b.dataset.treePly);});
+$('olErrors').addEventListener('click',e=>{const b=e.target.closest('[data-ol-correction]'),p=b&&olPersonal[+b.dataset.olCorrection]?.p;if(p){go('coach');ciStart(p);}});
+$('olAnalyze').onclick=()=>openPersonal('op');
 
 /* ---------- Problèmes ---------- */
 const THEMES = [['all', 'Tous'], ['weak', 'Mes points faibles'], ['review','À revoir'], ['mate2', 'Mat en 2'], ['mate3', 'Mat en 3+'], ['fork', 'Fourchette'], ['disc', 'Découverte'], ['sac', 'Sacrifice'], ['promo', 'Promotion'], ['end', 'Finale'], ['mat', 'Gain de matériel'], ['master', 'Parties de maîtres']];
@@ -2221,7 +2334,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.8 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.9 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2550,6 +2663,7 @@ function migrateTrophies(){
  for(const e of EF.lessons){const r=S.finalCourse.lessons[e.id];if(r?.wins)changed=C.unlockTrophy(S,'final',e.id,e.name,r.clean?2:1,null)||changed;}
  for(const [level,r] of Object.entries(S.finalCourse.exams))if(r.best===4)changed=C.unlockTrophy(S,'final','final-exam-'+level,'Examen finales · '+EF.levels[level],2,null)||changed;
  for(const [mode,r] of Object.entries(S.tactical.sessions))if(r.best>=3)changed=C.unlockTrophy(S,'tactical','tactical-'+mode,tcLabels[mode],r.best===5?2:1,null)||changed;
+ for(const [rep,r] of Object.entries(S.openingLab.exams))if(r.best===3&&REP[rep])changed=C.unlockTrophy(S,'opening','opening-lab-'+rep,'Maîtrise · '+REP[rep].name,2,null)||changed;
  if(changed)save();
 }
 function renderTrophies(){
