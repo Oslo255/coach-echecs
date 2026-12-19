@@ -136,7 +136,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   </div>
   <div id="dashCoach" class="card coach-focus" aria-labelledby="coachTitle">
     <div class="coach-head"><div><h3 id="coachTitle">Ton coach du jour</h3></div><span class="coach-mark" aria-hidden="true">♞</span></div>
-    <p id="coachReason" class="small"></p><details class="coach-more"><summary>Diagnostic et corrections personnelles</summary>
+    <p id="coachReason" class="small"></p><button id="coachHomeOpen" class="btn sm">Ouvrir mon coach</button><details class="coach-more"><summary>Diagnostic et corrections personnelles</summary>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><div class="coach-habits"><h4>Habitudes à travailler</h4><p class="small" id="coachHabits"></p><button class="btn sm sec hide" id="coachHabitLesson">Leçon conseillée</button></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div></details>
   </div>
   <details class="card week-panel ui-disclosure" id="weekPanel" data-full-open><summary id="weekTitle">Mon programme de la semaine <span class="small mut" id="weekSubtitle"></span></summary>
@@ -443,7 +443,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
 </style>
 <section id="v-ana" class="view hide">
   <div class="sect-h"><h2>Analyse</h2><span class="small mut" id="anaDepth"></span></div>
-  <div class="analysis-start"><button class="btn sec" id="anaGames">Mes parties</button><button class="btn" id="anaVs">Jouer contre Stockfish</button></div>
+  <div class="analysis-start"><button class="btn sec" id="anaGames">Mes parties</button><button class="btn" id="anaVs">Jouer contre Stockfish</button><button class="btn sec" id="anaCoachOpen">Coach interactif</button></div>
   <div class="play">
     <div>
       <div class="evalbar"><i id="anaBar"></i></div>
@@ -548,6 +548,53 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><div id="acExamCorrections" class="hide"></div><button id="acResultAgain" class="btn sm sec">Refaire le cours</button><button id="acResultBack" class="btn sm">Retour à l'académie</button></div>
   </div>
 </section>
+<section id="v-coach" class="view hide" aria-label="Coach interactif">
+  <div class="sect-h"><h2>Mon coach</h2><button id="ciAnalysis" class="btn sm sec">Analyse</button></div>
+  <div class="card ci-intro">
+    <h3 id="ciGreeting">Ton entraînement personnalisé</h3>
+    <p id="ciRecommendation" class="small"></p>
+    <div class="ci-actions">
+      <button id="ciUnderstand" class="btn sec">Comprendre un coup</button>
+      <button id="ciTrain" class="btn">M’entraîner</button>
+      <button id="ciCorrect" class="btn sec">Corriger mes erreurs</button>
+      <button id="ciProgressGo" class="btn sec">Ma progression</button>
+    </div>
+    <details class="ui-disclosure"><summary>Préférences du coach</summary>
+      <label class="field">Niveau des explications<select id="ciLevel"><option value="auto">Automatique selon mon Elo</option><option value="beginner">Débutant</option><option value="intermediate">Intermédiaire</option><option value="advanced">Avancé</option></select></label>
+      <label class="ci-voice"><input type="checkbox" id="ciVoice"> Coach vocal en français</label>
+      <p class="tiny mut" id="ciVoiceStatus"></p>
+    </details>
+  </div>
+  <div id="ciQueue" class="card hide" aria-labelledby="ciQueueTitle">
+    <h3 id="ciQueueTitle">Mes corrections</h3>
+    <p class="small mut" id="ciQueueSummary"></p>
+    <label class="field">Afficher<select id="ciFilter"><option value="ready">Nouvelles et à revoir</option><option value="all">Toutes</option></select></label>
+    <div id="ciQueueList" class="ci-list"></div>
+    <button class="btn sec sm" id="ciImport">Analyser mes parties</button>
+  </div>
+  <div id="ciPractice" class="card hide">
+    <div class="row"><h3 id="ciPracticeTitle">Position</h3><span id="ciCounter" class="small mut"></span></div>
+    <p id="ciPositionInfo" class="small"></p>
+    <div class="board-toolbar"><span class="board-turn" id="ciBoardTurn">Trait —</span></div>
+    <div class="bwrap ci-board-wrap"><div id="ciBoard"></div></div>
+    <p class="small mut" id="ciLine"></p>
+    <div id="ciFeedback" class="fb info" role="status" aria-live="polite"></div>
+    <div class="ci-actions"><button id="ciHint" class="btn sec">Indice</button><button id="ciRetry" class="btn sec">Recommencer</button><button id="ciNext" class="btn hide">Autre position</button><button id="ciAskShow" class="btn sec">Question au coach</button></div>
+    <div id="ciDialog" class="hide ci-dialog">
+      <h4>Que veux-tu comprendre ?</h4>
+      <div id="ciQuestions" class="ci-questions"></div>
+      <div class="fb info" id="ciAnswer" role="status" aria-live="polite">Choisis une question.</div>
+    </div>
+  </div>
+  <div class="card ci-profile" id="ciProfile">
+    <h3>Ma progression avec le coach</h3>
+    <p class="small mut">Résultats sur tes positions travaillées, pas une estimation de ton niveau général.</p>
+    <div id="ciStats" class="ci-list"></div>
+    <h4>Mes trophées du coach</h4><div id="ciBadges" class="ci-list"></div>
+    <p class="tiny mut">Un trophée est gagné après trois positions différentes d’un thème, chacune réussie sans aide lors de deux séances espacées. Les trophées restent acquis.</p>
+  </div>
+  <div class="card"><h3>Partie accompagnée</h3><p class="small">Joue contre Stockfish avec les conseils activés. Aucun conseil pendant une partie en ligne contre un joueur.</p><button id="ciGuidedGame" class="btn">Jouer avec le coach</button></div>
+</section>
 </main>
 <!-- ======== NAVIGATION ======== -->
 <style>
@@ -562,9 +609,9 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
   <button data-v="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg><span class="nav-wide">Ouvertures</span><span class="nav-narrow">Apprendre</span></button>
   <button data-v="puz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span class="nav-wide">Problèmes</span><span class="nav-narrow">Exercices</span></button>
   <button data-v="end" class="nav-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg>Finales</button>
-  <button data-v="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Analyse</button>
+  <button data-v="ana" class="nav-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>Analyse</button>
   <button data-v="academy" class="nav-secondary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg>Académie</button>
-  <button data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-3m4 3V9m4 6V5"/></svg><span class="nav-wide">Progression</span><span class="nav-narrow">Suivi</span></button>
+  <button data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/><path d="M9 10h6m-6 4h3"/></svg>Coach</button><button data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-3m4 3V9m4 6V5"/></svg><span class="nav-wide">Progression</span><span class="nav-narrow">Suivi</span></button>
 </nav>
 
 <!-- ======== FENÊTRES ======== -->
