@@ -1961,7 +1961,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 3.9 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.0 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2024,21 +2024,24 @@ addEventListener('storage',e=>{if(e.key===null||e.key==='cc_bundle_v2'||['cc_pro
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelLiveAnalysis();if(ana.vs)vsPause(true);}else if(view==='ana')anaRefresh();});
 
 /* ---------- Académie, leçons interactives hors ligne ---------- */
-const A=CoachAcademy,AC_LEVELS=['','Débutant','Intermédiaire','Avancé'];
+const A=CoachAcademy,D=CoachAcademyDeep,AC_LEVELS=['','Débutant','Intermédiaire','Avancé'];
 let acFilter='all',ac=null;
-const acBoard=new Board($('acBoard'),{canMove:()=>view==='academy'&&!!ac&&!ac.finished&&!ac.answered&&(ac.mode==='exam'?ac.questions[ac.step]?.kind==='board':ac.step<2),color:()=>ac?.c?.turn(),onMove:acMove});
+const acBoard=new Board($('acBoard'),{canMove:()=>view==='academy'&&!!ac&&!ac.finished&&!ac.answered&&(ac.mode==='exam'?ac.questions[ac.step]?.kind==='board':['board','sequence'].includes(ac.steps[ac.step]?.kind)),color:()=>ac?.c?.turn(),onMove:acMove});
 const acProgress=()=>S.academy||{};
 const acCompleted=()=>A.lessons.filter(l=>acProgress()[l.id]?.attempts).length;
 const acPassed=()=>A.lessons.filter(l=>acProgress()[l.id]?.best===3).length;
-const acPath=()=>A.learningPath(acProgress(),mainElo(),C.coachInsights(S),S.academyPath);
+const acDeep=()=>S.academyDeep||{};
+const acDeepPassed=()=>A.lessons.filter(l=>acDeep()[l.id]?.best===D.TOTAL).length;
+const acDeepProgress=()=>Object.fromEntries(Object.entries(acDeep()).map(([id,p])=>[id,{...p,best:p.best===D.TOTAL?3:p.best>=8?2:p.best>0?1:0}]));
+const acPath=()=>A.learningPath(acDeepProgress(),mainElo(),C.coachInsights(S),S.academyPath);
 const acRecommend=()=>acPath()[0]||null;
 function renderAcademyHome(){
- const rec=acRecommend();$('academyHomeProgress').textContent=acPassed()+' / '+A.lessons.length+' compétences validées';
+ const rec=acRecommend();$('academyHomeProgress').textContent=acPassed()+' / '+A.lessons.length+' compétences validées · '+acDeepPassed()+' approfondies';
  $('academyHomeRec').textContent=rec?'Conseillé : '+rec.title:'Aucun cours restant dans ton parcours. Tu peux modifier tes choix ou réviser.';
  $('academyHomeGo').onclick=()=>{ac=null;go('academy');};
 }
 function renderAcademy(){
- $('acTotal').textContent=acCompleted()+' terminées · '+acPassed()+' / '+A.lessons.length+' validées';
+ $('acTotal').textContent=acCompleted()+' terminées · '+acDeepPassed()+' / '+A.lessons.length+' approfondies';
  $('acCatalog').classList.toggle('hide',!!ac);$('acLesson').classList.toggle('hide',!ac);
  if(ac){renderAcStep();return;}
  const path=acPath(),rec=path[0],elo=mainElo(),level=S.academyPath.level==='auto'?A.suggestedLevel(elo):Number(S.academyPath.level);
@@ -2047,67 +2050,78 @@ function renderAcademy(){
  $('acExamList').innerHTML=[1,2,3].map(lv=>{const courses=A.lessons.filter(l=>l.level===lv),n=courses.filter(l=>acProgress()[l.id]?.best===3).length,e=S.academyExams[lv];return `<button class="ac-card ${e?.best>=8?'passed':''}" data-exam="${lv}"><b>${AC_LEVELS[lv]} · ${e?.best>=8?'✓ Réussi':'Examen'}</b><span class="ac-state">${n}/${courses.length} cours validés · ${e?'Meilleur score : '+e.best+'/10':'Non passé'} · ${n===courses.length?'Prêt à réviser':'Accessible à tout moment'}</span></button>`;}).join('');
  $('acLevel').textContent='Parcours conseillé : '+AC_LEVELS[level]+(elo?' · Elo Chess.com '+elo:' · niveau estimé par défaut');
  $('acRecTitle').textContent=rec?rec.title:'Parcours terminé ou aucun cours correspondant';
- $('acRecText').textContent=rec?AC_LEVELS[rec.level]+' · Deux positions à jouer et une question de compréhension.':'Modifie ton parcours ou rejoue un cours à tout moment. Les niveaux sont indicatifs.';
+ $('acRecText').textContent=rec?AC_LEVELS[rec.level]+' · 12 étapes · 6 questions · 10 à 14 coups à jouer · environ 6 à 10 min.':'Modifie ton parcours ou rejoue un cours à tout moment. Les niveaux sont indicatifs.';
  $('acRecGo').disabled=!rec;$('acRecGo').onclick=()=>{if(rec)acStart(rec.id);};
- $('acProgress').textContent=acPassed()+' / '+A.lessons.length;$('acProgressBar').style.width=(100*acPassed()/A.lessons.length)+'%';$('acProgressTrack').setAttribute('aria-valuenow',acPassed());$('acProgressTrack').setAttribute('aria-valuemax',A.lessons.length);
+ $('acProgress').textContent=acDeepPassed()+' / '+A.lessons.length;$('acProgressBar').style.width=(100*acDeepPassed()/A.lessons.length)+'%';$('acProgressTrack').setAttribute('aria-valuenow',acDeepPassed());$('acProgressTrack').setAttribute('aria-valuemax',A.lessons.length);
  $('acFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===acFilter)));
- const groups=A.catalog(acProgress(),{level:acFilter,category:$('acCategory').value,status:$('acStatus').value,query:$('acSearch').value});
+ const groups=A.catalog(acDeepProgress(),{level:acFilter,category:$('acCategory').value,status:$('acStatus').value,query:$('acSearch').value});
  const count=groups.reduce((n,g)=>n+g.groups.reduce((m,c)=>m+c.lessons.length,0),0);
  $('acCount').textContent=count+' leçon'+(count!==1?'s':'')+' affichée'+(count!==1?'s':'')+' sur '+A.lessons.length;
  const expanded=new Set(Array.from($('acList').querySelectorAll('details.ac-group[open]'),el=>el.dataset.level));
  const filtered=acFilter!=='all'||$('acCategory').value!=='all'||$('acStatus').value!=='all'||!!$('acSearch').value.trim();
- $('acList').innerHTML=groups.map(g=>`<details class="card ui-disclosure ac-group" data-level="${g.level}"${PREF.uiMode==='full'||filtered||expanded.has(String(g.level))?' open':''}><summary>${AC_LEVELS[g.level]} · ${g.groups.reduce((n,c)=>n+c.lessons.length,0)} leçons</summary>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acProgress()[l.id];return `<button class="ac-card ${p?.best===3?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===3?'✓ Validé · 3/3':p?'Terminé · à revoir · '+p.best+'/3':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</details>`).join('')||'<p class="small mut">Aucune leçon ne correspond aux filtres.</p>';
+ $('acList').innerHTML=groups.map(g=>`<details class="card ui-disclosure ac-group" data-level="${g.level}"${PREF.uiMode==='full'||filtered||expanded.has(String(g.level))?' open':''}><summary>${AC_LEVELS[g.level]} · ${g.groups.reduce((n,c)=>n+c.lessons.length,0)} leçons</summary>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acDeep()[l.id],legacy=acProgress()[l.id];return `<button class="ac-card ${p?.best===D.TOTAL?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===D.TOTAL?'✓ Approfondi · 12/12':p?'À revoir · '+p.best+'/12':legacy?.best===3?'✓ Déjà validé · parcours approfondi à faire':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</details>`).join('')||'<p class="small mut">Aucune leçon ne correspond aux filtres.</p>';
 
 }
 function acStart(id){
  const lesson=A.lessons.find(l=>l.id===id);if(!lesson)return;
- ac={lesson,step:0,score:0,independent:true,answered:false,finished:false,feedback:'',c:new Chess(lesson.tasks[0].fen)};
+ ac={lesson,steps:D.course(lesson,Chess),ply:0,step:0,score:0,independent:true,answered:false,finished:false,feedback:'',c:new Chess(lesson.tasks[0].fen)};
  renderAcademy();window.scrollTo(0,0);
 }
 function acFeedback(kind,msg){ac.feedback=msg;ac.feedbackKind=kind;setFb('acFeedback',kind,esc(msg));$('acFeedback').classList.add('ac-feedback');}
 function renderAcStep(){
  if(ac.mode==='exam')return renderAcExam();
  $('acExamCorrections').classList.add('hide');$('acResultAgain').textContent='Refaire le cours';
- const l=ac.lesson,boardStep=ac.step<2; $('acTitle').textContent=l.title;$('acTheory').textContent=l.theory;
+ const l=ac.lesson,step=ac.steps[ac.step],total=ac.steps.length,seq=step.kind==='sequence',boardStep=step.kind!=='quiz';
+ $('acTitle').textContent=l.title;$('acTheory').textContent=l.theory+' Durée indicative : 6 à 10 min. Prends le temps de calculer avant chaque coup.';
  $('acPractice').classList.toggle('hide',ac.finished);$('acResult').classList.toggle('hide',!ac.finished);
- if(ac.finished){$('acResultTitle').textContent=ac.score===3?'Compétence validée !':'Cours terminé';$('acResultScore').textContent=ac.score+' / 3 réponses autonomes';$('acResultText').textContent=ac.score===3?'Les trois réponses ont été trouvées sans erreur ni indice.':'Refais le cours sans erreur ni indice pour valider cette compétence.';if(ac.trophy&&ac.saved)$('acResultText').textContent+=ac.score===3?' 🏆 Trophée or obtenu !':' 🥈 Trophée argent obtenu !';if(!ac.saved)$('acResultText').textContent+=' Progression non enregistrée sur cet appareil.';return;}
- $('acStepLabel').textContent=(ac.step+1)+' / 3 · '+(boardStep?'Position à jouer':'Question');
- $('acScore').textContent=ac.score+' / 3';$('acStepBar').innerHTML=[0,1,2].map(i=>'<i class="'+(i<=ac.step?'on':'')+'"></i>').join('');
- $('acQuestion').textContent=boardStep?l.tasks[ac.step].prompt:l.quiz.prompt;
+ if(ac.finished){$('acResultTitle').textContent=ac.score===total?'Compétence approfondie !':'Cours terminé';$('acResultScore').textContent=ac.score+' / '+total+' étapes autonomes';$('acResultText').textContent=ac.score===total?'Toutes les étapes ont été réussies sans erreur ni indice.':'Refais le cours sans erreur ni indice pour valider le parcours approfondi.';if(ac.trophy&&ac.saved)$('acResultText').textContent+=ac.score===total?' 🏆 Trophée or obtenu !':' 🥈 Trophée argent obtenu !';if(!ac.saved)$('acResultText').textContent+=' Progression non enregistrée sur cet appareil.';return;}
+ const turns=seq?Math.ceil(step.line.length/2):0;
+ $('acStepLabel').textContent=(ac.step+1)+' / '+total+' · '+(seq?'Variante guidée · coup '+Math.min(turns,Math.floor(ac.ply/2)+1)+'/'+turns:boardStep?'Position à jouer':'Question');
+ $('acScore').textContent=ac.score+' / '+total;$('acStepBar').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i<=ac.step?'on':'')+'"></i>').join('');
+ $('acQuestion').textContent=seq?(ac.answered?step.goal:step.prompts[Math.floor(ac.ply/2)]):boardStep?step.task.prompt:step.quiz.prompt;
  $('acBoardWrap').classList.toggle('hide',!boardStep);$('acQuiz').classList.toggle('hide',boardStep);
- $('acHint').classList.toggle('hide',!boardStep);$('acHint').disabled=ac.answered;$('acNext').disabled=!ac.answered;$('acNext').textContent=ac.step===2?'Terminer':'Continuer';
- if(boardStep){acBoard.flip(l.tasks[ac.step].fen.split(' ')[1]);acBoard.setChess(ac.c);}
- else $('acQuiz').innerHTML=l.quiz.choices.map((x,i)=>'<button data-answer="'+i+'"'+(ac.answered?' disabled':'')+'>'+esc(x)+'</button>').join('');
- setFb('acFeedback',ac.feedbackKind||'info',esc(ac.feedback||(boardStep?'Joue le coup demandé sur l’échiquier.':'Choisis une réponse.')));$('acFeedback').classList.add('ac-feedback');
+ $('acHint').classList.toggle('hide',!boardStep);$('acHint').disabled=ac.answered;$('acNext').disabled=!ac.answered;$('acNext').textContent=ac.step===total-1?'Terminer':'Continuer';
+ if(boardStep){acBoard.flip((seq?step.fen:step.task.fen).split(' ')[1]);acBoard.setChess(ac.c);}
+ else $('acQuiz').innerHTML=step.quiz.choices.map((x,i)=>'<button data-answer="'+i+'"'+(ac.answered?' disabled':'')+'>'+esc(x)+'</button>').join('');
+ setFb('acFeedback',ac.feedbackKind||'info',esc(ac.feedback||(seq?'Joue la variante proposée. D’autres coups peuvent aussi être valables en partie réelle.'+(step.source?' Source : '+step.source+'.':''):boardStep?'Joue le coup demandé sur l’échiquier.':'Choisis une réponse.')));$('acFeedback').classList.add('ac-feedback');
 }
 function acMove(mv){
  if(ac?.mode==='exam')return acExamMove(mv);
- if(!ac||ac.finished||ac.answered||ac.step>=2||view!=='academy')return;
- const task=ac.lesson.tasks[ac.step],uci=mv.from+mv.to+(mv.promotion||'');
+ if(!ac||ac.finished||ac.answered||view!=='academy')return;
+ const step=ac.steps[ac.step],uci=mv.from+mv.to+(mv.promotion||'');
+ if(step.kind==='quiz')return;
+ if(step.kind==='sequence'){
+  if(uci!==step.line[ac.ply]){ac.independent=false;acBoard.render();acFeedback('bad','Ce n’est pas le coup de la variante proposée. Calcule à nouveau ou utilise l’indice.');return;}
+  const m=ac.c.move(mv);if(!m)return;ac.ply++;
+  if(ac.ply===step.line.length){if(ac.independent)ac.score++;ac.answered=true;ac.feedback=step.goal;ac.feedbackKind='ok';renderAcStep();acBoard.setChess(ac.c,m,ac.c.in_checkmate()?'mate':'solution');return;}
+  const reply=ac.c.move(C.uciObj(step.line[ac.ply++]));ac.feedback='Coup juste ! Réponse adverse : '+reply.san+'. À toi de continuer.';ac.feedbackKind='ok';renderAcStep();acBoard.setChess(ac.c,reply);return;
+ }
+ const task=step.task;
  if(!A.evaluate(Chess,task,uci)){ac.independent=false;acBoard.render();acFeedback('bad','Ce coup ne remplit pas l’objectif. Relis la consigne et réessaie.');return;}
  const m=ac.c.move(mv);if(!m)return;
- if(ac.independent)ac.score++;ac.answered=true;acBoard.setChess(ac.c,m,ac.c.in_checkmate()?'mate':'solution');$('acScore').textContent=ac.score+' / 3';$('acNext').disabled=false;$('acHint').disabled=true;acFeedback('ok',task.explanation);
+ if(ac.independent)ac.score++;ac.answered=true;acBoard.setChess(ac.c,m,ac.c.in_checkmate()?'mate':'solution');$('acScore').textContent=ac.score+' / '+ac.steps.length;$('acNext').disabled=false;$('acHint').disabled=true;acFeedback('ok',task.explanation);
 }
 function acAnswer(i){
  if(ac?.mode==='exam')return acExamAnswer(i);
- if(!ac||ac.finished||ac.answered||ac.step!==2||view!=='academy'||!Number.isInteger(i)||i<0||i>=ac.lesson.quiz.choices.length)return;
- if(i!==ac.lesson.quiz.correct){ac.independent=false;acFeedback('bad','Ce n’est pas la bonne réponse. Relis le cours et réessaie.');return;}
- if(ac.independent)ac.score++;ac.answered=true;ac.feedback=ac.lesson.quiz.explanation;ac.feedbackKind='ok';renderAcStep();
+ if(!ac||ac.finished||ac.answered||view!=='academy')return;
+ const step=ac.steps[ac.step];if(step.kind!=='quiz'||!Number.isInteger(i)||i<0||i>=step.quiz.choices.length)return;
+ if(i!==step.quiz.correct){ac.independent=false;acFeedback('bad','Ce n’est pas la bonne réponse. Relis le cours et réessaie.');return;}
+ if(ac.independent)ac.score++;ac.answered=true;ac.feedback=step.quiz.explanation;ac.feedbackKind='ok';renderAcStep();
 }
 function acNext(){
  if(ac?.mode==='exam')return acExamNext();
  if(!ac||ac.finished||!ac.answered)return;
- if(ac.step===2){
-  ac.finished=true;C.recordLesson(S,ac.lesson.id,ac.score);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,ac.score===3?2:1);ac.saved=saveAchievements();renderAcademyHome();renderAcademy();renderTrophies();renderRewards();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
+ if(ac.step===ac.steps.length-1){
+  ac.finished=true;const perfect=ac.score===ac.steps.length;C.recordDeepLesson(S,ac.lesson.id,ac.score);C.recordLesson(S,ac.lesson.id,perfect?3:ac.score>=8?2:ac.score>0?1:0);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,perfect?2:1);ac.saved=saveAchievements();renderAcademyHome();renderAcademy();renderTrophies();renderRewards();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
  }
- ac.step++;ac.independent=true;ac.answered=false;ac.feedback='';ac.feedbackKind='info';ac.c=ac.step<2?new Chess(ac.lesson.tasks[ac.step].fen):null;renderAcStep();
+ ac.step++;ac.ply=0;ac.independent=true;ac.answered=false;ac.feedback='';ac.feedbackKind='info';const step=ac.steps[ac.step];ac.c=step.kind==='quiz'?null:new Chess(step.kind==='sequence'?step.fen:step.task.fen);renderAcStep();
 }
 $('acFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b){acFilter=b.dataset.level;renderAcademy();}});
 $('acCategory').onchange=$('acStatus').onchange=$('acSearch').oninput=renderAcademy;
 $('acClear').onclick=()=>{acFilter='all';$('acCategory').value='all';$('acStatus').value='all';$('acSearch').value='';if(PREF.uiMode==='simple')$('acList').querySelectorAll('details.ac-group').forEach(d=>d.open=false);renderAcademy();};
 $('acList').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)acStart(b.dataset.lesson);});
 $('acQuiz').addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(b)acAnswer(+b.dataset.answer);});
-$('acHint').onclick=()=>{if(!ac||ac.mode==='exam'||ac.finished||ac.answered||ac.step>=2)return;ac.independent=false;const u=ac.lesson.tasks[ac.step].answers[0];acBoard.arrows([{from:u.slice(0,2),to:u.slice(2,4)}]);acFeedback('info','La flèche indique un coup qui répond à la consigne.');};
+$('acHint').onclick=()=>{if(!ac||ac.mode==='exam'||ac.finished||ac.answered)return;const step=ac.steps[ac.step];if(step.kind==='quiz')return;ac.independent=false;const u=step.kind==='sequence'?step.line[ac.ply]:step.task.answers[0];acBoard.arrows([{from:u.slice(0,2),to:u.slice(2,4)}]);acFeedback('info','La flèche indique le coup attendu dans cet exercice.');};
 $('acNext').onclick=acNext;
 $('acBack').onclick=$('acResultBack').onclick=()=>{ac=null;renderAcademy();window.scrollTo(0,0);};
 $('acRestart').onclick=$('acResultAgain').onclick=()=>{if(ac?.mode==='exam')acExamStart(ac.level);else if(ac)acStart(ac.lesson.id);};
