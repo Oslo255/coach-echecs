@@ -167,7 +167,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="card" id="insOpen"></div>
   </div></details>
   <details class="card trophy-panel ui-disclosure" data-full-open><summary id="trophyTitle">Mes trophées</summary><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
-    <p class="small">Or : variante maîtrisée au niveau 5, leçon 3/3 ou finale réussie sans aide. Argent : leçon terminée ou finale réussie avec aide. Un trophée acquis reste dans ta collection.</p>
+    <p class="small">Or : variante maîtrisée au niveau 5, leçon approfondie 12/12 (anciens trophées conservés) ou finale réussie sans aide. Argent : leçon terminée ou finale réussie avec aide. Un trophée acquis reste dans ta collection.</p>
     <label class="trophy-filter">Afficher les trophées<select id="trophyFilter"><option value="all">Tous</option><option value="opening">Ouvertures</option><option value="lesson">Leçons</option><option value="final">Finales</option></select></label>
     <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
   </details>
@@ -511,7 +511,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <nav class="section-nav" aria-label="Apprentissage"><button type="button" data-v="open">Ouvertures</button><button type="button" data-v="academy" aria-current="page">Académie</button></nav>
   <div class="sect-h"><h2>Académie</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
-    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Compétences validées</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Compétences validées" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
+    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Cours approfondis validés</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Cours approfondis validés" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
     <details class="card ac-path-card ui-disclosure" data-full-open>
       <summary>Mon parcours personnalisé</summary>
       <div class="ac-control-grid">
@@ -664,6 +664,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 <script src="data.js"></script>
 <script src="core.js"></script>
 <script src="academy.js"></script>
+<script src="academy-deep.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
