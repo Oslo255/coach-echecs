@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyDeep:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults(),coachPractice:{},coachBadges:{},coachSession:null,coachPracticeLog:[],openingMixed:{stats:{},branches:{}}});
+const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyDeep:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults(),coachPractice:{},coachBadges:{},coachSession:null,coachPracticeLog:[],openingMixed:{stats:{},branches:{}},strategy:{}});
 const prefDefaults=()=>({board:'bois',sound:true,anim:true,coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false,accent:'forest',pieces:'classic',dashboard:'balanced',statsPeriod:'30',uiMode:'simple',coachLevel:'auto',coachVoice:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
@@ -304,6 +304,7 @@ function validateBackup(d,Chess){
  if(!Object.values(state.pzReview).every(x=>isObj(x)&&number(x.due,0,8.64e15)&&number(x.box,0,5)))throw Error('révisions tactiques invalides');
  if(!Array.isArray(state.attempts)||!state.attempts.every(x=>isObj(x)&&number(x.at,0,8.64e15)&&['clean','retry','hint','abandoned'].includes(x.kind)))throw Error('tentatives invalides');
  if(!Array.isArray(state.trainingGames)||state.trainingGames.length>60||new Set(state.trainingGames.map(g=>g?.id)).size!==state.trainingGames.length||!state.trainingGames.every(g=>validTraining(g,Chess)))throw Error('parties d’entraînement invalides');
+ if(!validStrategy(state.strategy))throw Error('progression stratégique invalide');
  if(!validOpeningMixed(state.openingMixed))throw Error('entraînement varié invalide');
  if(!validCoachPractice(state.coachPractice,state.coachBadges)||!validCoachSession(state.coachSession)||!validCoachPracticeLog(state.coachPracticeLog))throw Error('progression du coach interactif invalide');
  if(!validCoachGoals(state.coachGoals))throw Error('objectifs hebdomadaires invalides');
@@ -776,6 +777,28 @@ function openingStylePlan(reps,style,playerGames,elo){
   rows.sort((a,b)=>b.first-a.first||b.matched-a.matched||Number(b.rep===defaults[group])-Number(a.rep===defaults[group]));return rows[0]||null;
  }).filter(Boolean);
 }
+// V4.6 — maîtrise espacée des plans, indépendante des XP et des autres activités.
+const strategyId=id=>typeof id==='string'&&/^(attack|defence|pawns|sacrifice)-[1-3]$/.test(id);
+function validStrategy(value){
+ return isObj(value)&&Object.entries(value).length<=12&&Object.entries(value).every(([id,r])=>strategyId(id)&&isObj(r)&&['attempts','clean','box','due','last'].every(k=>Number.isSafeInteger(r[k]))&&r.attempts>=1&&r.attempts<=1e6&&r.clean>=0&&r.clean<=r.attempts&&r.box>=0&&r.box<=3&&r.box<=r.clean&&number(r.due,0,8.64e15)&&number(r.last,0,8.64e15)&&r.due>=r.last);
+}
+function recordStrategy(state,id,clean,now=Date.now()){
+ if(!strategyId(id)||typeof clean!=='boolean'||!Number.isSafeInteger(now)||now<0||now>8.64e15-7*864e5||!validStrategy(state.strategy))return false;
+ const old=state.strategy[id]||{attempts:0,clean:0,box:0,due:0,last:0};
+ if(old.attempts>=1e6||now<old.last)return false;
+ const box=clean?(now>=old.due?Math.min(3,old.box+1):old.box):0;
+ const due=clean&&now<old.due?old.due:now+[15*60e3,864e5,3*864e5,7*864e5][box];
+ state.strategy[id]={attempts:old.attempts+1,clean:old.clean+Number(clean),box,due,last:now};
+ return true;
+}
+function strategyPick(positions,state,theme,level,previous=null,now=Date.now()){
+ const eligible=positions.filter(p=>strategyId(p.id)&&(theme==='auto'||p.theme===theme));
+ const rows=eligible.map(p=>({p,r:state?.[p.id],dist:Math.abs(p.level-level)}));
+ // Revisions due before new examples; avoid immediate repetition where possible.
+ const group=x=>x.r&&x.r.due<=now?0:!x.r?1:2;
+ rows.sort((a,b)=>Number(a.p.id===previous)-Number(b.p.id===previous)||group(a)-group(b)||a.dist-b.dist||(a.r?.due||0)-(b.r?.due||0)||a.p.id.localeCompare(b.p.id));
+ return rows[0]?.p||null;
+}
 function reviewSchedule(old,kind,now=Date.now()){const box=kind==='clean'?Math.min(5,(old?.box||0)+1):0;return {box,due:now+[.04,1,3,7,16,35][box]*86400000};}
 // Plan hebdomadaire V2.9 : indicateurs d'activité et de qualité distincts.
 // Les minutes sont des suggestions, jamais du temps mesuré.
@@ -880,5 +903,5 @@ function coachOpeningRecommendations(reps,selected,playerGames,progress={},now=D
  return out;
 }
 
-return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingTransition,openingStylePlan,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,defaults,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingTransition,openingStylePlan,validStrategy,recordStrategy,strategyPick,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

@@ -560,3 +560,11 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 #omExplanation:not(:empty){border-left:3px solid var(--acc);padding-left:10px}
 #omTransition{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
 #opStylePlan{margin:8px 0}
+
+/* V4.6 : stratégies, une position à la fois. */
+#stPractice .ci-board-wrap{max-width:520px;margin:12px auto;width:100%}
+#stPractice .ci-questions{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0}
+#stPractice .ci-questions button{text-align:left;white-space:normal}
+#stPractice #stPrompt{font-weight:600;line-height:1.45}
+#stPractice .row{flex-wrap:wrap;justify-content:space-between}
+#stPractice .hide,#stCard .hide{display:none!important}

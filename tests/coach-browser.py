@@ -63,6 +63,16 @@ with sync_playwright() as p:
     page.locator('#opAdvanced summary').click()
     page.locator('#opStyle').select_option('solid')
     assert page.locator('#opStylePlan .ci-row').count()==3
+    page.locator('button[data-v=coach]').last.click()
+    page.locator('#stTheme').select_option('attack')
+    page.locator('#ciLevel').select_option('beginner') if page.locator('#ciLevel').is_visible() else None
+    page.locator('#stStart').click()
+    assert page.locator('#stBoard .sq').count()==64
+    assert page.locator('#stChoices button').count()==3
+    for width in [320,390,768,1280]:
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
+    page.locator('#stClose').click()
     assert not errors,errors
     print('Chromium: navigation, 4 indices, question, 64 cases, analyse vers coach, absence de débordement à 320/390/768/1280 px; aucune erreur JS.')
     browser.close()
