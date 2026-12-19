@@ -1,0 +1,8 @@
+# V5.1 — Profondeur des ouvertures selon l’Elo
+
+- Mode par défaut « Selon mon Elo », également utilisé par la séance quotidienne du coach. Objectif en **coups personnels** : moins de 800 Elo : 5 ; 800–1199 : 8 ; 1200–1599 : 12 ; 1600–1999 : 15 ; 2000 et plus : 18. Sans Elo Chess.com connu : 8, réglable manuellement de 5 à 18. Ces seuils sont des choix pédagogiques, pas des normes FIDE.
+- Les 84 variantes d’origine conservent leurs SAN et leurs identifiants. Chacune a reçu une continuation illustrative calculée avec Stockfish 18 lite single (recherches à profondeur 13 minimum, variantes principales successives depuis la position de fin de la ligne). Toutes atteignent 36 demi-coups, soit 18 coups par joueur. Il ne s'agit pas de théorie certifiée ni de réponses forcées. Aucun appel réseau nécessaire. Les répertoires personnalisés restent limités à leurs coups réellement disponibles.
+- Première répétition guidée, puis répétition sans aide et révision espacée selon les réussites. Les résultats sont séparés de la maîtrise, des XP, des examens et des trophées historiques. Un changement de profondeur ne supprime pas les acquis. Le mode « Ligne d’origine », l’exploration, les examens exacts, les séances surprises et les corrections restent accessibles.
+- Version Android préparatoire 5.1 (code 510 proposé), cache web V7.2. Aucun AAB ni test sur appareil physique réalisé.
+
+Reproduction des suites (résultat indicatif, peut varier selon le moteur et l’ordre des recherches) : depuis la racine du dépôt, `node tests/generate-opening-depth.cjs /tmp/opening-depth.json`. Ce script ne remplace pas le catalogue.

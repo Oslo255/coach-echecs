@@ -529,7 +529,7 @@ function go(v) {
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
   if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
-  if(view==='open'&&v!=='open'){if(om)omClose(false);if(opMode==='exam'&&!op.finished)resetOpening();}
+  if(view==='open'&&v!=='open'){if(om)omClose(false);if(['exam','depth'].includes(opMode)&&!op.finished)resetOpening();}
   if(view!==v)resetBoardSize();
   view = v;
   document.documentElement.dataset.view=v;
@@ -879,7 +879,7 @@ function renderMyRepCard(r) {
   };
 }
 
-let opMode='train', opScope='current', opFilter='all', opQuery='';
+let opMode='depth', opScope='current', opFilter='all', opQuery='';
 let op = { k: 'w', line: null, ply: 0, c: null, helped: false, errs: 0 };
 const opBoard = new Board($('opBoard'), { color: () => REP[curRep()].side, canMove: () => opMode!=='explore' && op.line && !op.finished && op.ply < op.moves.length && op.c.turn() === REP[op.rep].side, onMove: m => opMove(m) });
 // V4.5 : un entraînement de répertoire distinct, sans spoiler ni modification des acquis.
@@ -976,17 +976,39 @@ function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; const
 const repKey = (r, i) => r + ':' + (REP[r] && REP[r].lines[i] ? REP[r].lines[i][1] : i);
 const box = (r, i) => S.rep[repKey(r, i)]?.b || 0;
 const isDue = (r, i) => { const e = S.rep[repKey(r, i)]; if (!e) return true; return Date.now() >= e.due; };
+const opDepthCache=new Map();
+function opDepthWanted(){return S.openingDepth?.target||C.recommendedOpeningDepth(mainElo());}
+function opDepthPlan(rep,i,wanted=opDepthWanted()){
+ const R=REP[rep],line=R?.lines[i];if(!line)return null;
+ const ext=OPENING_DEPTH_LINES[rep]?.[i],key=rep+'|'+i+'|'+wanted+'|'+line[1];
+ if(opDepthCache.has(key))return opDepthCache.get(key);
+ const d=C.openingDepthPlan(Chess,rep,line,R.side,ext,null,wanted);
+ if(opDepthCache.size>=600)opDepthCache.clear();
+ opDepthCache.set(key,d);return d;
+}
+function opDepthRender(){
+ const visible=opMode==='depth';$('opDepthPanel').classList.toggle('hide',!visible);if(!visible)return;
+ const elo=mainElo(),target=S.openingDepth?.target||0,wanted=target||C.recommendedOpeningDepth(elo);
+ $('opDepthTarget').value=String(target);
+ $('opDepthInfo').textContent=(target?'Choix manuel : ':elo?'Elo Chess.com '+elo+' : ':'Elo inconnu : ')+wanted+' coups à jouer par toi. Les suites au-delà du catalogue sont des exemples calculés par Stockfish, pas de la théorie forcée.';
+ const d=op.depth;
+ if(!d){$('opDepthStage').textContent='Choisis une variante. Première répétition guidée, puis essaie sans aide.';return;}
+ const rec=S.openingDepth?.records[d.key],played=op.c.history({verbose:true}).filter(m=>m.color===REP[op.rep].side).length;
+ $('opDepthStage').textContent=played+' / '+d.actual+' coups personnels'+(d.actual<d.wanted?' (ligne disponible plus courte)':'')+' · '+(op.ply>=d.baseLength&&d.extended?'Suite illustrative Stockfish':'Répertoire d’origine')+' · '+(rec?rec.clean+' / '+rec.n+' répétitions sans aide':'À découvrir');
+}
+function opOpeningBadge(){return op.depth&&op.ply>op.depth.baseLength?'unknown':op.rep.startsWith('my_')?'repertoire':'book';}
 function opResults(){return C.openingSearch(REP,op.k,curRep(),opScope,opFilter,opQuery,S.rep);}
 function renderOpList(){
   const r=curRep(), R=REP[r], results=opResults(), due=R.lines.filter((l,i)=>isDue(r,i)).length;
-  const mastery=C.openingMastery(R.lines,r,S.rep);
-  $('opMastery').innerHTML=`<b>${mastery.percent}% de progression des révisions</b><div class="bar" role="progressbar" aria-label="Progression des révisions" aria-valuenow="${mastery.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mastery.percent}%"></i></div><div class="small mut">${mastery.mastered}/${mastery.total} maîtrisées · ${mastery.examined}/${mastery.total} examens réussis</div>`;
+  const mastery=C.openingMastery(R.lines,r,S.rep),wanted=opMode==='depth'?opDepthWanted():0;
+  $('opMastery').innerHTML=`<b>${mastery.percent}% de progression des révisions</b><div class="bar" role="progressbar" aria-label="Progression des révisions" aria-valuenow="${mastery.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mastery.percent}%"></i></div><div class="small mut">${mastery.mastered}/${mastery.total} maîtrisées · ${mastery.examined}/${mastery.total} examens réussis (lignes d’origine)</div>`;
   $('opFilterSummary').textContent=opScope!=='current'||opFilter!=='all'?'Filtres et maîtrise · filtres actifs':'Filtres et maîtrise';
   $('opDue').textContent=due+' à réviser dans ce répertoire';
   $('opCount').textContent=results.length+' variante'+(results.length===1?'':'s');
   $('opLines').innerHTML=results.length?results.map(x=>{
     const R2=REP[x.rep], l=R2.lines[x.i], active=op.line&&op.rep===x.rep&&op.idx===x.i;
-    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · 🎓 Examen réussi':''}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
+    const depth=opMode==='depth'?opDepthPlan(x.rep,x.i,wanted):null,drec=depth&&S.openingDepth.records[depth.key];
+    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · 🎓 Examen réussi':''}${depth?' · '+depth.actual+' coups personnels · '+(drec?drec.clean+'/'+drec.n+' sans aide':'niveau à découvrir'):''}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
   }).join(''):'<p class="small mut">Aucune variante ne correspond. Essaie un autre filtre ou élargis la recherche.</p>';
   const n=results.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx);
   $('opPrevLine').disabled=n<=0;
@@ -1024,9 +1046,9 @@ function opControls(){
   $('opAnalyse').disabled=!op.line;
   $('opRestart').disabled=!op.line;
   $('opRestart').textContent=exam?'Recommencer l’examen':'Rejouer';
-  $('opNext').textContent=exam?'Variante suivante':'Révision suivante';
+  $('opNext').textContent=exam?'Variante suivante':opMode==='depth'?'Prochaine variante adaptée':'Révision suivante';
   $('opExamScore').textContent=exam&&op.line?('Coups personnels corrects : '+op.examHits+' / '+op.examTotal+' · '+(op.finished?(op.examPassed?'Réussi':'Non réussi'):'Sans aide')):'';
-  opGuideRender();olTreeRender();olExplain();
+  opGuideRender();olTreeRender();olExplain();opDepthRender();
   $('opHint').classList.toggle('hide',exam);$('opShow').classList.toggle('hide',exam);
   $('opHint').disabled=$('opShow').disabled=exam||!op.line||op.finished||op.ply>=op.moves?.length||op.c.turn()!==REP[op.rep].side;
 }
@@ -1086,13 +1108,19 @@ function opStart(i) {
     if(!results.length){toast('Aucune variante dans les filtres actuels.');return;}
     const pool=results.filter(x=>x.due);const candidates=pool.length?pool:results;
     candidates.sort((a,b)=>a.level-b.level);
+    if(opMode==='depth'){
+     const wanted=opDepthWanted(),dated=results.map(x=>{const d=opDepthPlan(x.rep,x.i,wanted);return {x,r:d&&S.openingDepth.records[d.key]};});
+     dated.sort((a,b)=>Number(!!a.r&&a.r.due>Date.now())-Number(!!b.r&&b.r.due>Date.now())||(a.r?.clean||0)-(b.r?.clean||0)||(a.r?.due||0)-(b.r?.due||0));
+     candidates.splice(0,candidates.length,...dated.map(z=>z.x));
+    }
     const next=candidates[0];if(next.rep!==r)return opSelectLine(next.rep,next.i);
     i=next.i;
   }
   if(!Number.isInteger(i)||!R.lines[i])return;
-  op={k:op.k,rep:r,idx:i,line:R.lines[i],moves:R.lines[i][1].split(' '),ply:0,c:new Chess(),helped:false,errs:0,learn:opMode==='train'&&box(r,i)===0,finished:false,examHits:0,examTotal:R.lines[i][1].split(' ').filter((_,j)=>j%2===(R.side==='w'?0:1)).length,examPassed:false};
+  const depth=opMode==='depth'?opDepthPlan(r,i):null;if(opMode==='depth'&&!depth)return toast('Variante indisponible.');
+  op={depth,k:op.k,rep:r,idx:i,line:R.lines[i],moves:depth?depth.moves:R.lines[i][1].split(' '),ply:0,c:new Chess(),helped:false,errs:0,learn:opMode==='depth'?!S.openingDepth.records[depth.key]:opMode==='train'&&box(r,i)===0,finished:false,examHits:0,examTotal:R.lines[i][1].split(' ').filter((_,j)=>j%2===(R.side==='w'?0:1)).length,examPassed:false};
   opBoard.setChess(op.c);opBoard.flip(R.side);
-  setFb('opFb','info',opMode==='explore'?'Explore les coups librement : ta progression n’est pas modifiée.':opMode==='exam'?'Examen de la variante exacte : joue tous tes coups sans aide. Une erreur termine l’examen sans pénalité.':`<span class="turn ${R.side}"></span><span><b>${esc(op.line[0])}</b> — ${op.learn?'découverte : suis les flèches vertes':'joue les coups de ton répertoire'}</span>`);
+  setFb('opFb','info',opMode==='explore'?'Explore les coups librement : ta progression n’est pas modifiée.':opMode==='exam'?'Examen de la variante exacte : joue tous tes coups sans aide. Une erreur termine l’examen sans pénalité.':`<span class="turn ${R.side}"></span><span><b>${esc(op.line[0])}</b> — ${op.learn?'découverte : suis les flèches vertes':opMode==='depth'?'retrouve les coups de la suite étudiée':'joue les coups de ton répertoire'}</span>`);
   renderOpList();opMovesRender();if(opMode!=='explore')opAuto();
 }
 function opMovesRender() {
@@ -1121,7 +1149,7 @@ function opBranch(i){
  const ply=op.ply+1;op.idx=i;op.line=line;op.moves=line[1].split(' ');opSeek(ply);renderOpList();
 }
 function opSetMode(mode){
- if(!['train','explore','exam'].includes(mode)||mode===opMode)return;
+ if(!['train','depth','explore','exam'].includes(mode)||mode===opMode)return;
  opMode=mode;
  if(PREF.uiMode==='simple'){$('opMovesPanel').open=mode==='explore';$('opGuide').open=mode==='explore';}
  if(op.line){const idx=op.idx;opStart(idx);}else{renderOpList();opControls();}renderDev(curRep());olOverview();
@@ -1129,7 +1157,7 @@ function opSetMode(mode){
 async function opAuto() {
   const session=op; const side = REP[op.rep].side;
   while (op.ply < op.moves.length && op.c.turn() !== side) {
-    await sleep(350); if(op!==session||!op.line||opMode==='explore'||op.finished)return; const m = op.c.move(op.moves[op.ply]); op.ply++; opBoard.setChess(op.c, m,op.rep.startsWith('my_')?'repertoire':'book'); opMovesRender();
+    await sleep(350); if(op!==session||!op.line||opMode==='explore'||op.finished)return; const m = op.c.move(op.moves[op.ply]); op.ply++; opBoard.setChess(op.c, m,opOpeningBadge()); opMovesRender();
   }
   if(op!==session||!op.line||opMode==='explore'||op.finished)return; if (op.ply >= op.moves.length) return opDone();
   if (op.learn) { const t = new Chess(op.c.fen()).move(op.moves[op.ply]); if(!t)return;opBoard.arrows([{ from: t.from, to: t.to }]); }
@@ -1141,7 +1169,7 @@ function opMove(mv) {
   const exp = new Chess(op.c.fen()).move(op.moves[op.ply]);
   if(opMode==='train'&&played)olTrack(op.rep,prefix,!op.learn&&played.san===exp?.san,op);
   if (exp && exp.from === mv.from && exp.to === mv.to && (exp.promotion || undefined) === (mv.promotion || undefined)) {
-    const m = op.c.move(mv); op.ply++; if(opMode==='exam')op.examHits++; opBoard.setChess(op.c, m,op.rep.startsWith('my_')?'repertoire':'book'); opMovesRender();
+    const m = op.c.move(mv); op.ply++; if(opMode==='exam')op.examHits++; opBoard.setChess(op.c, m,opOpeningBadge()); opMovesRender();
     setFb('opFb', 'ok', '✓ ' + esc(m.san) + (op.ply < op.moves.length ? ' — continue' : ''));
     opAuto();
   } else {
@@ -1152,12 +1180,20 @@ function opMove(mv) {
       return;
     }
     op.errs++; const t = new Chess(op.c.fen()).move(mv);
-    setFb('opFb', 'bad', `✗ ${t ? esc(t.san) : 'Ce coup'} n'est pas dans ton répertoire. Réessaie${op.errs >= 2 ? ' — ou touche « Montrer »' : ''}.`);
+    setFb('opFb', 'bad', `✗ ${t ? esc(t.san) : 'Ce coup'} ${opMode==='depth'? 'ne correspond pas à la suite étudiée (il peut rester jouable).':"n'est pas dans ton répertoire."} Réessaie${op.errs >= 2 ? ' — ou touche « Montrer »' : ''}.`);
     opBoard.render();
   }
 }
 function opDone() {
   if(opMode==='explore'||!op.line||op.finished)return;
+  if(opMode==='depth'){
+    if(!op.depth||op.ply!==op.moves.length)return;
+    op.finished=true;const clean=!op.errs&&!op.helped&&!op.learn,old=S.openingDepth;
+    const saved=C.recordOpeningDepth(S,op.depth.key,clean)&&saveDaily('ln');
+    if(!saved)S.openingDepth=old;
+    setFb('opFb',saved&&clean?'ok':'info',saved?(clean?'✓ Profondeur validée sans aide. Révision programmée.':'✓ Variante travaillée avec accompagnement. Rejoue-la sans aide.')+' '+op.depth.actual+' coups personnels. Les acquis de la variante originale ne sont pas modifiés.':'Résultat non enregistré.');
+    opBoard.arrows([]);renderOpList();opControls();return;
+  }
   if(opMode==='exam'){
     if(op.ply!==op.moves.length||op.examHits!==op.examTotal||op.errs||op.helped)return;
     op.finished=true;op.examPassed=true;
@@ -1184,6 +1220,11 @@ $('opSearch').oninput=()=>{opQuery=$('opSearch').value;renderOpList();};
 $('opScope').onchange=()=>{opScope=$('opScope').value;renderOpList();};
 $('opFilter').onchange=()=>{opFilter=$('opFilter').value;renderOpList();};
 $('opClear').onclick=()=>{opQuery='';opScope='current';opFilter='all';$('opSearch').value=opQuery;$('opScope').value=opScope;$('opFilter').value=opFilter;renderOpList();};
+$('opDepthTarget').onchange=()=>{
+ const target=Number($('opDepthTarget').value);if(!C.openingDepthTargets.includes(target))return;
+ const old=S.openingDepth;S.openingDepth={...old,target};if(!save()){S.openingDepth=old;toast('Réglage non enregistré.');}
+ if(op.line&&opMode==='depth')opStart(op.idx);else{renderOpList();opControls();}
+};
 $('opModes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)opSetMode(b.dataset.mode);});
 $('opLines').addEventListener('click',e=>{const b=e.target.closest('.ln');if(b)opSelectLine(b.dataset.rep,+b.dataset.i,true);});
 $('opMoves').addEventListener('click',e=>{const b=e.target.closest('[data-ply]');if(b)opSeek(+b.dataset.ply);});
@@ -1194,8 +1235,8 @@ $('opBackLibrary').onclick=e=>{e.preventDefault();$('opLibrary').open=true;$('op
 $('opAnalyse').onclick=()=>{if(opMode==='explore'&&op.line){anaLoadFen(op.c.fen());go('ana');}};
 $('opNext').onclick=()=>{if(opMode!=='exam')return opStart();if(!op.line)return opStart();const list=opResults(),at=list.findIndex(x=>op.rep===x.rep&&op.idx===x.i);const next=list[at+1];if(next)opSelectLine(next.rep,next.i);else toast('Aucune autre variante dans cette liste.');};
 $('opRestart').onclick=()=>{if(op.line)opStart(op.idx);};
-$('opHint').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.sel=t.from;opBoard.render();setFb('opFb','info','Indice : la pièce à jouer est sélectionnée.');};
-$('opShow').onclick=()=>{if(opMode!=='train'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.arrows([{from:t.from,to:t.to}]);setFb('opFb','info','Le coup du répertoire est '+esc(t.san)+'. À toi de le jouer.');};
+$('opHint').onclick=()=>{if(!['train','depth'].includes(opMode)||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;if(opMode==='train')olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.sel=t.from;opBoard.render();setFb('opFb','info','Indice : la pièce à jouer est sélectionnée.');};
+$('opShow').onclick=()=>{if(!['train','depth'].includes(opMode)||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;if(opMode==='train')olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.arrows([{from:t.from,to:t.to}]);setFb('opFb','info',(opMode==='depth'?'Le coup de la suite étudiée est ':'Le coup du répertoire est ')+esc(t.san)+'. À toi de le jouer.');};
 $('opChange').onclick=()=>{
  const pre=C.openingKeys(REP,op.k),cur=curRep(),auto=chooseRep().sel[op.k];
  showGen('Choisir le répertoire',`<p class="small mut">Recommandé : <b>${esc(REP[auto].name)}</b></p><div style="display:grid;gap:8px">`+pre.map(k=>`<button class="ln" data-rep="${esc(k)}"><span class="nm">${esc(REP[k].name)}<span class="sb">${REP[k].lines.length} lignes</span></span>${k===cur?'✓':''}</button>`).join('')+'</div>');
@@ -2344,7 +2385,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 5.0 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 5.1 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2604,7 +2645,7 @@ function coachLaunch(kind,phase='all'){
 function launchCoachOpening(rec){
  if(!rec||!REP[rec.rep]?.lines[rec.i])return;
  opScope='current';opFilter='all';opQuery='';
- opSetMode('train');go('open');opSelectLine(rec.rep,rec.i,true);
+ opSetMode('depth');go('open');opSelectLine(rec.rep,rec.i,true);
 }
 const DAILY_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse de partie',academy:'Cours interactif',coach:'Coach et stratégie'};
 function dailyLaunch(kind){

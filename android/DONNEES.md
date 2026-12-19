@@ -7,3 +7,5 @@
 | Requêtes de ressources du site | Téléchargement HTTPS et cache local via service worker | Journaux techniques de l'hébergeur et éventuelle télémétrie du navigateur |
 | Fichier exporté | Téléchargement volontaire contenant la progression et les parties importées | Sensibiliser à la confidentialité du fichier et à sa conservation |
 Aucun nouveau service de télémétrie ni compte distant ajouté dans V5.0. Aucun mot de passe Chess.com demandé. Le code web ne permet pas de déduire à lui seul les pratiques de l'hébergeur, du navigateur TWA ou des SDK du futur AAB. Compléter l'identité, le contact, les mentions de confidentialité et la déclaration selon le paquet réellement construit. La page confidentialité existante demeure un brouillon.
+
+V5.1 : les préférences et résultats de profondeur des ouvertures sont enregistrés localement et inclus dans l’export de progression. Aucun nouveau transfert réseau.
