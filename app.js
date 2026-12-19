@@ -519,6 +519,7 @@ function plan() { return C.plan(profile,S); }
 let view = 'home';
 function go(v) {
   if(!['home','open','puz','end','ana','academy','progress','coach'].includes(v))return;
+  if(view==='puz'&&v!=='puz'&&tcSession)tcStop(false);
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
   if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
@@ -1196,7 +1197,7 @@ $('opChange').onclick=()=>{
 /* ---------- Problèmes ---------- */
 const THEMES = [['all', 'Tous'], ['weak', 'Mes points faibles'], ['review','À revoir'], ['mate2', 'Mat en 2'], ['mate3', 'Mat en 3+'], ['fork', 'Fourchette'], ['disc', 'Découverte'], ['sac', 'Sacrifice'], ['promo', 'Promotion'], ['end', 'Finale'], ['mat', 'Gain de matériel'], ['master', 'Parties de maîtres']];
 const TH_BITS = ['mate1', 'mate2', 'mate3', 'fork', 'disc', 'sac', 'promo', 'end', 'mat'];
-const thName = t => (THEMES.find(x => x[0] === t) || [t, t])[1];
+const thName = t => t==='mate1'?'Mat en 1': (THEMES.find(x => x[0] === t) || [t, t])[1];
 let LDB = [];
 const ldbReady = fetch('puzzles-db.json').then(r => r.json()).then(d => { LDB = d; return true; }).catch(() => false);
 let pzRequest=0;let pzMode='ranked';
@@ -1206,13 +1207,15 @@ function weakThemes() {
   const st = S.th || {}; return Object.keys(st).filter(t => st[t].n >= 4).sort((a, b) => st[a].ok / st[a].n - st[b].ok / st[b].n).slice(0, 2);
 }
 function openPersonal(phase='all'){
+  if(tcSession)tcStop(false);
   pz={...pz,src:'mine',minePhase:phase,mineMode:'ready',mineLast:null,p:null};
   go('puz');$('pzFilters').open=true;
 }
 function renderPersonal(){
   const panel=$('pzPersonal'),replay=pz.p?.replay||pz.src==='mine'&&pz.mineMode==='replay';panel.classList.toggle('hide',pz.src!=='mine');
-  const effective=replay?'practice':pzMode;$('pzFilterLabel').textContent=' · '+(pz.src==='mine'?'Mes parties':thName(pz.th))+' · '+({ranked:'Classé',practice:'Libre',exam:'Examen'}[effective]||'Classé');$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
-  if(pz.src!=='mine')return;
+  const effective=tcSession||replay?'practice':pzMode;$('pzFilterLabel').textContent=' · '+(pz.src==='mine'?'Mes parties':thName(pz.th))+' · '+({ranked:'Classé',practice:'Libre',exam:'Examen'}[effective]||'Classé');$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
+  if(tcSession){$('pzHint').disabled=tcSession.timed||pz.done;$('pzSol').disabled=tcSession.timed||pz.done;$('pzAna').disabled=true;return;}
+  $('pzAna').disabled=false;if(pz.src!=='mine')return;
   $('pzPhase').value=pz.minePhase||'all';$('pzPersonalMode').value=pz.mineMode||'ready';
   const q=C.personalQueue(S,pz.minePhase||'all',pz.mineMode||'ready'),c=q.counts;
   $('pzPersonalCounts').textContent=c.new+' nouvelles · '+c.due+' à revoir · '+(c.later+c.completed)+' déjà travaillées';
@@ -1234,8 +1237,8 @@ function pzInit() {
   $('pzThemes').classList.toggle('hide', pz.src !== 'base');
   $('pzThemes').innerHTML = THEMES.map(([k, l]) => `<button data-t="${k}" aria-pressed="${k === pz.th}">${esc(l)}</button>`).join('');
   renderPersonal();$('pzMineN').textContent = S.mine.length; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz;
-  renderThemeStats();
-  if (!pz.p) pzNext();
+  renderThemeStats();tcRender();
+  if (!pz.p&&!tcSession) pzNext();
 }
 function renderThemeStats() {
   const st = S.th || {}, ks = Object.keys(st).filter(k => st[k].n);
@@ -1271,13 +1274,15 @@ function pzPick() {
   return ldbObj(best[Math.floor(Math.random() * best.length)]);
 }
 async function pzNext(forced=null) {
+  if(tcSession&&!forced?.tactical)tcStop(false);
+  if(!forced?.tactical)$('pzNext').textContent='Suivant';
   eng.cancel('pzAlt');const request=++pzRequest;pz=Object.assign({},pz,{mineLast:pz.src==='mine'?(pz.p?.key||pz.mineLast):null,p:null,lock:true});showPersonalLesson(null);renderPersonal();
-  await ldbReady;if(request!==pzRequest)return;
-  const p = forced?.key&&forced?.fen&&Array.isArray(forced.moves)?forced:pzPick();
+  await ldbReady;if(request!==pzRequest)return;if(!tcSession)tcRender();
+  const p = forced?.key&&(forced?.fen||forced?.fen0)&&Array.isArray(forced.moves)?forced:pzPick();
   if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', pz.src === 'mine' ? (S.mine.length ? 'Aucun exercice correspondant à ces filtres. Change de phase, rejoue une correction ou analyse d\'autres parties.' : 'Aucun exercice tiré de tes parties : touche « Analyser mes parties » ci-dessous.') : pz.th==='review'?'Aucune révision échue pour le moment. Choisis un autre thème.':'Plus de problème dans ce thème à ton niveau. Choisis un autre thème.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
-  pz = Object.assign({}, pz, { p, mode:p.replay||pz.src==='mine'&&pz.mineMode==='replay'?'practice':pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
+  pz = Object.assign({}, pz, { p, mode:p.tactical?'practice':p.replay||pz.src==='mine'&&pz.mineMode==='replay'?'practice':pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
   renderPersonal();
-  const tags = (p.th || []).filter(t => t !== 'mate1').map(thName);
+  const tags = (tcSession?.timed?[]:p.th || []).filter(t => t !== 'mate1').map(thName);
   $('pzRating').textContent = p.rating; $('pzSrc').textContent = (p.src ? 'Source : ' + p.src : '') + (tags.length ? ' · ' + tags.join(', ') : '');
   if (p.fen0) {
     pz.c = new Chess(p.fen0); pz.solver = pz.c.turn() === 'w' ? 'b' : 'w'; pzBoard.flip(pz.solver); pzBoard.setChess(pz.c);
@@ -1287,9 +1292,10 @@ async function pzNext(forced=null) {
   } else { pz.c = new Chess(p.fen); pz.solver = pz.c.turn(); pzBoard.flip(pz.solver); pzBoard.setChess(pz.c); }
   pz.lock = false;
   const n = Math.ceil(p.moves.length / 2);
-  setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate ? ' et matent' : p.key.startsWith('m')?' et trouvent le meilleur coup proposé':' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
+  setFb('pzFb', 'info', `<span class="turn ${pz.solver}"></span><span><b>${pz.solver === 'w' ? 'Les blancs' : 'Les noirs'} jouent</b>${p.mate&&!tcSession?.timed ? ' et matent' : p.key.startsWith('m')?' et trouvent le meilleur coup proposé':' et gagnent'}${n > 1 ? ' · ' + n + ' coups à trouver' : ''}</span>`);
 }
 function pzResult(ok) {
+  if(pz.p.tactical)return 0;
   if(pz.p.replay||pz.src==='mine'&&pz.mineMode==='replay'&&S.pzDone[pz.p.key])return 0;
   const R = S.pzElo, P = pz.p.rating, E = 1 / (1 + Math.pow(10, (P - R) / 400));
   const delta = pz.mode==='practice'?0:Math.round(24 * ((ok ? 1 : 0) - E));
@@ -1305,7 +1311,7 @@ function pzResult(ok) {
   return delta;
 }
 async function pzMove(mv) {
-  const session=pz; if(!pz.p||pz.lock||pz.done)return;
+  const session=pz; if(!pz.p||pz.lock||pz.done||tcExpired())return;
   const exp = pz.p.moves[pz.ply], uci = mv.from + mv.to + (mv.promotion || '');
   const test = new Chess(pz.c.fen()); const tm = test.move(mv);
   let ok = uci === exp || (tm && test.in_checkmate());
@@ -1314,9 +1320,9 @@ async function pzMove(mv) {
     pz.lock=true;setFb('pzFb','info','Vérification de ta variante avec Stockfish…');
     const fen=pz.c.fen(),side=pz.c.turn()==='w'?1:-1;
     const a=await eng.run(fen,{depth:15,searchmoves:[exp],key:'pzAlt',urgent:true});
-    if(pz!==session||!pz.p)return;
+    if(pz!==session||!pz.p||pz.done||tcExpired())return;
     const b=await eng.run(fen,{depth:15,searchmoves:[uci],key:'pzAlt',urgent:true});
-    if(pz!==session||!pz.p)return;pz.lock=false;
+    if(pz!==session||!pz.p||pz.done||tcExpired())return;pz.lock=false;
     const ar=a?.lines[0],br=b?.lines[0], remaining=pz.p.moves.length-pz.ply;
     if(ar?.d>=15&&br?.d>=15&&ar.pv[0]===exp&&br.pv[0]===uci){
       const sameMate=ar.s.mate!==undefined&&br.s.mate!==undefined&&ar.s.mate*side>0&&br.s.mate*side>0&&Math.abs(br.s.mate)<=Math.abs(ar.s.mate);
@@ -1330,18 +1336,19 @@ async function pzMove(mv) {
   }
   if (!ok) {
     pzBoard.render(); sfx('bad');
-    if (!pz.failed) { pz.failed = true; const d = pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = 0; setFb('pzFb', 'bad', `✗ ${tm ? esc(tm.san) : 'Ce coup'} ne marche pas (${d} Elo). Cherche encore ou regarde la solution.`); }
-    else setFb('pzFb', 'bad', '✗ Toujours pas. Essaie « Indice ».');
+    if (!pz.failed) { pz.failed = true; const d = pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); if(!pz.p.tactical)$('pzRun').textContent = 0; setFb('pzFb', 'bad', `✗ ${tm ? esc(tm.san) : 'Ce coup'} ne marche pas ${pz.p.tactical?'':'('+d+' Elo)'}. Cherche encore ou regarde la solution.`); }
+    else setFb('pzFb', 'bad', tcSession?.timed?'✗ Toujours pas. Cherche encore.':'✗ Toujours pas. Essaie « Indice ».');
     return;
   }
   const m = pz.c.move(mv); pz.ply++; pzBoard.setChess(pz.c, m,pz.c.in_checkmate()?'mate':'solution');
   if (pz.ply >= pz.p.moves.length || pz.c.in_checkmate()) return pzSolved();
   setFb('pzFb', 'ok', (alternate?'✓ Variante équivalente (analyse Stockfish) : ':'✓ ') + esc(m.san) + ' — continue !');
-  pz.lock = true; await sleep(450); if(pz!==session||!pz.p)return;
+  pz.lock = true; await sleep(450); if(pz!==session||!pz.p||pz.done||tcExpired())return;
   const r = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pz.lock = false; pzBoard.setChess(pz.c, r,pz.c.in_checkmate()?'mate':'unknown');
   if (pz.ply >= pz.p.moves.length) return pzSolved();
 }
 function pzSolved() {
+  if(pz.p?.tactical){if(!tcExpired())tcFinish(pz.failed||pz.hint?'assisted':'clean');return;}
   pz.done = true; S.attempts=S.attempts||[]; S.attempts.push({at:Date.now(),kind:pz.hint?'hint':pz.failed?'retry':'clean'});S.attempts=S.attempts.slice(-3000); let msg = '✓ Résolu en ' + Math.round((Date.now() - pz.t0) / 1000) + ' s !';
   if (!pz.failed) { const d = pzResult(true); msg += pz.mode==='practice'?' · entraînement libre':` +${d} Elo`; } else msg += ' (après une erreur)';
   renderThemeStats();sfx('ok'); const xp=bump('pz',{id:pz.p.key,eligible:!pz.failed&&!pz.hint&&!pz.p.replay&&!(pz.src==='mine'&&pz.mineMode==='replay')}); if(xp)msg+=' · +'+xp+' XP'; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = S.pzRun; $('pzToday').textContent = today().pz; $('pzMineN').textContent = S.mine.length;
@@ -1349,19 +1356,95 @@ function pzSolved() {
   if (S.pzAuto) {const session=pz;setTimeout(() => { if (pz===session&&pz.done&&view==='puz') pzNext(); }, 1400);}
 }
 $('pzMode').onchange=()=>{pzMode=$('pzMode').value;$('pzHint').disabled=pzMode==='exam';$('pzSol').disabled=pzMode==='exam';pz.p=null;pzNext();};
-$('pzNext').onclick = () => pzNext();
+$('pzNext').onclick = () => tcSession?tcNext():pzNext();
 $('pzSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pz.src = b.dataset.k; pz.mineLast=null;pz.p = null; pzInit(); });
 $('pzThemes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pz.th = b.dataset.t; pz.p = null; pzInit(); });
 $('pzAuto').checked = !!S.pzAuto; $('pzAuto').onchange = () => { S.pzAuto = $('pzAuto').checked; save(); };
-$('pzHint').onclick = () => { if (!pz.p || pz.done || pz.lock || pz.mode==='exam') return; const u = pz.p.moves[pz.ply]; if (!pz.failed) { pz.failed = true; pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); } pz.hint++; if (pz.hint === 1) { pzBoard.sel = u.slice(0, 2); pzBoard.render(); setFb('pzFb', 'info', 'Indice : joue avec la pièce sélectionnée.'); } else { pzBoard.arrows([{ from: u.slice(0, 2), to: u.slice(2, 4) }]); setFb('pzFb', 'info', 'Le coup est indiqué par la flèche.'); } };
+$('pzHint').onclick = () => { if (!pz.p || pz.done || pz.lock || pz.mode==='exam'||tcSession?.timed) return; const u = pz.p.moves[pz.ply]; if (!pz.failed) { pz.failed = true; pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); } pz.hint++; if (pz.hint === 1) { pzBoard.sel = u.slice(0, 2); pzBoard.render(); setFb('pzFb', 'info', 'Indice : joue avec la pièce sélectionnée.'); } else { pzBoard.arrows([{ from: u.slice(0, 2), to: u.slice(2, 4) }]); setFb('pzFb', 'info', 'Le coup est indiqué par la flèche.'); } };
 $('pzSol').onclick = async () => {
-  if (!pz.p || pz.done || pz.lock || pz.mode==='exam') return; if (!pz.failed) { pz.failed = true; pzResult(false); }
+  if (!pz.p || pz.done || pz.lock || pz.mode==='exam'||tcSession?.timed) return; if(pz.p.tactical){tcFinish('skip');return;} if (!pz.failed) { pz.failed = true; pzResult(false); }
   S.attempts=S.attempts||[];S.attempts.push({at:Date.now(),kind:'abandoned'});S.attempts=S.attempts.slice(-3000);save(); const session=pz; pz.lock = true; pz.done = true; const startFen = pz.c.fen(), rest = pz.p.moves.slice(pz.ply);
   while (pz.ply < pz.p.moves.length) { const m = pz.c.move(uciObj(pz.p.moves[pz.ply])); pz.ply++; pzBoard.setChess(pz.c, m,'solution'); pzBoard.arrows([{ from: m.from, to: m.to }]); await sleep(750); if(pz!==session||!pz.p)return; }
   pz.lock = false; $('pzElo').textContent = Math.round(S.pzElo); $('pzRun').textContent = 0;
   renderThemeStats();showPersonalLesson(pz.p);setFb('pzFb', 'info', 'Solution : ' + esc(pvSan(startFen, rest)) + '. Touche « Suivant ».');
 };
-$('pzAna').onclick = () => { if (pz.p) { const c = pz.p.fen0 ? (() => { const x = new Chess(pz.p.fen0); x.move(uciObj(pz.p.pre)); return x.fen(); })() : pz.p.fen; anaLoadFen(c); go('ana'); } };
+$('pzAna').onclick = () => { if (!tcSession&&pz.p) { const c = pz.p.fen0 ? (() => { const x = new Chess(pz.p.fen0); x.move(uciObj(pz.p.pre)); return x.fen(); })() : pz.p.fen; anaLoadFen(c); go('ana'); } };
+
+/* V4.8 : séance de cinq positions distinctes ; le mode classé reste indépendant. */
+let tcSession=null,tcTimer=null;
+const tcLabels={mix:'Séance adaptative',combo:'Combinaisons longues',review:'Révisions ciblées',timed:'Défi chronométré'};
+function tcPool(){
+ return [...LDB.map((_,i)=>ldbObj(i)),...PUZ.map((p,i)=>({key:'b'+i,fen:p[0],moves:p[1].split(' '),rating:p[2],src:p[3],mate:p[4],th:p[4]?['mate2']:[]})),...S.mine.map(p=>({...p,key:'m'+p.id,th:p.th||[]}))];
+}
+function tcRender(){
+ const s=tcSession,active=!!s;
+ $('tcSetup').classList.toggle('hide',active);$('tcActive').classList.toggle('hide',!active);
+ $('pzFilters').classList.toggle('hide',active);$('pzPersonalTools').classList.toggle('hide',active);
+ const mineKeys=new Set(S.mine.map(p=>'m'+p.id));
+ const due=Object.keys({...S.pzReview,...S.tactical.items}).filter(k=>(/^L\d+$/.test(k)&&+k.slice(1)<LDB.length||/^b\d+$/.test(k)&&+k.slice(1)<PUZ.length||mineKeys.has(k))&&C.tacticalDue(S,k,Date.now())).length;
+ const weak=C.tacticalWeak(S).map(thName);
+ $('tcAdvice').textContent=(due?due+' révisions échues':'Aucune révision échue')+(weak.length?' · À renforcer : '+weak.join(', '):'');
+ const items=Object.entries(S.tactical.themes);
+ $('tcStats').innerHTML=items.length?items.sort((a,b)=>a[1].clean/a[1].n-b[1].clean/b[1].n).map(([k,r])=>'<div class="tc-stat"><span>'+esc(thName(k))+'</span><b>'+Math.round(100*r.clean/r.n)+' % · '+r.clean+'/'+r.n+' sans aide</b></div>').join(''):'<p class="small mut">Les résultats de tes séances apparaîtront ici.</p>';
+ if(!s)return;
+ $('tcTitle').textContent=tcLabels[s.mode]+(s.timed?' · 90 s par position':'');
+ $('tcProgress').textContent=s.results.length+' / '+s.total+' terminés · '+s.results.filter(r=>r==='clean').length+' sans aide';
+ $('tcTarget').textContent='Niveau visé : '+s.target;
+ $('tcClock').textContent=s.timed&&s.deadline&&!pz.done?Math.max(0,Math.ceil((s.deadline-Date.now())/1000))+' s':'';
+}
+function tcStop(reset=true){
+ if(!tcSession)return;
+ clearTimeout(tcTimer);tcTimer=null;tcSession=null;++pzRequest;eng.cancel('pzAlt');
+ pz={...pz,p:null,done:false,lock:false};tcRender();if(reset&&view==='puz')pzInit();
+}
+async function tcStart(mode,timed=false){
+ if(!['mix','combo','review'].includes(mode))return;
+ tcStop(false);++pzRequest;eng.cancel('pzAlt');const current={mode,timed:!!timed,total:5,target:Math.max(600,Math.min(3000,Math.round(S.pzElo))),seen:[],results:[],deadline:0};
+ tcSession=current;pz={...pz,src:'base',th:'all',p:null};tcRender();
+ await ldbReady;if(tcSession!==current||view!=='puz')return;
+ current.pool=tcPool();
+ if(mode==='review')current.total=Math.min(5,current.pool.filter(p=>C.tacticalDue(S,p.key,Date.now())).length);
+ if(!current.total){tcStop();toast('Aucune révision disponible pour le moment.');return;}
+ await tcNext();
+}
+function tcTick(s,p){
+ clearTimeout(tcTimer);if(tcSession!==s||pz!==p||p.done||view!=='puz')return;
+ if(Date.now()>=s.deadline){tcFinish('timeout');return;}
+ $('tcClock').textContent=Math.ceil((s.deadline-Date.now())/1000)+' s';
+ tcTimer=setTimeout(()=>tcTick(s,p),Math.min(250,Math.max(1,s.deadline-Date.now())));
+}
+function tcExpired(){if(tcSession?.timed&&tcSession.deadline&&Date.now()>=tcSession.deadline&&!pz.done){tcFinish('timeout');return true;}return false;}
+function tcFinish(kind){
+ const s=tcSession;if(!s||!pz.p?.tactical||pz.done)return;
+ clearTimeout(tcTimer);tcTimer=null;pz.done=true;pz.lock=false;eng.cancel('pzAlt');s.deadline=0;
+ const old=JSON.parse(JSON.stringify(S.tactical)),trophies=JSON.parse(JSON.stringify(S.trophies));
+ const stored=C.recordTactical(S,pz.p,kind);
+ s.results.push(kind);s.unsaved=s.unsaved||!stored;s.target=C.tacticalTarget(s.target,kind);
+ const score=s.results.filter(r=>r==='clean').length,finished=s.results.length===s.total;
+ let trophy=false;const mode=s.timed?'timed':s.mode;
+ if(stored&&!s.unsaved&&finished&&s.total===5&&C.recordTacticalSession(S,mode,score)&&score>=3)trophy=C.unlockTrophy(S,'tactical','tactical-'+mode,tcLabels[mode],score===5?2:1);
+ const saved=stored&&save();
+ if(!saved){s.unsaved=true;S.tactical=old;S.trophies=trophies;}else if(trophy)announceTrophy('tactical','tactical-'+mode);
+ tcRender();pzBoard.render();$('pzHint').disabled=true;$('pzSol').disabled=true;
+ const description={clean:'✓ Résolu sans aide.',assisted:'✓ Résolu avec aide ou après erreur.',skip:'Position passée : à revoir.',timeout:'Temps écoulé : à revoir.'}[kind];
+ const solution=['skip','timeout'].includes(kind)?' Suite proposée : '+pvSan(pz.c.fen(),pz.p.moves.slice(pz.ply),30)+'.':'';
+ setFb('pzFb',kind==='clean'||kind==='assisted'?'ok':'info',esc(description+solution+(finished?' Bilan : '+score+'/'+s.total+' sans aide.':'')+(!saved?' Résultat non enregistré.':'')));
+ $('pzNext').textContent=finished?'Terminer':'Suivant';showPersonalLesson(pz.p);
+}
+async function tcNext(){
+ const s=tcSession;if(!s||!s.pool||s.loading)return;
+ if(pz.p?.tactical&&!pz.done){if(!pz.lock&&!tcExpired())tcFinish('skip');return;}
+ if(s.results.length>=s.total){tcStop();return;}
+ const p=C.tacticalPick(s.pool,S,s.mode,s.target,s.seen);
+ if(!p){tcStop();toast('Plus de position disponible pour cette séance.');return;}
+ s.seen.push(p.key);s.deadline=0;s.loading=true;$('pzNext').textContent='Passer';
+ await pzNext({...p,tactical:true});s.loading=false;
+ if(tcSession!==s||!pz.p?.tactical||pz.p.key!==p.key)return;
+ if(s.timed){s.deadline=Date.now()+90000;tcTick(s,pz);}
+ tcRender();
+}
+$('tcStart').onclick=()=>tcStart($('tcMode').value||'mix',$('tcTimed').checked);
+$('tcStop').onclick=()=>tcStop();
 
 /* Revue automatique d'une partie (sert aussi à créer les exercices) */
 let genStop = false, reviewBusy=false;
@@ -1459,7 +1542,7 @@ $('pzGen').onclick = async () => {
   }}catch(e){interrupted=true;console.warn(e);}
   reviewBusy=false; $('pzGen').disabled = false; $('pzGenStop').classList.add('hide'); $('pzGenBar').classList.add('hide');
   $('pzGenTxt').textContent = interrupted||genStop?`Analyse interrompue · ${made} exercice(s) enregistré(s).`: made > 1 ? `${made} nouveaux exercices tirés de tes parties.` : made ? '1 nouvel exercice tiré de tes parties.' : 'Aucune grosse erreur trouvée : pas de nouvel exercice.';
-  if (made) { pz={...pz,src:'mine',minePhase:'all',mineMode:'ready',mineLast:null,p:null};if(view==='puz')pzInit(); }renderHome();
+  if (made) { if(tcSession)tcStop(false);pz={...pz,src:'mine',minePhase:'all',mineMode:'ready',mineLast:null,p:null};if(view==='puz')pzInit(); }renderHome();
 };
 $('pzGenStop').onclick = () => { genStop = true; eng.cancel('rev'); };
 
@@ -2138,7 +2221,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.7 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.8 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2454,7 +2537,7 @@ $('weekEdit').onclick=openCoachGoals;
 
 /* ---------- Démarrage ---------- */
 /* Trophées individuels : acquis permanents et indépendants de l'XP. */
-const TROPHY_LABELS={opening:'Ouverture',lesson:'Leçon',final:'Finale'};
+const TROPHY_LABELS={opening:'Ouverture',lesson:'Leçon',final:'Finale',tactical:'Tactique'};
 let trophyLimit=8;
 function trophyBadge(kind,key){const t=C.trophyFor(S,kind,key);return t?` <span class="trophy-mini" aria-label="Trophée ${t.rank===2?'or':'argent'}" title="Trophée ${t.rank===2?'or':'argent'}">${t.rank===2?'🏆':'🥈'}</span>`:'';}
 function announceTrophy(kind,key){const t=C.trophyFor(S,kind,key);if(t){const message=(t.rank===2?'Trophée or : ':'Trophée argent : ')+t.title;toast((t.rank===2?'🏆 ':'🥈 ')+message);if($('achievementNotice').className.includes('hide'))celebrate(message);}}
@@ -2466,13 +2549,14 @@ function migrateTrophies(){
  for(const e of EG)if(S.egDone[e.id])changed=C.unlockTrophy(S,'final',e.id,e.name,1,null)||changed;
  for(const e of EF.lessons){const r=S.finalCourse.lessons[e.id];if(r?.wins)changed=C.unlockTrophy(S,'final',e.id,e.name,r.clean?2:1,null)||changed;}
  for(const [level,r] of Object.entries(S.finalCourse.exams))if(r.best===4)changed=C.unlockTrophy(S,'final','final-exam-'+level,'Examen finales · '+EF.levels[level],2,null)||changed;
+ for(const [mode,r] of Object.entries(S.tactical.sessions))if(r.best>=3)changed=C.unlockTrophy(S,'tactical','tactical-'+mode,tcLabels[mode],r.best===5?2:1,null)||changed;
  if(changed)save();
 }
 function renderTrophies(){
  const {counts,items,gold}=C.trophySummary(S),filter=$('trophyFilter').value||'all',visible=items.filter(t=>filter==='all'||t.kind===filter);
  $('homeTrophyCount').textContent=items.length+' trophée'+(items.length!==1?'s':'')+' obtenu'+(items.length!==1?'s':'');
  $('trophySummary').textContent=items.length+' trophées · '+gold+' or · '+(items.length-gold)+' argent';
- $('trophyCounts').textContent=counts.opening+' ouvertures · '+counts.lesson+' leçons · '+counts.final+' finales';
+ $('trophyCounts').textContent=counts.opening+' ouvertures · '+counts.lesson+' leçons · '+counts.final+' finales · '+counts.tactical+' tactiques';
  $('trophyList').innerHTML=visible.slice(0,trophyLimit).map(t=>`<article class="trophy-card"><span class="trophy-medal" aria-hidden="true">${t.rank===2?'🏆':'🥈'}</span><div><b>${esc(t.title)}</b><span class="small mut">${TROPHY_LABELS[t.kind]} · ${t.rank===2?'Or':'Argent'}</span></div></article>`).join('')||'<p class="small mut">Aucun trophée dans cette catégorie pour le moment.</p>';
  $('trophyMore').classList.toggle('hide',visible.length<=trophyLimit);
 }

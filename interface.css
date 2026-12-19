@@ -573,3 +573,14 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 #efQuiz .ci-questions{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0}
 #efQuiz .ci-questions button{text-align:left;white-space:normal}
 #efQuiz.hide,#efHome.hide,#efNext.hide,#efExamTrack.hide,#egPlay .ctl .hide{display:none!important}
+
+/* V4.8 — séance tactique compacte, contrôles accessibles */
+.tc-panel{display:grid;gap:12px;margin-bottom:12px}
+.tc-panel h3,.tc-panel p{margin:0 0 8px}
+.tc-options{display:grid;gap:10px;margin-bottom:12px}
+.tc-options label:first-child{display:grid;gap:5px}
+.tc-options select{width:100%;min-height:44px}
+.tc-options input{width:22px;height:22px;flex-shrink:0}
+.tc-heading,.tc-stat{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tc-stat{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+#tcClock{font-variant-numeric:tabular-nums;font-size:20px}
