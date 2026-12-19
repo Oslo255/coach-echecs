@@ -534,3 +534,12 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 .ci-profile h4{margin:8px 0 0}
 @media(max-width:1099px){:root[data-view=ana] nav.tabs [data-v=coach]{background:color-mix(in srgb,var(--pri) 15%,var(--panel));color:var(--ink);box-shadow:inset 0 -3px var(--pri)}}
 @media(max-width:360px){.ci-actions{grid-template-columns:1fr}}
+
+/* V4.3 — séance et récapitulatif du coach */
+.ci-session{display:grid;gap:12px}
+.ci-session-list{padding-left:22px;margin:10px 0;display:grid;gap:7px;font-size:.875rem}
+.ci-session-list li{padding-left:3px;overflow-wrap:anywhere}
+.ci-session-list [aria-current=step]{font-weight:700;color:var(--ink)}
+#ciSessionProgress.hide,#ciSessionOptions.hide,.ci-session button.hide{display:none}
+#ciMoveExplain:empty,#ciSessionSummary:empty{display:none}
+#ciMoveExplain:not(:empty){border-left:3px solid var(--acc);padding-left:10px}

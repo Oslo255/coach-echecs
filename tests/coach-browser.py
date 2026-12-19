@@ -9,6 +9,18 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#coach')
+    page.locator('#ciSessionFocus').select_option('mate')
+    page.locator('#ciSessionSize').select_option('3')
+    page.locator('#ciSessionStart').click()
+    page.wait_for_function("!document.getElementById('ciHint').disabled")
+    assert page.locator('#ciSessionItems li').count()==3
+    page.reload()
+    page.locator('#ciSessionResume').click()
+    page.wait_for_function("!document.getElementById('ciHint').disabled")
+    page.locator('#ciSessionSkip').click()
+    assert '1 / 3' in page.locator('#ciSessionCount').inner_text()
+    page.on('dialog',lambda dialog:dialog.accept())
+    page.locator('#ciSessionReset').click()
     page.locator('#ciTrain').click()
     page.wait_for_function("!document.getElementById('ciHint').disabled")
     for step in range(4): page.locator('#ciHint').click()
