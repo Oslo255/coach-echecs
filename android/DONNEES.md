@@ -1,0 +1,9 @@
+# Inventaire des données — V5.0 (brouillon, pas une déclaration Play Console)
+| Donnée | Usage constaté dans le code web | Point à confirmer avant soumission |
+|---|---|---|
+| Pseudo Chess.com, parties publiques, Elo | Requêtes HTTPS à l'API publique Chess.com ; stockées dans le navigateur | Traitement par Chess.com et hébergeur, durée de conservation et finalité à déclarer |
+| Progression, résultats, trophées, préférences, nouvelle activité quotidienne | Stockage local, export/import à l'initiative de l'utilisateur | Tester effacement, profils multiples, restauration et absence de transfert inattendu |
+| Coups analysés, positions personnelles | Calcul local via Web Worker Stockfish ; résultats conservés localement | Contrôler le paquet Android et ses dépendances |
+| Requêtes de ressources du site | Téléchargement HTTPS et cache local via service worker | Journaux techniques de l'hébergeur et éventuelle télémétrie du navigateur |
+| Fichier exporté | Téléchargement volontaire contenant la progression et les parties importées | Sensibiliser à la confidentialité du fichier et à sa conservation |
+Aucun nouveau service de télémétrie ni compte distant ajouté dans V5.0. Aucun mot de passe Chess.com demandé. Le code web ne permet pas de déduire à lui seul les pratiques de l'hébergeur, du navigateur TWA ou des SDK du futur AAB. Compléter l'identité, le contact, les mentions de confidentialité et la déclaration selon le paquet réellement construit. La page confidentialité existante demeure un brouillon.

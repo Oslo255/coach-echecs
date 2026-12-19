@@ -593,3 +593,16 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 .ol-tree-branches{display:flex;flex-wrap:wrap;gap:6px}
 .ol-tree-branches button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 #olNext{width:100%;margin-top:8px}
+
+/* V5.0: one clear daily action, with optional detail. */
+.daily-card{margin:0 0 16px;padding:clamp(14px,3vw,24px);display:grid;gap:12px}
+.daily-card h2,.daily-card p{margin:0}
+.daily-tasks{display:grid;gap:8px}
+.daily-task{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.daily-task>div{display:grid;gap:4px;min-width:0}
+.daily-task button{min-height:44px;flex-shrink:0}
+.daily-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:8px;margin:12px 0}
+.daily-stat{display:grid;gap:4px;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:.85rem}
+.daily-stat b{font-size:1.25rem}
+#legacyPlan #homeStart{margin-top:12px;min-height:44px}
+@media(max-width:360px){.daily-task{align-items:flex-start;flex-direction:column}.daily-task button{width:100%}}
