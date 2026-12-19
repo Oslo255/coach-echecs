@@ -50,6 +50,19 @@ with sync_playwright() as p:
     page.locator('#anaCoachOpen').click()
     assert page.locator('#ciPractice').is_visible()
     assert 'Position' in page.locator('#ciPositionInfo').inner_text()
+    page.locator('button[data-v=open]').last.click()
+    page.locator('#omStart').click()
+    assert page.locator('#omPanel').is_visible()
+    assert page.locator('#omBoard .sq').count()==64
+    page.locator('#omHint').click()
+    assert page.locator('#omFeedback').inner_text()
+    for width in [320,390,768,1280]:
+        page.set_viewport_size({'width':width,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
+    page.locator('#omClose').click()
+    page.locator('#opAdvanced summary').click()
+    page.locator('#opStyle').select_option('solid')
+    assert page.locator('#opStylePlan .ci-row').count()==3
     assert not errors,errors
     print('Chromium: navigation, 4 indices, question, 64 cases, analyse vers coach, absence de débordement à 320/390/768/1280 px; aucune erreur JS.')
     browser.close()

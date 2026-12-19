@@ -273,7 +273,26 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button data-k="be4">Noirs · 1.e4</button>
     <button data-k="bd4">Noirs · 1.d4</button>
   </div>
-  <div class="open-layout">
+  <div class="card op-advanced" id="opAdvanced">
+    <h3>Entraînement à réponses variées</h3><p class="small mut" id="omOverview">Joue ton répertoire sans connaître à l’avance la réponse adverse.</p>
+    <button id="omStart" class="btn">Jouer une ouverture surprise</button>
+    <details class="ui-disclosure"><summary>Construire un répertoire selon mon style</summary>
+      <label class="field">Style de jeu<select id="opStyle"><option value="auto">D’après mes parties</option><option value="solid">Solide et positionnel</option><option value="active">Actif et dynamique</option><option value="balanced">Équilibré</option></select></label>
+      <div id="opStylePlan" class="ci-list"></div><button id="opStyleApply" class="btn sec">Appliquer les répertoires proposés</button>
+      <p class="tiny mut">Les habitudes sont observées dans les parties disponibles. Ce choix ne supprime pas tes autres répertoires ni leurs progrès.</p>
+    </details>
+  </div>
+  <div class="card op-mixed hide" id="omPanel">
+    <div class="row"><h3>Ouverture surprise</h3><button class="btn sec sm" id="omClose">Retour aux variantes</button></div>
+    <p id="omName" class="small mut"></p><span id="omTurn" class="small"></span>
+    <div class="bwrap om-board-wrap"><div id="omBoard"></div></div>
+    <div id="omFeedback" class="fb info" role="status" aria-live="polite"></div>
+    <p class="small" id="omExplanation" aria-live="polite"></p>
+    <p id="omHistory" class="small mut"></p>
+    <div class="ci-actions"><button class="btn sec" id="omHint">Indice</button><button class="btn sec" id="omReplay">Rejouer en variant</button><button class="btn sec hide" id="omContinue">Jouer le milieu de partie</button></div>
+    <div id="omTransition" class="hide"></div>
+  </div>
+  <div class="open-layout" id="opStandardLayout">
     <details class="card op-library" id="opLibrary" open><summary id="opLibrarySummary">Choisir une variante</summary>
       <label class="lbl" for="opRepSelect">Répertoire</label>
       <select id="opRepSelect"></select>

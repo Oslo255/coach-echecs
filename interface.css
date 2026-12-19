@@ -551,3 +551,12 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 .ci-diag-btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .ci-diag-btn span{font-size:.82rem;color:var(--mut)}
 #ciSessionGoal:empty{display:none}
+
+/* V4.5 : répertoire surprise, répertoire conseillé et transition */
+.op-advanced,.op-mixed{display:grid;gap:12px;margin-top:12px;min-width:0}
+.op-mixed.hide,#opAdvanced.hide,#opStandardLayout.hide,#omTransition.hide,.op-mixed .btn.hide{display:none}
+.om-board-wrap{max-width:500px;width:100%;margin-inline:auto}
+#omExplanation:empty,#omHistory:empty{display:none}
+#omExplanation:not(:empty){border-left:3px solid var(--acc);padding-left:10px}
+#omTransition{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#opStylePlan{margin:8px 0}
