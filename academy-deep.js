@@ -3,6 +3,12 @@
 'use strict';
 // Sélection par leçon : deux situations du motif étudié, puis couleurs inversées.
 const S={
+"v5-knight-a":{"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "line": ["g1f3", "d7d5", "d2d4"], "prompts": ["Développe ton cavalier du roi vers f3.", "Occupe d4 pour contester le pion adverse."], "goal": "Développement puis occupation du centre."},
+"v5-knight-b":{"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "line": ["g1f3", "g8f6", "c2c4"], "prompts": ["Développe ton cavalier du roi.", "Avance le pion c de deux cases pour contrôler d5."], "goal": "Contrôler le centre à distance après le développement."},
+"v5-check-a":{"fen": "4k3/8/8/8/8/8/4r3/4K2R w - - 0 1", "line": ["e1e2", "e8d7", "h1h7"], "prompts": ["Capture la tour non protégée qui donne échec.", "Après la réponse illustrée, donne échec avec ta tour sur h7."], "goal": "Neutraliser l’échec puis donner un nouvel échec."},
+"v5-check-b":{"fen": "4k3/8/8/8/8/8/3r4/3K3R w - - 0 1", "line": ["d1d2", "e8e7", "h1h7"], "prompts": ["Capture l’attaquant non protégé avec ton roi.", "Donne échec sur la rangée du roi adverse avec ta tour."], "goal": "Reprendre l’initiative seulement après avoir retrouvé la sécurité."},
+"v5-rook-a":{"fen": "7k/8/4P3/8/8/8/8/R5K1 w - - 0 1", "line": ["a1e1", "h8g7", "e6e7"], "prompts": ["Place ta tour derrière ton pion e.", "Avance ton pion soutenu vers la promotion."], "goal": "Soutenir le pion puis le faire avancer."},
+"v5-rook-b":{"fen": "7k/8/3P4/8/8/8/8/R5K1 w - - 0 1", "line": ["a1d1", "h8g7", "d6d7"], "prompts": ["Place la tour derrière ton pion d.", "Avance le pion soutenu d’une case."], "goal": "Illustrer le même principe sur une autre colonne."},
  "centre-a": {
   "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
   "line": [
@@ -1573,6 +1579,9 @@ const S={
  }
 };
 const M={
+"v5-cavalier-centre":["v5-knight-a", "v5-knight-b"],
+"v5-contre-echec":["v5-check-a", "v5-check-b"],
+"v5-tour-pion-passe":["v5-rook-a", "v5-rook-b"],
  "centre": [
   "centre-a",
   "centre-b"
@@ -1975,6 +1984,9 @@ const M={
  ]
 };
 const Q={
+"v5-cavalier-centre":[["Après 1.Cf3, le développement empêche-t-il les poussées centrales ultérieures ?", "Non, il les prépare selon la position", "Oui, les pions centraux sont bloqués définitivement", "Oui, il faut seulement déplacer les cavaliers"], ["Quel pion peut contester d5 en avançant sur c4 ?", "Le pion c", "Le pion h", "Le pion f"], ["Pourquoi les deux suites illustrées peuvent-elles différer ?", "Le choix dépend de la réponse adverse", "Une ouverture ne permet qu’une seule réponse", "Le cavalier change ses règles de déplacement"]],
+"v5-contre-echec":[["Que vérifier avant de capturer la pièce qui donne échec avec le roi ?", "La case d’arrivée ne doit pas être attaquée", "La tour doit avoir déjà bougé deux fois", "La dame alliée doit être présente"], ["Si une menace de contre-attaque laisse ton roi en échec, est-elle autorisée ?", "Non, un tel coup est illégal", "Oui si elle gagne une tour", "Oui si elle donne aussi échec"], ["La réponse adverse illustrée après la capture est-elle obligatoirement jouée ?", "Non, elle illustre une suite légale", "Oui, chaque réponse de roi est forcée", "Oui, la capture impose toujours ce déplacement"]],
+"v5-tour-pion-passe":[["Quand le pion avance, que permet une tour placée derrière lui sur la même colonne libre ?", "Continuer à le soutenir à distance", "Bloquer son propre trajet", "Transformer le pion en roi"], ["Le placement derrière le pion est-il une règle sans exception ?", "Non, les menaces concrètes peuvent imposer un autre coup", "Oui dans toutes les finales", "Oui même si la tour est immédiatement perdue"], ["Avant de pousser un pion soutenu, quelle vérification reste nécessaire ?", "Calculer les captures, les échecs et les réponses adverses", "Vérifier uniquement la couleur de la case", "Ignorer le roi adverse"]],
  "centre": [
   [
    "Quelles sont les quatre cases du centre immédiat ?",

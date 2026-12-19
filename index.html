@@ -107,6 +107,16 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .days i{aspect-ratio:1;border-radius:4px;background:var(--line)}.days i.on{background:var(--ok)}
 </style>
 <section id="v-home" class="view" aria-label="Accueil">
+  <div class="card daily-card" aria-labelledby="dailyTitle">
+    <h2 id="dailyTitle">Ta séance du jour</h2>
+    <p id="dailyStatus" class="small mut" aria-live="polite"></p>
+    <div id="dailyTasks" class="daily-tasks"></div>
+    <button id="dailyStart" class="btn start-session">Commencer</button>
+    <details class="week-details"><summary>Mon activité cette semaine · <span id="dailyWeek"></span></summary>
+      <div id="dailyWeekCounts" class="daily-stats"></div>
+      <p class="tiny mut">Les séances des nouveaux modes sont comptées à partir de la V5.0. Les répétitions comptent comme activité, pas comme nouvelles compétences.</p>
+    </details>
+  </div>
   <div class="hero home-hero">
     <div>
       <div class="mut small" id="hDate"></div>
@@ -114,11 +124,11 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <div class="mut small" id="hGoal"></div>
     </div>
 
-    <div>
+    <details class="home-summary ui-disclosure" id="legacyPlan" data-full-open><summary>Plan complet (optionnel)</summary><div>
       <div class="row" style="justify-content:space-between"><span class="small">Séance du jour</span><span class="small" id="hPlanPct">0 %</span></div>
       <div class="bar" role="progressbar" aria-label="Progression de la séance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hPlanTrack"><i id="hPlanBar" style="width:0"></i></div>
     </div>
-  <div class="home-actions"><button class="btn start-session" id="homeStart">Commencer ma séance <span aria-hidden="true">→</span></button><button class="btn sec" id="homeProgress">Ma progression <span class="small" id="homeTrophyCount"></span></button></div>
+  <button class="btn start-session" id="homeStart">Commencer ma séance <span aria-hidden="true">→</span></button></details><div class="home-actions"><button class="btn sec" id="homeProgress">Ma progression <span class="small" id="homeTrophyCount"></span></button></div>
     <details class="home-summary ui-disclosure" id="homeSummary" data-full-open><summary>Mes chiffres</summary><div class="stats">
       <div class="stat"><b id="sElo">—</b><span id="sEloL">Elo Chess.com</span></div>
       <div class="stat"><b id="sPz">1200</b><span>Elo tactique interne</span></div>
@@ -154,7 +164,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 </section>
 <section id="v-progress" class="view hide">
   <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan">Mon programme</button></div>
-  <div class="card progress-overview" aria-label="Résumé de progression"><div><b id="quickElo">—</b><span>Elo tactique interne</span></div><div><b id="quickLessons">0 / 100</b><span>Leçons validées</span></div><div><b id="quickTrophies">0</b><span>Trophées</span></div><div><b id="quickStreak">0</b><span>Jours d’affilée</span></div></div>
+  <div class="card progress-overview" aria-label="Résumé de progression"><div><b id="quickElo">—</b><span>Elo tactique interne</span></div><div><b id="quickLessons">0 / 103</b><span>Leçons validées</span></div><div><b id="quickTrophies">0</b><span>Trophées</span></div><div><b id="quickStreak">0</b><span>Jours d’affilée</span></div></div>
   <details class="card stats-detail ui-disclosure" data-full-open><summary>Statistiques par période</summary>
     <div class="stats-head"><h3 id="personalStatsTitle">Mon activité en détail</h3><label>Période <select id="statsPeriod"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div>
     <div id="personalStatsBody"></div>

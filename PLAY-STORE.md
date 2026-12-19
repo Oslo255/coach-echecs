@@ -1,6 +1,6 @@
 # Préparation à la distribution Android
 
-État V4.9 candidate : application web statique installable selon navigateur, HTTPS via GitHub Pages après publication. Cette checklist n'est ni une validation Google Play ni un engagement d'acceptation.
+État V5.0 candidate : application web statique installable selon navigateur, HTTPS via GitHub Pages après publication. Cette checklist n'est ni une validation Google Play ni un engagement d'acceptation.
 
 ## Déjà préparé
 - Manifeste local, icônes existantes, service worker versionné, instructions d'installation et contrôle du cache.
@@ -24,6 +24,11 @@
 - [Exigences de tests pour les comptes personnels](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Règles du programme développeur](https://support.google.com/googleplay/android-developer/answer/18977446)
 
-Recontrôler ces règles à la date effective de soumission. Aucune inscription, génération de clé, paiement ni action Play Console effectués en V4.9.
+Recontrôler ces règles à la date effective de soumission. Aucune inscription, génération de clé, paiement ni action Play Console effectués en V5.0.
 
 Kit de préparation : [instructions Android](android/README.md), [recette](android/QA.md), [fiche](android/PLAY-LISTING.md). Pour les comptes personnels créés après le 13 novembre 2023, vérifier le test fermé requis (au moins 12 testeurs inscrits 14 jours consécutifs). [SDK cible](https://support.google.com/googleplay/android-developer/answer/11926878).
+
+## Contrôle V5.0
+- Exécuter `python3 android/preflight.py` pour contrôler les ressources de la version web avant packaging ; ce contrôle n'est ni juridique ni une certification de signature.
+- [Inventaire des données à vérifier](android/DONNEES.md) pour préparer la fiche sécurité des données.
+- API cible 36 : règle confirmée le 19/12/2026 sur la [page officielle des niveaux d'API](https://support.google.com/googleplay/android-developer/answer/11926878), à revérifier lors de la soumission.

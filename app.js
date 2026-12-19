@@ -23,6 +23,12 @@ S.coachGoals=C.coachGoals(S.coachGoals);
 S.pzReview=S.pzReview||{};S.attempts=Array.isArray(S.attempts)?S.attempts:[];
 for(const [key,value] of Object.entries(S.pzDone||{}))if(value===2&&!S.pzReview[key])S.pzReview[key]={box:0,due:0};
 const save = () => store.set('state', S);
+function saveDaily(kind,commit=save){
+ const old=S.dailyActivity;
+ if(kind)C.recordDailyActivity(S,kind);
+ const ok=commit();if(!ok)S.dailyActivity=old;
+ return ok;
+}
 function saveAchievements(announce=true,rankBefore=null){
  const old=S.achievements,{next,events}=C.advanceAchievements(S);
  S.achievements=next;
@@ -945,7 +951,7 @@ function omHint(){
 function omFinish(s){
  if(om!==s||s.done)return;s.done=true;s.lock=false;
  const clean=!s.helped&&!s.errors,old=JSON.parse(JSON.stringify(S.openingMixed));
- const saved=s.moves>0&&C.recordOpeningMixed(S,s.rep,clean,s.keys)&&save();if(!saved)S.openingMixed=old;
+ const saved=s.moves>0&&C.recordOpeningMixed(S,s.rep,clean,s.keys)&&saveDaily('ln');if(!saved)S.openingMixed=old;
  omRender();omFeedback(clean?'ok':'info','Variante terminée : '+(clean?'sans aide ni erreur.':'avec accompagnement.')+(saved?' Séance enregistrée, sans modifier la maîtrise des lignes exactes.':' Résultat non enregistré.'));
  const R=REP[s.rep],matched=R?.lines.findIndex(l=>l[1]===s.prefix.join(' ')),guide=OPENING_GUIDES[s.rep],trap=OPENING_TRAPS[s.rep];
  const t=C.openingTransition(Chess,s.c.fen(),s.side);
@@ -1288,7 +1294,7 @@ function olMove(s,mv){
  const finished=s.results.length===s.queue.length,score=s.results.filter(Boolean).length;
  let earned=false;
  if(stored&&!s.unsaved&&finished&&s.mode==='exam'&&C.recordOpeningLabExam(S,s.rep,score)&&score===3)earned=C.unlockTrophy(S,'opening','opening-lab-'+s.rep,'Maîtrise · '+REP[s.rep].name,2);
- const saved=stored&&save();
+ const saved=stored&&saveDaily(correct?'ln':null);
  if(!saved){s.unsaved=true;S.openingLab=old;S.trophies=trophies;}else if(earned)announceTrophy('opening','opening-lab-'+s.rep);
  olRender(s);
  const expected=node.children.map(b=>b.san).join(', ');
@@ -1312,7 +1318,11 @@ const THEMES = [['all', 'Tous'], ['weak', 'Mes points faibles'], ['review','À r
 const TH_BITS = ['mate1', 'mate2', 'mate3', 'fork', 'disc', 'sac', 'promo', 'end', 'mat'];
 const thName = t => t==='mate1'?'Mat en 1': (THEMES.find(x => x[0] === t) || [t, t])[1];
 let LDB = [];
-const ldbReady = fetch('puzzles-db.json').then(r => r.json()).then(d => { LDB = d; return true; }).catch(() => false);
+let ldbPromise=null;
+function loadPuzzleDb(){
+ if(!ldbPromise)ldbPromise=fetch('puzzles-db.json').then(r=>{if(!r.ok)throw Error('Base indisponible');return r.json();}).then(d=>{if(!Array.isArray(d)||!d.length)throw Error('Base vide');LDB=d;return true;}).catch(()=>{ldbPromise=null;return false;});
+ return ldbPromise;
+}
 let pzRequest=0;let pzMode='ranked';
 let pz = { src: 'base', th: 'all', minePhase:'all',mineMode:'ready',mineLast:null, p: null, ply: 0, c: null, failed: false, done: false, lock: false };
 const pzBoard = new Board($('pzBoard'), { color: () => pz.solver, canMove: () => pz.p && !pz.done && !pz.lock && pz.c.turn() === pz.solver, onMove: m => pzMove(m) });
@@ -1390,7 +1400,7 @@ async function pzNext(forced=null) {
   if(tcSession&&!forced?.tactical)tcStop(false);
   if(!forced?.tactical)$('pzNext').textContent='Suivant';
   eng.cancel('pzAlt');const request=++pzRequest;pz=Object.assign({},pz,{mineLast:pz.src==='mine'?(pz.p?.key||pz.mineLast):null,p:null,lock:true});showPersonalLesson(null);renderPersonal();
-  await ldbReady;if(request!==pzRequest)return;if(!tcSession)tcRender();
+  await loadPuzzleDb();if(request!==pzRequest)return;if(!tcSession)tcRender();
   const p = forced?.key&&(forced?.fen||forced?.fen0)&&Array.isArray(forced.moves)?forced:pzPick();
   if (!p) { pz.p = null; pzBoard.set(START); setFb('pzFb', 'info', pz.src === 'mine' ? (S.mine.length ? 'Aucun exercice correspondant à ces filtres. Change de phase, rejoue une correction ou analyse d\'autres parties.' : 'Aucun exercice tiré de tes parties : touche « Analyser mes parties » ci-dessous.') : pz.th==='review'?'Aucune révision échue pour le moment. Choisis un autre thème.':'Plus de problème dans ce thème à ton niveau. Choisis un autre thème.'); $('pzRating').textContent = '—'; $('pzSrc').textContent = ''; return; }
   pz = Object.assign({}, pz, { p, mode:p.tactical?'practice':p.replay||pz.src==='mine'&&pz.mineMode==='replay'?'practice':pzMode, ply: 0, failed: false, done: false, lock: true, hint: 0, t0: Date.now() });
@@ -1445,11 +1455,11 @@ async function pzMove(mv) {
         pz.p={...pz.p,moves:[...pz.p.moves.slice(0,pz.ply),...pv]};ok=true;alternate=true;
       }
     }
-    if(!a||!b||!ar||!br||ar.d<15||br.d<15){setFb('pzFb','info','Vérification indisponible : réessaie ou suis la solution proposée.');pzBoard.render();return;}
+    if(!a||!b||!ar||!br||ar.d<15||br.d<15){setFb('pzFb','info',tcSession?.timed?'Vérification indisponible : réessaie.':'Vérification indisponible : réessaie ou suis la solution proposée.');pzBoard.render();return;}
   }
   if (!ok) {
     pzBoard.render(); sfx('bad');
-    if (!pz.failed) { pz.failed = true; const d = pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); if(!pz.p.tactical)$('pzRun').textContent = 0; setFb('pzFb', 'bad', `✗ ${tm ? esc(tm.san) : 'Ce coup'} ne marche pas ${pz.p.tactical?'':'('+d+' Elo)'}. Cherche encore ou regarde la solution.`); }
+    if (!pz.failed) { pz.failed = true; const d = pzResult(false); $('pzElo').textContent = Math.round(S.pzElo); if(!pz.p.tactical)$('pzRun').textContent = 0; setFb('pzFb', 'bad', `✗ ${tm ? esc(tm.san) : 'Ce coup'} ne marche pas ${pz.p.tactical?'':'('+d+' Elo)'}. Cherche encore${tcSession?.timed?'.':' ou regarde la solution.'}`); }
     else setFb('pzFb', 'bad', tcSession?.timed?'✗ Toujours pas. Cherche encore.':'✗ Toujours pas. Essaie « Indice ».');
     return;
   }
@@ -1514,7 +1524,7 @@ async function tcStart(mode,timed=false){
  if(!['mix','combo','review'].includes(mode))return;
  tcStop(false);++pzRequest;eng.cancel('pzAlt');const current={mode,timed:!!timed,total:5,target:Math.max(600,Math.min(3000,Math.round(S.pzElo))),seen:[],results:[],deadline:0};
  tcSession=current;pz={...pz,src:'base',th:'all',p:null};tcRender();
- await ldbReady;if(tcSession!==current||view!=='puz')return;
+ await loadPuzzleDb();if(tcSession!==current||view!=='puz')return;
  current.pool=tcPool();
  if(mode==='review')current.total=Math.min(5,current.pool.filter(p=>C.tacticalDue(S,p.key,Date.now())).length);
  if(!current.total){tcStop();toast('Aucune révision disponible pour le moment.');return;}
@@ -1536,7 +1546,7 @@ function tcFinish(kind){
  const score=s.results.filter(r=>r==='clean').length,finished=s.results.length===s.total;
  let trophy=false;const mode=s.timed?'timed':s.mode;
  if(stored&&!s.unsaved&&finished&&s.total===5&&C.recordTacticalSession(S,mode,score)&&score>=3)trophy=C.unlockTrophy(S,'tactical','tactical-'+mode,tcLabels[mode],score===5?2:1);
- const saved=stored&&save();
+ const saved=stored&&saveDaily(['clean','assisted'].includes(kind)?'pz':null);
  if(!saved){s.unsaved=true;S.tactical=old;S.trophies=trophies;}else if(trophy)announceTrophy('tactical','tactical-'+mode);
  tcRender();pzBoard.render();$('pzHint').disabled=true;$('pzSol').disabled=true;
  const description={clean:'✓ Résolu sans aide.',assisted:'✓ Résolu avec aide ou après erreur.',skip:'Position passée : à revoir.',timeout:'Temps écoulé : à revoir.'}[kind];
@@ -1743,7 +1753,7 @@ function efFinish(ok){
   if(recorded&&efExam.score===4)earned=C.unlockTrophy(S,'final',key,'Examen finales · '+EF.levels[efExam.level],2);
   extra+=' '+(efExam.score===4?'Niveau validé !':'Examen terminé : continue à travailler les positions.') ;
  }
- if(!recorded||!save()){S.finalCourse=old;S.trophies=trophies;extra+=' Résultat non enregistré.';}
+ if(!recorded||!saveDaily(ok&&eg.mode==='lesson'||eg.mode!=='lesson'&&efExam?.score===4?'eg':null)){S.finalCourse=old;S.trophies=trophies;extra+=' Résultat non enregistré.';}
  else {if(earned)announceTrophy('final',key);extra+=' Résultat enregistré.';}
  efRender();return extra;
 }
@@ -2334,7 +2344,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.9 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 5.0 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2485,7 +2495,7 @@ function acNext(){
  if(ac?.mode==='exam')return acExamNext();
  if(!ac||ac.finished||!ac.answered)return;
  if(ac.step===ac.steps.length-1){
-  ac.finished=true;const perfect=ac.score===ac.steps.length;C.recordDeepLesson(S,ac.lesson.id,ac.score);C.recordLesson(S,ac.lesson.id,perfect?3:ac.score>=8?2:ac.score>0?1:0);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,perfect?2:1);ac.saved=saveAchievements();renderAcademyHome();renderAcademy();renderTrophies();renderRewards();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
+  ac.finished=true;const perfect=ac.score===ac.steps.length;C.recordDeepLesson(S,ac.lesson.id,ac.score);C.recordLesson(S,ac.lesson.id,perfect?3:ac.score>=8?2:ac.score>0?1:0);ac.trophy=C.unlockTrophy(S,'lesson',ac.lesson.id,ac.lesson.title,perfect?2:1);ac.saved=saveDaily('academy',saveAchievements);renderAcademyHome();renderAcademy();renderTrophies();renderRewards();if(ac.trophy&&ac.saved)announceTrophy('lesson',ac.lesson.id);return;
  }
  ac.step++;ac.ply=0;ac.independent=true;ac.answered=false;ac.feedback='';ac.feedbackKind='info';const step=ac.steps[ac.step];ac.c=step.kind==='quiz'?(step.quiz.fen?new Chess(step.quiz.fen):null):new Chess(step.kind==='sequence'?step.fen:step.task.fen);renderAcStep();
 }
@@ -2596,11 +2606,30 @@ function launchCoachOpening(rec){
  opScope='current';opFilter='all';opQuery='';
  opSetMode('train');go('open');opSelectLine(rec.rep,rec.i,true);
 }
+const DAILY_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse de partie',academy:'Cours interactif',coach:'Coach et stratégie'};
+function dailyLaunch(kind){
+ if(kind==='academy'){navigate('academy');$('acRecGo').click();}
+ else if(kind==='coach')navigate('coach');
+ else coachLaunch(kind);
+}
+function renderDailyProgram(weekly,now){
+ const hasGames=myGames().length>0;
+ const plan=C.dailyProgram(profile,S,mainElo(),hasGames,now,weekly),week=C.dailyWeekSummary(S,now);
+ $('dailyTitle').textContent=plan.scheduled?'Ta séance du jour':'Jour de repos';
+ $('dailyStatus').textContent=plan.scheduled?plan.completed+' / '+plan.tasks.length+' blocs terminés · '+plan.minutes+' min indicatives':'Tu peux t’entraîner librement ou changer tes jours.';
+ $('dailyTasks').innerHTML=plan.tasks.map(t=>'<div class="daily-task"><div><b>'+DAILY_NAMES[t.kind]+'</b><span class="small mut">'+t.minutes+' min · '+t.done+' / '+t.target+(t.complete?' · terminé':'')+'</span></div><button class="btn sm sec" data-daily-kind="'+t.kind+'" aria-label="'+(t.complete?'Revoir ':'Commencer ')+DAILY_NAMES[t.kind]+'">'+(t.complete?'Revoir':'Commencer')+'</button></div>').join('');
+ $('dailyStart').textContent=plan.next?'Commencer : '+DAILY_NAMES[plan.next.kind]:plan.scheduled?'Voir ma progression':'Ouvrir mon coach';
+ $('dailyStart').onclick=()=>plan.next?dailyLaunch(plan.next.kind):navigate(plan.scheduled?'progress':'coach');
+ $('dailyWeek').textContent=week.active+' jour(s) d’activité depuis lundi';
+ $('dailyWeekCounts').innerHTML=Object.entries(week.totals).map(([k,n])=>'<div class="daily-stat"><b>'+n+'</b><span>'+DAILY_NAMES[k]+'</span></div>').join('');
+}
+$('dailyTasks').addEventListener('click',e=>{const b=e.target.closest('button[data-daily-kind]');if(b)dailyLaunch(b.dataset.dailyKind);});
 function renderWeeklyCoach(){
  const now=new Date(),P=C.weeklyCoachPlan(profile,S,mainElo(),now),R=C.weeklyCoachReport(S,now),goals=R.goals;
  const fmt=k=>new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
  const rate=(v,n)=>v===null?'—':v+' % ('+n+')';
  const todayPlan=P.week.find(x=>x.date===todayKey());
+ renderDailyProgram(P,now);
  $('weekSubtitle').textContent=fmt(R.start)+' – '+fmt(P.week[6].date)+' · '+P.weeklyMinutes+' min proposées';
  $('weekBasis').textContent=(P.elo===null?'Elo de partie indisponible : programme équilibré.':'Elo de partie : '+P.elo+' · niveau pédagogique '+P.level+'.')+(P.phase?' Priorité '+(P.manual?'choisie':'suggérée')+' : '+COACH_PHASE[P.phase]+'.':'')+' Les durées sont indicatives.';
  $('weekToday').innerHTML=todayPlan?.scheduled?'<div class="week-task-list">'+todayPlan.blocks.map(b=>`<button class="ln" data-week-task="${b.kind}"><span class="nm">${COACH_NAMES[b.kind]}<span class="sb">${b.minutes} minutes proposées</span></span><span class="week-go">Commencer →</span></button>`).join('')+'</div>':'<p class="small mut">Jour libre selon ton planning. Tu peux toujours t’entraîner ou modifier tes jours.</p>';
@@ -2906,7 +2935,7 @@ function ciFinish(s,complete,msg){
  const kind=complete?(s.assisted?'assisted':'clean'):'partial',old=JSON.parse(JSON.stringify({practice:S.coachPractice,badges:S.coachBadges,session:S.coachSession,log:S.coachPracticeLog}));
  const result=C.recordCoachPractice(S,C.coachPositionId(s.p),s.topic,kind,s.moves);
  const ses=ciSessionCurrent();if(result&&s.sessionKey&&ses?.started===s.sessionStarted)C.coachSessionResult(ses,s.sessionKey,kind);
- const saved=!!result&&save();if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;S.coachSession=old.session;S.coachPracticeLog=old.log;}ciSessionRender();ciDiagnosisRender();
+ const saved=!!result&&saveDaily(complete?'coach':null);if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;S.coachSession=old.session;S.coachPracticeLog=old.log;}ciSessionRender();ciDiagnosisRender();
  ciRenderPractice();ciProfile();if(ciQueueOpen)ciQueueRender();
  ciMsg(complete?'ok':'info',msg+(complete?(s.assisted?' Réussite avec accompagnement.':' Réussite sans aide.'):'')+(saved?' Révision planifiée selon ton résultat.':' Résultat non enregistré.')+(saved&&result.earned?' 🏆 Trophée du coach gagné !':''));
  if(saved&&result.earned)celebrate(['Trophée du coach : '+C.COACH_LABELS[s.topic]]);
@@ -3026,7 +3055,7 @@ async function strategyMove(move){
 }
 function strategyFinish(s){
  if(strategy!==s||s.phase!=='move')return;s.phase='done';s.lock=false;
- const clean=!s.assisted&&!s.errors,old=JSON.parse(JSON.stringify(S.strategy)),saved=C.recordStrategy(S,s.p.id,clean)&&save();
+ const clean=!s.assisted&&!s.errors,old=JSON.parse(JSON.stringify(S.strategy)),saved=C.recordStrategy(S,s.p.id,clean)&&saveDaily('coach');
  if(!saved)S.strategy=old;
  strategyRender();strategySummary();
  $('stExplain').textContent=s.p.feedback.at(-1)+' '+s.p.takeaway;
