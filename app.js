@@ -521,7 +521,7 @@ function go(v) {
   if(!['home','open','puz','end','ana','academy','progress','coach'].includes(v))return;
   if(view==='coach'&&v!=='coach')ciExit();
   if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
-  if(view==='open'&&v!=='open'&&opMode==='exam'&&!op.finished)resetOpening();
+  if(view==='open'&&v!=='open'){if(om)omClose(false);if(opMode==='exam'&&!op.finished)resetOpening();}
   if(view!==v)resetBoardSize();
   view = v;
   document.documentElement.dataset.view=v;
@@ -874,6 +874,95 @@ function renderMyRepCard(r) {
 let opMode='train', opScope='current', opFilter='all', opQuery='';
 let op = { k: 'w', line: null, ply: 0, c: null, helped: false, errs: 0 };
 const opBoard = new Board($('opBoard'), { color: () => REP[curRep()].side, canMove: () => opMode!=='explore' && op.line && !op.finished && op.ply < op.moves.length && op.c.turn() === REP[op.rep].side, onMove: m => opMove(m) });
+// V4.5 : un entraînement de répertoire distinct, sans spoiler ni modification des acquis.
+let om=null,opStyleRows=[];
+const omBoard=new Board($('omBoard'),{color:()=>om?.side,canMove:()=>view==='open'&&!!om&&!om.done&&!om.lock&&om.c.turn()===om.side,onMove:omMove});
+function omOverview(){
+ const r=curRep(),s=S.openingMixed?.stats?.[r];
+ $('omOverview').textContent=s?.attempts?s.clean+' / '+s.attempts+' séances surprises sans aide · réponses variées du répertoire sélectionné.':'Joue ton répertoire sans connaître à l’avance la réponse adverse.';
+}
+function omClose(restore=true){
+ om=null;$('omPanel').classList.add('hide');$('opAdvanced').classList.remove('hide');$('opStandardLayout').classList.remove('hide');
+ if(restore){openInit();$('opAdvanced').scrollIntoView?.({block:'start'});}
+}
+function omFeedback(kind,msg){setFb('omFeedback',kind,esc(msg));}
+function omRender(){
+ if(!om)return;
+ $('omName').textContent=REP[om.rep]?.name||om.rep;$('omTurn').textContent=om.done?'Ligne terminée':om.lock?'Réponse adverse…':om.c.turn()===om.side?'À toi de jouer':'L’adversaire joue';
+ $('omHistory').textContent=om.prefix.length?'Coups joués : '+om.prefix.join(' '):'';
+ $('omHint').disabled=om.done||om.lock||om.c.turn()!==om.side;$('omHint').textContent='Indice '+Math.min(3,om.hints+1)+'/3';
+ $('omContinue').classList.toggle('hide',!om.done||om.c.game_over());$('omTransition').classList.toggle('hide',!om.done);
+ omBoard.flip(om.side);omBoard.setChess(om.c,om.last,om.prefix.length?(om.rep.startsWith('my_')?'repertoire':'book'):null);
+}
+function omStart(rep=curRep()){
+ const r=REP[rep];if(!r||!C.openingGroup(rep))return;
+ if(op.line&&!op.finished&&opMode!=='explore')resetOpening();
+ const lines=r.lines.filter(l=>C.legalLine(Chess,C.START,l[1].split(' '))&&l[1].split(' ').some((_,j)=>j%2===(r.side==='w'?0:1)));
+ if(!lines.length){toast('Aucune ligne jouable pour ce répertoire.');return;}
+ om={rep,side:r.side,lines,c:new Chess(),prefix:[],keys:[],hints:0,helped:false,errors:0,lock:false,done:false,moves:0,last:null};
+ $('omPanel').classList.remove('hide');$('opAdvanced').classList.add('hide');$('opStandardLayout').classList.add('hide');
+ $('omTransition').innerHTML='';$('omExplanation').textContent='';omRender();omFeedback('info','Joue un coup du répertoire. Il peut exister plusieurs bonnes variantes.');$('omPanel').scrollIntoView?.({block:'start'});return omAdvance(om);
+}
+async function omAdvance(s){
+ if(om!==s||view!=='open'||s.done)return;
+ const branches=C.openingMixedBranches(Chess,s.lines,s.prefix);
+ if(!branches.length||s.c.game_over())return omFinish(s);
+ if(s.c.turn()===s.side){s.lock=false;s.hints=0;omRender();return;}
+ s.lock=true;omRender();await sleep(300);
+ if(om!==s||view!=='open'||s.done)return;
+ const answer=C.openingMixedReply(Chess,s.rep,s.lines,s.prefix,S.openingMixed);
+ if(!answer)return omFinish(s);
+ const before=s.c.fen(),m=s.c.move(answer.san);if(!m){omClose();return toast('Réponse non disponible.');}
+ s.prefix.push(m.san);s.keys.push(answer.key);s.last=m;s.lock=false;
+ $('omExplanation').textContent+=( $('omExplanation').textContent?' ':'')+'Adversaire : '+m.san+'. '+(C.openingMoveLesson(Chess,before,m.san)?.text||'');
+ omFeedback('info','L’adversaire joue '+m.san+'. À toi de retrouver une réponse du répertoire.');
+ return omAdvance(s);
+}
+function omMove(mv){
+ const s=om;if(!s||view!=='open'||s.done||s.lock||s.c.turn()!==s.side)return;
+ const c=new Chess(s.c.fen()),m=c.move(mv);if(!m)return;
+ const branches=C.openingMixedBranches(Chess,s.lines,s.prefix);
+ if(!branches.some(b=>b.san===m.san)){s.errors++;omRender();omFeedback('bad',m.san+' ne figure pas dans ce répertoire à cette position. Ce n’est pas forcément une erreur échiquéenne. Essaie une autre ligne.');return;}
+ const before=s.c.fen(),played=s.c.move(mv);s.prefix.push(played.san);s.last=played;s.moves++;s.hints=0;
+ $('omExplanation').textContent=played.san+' : '+(C.openingMoveLesson(Chess,before,played.san)?.text||'Coup du répertoire.');
+ omFeedback('ok','Coup du répertoire validé.');omRender();return omAdvance(s);
+}
+function omHint(){
+ const s=om;if(!s||s.done||s.lock||s.c.turn()!==s.side)return;
+ const branches=C.openingMixedBranches(Chess,s.lines,s.prefix);if(!branches.length)return;
+ s.helped=true;s.hints=Math.min(3,s.hints+1);
+ if(s.hints===1){const g=OPENING_GUIDES[s.rep];omFeedback('info',g?.goal||'Observe les pièces à développer, le centre et les menaces.');}
+ else{
+  const c=new Chess(s.c.fen()),m=c.move(branches[0].san);if(!m)return;
+  omBoard.arrows([{from:m.from,to:m.to}]);
+  omFeedback('info',s.hints===2?'La flèche indique une réponse possible du répertoire.':'Réponses enregistrées : '+branches.map(b=>b.san).join(', ')+'.');
+ }
+ $('omHint').textContent='Indice '+Math.min(3,s.hints+1)+'/3';
+}
+function omFinish(s){
+ if(om!==s||s.done)return;s.done=true;s.lock=false;
+ const clean=!s.helped&&!s.errors,old=JSON.parse(JSON.stringify(S.openingMixed));
+ const saved=s.moves>0&&C.recordOpeningMixed(S,s.rep,clean,s.keys)&&save();if(!saved)S.openingMixed=old;
+ omRender();omFeedback(clean?'ok':'info','Variante terminée : '+(clean?'sans aide ni erreur.':'avec accompagnement.')+(saved?' Séance enregistrée, sans modifier la maîtrise des lignes exactes.':' Résultat non enregistré.'));
+ const R=REP[s.rep],matched=R?.lines.findIndex(l=>l[1]===s.prefix.join(' ')),guide=OPENING_GUIDES[s.rep],trap=OPENING_TRAPS[s.rep];
+ const t=C.openingTransition(Chess,s.c.fen(),s.side);
+ $('omTransition').innerHTML='<h4>Transition vers le milieu de partie</h4>'+(guide?'<p>'+esc(guide.plans[matched]||guide.goal)+'</p><p class="small"><b>À surveiller :</b> '+esc(guide.risk)+'</p>':'<p class="small">Adapte ton plan à la position obtenue.</p>')+(t?'<p class="small mut">'+esc('Pions centraux : '+(t.centres.join(', ')||'aucun sur d4/e4/d5/e5')+' · colonnes ouvertes : '+(t.open.join(', ')||'aucune')+' · roi : '+t.king)+'</p><ul>'+t.advice.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>':'')+(trap?'<details><summary>Piège illustratif : '+esc(trap.name)+'</summary><p>'+esc(trap.tip)+'</p><p class="small mut">'+esc(trap.moves)+' — exemple distinct, non forcé.</p></details>':'');
+ omOverview();
+}
+function opStyleRender(){
+ const style=$('opStyle').value||'auto';opStyleRows=C.openingStylePlan(REP,style,myGames().map(g=>({side:myColor(g),moves:g.m})),mainElo());
+ $('opStylePlan').innerHTML=opStyleRows.map(x=>'<div class="ci-row"><b>'+esc({w:'Blancs',be4:'Noirs contre e4',bd4:'Noirs contre d4'}[x.group]+' : '+REP[x.rep].name)+'</b><span class="small mut">'+(x.sample?x.first+' / '+x.sample+' parties avec le premier choix correspondant, dont '+x.matched+' débuts de ligne correspondants':'Pas de données : suggestion de catalogue')+'</span></div>').join('');
+ $('opStyleApply').disabled=opStyleRows.length!==3;
+}
+function opStyleApply(){
+ if(opStyleRows.length!==3)return;
+ const old=S.repSel;S.repSel={...(old||{}),...Object.fromEntries(opStyleRows.map(x=>[x.group,x.rep]))};
+ if(!save()){S.repSel=old;toast('Répertoire non enregistré.');return;}
+ resetOpening();openInit();toast('Répertoires appliqués. Toutes les variantes et tes progrès restent disponibles.');
+}
+$('omStart').onclick=()=>omStart();$('omClose').onclick=()=>omClose();$('omReplay').onclick=()=>{if(om)omStart(om.rep);};$('omHint').onclick=omHint;
+$('omContinue').onclick=()=>{if(!om?.done||om.c.game_over())return;if(ana.vs||reviewBusy){toast('Termine d’abord l’entraînement ou la revue en cours.');return;}if(!eng.ok){toast('Stockfish doit être disponible.');return;}const fen=om.c.fen(),side=om.side;go('ana');vsStart(fen,side,5,'guided');};
+$('opStyle').onchange=opStyleRender;$('opStyleApply').onclick=opStyleApply;
 function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; const r = S.repSel[op.k]; if (r && Object.prototype.hasOwnProperty.call(REP,r) && C.openingGroup(r)===op.k) return r; return REP['my_' + op.k] ? 'my_' + op.k : ch[op.k]; }
 const repKey = (r, i) => r + ':' + (REP[r] && REP[r].lines[i] ? REP[r].lines[i][1] : i);
 const box = (r, i) => S.rep[repKey(r, i)]?.b || 0;
@@ -895,6 +984,7 @@ function renderOpList(){
   $('opNextLine').disabled=n>=results.length-1||!results.length;
 }
 function resetOpening(k=op.k){
+  if(om)omClose(false);
   op={k,line:null,ply:0,c:null,helped:false,errs:0};
   opBoard.setChess(new Chess()); $('opMoves').innerHTML='';
   setFb('opFb','info','Choisis une variante dans la liste ou commence une révision.');
@@ -907,8 +997,11 @@ function opGuideRender(){
  const objective=guide?.goal||"Comprendre la position obtenue dans ton répertoire personnel.";
  const plan=guide?.plans[op.idx]||"Repère les cases centrales, les pièces à développer et les ruptures de pions possibles ; utilise l’analyse pour vérifier tes idées.";
  const risk=guide?.risk||"Une ligne issue de tes parties n'est pas forcément le meilleur choix : vérifie les menaces adverses.";
- const fact=last?(last.flags.includes('k')||last.flags.includes('q')?"Le roque met le roi à l’abri et rapproche une tour du jeu.":last.captured?"Une capture change les tensions et les lignes ouvertes : vérifie les reprises.":last.piece==='p'?"Un mouvement de pion modifie durablement la structure et les cases contrôlées.":"Observe les nouvelles cases contrôlées par cette pièce et sa coordination avec les autres."):"Observe le centre et la position des pièces avant de commencer.";
+ const previous=last?C.openingPosition(Chess,op.c.history(),op.c.history().length-1):null;
+ const fact=previous?C.openingMoveLesson(Chess,previous.c.fen(),last.san)?.text||'Observe la position après ce coup.':'Observe le centre et la position des pièces avant de commencer.';
+ const end=op.ply===op.moves.length?C.openingTransition(Chess,op.c.fen(),REP[op.rep].side):null;
  $('opGuideContent').innerHTML=`<dl><dt>Objectif</dt><dd>${esc(objective)}</dd><dt>Plan de cette variante</dt><dd>${esc(plan)}</dd><dt>Point de vigilance</dt><dd>${esc(risk)}</dd><dt>${last?'Après '+esc(last.san):'Position de départ'}</dt><dd>${esc(fact)}</dd></dl><p class="small mut">Plans indicatifs : adapte-les à la réponse adverse.</p>${trap?`<details class="opening-trap"><summary>Piège illustratif : ${esc(trap.name)}</summary><p>${esc(trap.tip)}</p><p class="small mut">${esc(trap.moves)}</p><p class="small mut">Exemple distinct de la variante étudiée, non forcé.</p></details>`:""}`;
+ if(end)$('opGuideContent').innerHTML+='<h4>Transition vers le milieu de partie</h4><p class="small mut">'+esc('Pions centraux : '+(end.centres.join(', ')||'aucun')+' · colonnes ouvertes : '+(end.open.join(', ')||'aucune'))+'</p><ul>'+end.advice.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>';
 }
 function opControls(){
   const explore=opMode==='explore',exam=opMode==='exam';
@@ -939,7 +1032,7 @@ function openInit() {
   $('opWhy').textContent=R.mine?(R.verified===true?'Tes propres ouvertures, vérifiées par Stockfish.':'Tes propres ouvertures · vérification à compléter.'):r===recommend?why(op.k):'Répertoire sélectionné manuellement.';
   opBoard.flip(R.side);
   if(!op.line){$('opLibrary').open=true;opBoard.setChess(new Chess());$('opMoves').innerHTML='';}
-  renderOpList();opControls();renderDev(r);renderMyRepCard(r);
+  renderOpList();opControls();renderDev(r);renderMyRepCard(r);omOverview();opStyleRender();
 }
 function opSelectRep(rep){
  const k=C.openingGroup(rep);if(!k||!C.openingKeys(REP,k).includes(rep))return false;
@@ -1976,7 +2069,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.4 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 4.5 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
