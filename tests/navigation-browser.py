@@ -94,7 +94,7 @@ with sync_playwright() as p:
     page.locator('[data-training="0"]').click()
     expect(page.locator('#vsTitle')).to_have_text('Bilan d’entraînement')
     page.locator('#tabs [data-v=progress]').click()
-    for route in ['progress/games','progress/goals','progress/awards','progress']:
+    for route in ['progress/path','progress/games','progress/goals','progress/awards','progress']:
         page.locator('button[data-route="'+route+'"]').click()
         check_route(route)
     page.locator('#tabs [data-v=coach]').click()
@@ -126,7 +126,7 @@ with sync_playwright() as p:
     expect(page.locator('#v-puz .section-nav [data-v=puz]')).to_be_focused()
 
     routes = ['home','home/week','home/dashboard','train','coach','coach/strategy','coach/report',
-              'progress','progress/games','progress/goals','progress/awards','account','open','puz','end','ana','academy']
+              'progress','progress/path','progress/games','progress/goals','progress/awards','account','open','puz','end','ana','academy']
     for width in [320,360,390,768,1280]:
         page.set_viewport_size({'width':width,'height':844})
         for dest in routes:
@@ -136,4 +136,4 @@ with sync_playwright() as p:
             assert page.locator('nav:visible').evaluate_all('els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)'), (width,dest)
     assert not errors, errors
     browser.close()
-    print('Navigation validée sur cinq largeurs avec 17 destinations, historique, clavier et reprise de partie.')
+    print('Navigation validée sur cinq largeurs avec 18 destinations, historique, clavier et reprise de partie.')

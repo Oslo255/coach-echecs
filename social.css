@@ -33,3 +33,10 @@ header h1{font-weight:750;letter-spacing:-.035em}
 h1,h2,h3{font-family:Georgia,serif;font-weight:500}
 header{background:var(--bg);border-bottom:1px solid var(--line)}
 #socialTitle::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.45em;vertical-align:middle;background:url(knights.svg) center/contain no-repeat}
+#rankingMetric { display:block; width:100%; min-height:46px; color:var(--ink); background:var(--bg); border:1px solid var(--line); font:inherit; border-radius:9px; margin:6px 0; padding:6px; }
+#rankingList { padding:0; list-style:none; }
+#rankingList li { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:0 6px; padding:12px 8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+#rankingList li.muted { display:block; }
+#rankingList span,#rankingList strong { color:var(--green); }
+#rankingList small { grid-column:2/-1; }
+.ranking-self { background:var(--bg); border-radius:10px; }

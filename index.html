@@ -131,12 +131,13 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <div data-pane="home">
     <div class="daily-card" aria-labelledby="dailyTitle">
       <div class="daily-feature">
+        <span id="dailyKicker"></span>
         <h2 id="dailyTitle">Ta séance du jour</h2>
         <p id="dailyStatus" aria-live="polite"></p>
         <div class="daily-meter" id="dailyMeter" aria-hidden="true"></div>
         <button id="dailyStart" class="btn start-session">Commencer</button>
       </div>
-      <details class="daily-detail ui-disclosure" id="dailyDetail"><summary>Détail de la séance</summary><div id="dailyTasks" class="daily-tasks"></div></details>
+      <details class="daily-detail ui-disclosure" id="dailyDetail"><summary><span id="dailySummary">Programme du jour</span><span id="dailyCount"></span></summary><div id="dailyTasks" class="daily-tasks"></div></details>
     </div>
     <div class="quick-header"><h3>Accès rapide</h3>
       <button id="homeTrain" class="text-action">Toutes les activités <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
@@ -147,6 +148,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button type="button" id="quickPlay"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l13 8-13 8z"/></svg><span>Jouer</span></button>
     <button type="button" data-route="ana"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 12l3-3 2 2 2-3"/></svg><span>Analyse</span></button>
     </div>
+    <button type="button" class="coach-tip hide" id="coachTip">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 18l-2 3 6-1h5a8.5 8.5 0 1 0-9-2Z"/><path d="M8 9h8m-8 4h5"/></svg>
+      <span><b id="coachTipTitle"></b><small id="coachTipWhy"></small></span><span aria-hidden="true">→</span>
+    </button>
     <button class="progress-link" id="homeProgress">
       <span class="quick-header"><span>Ma progression</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span>
       <span class="mini-stats">
@@ -154,6 +159,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <span><b id="miniStreak"></b><span id="miniDays"></span></span>
         <span><b id="miniTrophies"></b><span id="homeTrophyCount"></span></span>
       </span>
+    </button>
+    <button type="button" class="elo-goal hide" id="eloGoal">
+      <span id="eloGoalLabel"></span><span id="eloGoalStatus"></span>
+      <span class="bar" id="eloTrack" aria-hidden="true"><i id="eloFill"></i></span>
     </button>
   </div>
   <div data-pane="home/dashboard" hidden>
@@ -212,10 +221,28 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>Planning</button></div>
   <nav class="subnav" aria-label="Progrès">
     <button type="button" data-route="progress">Activité</button>
+    <button type="button" data-route="progress/path">Parcours</button>
     <button type="button" data-route="progress/games">Parties</button>
     <button type="button" data-route="progress/goals">Défis</button>
     <button type="button" data-route="progress/awards">Trophées</button>
   </nav>
+  <div data-pane="progress/path" class="journey progress-panel" hidden>
+    <div class="card">
+      <div class="journey-head"><h3>Mon parcours</h3><span id="pathSummary"></span></div>
+      <p class="small mut">Choisis ton étape. Chaque palier associe pratique et examen.</p>
+      <ol id="pathSteps"></ol>
+      <details class="week-details"><summary>Comment valider un palier ?</summary>
+        <p class="small">Valide les cours du niveau et obtiens au moins 8 sur 10 à l’examen. Pour les deux derniers paliers, réussis les finales sans aide et les quatre positions de l’examen. Ces paliers sont propres à Chess Coach.</p>
+      </details>
+    </div>
+    <div class="card">
+      <h3>Mes compétences</h3>
+      <p class="small mut">Choisis un thème pour le travailler avec ton coach.</p>
+      <div id="skillRadar"></div>
+      <div id="pathSkills"></div>
+      <p class="tiny mut">Dès trois positions par thème, le score indique la part des positions réussies sans aide au dernier essai. Le tracé se complète après les six thèmes.</p>
+    </div>
+  </div>
   <div class="card progress-overview" data-pane="progress" aria-label="Résumé de progression"><div><b id="quickElo">—</b><span>Elo tactique interne</span></div><div><b id="quickLessons">0 / 103</b><span>Leçons validées</span></div><div><b id="quickTrophies">0</b><span>Trophées</span></div><div><b id="quickStreak">0</b><span>Jours d’affilée</span></div></div>
   <div class="card stats-detail progress-panel" data-pane="progress">
     <div class="stats-head"><h3 id="personalStatsTitle">Mon activité en détail</h3><label>Période <select id="statsPeriod"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div>
@@ -275,6 +302,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   </div>
   <h3 class="portal-heading">Préférences</h3><div class="portal-links">
     <button class="portal-link" id="accountSettings"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 3 .5 2 3-1 3 1 4-2 3-3 .5-1 3h-4l-1-3-3-.5-2-3 1-4-1-3 2-3L9 5z"/></svg></span><span><b>Réglages et sauvegardes</b><small>Objectifs, échiquier, accessibilité et données</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" class="portal-link" id="deviceTransfer">
+      <span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-5-5M20 16H4l5 5"/></svg></span>
+      <span><b>Changer d’appareil</b><small id="deviceStatus">Exporter ou restaurer ma progression</small></span><span aria-hidden="true">›</span>
+    </button>
     <button class="btn sec" id="homeDisplay">Affichage complet</button>
     <a class="portal-link" href="confidentialite.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg></span><span><b>Confidentialité</b><small>Utilisation et partage de tes données</small></span><span aria-hidden="true">›</span></a>
   </div>
@@ -368,6 +399,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button data-k="be4">Noirs · 1.e4</button>
     <button data-k="bd4">Noirs · 1.d4</button>
   </div>
+  <div id="openingTools">
+    <button type="button" id="dueOpening" class="btn sm hide"></button>
+    <button type="button" id="treeShortcut" class="btn sm sec">Arbre des variantes</button>
+  </div>
   <details class="card ui-disclosure op-options" id="opOptions" data-full-open><summary>Modes avancés et choix du répertoire</summary><div class="op-advanced" id="opAdvanced">
     <h3>Entraînement à réponses variées</h3><p class="small mut" id="omOverview">Joue ton répertoire sans connaître à l’avance la réponse adverse.</p>
     <button id="omStart" class="btn">Jouer une ouverture surprise</button>
@@ -383,7 +418,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   </details>
   <div class="card op-mixed hide" id="omPanel">
     <div class="row"><h3 id="omTitle">Ouverture surprise</h3><button class="btn sec sm" id="omClose">Retour aux variantes</button></div>
-    <p id="omName" class="small mut"></p><span id="omTurn" class="small"></span>
+    <p id="omName" class="small mut"></p><div class="board-toolbar"><span id="omTurn" class="small"></span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="om" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div>
     <div class="bwrap om-board-wrap"><div id="omBoard"></div></div>
     <div id="omFeedback" class="fb info" role="status" aria-live="polite"></div>
     <p class="small" id="omExplanation" aria-live="polite"></p>
@@ -751,7 +786,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <div id="ciPractice" class="card hide">
     <div class="row"><h3 id="ciPracticeTitle">Position</h3><span id="ciCounter" class="small mut"></span></div>
     <p id="ciPositionInfo" class="small"></p>
-    <div class="board-toolbar"><span class="board-turn" id="ciBoardTurn">Trait —</span></div>
+    <div class="board-toolbar"><span class="board-turn" id="ciBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ci" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div>
     <div class="bwrap ci-board-wrap"><div id="ciBoard"></div></div>
     <p class="small mut" id="ciLine"></p><p class="small" id="ciMoveExplain" aria-live="polite"></p>
     <div id="ciFeedback" class="fb info" role="status" aria-live="polite"></div>
@@ -773,7 +808,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     </div>
     <div id="stPractice" class="hide">
       <div class="row"><h4 id="stTitle"></h4><button id="stClose" class="btn sm sec">Quitter</button></div>
-      <p class="small mut" id="stTurn"></p>
+      <div class="board-toolbar"><p class="small mut" id="stTurn"></p><button type="button" class="board-size-toggle btn sm ghost" data-board-view="st" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div>
       <div class="bwrap ci-board-wrap"><div id="stBoard"></div></div>
       <p id="stPrompt"></p>
       <div id="stChoices" class="ci-questions"></div>
@@ -932,6 +967,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 <script src="finals.js"></script>
 <script src="social-config.js"></script>
 <script src="social-api.js"></script>
+<script src="backup.js"></script>
 <script src="auth-gate.js"></script>
 </body>
 </html>

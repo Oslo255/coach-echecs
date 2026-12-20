@@ -1,7 +1,7 @@
 /* Session-scoped Supabase Auth REST and a narrow RPC allow-list. No passwords or admin keys. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachSocial=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const RPC=new Set(['profile','snapshot','request','friend','share','rotate_code','delete_account']);
+const RPC=new Set(['profile','snapshot','request','friend','share','rotate_code','delete_account','backup']);
 function config(raw){
  try{const u=new URL(raw?.url);if(u.protocol!=='https:'||!/^([a-z0-9-]+)\.supabase\.co$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(raw.publishableKey))return null;
  return {url:u.origin,key:raw.publishableKey};}catch{return null;}

@@ -10,12 +10,12 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 /* ---------- Stockage local ---------- */
 const C = CoachCore;
-let storageWarning = false;
+let storageWarning = false, privateBackup=null;
 let local;try{local=localStorage;}catch(e){local={getItem(){throw Error('Stockage local indisponible');},setItem(){throw Error('Stockage local indisponible');}};}
 const store = C.createStore(local, (err) => {
   storageWarning = true;
   const e = $('storageWarning'); if(e){e.classList.remove('hide');if(err?.code==='CONFLICT')e.textContent='Progression modifiée dans un autre onglet. Exporte cette progression puis recharge avant de continuer.';}
-});
+},()=>privateBackup?.changed());
 let profile = store.get('profile', null);
 let games = store.get('games', []).filter(g => g && typeof g.w === 'string' && typeof g.b === 'string' && Array.isArray(g.m));
 let S = Object.assign(C.defaults(), store.get('state', {}));
@@ -526,7 +526,7 @@ const activities = [
 ];
 const routes = new Set([
   'home','home/week','home/dashboard','train','coach','coach/strategy','coach/report',
-  'progress','progress/games','progress/goals','progress/awards','account', ...activities.map(([id])=>id)
+  'progress','progress/path','progress/games','progress/goals','progress/awards','account', ...activities.map(([id])=>id)
 ]);
 
 // Chaque destination reste accessible par son lien, clavier et historique compris.
@@ -562,6 +562,7 @@ function go(route, restore=false) {
     if (!sameView || dashboardDay !== todayKey()) renderHome();
     else if (route === 'progress') renderPersonalStats();
   }
+  if (route === 'progress/path') renderJourney();
   if (v === 'open') openInit();
   if (v === 'puz') pzInit();
   if (v === 'end') egInit();
@@ -634,25 +635,59 @@ function playOrResume() {
 $('portalPlay').onclick = $('quickPlay').onclick = playOrResume;
 $('accountSettings').onclick=()=>openSettings();
 $('progressPlan').onclick=()=>navigate('home/week');
-let ownFullscreen=false;
+let ownFullscreen=false,expandedButton=null;
 function resetBoardSize(){
+ const button=expandedButton;
+ expandedButton=null;
  document.documentElement.classList.remove('board-expanded');
- document.querySelectorAll('.board-size-toggle').forEach(b=>{b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Agrandir l’échiquier');b.querySelector('.board-size-label').textContent=document.fullscreenEnabled?'Plein écran':'Agrandir';});
+ if(button){
+  button.setAttribute('aria-pressed','false');
+  button.setAttribute('aria-label','Mode concentration');
+  button.querySelector('.board-size-label').textContent='Concentration';
+ }
  if(ownFullscreen&&document.fullscreenElement===document.documentElement)document.exitFullscreen?.().catch(()=>{});
  ownFullscreen=false;
 }
-document.addEventListener('fullscreenchange',()=>{if(ownFullscreen&&!document.fullscreenElement)resetBoardSize();});
+function closeConcentration(){
+ const button=expandedButton;
+ resetBoardSize();
+ if(button&&button.offsetWidth){
+  button.focus({preventScroll:true});
+  button.closest('.board-toolbar').scrollIntoView({block:'start'});
+ }
+}
+document.addEventListener('fullscreenchange',()=>{if(ownFullscreen&&!document.fullscreenElement)closeConcentration();});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&expandedButton&&!document.querySelector('.modal:not(.hide)')){
+  e.preventDefault();closeConcentration();
+ }
+});
+// Si une question sans échiquier remplace la position, rétablir les menus.
+if(typeof MutationObserver!=='undefined'){
+ const boardVisibility=new MutationObserver(()=>{
+  if(expandedButton&&!expandedButton.offsetWidth)resetBoardSize();
+ });
+ document.querySelectorAll('.board-size-toggle').forEach(button=>{
+  for(let parent=button.parentElement;parent&&parent!==$('mainContent');parent=parent.parentElement)
+   boardVisibility.observe(parent,{attributes:true,attributeFilter:['class','hidden']});
+ });
+}
 document.querySelectorAll('.board-size-toggle').forEach(b=>{
- b.querySelector('.board-size-label').textContent=document.fullscreenEnabled?'Plein écran':'Agrandir';
+ b.querySelector('.board-size-label').textContent='Concentration';
+ b.setAttribute('aria-label','Mode concentration');
  b.addEventListener('click',()=>{
-  if(document.documentElement.classList.contains('board-expanded')){resetBoardSize();b.scrollIntoView?.({block:'start'});return;}
-  document.documentElement.classList.add('board-expanded');b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Réduire l’échiquier');b.querySelector('.board-size-label').textContent='Réduire';
+  if(expandedButton)return closeConcentration();
+  expandedButton=b;
+  document.documentElement.classList.add('board-expanded');
+  b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Quitter le mode concentration');
+  b.querySelector('.board-size-label').textContent='Quitter';
   if(document.fullscreenEnabled&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
-   document.documentElement.requestFullscreen().then(()=>{ownFullscreen=true;if(!document.documentElement.classList.contains('board-expanded'))resetBoardSize();}).catch(()=>{});
+   document.documentElement.requestFullscreen().then(()=>{ownFullscreen=true;if(!expandedButton)resetBoardSize();}).catch(()=>{});
   }
-  b.scrollIntoView?.({block:'start'});
+  b.closest('.board-toolbar').scrollIntoView({block:'start'});
  });
 });
+
 addEventListener('hashchange',()=>{
   const route=location.hash.slice(1);
   if (route === currentRoute || !routes.has(route)) return;
@@ -712,8 +747,9 @@ function renderHome() {
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hHello').textContent = 'Bonjour' + (profile?.user ? ' ' + profile.user : '') + ' !';
   const gl = GOALS.find(g => g[0] === profile?.goal);
-  $('hGoal').textContent = (gl ? gl[1] : 'Progresser') + (profile?.target ? ' · cible ' + profile.target + ' Elo' : '') + ' · ' + (profile?.time || 30) + ' min par jour';
+  $('hGoal').textContent = (gl ? gl[1] : 'Progresser') + ' · ' + (profile?.time || 30) + ' min par jour';
   const r = ratings();
+  renderHomeCoach(r);
   $('sElo').textContent = r.main ? r.all[r.main].elo : '—';
   $('sEloL').textContent = r.main ? 'Elo ' + CAT[r.main] : 'Elo Chess.com';
   $('sPz').textContent = Math.round(S.pzElo);
@@ -904,21 +940,98 @@ function chart(svg, pts, col) {
   svg.innerHTML = `<path d="${d} L${X(pts.length - 1)} ${H} L${X(0)} ${H}Z" fill="${col}" opacity=".12"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${X(pts.length - 1)}" cy="${Y(ys[ys.length - 1])}" r="4" fill="${col}"/>` +
     `<text x="4" y="${H - 2}" font-size="11" fill="currentColor" opacity=".6">${esc(pts[0][0])}</text><text x="${W - 4}" y="${H - 2}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${esc(pts[pts.length - 1][0])}</text><text x="${W - 4}" y="12" font-size="12" font-weight="700" text-anchor="end" fill="${col}">${esc(ys[ys.length - 1])}</text>`;
 }
+// Les cinq paliers restent accessibles dans n’importe quel ordre.
+let pathSteps=[];
+function renderJourney(){
+ pathSteps=C.trainingSteps(S,A.lessons,EF.lessons);
+ const ready=pathSteps.filter(step=>step.complete).length;
+ const active=pathSteps.findIndex(step=>!step.complete);
+ $('pathSummary').textContent=ready+' sur '+pathSteps.length;
+ $('pathSteps').innerHTML=pathSteps.map((step,i)=>{
+  const {title,ending,level,done,required,exam,minimum,passed,complete}=step;
+  const target=ending?EF.levels[level]:'Cours de niveau '+level;
+  const unit=ending?'finales sans aide':'cours validés';
+  const action=step.next?(ending?'Jouer la finale':'Suivre le cours'):passed?'Repasser l’examen':'Passer l’examen';
+  return `<li class="path-item ${complete?'achieved':''}" ${active===i?'aria-current="step"':''}>
+   <span class="path-number" aria-hidden="true">${complete?'✓':i+1}</span>
+   <div><h4>${title}${complete?'<small>Validé</small>':''}</h4>
+    <p>${esc(target)}</p>
+    <p>${Math.min(done,required)} / ${required} ${unit} · ${exam==null?'Examen à faire':'Examen '+exam+'/'+(ending?4:10)}</p>
+    <span class="bar" aria-hidden="true"><i style="width:${100*(Math.min(done,required)+Number(passed))/(required+1)}%"></i></span>
+   </div><button class="btn sm ${active===i?'primary-action':'sec'}" data-stage="${i}" aria-label="${action} · ${title}">${action}</button></li>`;
+ }).join('');
+ const skills=C.coachPracticeProfile(S);
+ const shortLabels={mate:'Mat',material:'Prises',check:'Roi',opening:'Ouverture',ending:'Finales',calculation:'Calcul'};
+ const point=(i,r)=>{
+  const angle=i*Math.PI/3-Math.PI/2;
+  return [120+r*Math.cos(angle),120+r*Math.sin(angle)].map(x=>x.toFixed(1));
+ };
+ const points=radius=>skills.map((s,i)=>point(i,radius)).join(' ');
+ // Aucun score fictif pour les thèmes encore non évalués.
+ const radar=skills.every(s=>s.rate!==null)?`<polygon class="radar-area" points="${skills.map((s,i)=>point(i,s.rate*.84)).join(' ')}"/>`:'';
+ $('skillRadar').innerHTML=`<svg viewBox="-20 0 280 240" aria-hidden="true">
+  ${[21,42,63,84].map(r=>'<polygon points="'+points(r)+'"/>').join('')}
+  ${skills.map((s,i)=>`<path d="M120 120L${point(i,84)}"/>`).join('')}${radar}
+  ${skills.map((s,i)=>{
+    const [x,y]=point(i,i%3?118:106),[cx,cy]=point(i,s.rate*.84);
+    return `<text x="${x}" y="${y}">${shortLabels[s.id]}</text>${s.rate===null?'':`<circle cx="${cx}" cy="${cy}" r="5"/>`}`;
+   }).join('')}</svg>`;
+ $('pathSkills').innerHTML=skills.map(s=>`<button data-topic="${s.id}"><b>${esc(s.label)}</b><strong>${s.rate===null?s.n+' / 3':s.rate+' %'}</strong><span aria-hidden="true">→</span></button>`).join('');
+}
+$('pathSteps').addEventListener('click',e=>{
+ const button=e.target.closest('[data-stage]');
+ const step=button&&pathSteps[Number(button.dataset.stage)];if(!step)return;
+ if(step.ending){
+  $('efLevel').value=String(step.level);navigate('end');
+  if(step.next)egStart(step.next,'lesson');else efExamStart();
+ }else{
+  if(ac&&!ac.finished){
+   if(step.next===ac.lesson?.id||(!step.next&&ac.mode==='exam'&&step.level===ac.level))return navigate('academy');
+   if(!confirm('Quitter le cours ou l’examen en cours pour ouvrir cette étape ?'))return;
+  }
+  navigate('academy');
+  if(step.next)acStart(step.next);else acExamStart(step.level);
+ }
+});
+$('pathSkills').addEventListener('click',e=>{
+ const b=e.target.closest('[data-topic]');if(b)ciFocusTheme(b.dataset.topic);
+});
+
+function calendarMarkup(calendar){
+ const delta=calendar.active-calendar.previous;
+ const first=calendar.days[0].weekday;
+ const dateLabel=key=>new Date(key+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+ return `<section class="training-calendar"><div class="cal-key"><h4>Régularité</h4>
+  <span>${calendar.active} j · ${delta>0?'+':''}${delta} j sur la période</span></div>
+  <div class="cal-days">${['L','M','M','J','V','S','D'].map(d=>'<b aria-hidden="true">'+d+'</b>').join('')}
+  ${calendar.days.map((d,i)=>`<button type="button" class="cal-day heat-${Math.min(3,d.total)}" ${i?'':'style="grid-column:'+(first+1)+'"'} data-date="${d.date}" aria-label="${dateLabel(d.date)} · ${d.total} activité${d.total>1?'s':''}" aria-pressed="${i===calendar.days.length-1}">${+d.date.slice(-2)}</button>`).join('')}</div>
+  <p class="tiny mut">Le doré indique les jours actifs. Sélectionne une date pour voir le détail.</p>
+  <div id="calendarSelection" class="small" role="status">${calendarText(calendar.days.at(-1))}</div></section>`;
+}
+function calendarText(day){
+ const date=new Date(day.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+ const rows=Object.entries(day.counts).filter(([k,n])=>n).map(([k,n])=>DAILY_NAMES[k]+' × '+n);
+ return date+' · '+(rows.join(' · ')||'Aucune activité');
+}
+$('personalStatsBody').addEventListener('click',e=>{
+ const b=e.target.closest('[data-date]');if(!b)return;
+ $('personalStatsBody').querySelectorAll('[data-date]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ $('calendarSelection').textContent=calendarText({date:b.dataset.date,counts:C.dailyCounts(S,b.dataset.date)});
+});
+
+
 function renderPersonalStats(){
- const s=C.personalStats(S,PREF.statsPeriod),r=s.current,p=s.previous,active=r.active.length;
+ const s=C.personalStats(S,PREF.statsPeriod),r=s.current,calendar=C.activityCalendar(S,s.span),active=calendar.active;
  $('statsPeriod').value=PREF.statsPeriod;
- const rows=[['Problèmes','pz'],['Variantes','ln'],['Finales','eg'],['Analyses','an']];
+ const rows=[['Problèmes','pz'],['Variantes','ln'],['Finales','eg'],['Analyses','an'],['Cours','academy'],['Coach','coach']];
  const delta=(a,b)=>a-b>0?'+'+(a-b):String(a-b);
- const max=Math.max(1,...s.activity.map(d=>d.total));
  const date=d=>d.slice(5).split('-').reverse().join('/');
  const lessons=A.lessons.filter(l=>S.academy[l.id]?.best===3).length,exams=[1,2,3].filter(l=>S.academyExams[l]?.best>=8).length;
  $('personalStatsBody').innerHTML=`<p class="small mut">Du ${date(s.start)} au ${date(s.end)} inclus · comparaison avec les ${s.span} jours précédents.</p>
  <div class="stats-kpis"><div><b>${active}/${s.span}</b><span>Jours actifs</span></div><div><b>${r.cleanRate===null?'—':r.cleanRate+' %'}</b><span>Problèmes sans aide ni erreur (${r.nAttempt} tentatives)</span></div><div><b>${r.quality===null?'—':r.quality+'/100'}</b><span>Indice des coups analysés (${r.n} coups)</span></div></div>
- <h4>Activités enregistrées</h4><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Activité</th><th scope="col">Total</th><th scope="col">Écart</th></tr></thead><tbody>${rows.map(([name,k])=>`<tr><th scope="row">${name}</th><td>${r.totals[k]}</td><td>${delta(r.totals[k],p.totals[k])}</td></tr>`).join('')}</tbody></table></div>
- <h4>Régularité</h4><p class="tiny mut">Activités par jour, répétitions comprises. Les jours sans activité enregistrée sont à zéro.</p>
- <div class="activity-chart" aria-hidden="true">${s.activity.map(d=>`<span title="${date(d.date)} : ${d.total}" style="--h:${Math.max(2,d.total/max*100)}%;--active:${d.total?'var(--pri)':'var(--line)'}"></span>`).join('')}</div>
- <div class="stats-range tiny mut"><span>${date(s.start)}</span><span>${date(s.end)}</span></div>
- <details><summary>Données par jour</summary><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Date</th><th scope="col">Activités</th></tr></thead><tbody>${s.activity.map(d=>`<tr><th scope="row">${date(d.date)}</th><td>${d.total}</td></tr>`).join('')}</tbody></table></div></details>
+ ${calendarMarkup(calendar)}
+ <h4>Activités enregistrées</h4><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Activité</th><th scope="col">Total</th><th scope="col">Écart</th></tr></thead><tbody>${rows.map(([name,k])=>`<tr><th scope="row">${name}</th><td>${calendar.totals[k]}</td><td>${delta(calendar.totals[k],calendar.prior[k])}</td></tr>`).join('')}</tbody></table></div>
+ <details><summary>Données par jour</summary><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Date</th><th scope="col">Activités</th></tr></thead><tbody>${calendar.days.map(d=>`<tr><th scope="row">${date(d.date)}</th><td>${d.total}</td></tr>`).join('')}</tbody></table></div></details>
  <h4>Elo tactique interne sur la période</h4><p class="small">${s.elo.length<2?'Pas encore assez de relevés pour calculer une évolution.':`Évolution : ${delta(s.elo.at(-1)[1],s.elo[0][1])} points (${s.elo.length} relevés).`}</p>
  <svg id="statsEloChart" class="chart"></svg>
  <details><summary>Relevés Elo tactique</summary>${s.elo.length?`<div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Date</th><th scope="col">Elo</th></tr></thead><tbody>${s.elo.map(([d,e])=>`<tr><th scope="row">${date(d)}</th><td>${e}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Aucun relevé.</p>'}</details>
@@ -936,7 +1049,7 @@ function renderProg() {
   const eg = cat ? myGames().filter(g => tcCat(g.tc) === cat).map(g => [g.d.slice(5).split('-').reverse().join('/'), myColor(g) === 'w' ? g.we : g.be]).filter(p => p[1]) : [];
   const step = Math.max(1, Math.floor(eg.length / 60)), ep = eg.filter((p, i) => i % step === 0 || i === eg.length - 1);
   const ph = (S.pzHist || []).map(([d, e]) => [d.slice(5).split('-').reverse().join('/'), e]);
-  const days = []; for (let i = 27; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); const k = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); const t = S.days[k]; days.push(t ? t.pz + t.ln + t.eg + t.an : 0); }
+  const days = C.activityCalendar(S,30).days.slice(-28).map(day=>day.total);
   const hasStats = ep.length>1 || ph.length>1 || days.some(Boolean);
   $('insProg').classList.toggle('hide',!hasStats);
   if (!hasStats) return;
@@ -1075,7 +1188,6 @@ $('opStyle').onchange=opStyleRender;$('opStyleApply').onclick=opStyleApply;
 function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; const r = S.repSel[op.k]; if (r && Object.prototype.hasOwnProperty.call(REP,r) && C.openingGroup(r)===op.k) return r; return REP['my_' + op.k] ? 'my_' + op.k : ch[op.k]; }
 const repKey = (r, i) => r + ':' + (REP[r] && REP[r].lines[i] ? REP[r].lines[i][1] : i);
 const box = (r, i) => S.rep[repKey(r, i)]?.b || 0;
-const isDue = (r, i) => { const e = S.rep[repKey(r, i)]; if (!e) return true; return Date.now() >= e.due; };
 const opDepthCache=new Map();
 function opDepthWanted(){return S.openingDepth?.target||C.recommendedOpeningDepth(mainElo());}
 function opDepthPlan(rep,i,wanted=opDepthWanted()){
@@ -1099,7 +1211,11 @@ function opDepthRender(){
 function opOpeningBadge(){return op.depth&&op.ply>op.depth.baseLength?'unknown':op.rep.startsWith('my_')?'repertoire':'book';}
 function opResults(){return C.openingSearch(REP,op.k,curRep(),opScope,opFilter,opQuery,S.rep);}
 function renderOpList(){
-  const r=curRep(), R=REP[r], results=opResults(), due=R.lines.filter((l,i)=>isDue(r,i)).length;
+  const reviews=openingReviews();
+  $('dueOpening').classList.toggle('hide',!reviews.length);
+  $('dueOpening').textContent='Réviser · '+reviews.length;
+  $('dueOpening').onclick=()=>startOpeningReview(reviews[0]);
+  const r=curRep(), R=REP[r], results=opResults(), due=C.dueOpenings(REP,{current:r},S.rep).length;
   const mastery=C.openingMastery(R.lines,r,S.rep),wanted=opMode==='depth'?opDepthWanted():0;
   $('opMastery').innerHTML=`<b>${mastery.percent}% de progression des révisions</b><div class="bar" role="progressbar" aria-label="Progression des révisions" aria-valuenow="${mastery.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mastery.percent}%"></i></div><div class="small mut">${mastery.mastered}/${mastery.total} maîtrisées · ${mastery.examined}/${mastery.total} examens réussis (lignes d’origine)</div>`;
   $('opFilterSummary').textContent=opScope!=='current'||opFilter!=='all'?'Filtres et maîtrise · filtres actifs':'Filtres et maîtrise';
@@ -1108,7 +1224,7 @@ function renderOpList(){
   $('opLines').innerHTML=results.length?results.map(x=>{
     const R2=REP[x.rep], l=R2.lines[x.i], active=op.line&&op.rep===x.rep&&op.idx===x.i;
     const depth=opMode==='depth'?opDepthPlan(x.rep,x.i,wanted):null,drec=depth&&S.openingDepth.records[depth.key];
-    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.level===0?'À découvrir':x.due?'À réviser':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · 🎓 Examen réussi':''}${depth?' · '+depth.actual+' coups personnels · '+(drec?drec.clean+'/'+drec.n+' sans aide':'niveau à découvrir'):''}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
+    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.due?'À réviser':x.level===0?'À découvrir':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · 🎓 Examen réussi':''}${depth?' · '+depth.actual+' coups personnels · '+(drec?drec.clean+'/'+drec.n+' sans aide':'niveau à découvrir'):''}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
   }).join(''):'<p class="small mut">Aucune variante ne correspond. Essaie un autre filtre ou élargis la recherche.</p>';
   const n=results.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx);
   $('opPrevLine').disabled=n<=0;
@@ -2117,9 +2233,30 @@ function coachContext(i){
 function renderReviewFocus(){
  const R=ana.rev,el=$('anaFocus');if(!R){el.innerHTML='';return;}
  const focus=C.coachReviewFocus(R,analysisSide());
- el.innerHTML=focus.length?'<h4>Les coups à revoir en priorité</h4>'+focus.map(x=>`<button class="coach-focus-row" data-focus="${x.i+1}"><b>${Number(R.fens[x.i].split(' ')[5])}${x.color==='b'?'…':'.'} ${esc(x.san)}</b><span>${COACH_MOVE_NAMES[x.kind]} · −${Math.round(x.loss)} points</span><span aria-hidden="true">→</span></button>`).join(''):'<p class="small mut">Aucune erreur significative parmi les coups évalués.</p>';
+ if(!focus.length){el.innerHTML='<p class="small mut">Aucune erreur significative parmi les coups évalués.</p>';return;}
+ el.innerHTML='<h4>Les coups à revoir en priorité</h4>'+focus.map(row=>{
+  const {i,san,color,kind}=row,fen=R.fens[i],mark=R.coach[i];
+  const played=R.mvs[i].from+R.mvs[i].to+(R.mvs[i].promotion||'');
+  const alternative=mark.best!==played&&mark.before>=mark.after&&C.validUci(mark.best)&&C.legalLine(Chess,fen,[mark.best],true);
+  const number=Number(fen.split(' ')[5])+(color==='b'?'…':'.');
+  return `<article class="focus-move">
+    <button class="coach-focus-row" data-focus="${i+1}"><b>${number} ${esc(san)}</b><span>${esc(COACH_MOVE_NAMES[kind])} · −${Math.round(row.loss)} points</span><span aria-hidden="true">→</span></button>
+    ${alternative?`<div><details><summary>Meilleur coup</summary><b>${esc(pvSan(fen,[mark.best]))}</b></details>
+    <button type="button" class="btn sm" data-replay="${i}" aria-label="Rejouer le coup ${number} ${esc(san)} avec le coach">Rejouer</button></div>`:''}</article>`;
+ }).join('');
 }
-$('anaFocus').addEventListener('click',e=>{const b=e.target.closest('[data-focus]');if(!b||!ana.rev||ana.vs)return;ana.idx=+b.dataset.focus;anaRefresh();});
+$('anaFocus').addEventListener('click',e=>{
+ if(!ana.rev||ana.vs)return;
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.replay!==undefined){
+  const i=Number(b.dataset.replay),ctx=coachContext(i);
+  if(ctx)ciOpenFromAnalysis(ctx,i);
+ }else if(b.dataset.focus){
+  ana.idx=Number(b.dataset.focus);anaRefresh();
+  $('anaBoard').scrollIntoView?.({block:'center'});
+ }
+});
+
 function renderCoachLesson(){
  const i=ana.idx-1,lesson=$('anaLesson'),R=ana.rev;
  $('anaCoachCard').classList.toggle('hide',!!ana.vs);
@@ -2422,6 +2559,73 @@ function finishOnb(n) {
 $('engChip').onclick=async()=>{if(eng.ok){toast(eng.name+' tourne dans ton navigateur.');return;}if(!eng.booting)eng.ready=eng.boot();toast('Chargement du moteur…');if(await eng.ready){toast(eng.name+' prêt');if(view==='ana')anaRefresh();}else toast('Moteur indisponible : vérifie la connexion ou le cache.');};
 
 /* ---------- Réglages, sauvegarde, restauration ---------- */
+// Le transfert local reste disponible même sans le service de sauvegarde.
+function updateBackupPanel({info,active,busy},message){
+ const note=$('cloudMessage'),summary=$('deviceStatus');
+ if(summary)summary.textContent=active?'Sauvegarde automatique active dans cet onglet':'Exporter ou restaurer ma progression';
+ if(!note||$('mGen').classList.contains('hide')){if(message&&!busy)toast(message);return;}
+ const date=info?.modified_at?new Date(info.modified_at).toLocaleString('fr-FR'):'aucune copie';
+ note.textContent=message||(info?info.nickname+' · '+date+(active?' · Enregistrement automatique activé':''):'');
+ for(const id of ['cloudCheck','cloudStart','cloudRead','cloudDelete','cloudStop'])$(id).disabled=busy;
+ $('cloudCheck').classList.toggle('hide',!!info);
+ $('cloudStart').classList.toggle('hide',!info||active);
+ $('cloudStop').classList.toggle('hide',!active);
+ for(const id of ['cloudRead','cloudDelete'])$(id).classList.toggle('hide',!info?.revision||active);
+}
+function openTransfer(){
+ showGen('Changer d’appareil',`<div class="transfer-panel">
+  <h3>Transfert par fichier</h3>
+  <p class="small mut">Exporte le profil actif, puis ouvre ce fichier depuis ton autre appareil. Il contient tes parties et tes réglages. Conserve-le dans un endroit privé.</p>
+  <div class="ci-actions"><button class="btn sm" id="deviceSave">Exporter</button><button class="btn sm sec" id="deviceRestore">Restaurer</button></div>
+  <input type="file" id="deviceFile" accept=".json,application/json" class="hide">
+  <p id="deviceMessage" class="small mut" role="status"></p>
+  <div id="privateBackup" class="hide">
+   <h3>Sauvegarde privée</h3>
+   <p class="small mut">Une seule copie par compte Google. L’activation envoie ton profil actif, tes parties, ta progression et tes réglages à Supabase. Seul ton compte y a accès. Les modifications sont ensuite enregistrées jusqu’au rechargement ou à la fermeture de la page. Pour les retrouver ailleurs, choisis « Récupérer ».</p>
+   <p id="cloudMessage" class="small" role="status"></p>
+   <div class="game-actions">
+    <button class="btn sm" id="cloudCheck">Vérifier mon compte</button>
+    <button class="btn sm hide" id="cloudStart">Activer pour cette session</button>
+    <button class="btn sm sec hide" id="cloudRead">Récupérer</button>
+    <button class="btn sm sec hide" id="cloudStop">Désactiver</button>
+    <button class="btn sm ghost hide" id="cloudDelete">Supprimer la copie en ligne</button>
+   </div>
+  </div></div>`);
+ $('deviceSave').onclick=()=>downloadBackup(C.asBackup(currentBundle()),'chess-coach-'+todayKey()+'.json',$('deviceMessage'));
+ $('deviceRestore').onclick=()=>{if(canChangeProfile())$('deviceFile').click();};
+ $('deviceFile').onchange=()=>readBackupFile($('deviceFile'),$('deviceMessage'));
+ if(!privateBackup)return;
+ $('privateBackup').classList.remove('hide');
+ updateBackupPanel(privateBackup.state());
+ $('cloudCheck').onclick=()=>privateBackup.request('info');
+ $('cloudStart').onclick=()=>{
+  const {info}=privateBackup.state();if(!info||!canChangeProfile())return;
+  const question=info.revision?'Remplacer la copie privée déjà enregistrée et activer la sauvegarde automatique':'Envoyer le profil actif et activer la sauvegarde automatique';
+  if(confirm(question+' sur le compte « '+info.nickname+' » pour cette session ?'))privateBackup.request('start');
+ };
+ $('cloudRead').onclick=async()=>{
+  if(!canChangeProfile())return;
+  const panel=$('privateBackup'),payload=await privateBackup.request('read');
+  if(!payload||!panel.isConnected||$('mGen').classList.contains('hide'))return;
+  try{C.validateBackup(payload,Chess);showBackupPreview([payload]);}
+  catch{$('cloudMessage').textContent='Copie invalide. La progression locale est conservée.';}
+ };
+ $('cloudStop').onclick=()=>privateBackup.request('stop');
+ $('cloudDelete').onclick=()=>{
+  if(confirm('Supprimer définitivement la sauvegarde en ligne ? La progression sur cet appareil est conservée.'))privateBackup.request('delete');
+ };
+}
+async function readBackupFile(input,msg){
+ const file=input.files[0];if(!file)return;
+ try{
+  if(file.size>20*1024*1024)throw Error('Fichier trop volumineux (20 Mo maximum par import).');
+  const entries=C.backupEntries(JSON.parse(await file.text()));
+  if(input.isConnected&&!$('mGen').classList.contains('hide')&&canChangeProfile())showBackupPreview(entries);
+ }catch(e){msg.textContent='Restauration impossible · '+e.message;}
+}
+$('deviceTransfer').onclick=openTransfer;
+
+
 function downloadBackup(data,name,msg){
  try{
    const json=JSON.stringify(data),blob=new Blob([json],{type:'application/json'});if(blob.size>20*1024*1024)throw Error('Cette sauvegarde dépasse 20 Mo : exporte les profils séparément si possible.');const a=document.createElement('a'),url=URL.createObjectURL(blob);
@@ -2510,16 +2714,7 @@ function openSettings() {
   $('setExp').onclick=()=>downloadBackup(C.asBackup(currentBundle()),'coach-echecs-'+todayKey()+'.json',$('setMsg'));
   $('setExpAll').onclick=()=>{try{downloadBackup(C.deviceBackup(currentBundle(),store.archives()),'coach-echecs-tous-profils-'+todayKey()+'.json',$('setMsg'));}catch(e){$('setMsg').textContent=e.message;}};
   $('setImp').onclick=()=>{if(canChangeProfile())$('setFile').click();};
-  $('setFile').onchange=async()=>{
-    const f=$('setFile').files[0];if(!f)return;
-    const msg=$('setMsg');
-    try{
-      if(f.size>20*1024*1024)throw Error('Fichier trop volumineux (20 Mo maximum par import).');
-      const d=JSON.parse(await f.text()),entries=C.backupEntries(d);
-      if(!canChangeProfile())return;
-      showBackupPreview(entries);
-    }catch(e){msg.textContent='Restauration impossible : '+e.message;}
-  };
+  $('setFile').onchange=()=>readBackupFile($('setFile'),$('setMsg'));
   const recover=store.recovery(profile?.user);
   $('setRecover').classList.toggle('hide',!recover);
   $('setRecover').onclick=()=>{if(recover&&canChangeProfile())showBackupPreview([C.asBackup(recover)]);};
@@ -2724,17 +2919,47 @@ const COACH_DAY=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samed
 const COACH_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse'};
 const COACH_PHASE={op:'Ouverture',mid:'Milieu de partie',end:'Finale'};
 let weekRecommendations=[];
-function coachOpenings(){
+function selectedRepertoires(){
  const selection=chooseRep().sel;
  for(const k of ['w','be4','bd4']){
   const chosen=S.repSel?.[k];
   if(chosen&&C.openingKeys(REP,k).includes(chosen))selection[k]=chosen;
   else if(REP['my_'+k])selection[k]='my_'+k;
  }
- return C.coachOpeningRecommendations(REP,selection,myGames().map(g=>({side:myColor(g),moves:g.m})),S.rep);
+ return selection;
+}
+function openingReviews(){
+ const now=Date.now(),records=S.openingDepth?.records||{};
+ const due=r=>Number.isFinite(r?.due)&&r.due<=now;
+ const depthDue=Object.values(records).some(due);
+ if(!depthDue&&!Object.values(S.rep||{}).some(due))return [];
+ const selection=selectedRepertoires();
+ const list=C.dueOpenings(REP,selection,S.rep,now);
+ if(!depthDue)return list;
+ const wanted=opDepthWanted();
+ for(const rep of new Set(Object.values(selection))){
+  REP[rep]?.lines.forEach(([name],i)=>{
+   const d=opDepthPlan(rep,i,wanted),rec=d&&records[d.key];
+   if(due(rec))list.push({rep,i,name,due:rec.due,depth:true});
+  });
+ }
+ return list.sort((a,b)=>a.due-b.due);
+}
+function startOpeningReview(item){
+ if(!item)return;
+ if(view!=='open')navigate('open');
+ resetOpening();
+ opScope=$('opScope').value='current';opFilter=$('opFilter').value='all';opQuery=$('opSearch').value='';
+ opSetMode(item.depth?'depth':'train');
+ opSelectLine(item.rep,item.i,true);
+}
+$('treeShortcut').onclick=()=>$('olTreeOpen').click();
+function coachOpenings(){
+ return C.coachOpeningRecommendations(REP,selectedRepertoires(),myGames().map(g=>({side:myColor(g),moves:g.m})),S.rep);
 }
 function coachLaunch(kind,phase='all'){
  if(kind==='ln'){
+  const pending=openingReviews()[0];if(pending)return startOpeningReview(pending);
   const rec=coachOpenings().sort((a,b)=>Number(b.due)-Number(a.due)||b.matched-a.matched||a.level-b.level)[0];if(!rec){go('open');return;}
   launchCoachOpening(rec);return;
  }
@@ -2752,25 +2977,105 @@ function launchCoachOpening(rec){
  opScope='current';opFilter='all';opQuery='';
  opSetMode('depth');go('open');opSelectLine(rec.rep,rec.i,true);
 }
-const DAILY_ACTIONS={ln:'Réviser les ouvertures',pz:'Faire de la tactique',eg:'Jouer une finale',an:'Analyser une partie',academy:'Suivre le cours',coach:'Voir mon coach'};
 const DAILY_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse de partie',academy:'Cours interactif',coach:'Coach et stratégie'};
 function dailyLaunch(kind){
- if(kind==='academy'){navigate('academy');$('acRecGo').click();}
- else if(kind==='coach')navigate('coach');
- else coachLaunch(kind);
+ if(kind==='academy'){
+  const resume=ac&&!ac.finished;
+  if(!resume)ac=null;
+  navigate('academy');
+  if(!resume&&!$('acRecGo').disabled)$('acRecGo').click();
+ } else if(kind==='coach'){
+  navigate('coach');
+  if(ciSessionCurrent()?.items.some(i=>i.result===null))ciSessionResume();
+ } else coachLaunch(kind);
+}
+function dailySuggestion(task){
+ const remaining=task.total-task.done;
+ const queue=C.personalQueue(S).items;
+ const weak=C.recurringWeaknesses(S).themes[0];
+ const pending=openingReviews()[0];
+ const visit=()=>dailyLaunch(task.kind);
+ const part=task.done?'Continuer':'Commencer';
+ switch(task.kind){
+  case 'session':
+   return ['Séance du coach',C.COACH_LABELS[task.topic], 'Reprendre',()=>dailyLaunch('coach')];
+  case 'lesson':
+   return [ac.mode==='exam'?'Examen en cours':'Cours en cours',ac.lesson?.title||AC_LEVELS[ac.level], 'Reprendre',()=>navigate('academy')];
+  case 'complete':
+   return ['Séance terminée','Tous les objectifs du jour sont atteints.', 'Voir mes progrès',()=>navigate('progress')];
+  case 'rest':
+   return ['Jour de repos','Aucune séance prévue. Entraîne-toi à ton rythme.', 'Voir le coach',()=>navigate('coach')];
+  case 'pz': {
+   const hint=queue.length?'Rejoue une position tirée de tes parties.':weak?thName(weak.theme)+' · '+weak.rate+' % de réussite sur '+weak.n+' essais.':
+     remaining+(remaining===1?' problème à résoudre':' problèmes à résoudre')+' à ton niveau.';
+   return ['Tactique',hint,part,visit];
+  }
+  case 'ln':
+   return ['Ouvertures',pending?'À revoir · '+pending.name:'Mémorise les premiers coups de ton répertoire.',pending?'Réviser':part,visit];
+  case 'eg':
+   return ['Finales','Joue une position jusqu’au bout contre Stockfish.',part,visit];
+  case 'an':
+   return ['Analyse','Repère les coups décisifs dans une de tes parties.', 'Choisir une partie',visit];
+  case 'academy':
+   return ['Cours interactif',acRecommend()?.title||'Choisis un cours à réviser.',part,visit];
+  default:
+   return ['Avec le coach',C.COACH_LABELS[ciPriority()],'Voir la séance',visit];
+ }
 }
 function renderDailyProgram(plan,now){
- const week=C.dailyWeekSummary(S,now);
- $('dailyTitle').textContent=plan.next?'Séance du jour':plan.scheduled?'Séance terminée':'Jour de repos';
- $('dailyMeter').innerHTML=plan.tasks.map(t=>'<i class="'+(t.complete?'complete':'')+'"></i>').join('');
- $('dailyStatus').textContent=plan.scheduled?plan.minutes+' min · '+plan.completed+' / '+plan.tasks.length+' blocs terminés':'Pas de séance prévue. Entraîne-toi à ton rythme.';
+ const week=C.dailyWeekSummary(S,now),task=C.nextActivity(S,plan,ac);
+ const [title,subtitle,label,action]=dailySuggestion(task);
+ const resume=task.kind==='session'||task.kind==='lesson';
+ $('dailyKicker').textContent=resume?(task.kind==='session'?'Position ':'Étape ')+(task.done+1)+' sur '+task.total:
+  task.minutes?'Aujourd’hui · '+task.minutes+' min':plan.scheduled?'Aujourd’hui · '+plan.minutes+' min':'Aujourd’hui';
+ $('dailyTitle').textContent=title;
+ $('dailyStatus').textContent=subtitle;
+ $('dailyStart').textContent=label;
+ $('dailyStart').onclick=action;
+ const done=resume?task.done:plan.completed,count=resume?task.total:plan.tasks.length;
+ $('dailyMeter').innerHTML=Array.from({length:count},(_,i)=>'<i class="'+((resume?i<done:plan.tasks[i].complete)?'complete':'')+'"></i>').join('');
  $('dailyDetail').classList.toggle('hide',!plan.tasks.length);
- $('dailyTasks').innerHTML=plan.tasks.map(t=>'<div class="daily-task"><div><b>'+DAILY_NAMES[t.kind]+'</b><span class="small mut">'+t.minutes+' min · '+t.done+' / '+t.target+(t.complete?' · terminé':'')+'</span></div><button class="btn sm sec" data-daily-kind="'+t.kind+'" aria-label="'+(t.complete?'Revoir ':'Commencer ')+DAILY_NAMES[t.kind]+'">'+(t.complete?'Revoir':'Commencer')+'</button></div>').join('');
- $('dailyStart').textContent=plan.next?(plan.next.done?'Continuer ma séance':DAILY_ACTIONS[plan.next.kind]):plan.scheduled?'Voir ma progression':'Ouvrir mon coach';
- $('dailyStart').onclick=()=>plan.next?dailyLaunch(plan.next.kind):navigate(plan.scheduled?'progress':'coach');
+ $('dailySummary').textContent='Programme · '+plan.minutes+' min';
+ $('dailyCount').textContent=plan.completed+' / '+plan.tasks.length;
+ $('dailyTasks').innerHTML=plan.tasks.map(t=>{
+  const label=t.complete?'Revoir':t.done?'Continuer':'Commencer';
+  return `<div class="daily-task"><div><b>${DAILY_NAMES[t.kind]}</b><span class="small mut">${t.minutes} min · ${t.done} / ${t.target}${t.complete?' · terminé':''}</span></div><button class="btn sm sec" data-daily-kind="${t.kind}" aria-label="${label} · ${DAILY_NAMES[t.kind]}">${label}</button></div>`;
+ }).join('');
  $('dailyWeek').textContent=week.active+(week.active===1?' jour actif':' jours actifs');
  $('dailyWeekCounts').innerHTML=Object.entries(week.totals).map(([k,n])=>'<div class="daily-stat"><b>'+n+'</b><span>'+DAILY_NAMES[k]+'</span></div>').join('');
 }
+function renderHomeCoach(rating){
+ const score=rating.main&&rating.all[rating.main]?.elo,target=profile?.target;
+ $('eloGoal').classList.toggle('hide',!target);
+ if(target){
+  const hasScore=Number.isFinite(score)&&score>0;
+  $('eloGoalLabel').textContent='Objectif · '+target+' Elo';
+  $('eloGoalStatus').textContent=hasScore?(score>=target?'Atteint · ': '')+score+' en '+(CAT[rating.main]||'partie').toLowerCase():'Relier Chess.com pour suivre ton Elo';
+  $('eloTrack').classList.toggle('hide',!hasScore);
+  $('eloFill').style.width=(hasScore?Math.min(100,100*score/target):0)+'%';
+  $('eloGoal').onclick=()=>hasScore?navigate('progress/games'):$('homeImport').click();
+ }
+ const corrections=C.coachPracticeQueue(S).filter(row=>row.status!=='later');
+ const weakness=C.coachPersonalDiagnosis(S).topics.find(t=>t.recurring);
+ const due=openingReviews();
+ const skill=C.coachPracticeProfile(S).filter(s=>s.rate!==null&&s.rate<70).sort((a,b)=>a.rate-b.rate)[0];
+ let tip=null;
+ if(corrections.length){
+  const next=corrections[0].p;
+  tip=['Corriger mes erreurs',C.COACH_LABELS[ciTopic(next)]+' · '+corrections.length+(corrections.length>1?' positions':' position'),()=>ciStart(next)];
+ }else if(weakness){
+  tip=[C.COACH_LABELS[weakness.id],weakness.count+' erreurs sur '+weakness.games+' parties. Travailler ce thème',()=>ciFocusTheme(weakness.id)];
+ }else if(due.length){
+  tip=['Révision des ouvertures',due.length+(due.length===1?' variante à revoir':' variantes à revoir'),()=>startOpeningReview(due[0])];
+ }else if(skill){
+  tip=[skill.label,skill.clean+' / '+skill.n+' sans aide. Revoir ce thème',()=>ciFocusTheme(skill.id)];
+ }
+ $('coachTip').classList.toggle('hide',!tip);
+ if(tip){
+  $('coachTipTitle').textContent=tip[0];$('coachTipWhy').textContent=tip[1];$('coachTip').onclick=tip[2];
+ }
+}
+
 $('dailyTasks').addEventListener('click',e=>{const b=e.target.closest('button[data-daily-kind]');if(b)dailyLaunch(b.dataset.dailyKind);});
 function renderWeeklyCoach(){
  const now=new Date(),elo=mainElo(),P=C.weeklyCoachPlan(profile,S,elo,now),R=C.weeklyCoachReport(S,now),goals=R.goals;
@@ -3238,6 +3543,17 @@ $('ciAskShow').onclick=()=>{$('ciDialog').classList.toggle('hide');};
 $('ciQuestions').innerHTML=CI_QUESTIONS.map(([id,label])=>'<button class="btn sec sm" data-ci-q="'+id+'">'+esc(label)+'</button>').join('');
 $('ciQuestions').addEventListener('click',e=>{const b=e.target.closest('[data-ci-q]');if(b)ciAsk(b.dataset.ciQ);});
 
+if(globalThis.privateBackupRpc&&globalThis.ChessCoachBackup){
+ privateBackup=globalThis.ChessCoachBackup({
+  rpc:globalThis.privateBackupRpc,owner:()=>C.userKey(profile?.user),
+  readLocal:()=>{
+   if(!store.isCurrent())throw Error('profile');
+   return C.asBackup(currentBundle());
+  },
+  notify:updateBackupPanel
+ });
+ window.addEventListener('pagehide',()=>privateBackup.stop());
+}
 function start(snap) {
   mergeMyRep();migrateTrophies();if(C.advanceAchievements(S).events.length)saveAchievements(false);
   const v = (snap && snap.view) || location.hash.slice(1);

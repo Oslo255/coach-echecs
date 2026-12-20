@@ -26,10 +26,18 @@
  <section class="card"><h2>Ma progression</h2><p id="localProfile" class="muted"></p><div id="localStats" class="stats"></div><p id="sharingState" class="muted"></p>
  <label class="check"><input type="checkbox" id="shareConsent"> Je souhaite partager ces statistiques avec mes amis acceptés.</label>
  <div class="row"><button id="publishStats">Partager / actualiser</button><button id="stopSharing" class="secondary">Arrêter le partage</button></div>
- <p class="muted">Les chiffres viennent de l’appareil actuel : ils ne constituent pas un classement vérifié. Tes parties, tes erreurs et ton adresse e-mail ne sont pas partagées. La progression locale n’est pas synchronisée automatiquement.</p></section>
+ <p class="muted">Les chiffres viennent de l’appareil actuel : ils ne constituent pas un classement vérifié. Tes amis ne voient ni tes parties, ni tes erreurs, ni ton adresse e-mail. Le partage du bilan ne synchronise pas ta progression.</p></section>
  <section class="card"><h2>Ajouter un ami</h2><form id="friendForm"><label for="friendCode">Son code d’invitation</label><input id="friendCode" type="text" minlength="32" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" required><button type="submit">Envoyer la demande d’ami</button></form></section>
  <section class="card"><h2>Demandes d’amis</h2><div id="requests"></div></section>
+ <section class="card hidden" id="friendRanking">
+  <h2>Classement entre amis</h2>
+  <label for="rankingMetric">Comparer</label>
+  <select id="rankingMetric"><option value="active_days">Jours actifs cette semaine</option><option value="trophies">Trophées</option><option value="lessons">Cours validés</option><option value="tactical_elo">Elo tactique interne</option><option value="rapid_elo">Elo rapide Chess.com</option></select>
+  <p class="muted" id="rankingSummary"></p>
+  <ol id="rankingList" aria-live="polite"></ol>
+  <p class="muted">Pour apparaître dans ce classement, partage ton bilan dans « Ma progression ». Le partage reste facultatif.</p>
+ </section>
  <section class="card"><h2>Progression de mes amis</h2><div id="friends"></div></section>
 </div>
-<section id="accountActions" class="card hidden"><h2>Mon compte</h2><button id="sessionRetry" class="secondary hidden">Vérifier à nouveau</button><div class="row"><button id="logout" class="secondary">Me déconnecter</button><button id="deleteAccount" class="danger">Supprimer mon compte</button></div><p class="muted">Supprimer ton compte efface ton profil en ligne, les demandes, les amis et les statistiques partagées. Les données d’entraînement de cet appareil restent séparées.</p></section>
+<section id="accountActions" class="card hidden"><h2>Mon compte</h2><button id="sessionRetry" class="secondary hidden">Vérifier à nouveau</button><div class="row"><button id="logout" class="secondary">Me déconnecter</button><button id="deleteAccount" class="danger">Supprimer mon compte</button></div><p class="muted">Supprimer ton compte efface ton profil en ligne, les demandes, les amis, les statistiques partagées et toute sauvegarde privée en ligne. Les données d’entraînement de cet appareil restent séparées.</p></section>
 </main><script src="core.js"></script><script src="academy.js"></script><script src="social-config.js"></script><script src="social-api.js"></script><script src="social-ui.js"></script></body></html>

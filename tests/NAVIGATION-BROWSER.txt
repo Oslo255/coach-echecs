@@ -3,11 +3,16 @@ Navigation de Chess Coach
 Tests effectués dans Chromium sans interface graphique, avec Playwright et le serveur HTTP local sur le port 8765. La connexion et les réponses Supabase sont simulées dans les tests.
 
 tests/navigation-browser.py
-• Cinq onglets principaux et 17 destinations vérifiées à 320, 360, 390, 768 et 1280 pixels.
+• Cinq onglets principaux et 18 destinations vérifiées à 320, 360, 390, 768 et 1280 pixels.
 • Chaque sous-rubrique affiche le panneau attendu et indique le bon onglet actif.
 • Navigation au clavier, historique, lien direct, rechargement et conservation du choix du nombre de positions.
 • Concordance de la séance du jour et du planning hebdomadaire, puis lancement du cours prévu.
 • Reprise de la partie depuis trois écrans et consultation du bilan d’une partie enregistrée.
+
+tests/parcours-browser.py
+• Parcours, radar et calendrier. Reprise d’un cours en changeant d’onglet et d’une séance du coach après rechargement.
+• Mode concentration, révision d’une ouverture à échéance, analyse d’une partie avec Stockfish et correction.
+• Transfert par fichier, consentement à la sauvegarde en ligne et classement limité aux bilans partagés.
 
 tests/browser-smoke.py, tests/coach-browser.py, tests/openings-browser.py, tests/tactics-browser.py et tests/entry-browser.py
 • Contrôles de navigation, de taille de texte, des échiquiers, des séances et de l’accès avec un compte simulé.

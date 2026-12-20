@@ -11,12 +11,22 @@ Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche s
 | Accueil | Aujourd’hui, Semaine, Détails du tableau de bord |
 | Pratique | Ouvertures, Cours, Tactique, Finales et Analyse. Tu peux aussi jouer contre Stockfish. |
 | Coach | Séance personnalisée, Stratégie et Bilan |
-| Progrès | Activité, Parties, Défis et Trophées |
+| Progrès | Activité, Parcours, Parties, Défis et Trophées |
 | Profil | Compte, amis, import Chess.com, réglages et sauvegardes |
 
 Chaque rubrique a une adresse que tu peux garder en favori, par exemple `#home/week` pour ton planning. Les boutons Précédent et Suivant du navigateur permettent de retrouver les rubriques visitées. Au clavier, utilise les flèches dans une barre de navigation puis Entrée pour ouvrir la rubrique choisie.
 
 Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Pratique** ou **Progrès → Parties** pour continuer dans la même page. Les parties enregistrées sont accessibles depuis **Progrès → Parties**.
+
+## Ta séance
+
+**Accueil** propose en priorité une séance du coach à reprendre, puis un cours ou un examen en cours dans la page, puis la prochaine activité prévue. La séance du coach peut être reprise après rechargement. L’objectif Elo se compare à ta cadence Chess.com principale. Le score tactique est propre à Chess Coach.
+
+**Pratique** te permet de réviser les variantes déjà jouées dont l’échéance est passée. Sur un échiquier, choisis **Concentration** pour masquer les menus, puis **Quitter** pour les retrouver. Après une revue complète, tu peux rejouer jusqu’à trois erreurs dans le coach et consulter le meilleur coup à la demande.
+
+**Progrès → Parcours** (`#progress/path`) propose cinq paliers libres. Le radar indique le taux de réussite sans aide du dernier essai sur chaque position, dès trois positions distinctes par thème. Sélectionne un thème pour le travailler. Dans **Activité**, choisis une période de 7, 30 ou 90 jours, puis une date du calendrier pour examiner les activités du jour.
+
+**Profil → Changer d’appareil** permet d’exporter le profil actif et de prévisualiser une sauvegarde avant de la restaurer. La [copie en ligne facultative](supabase/README.md#sauvegarde-privée-facultative) nécessite une migration Supabase. Dans **Amis**, le classement s’appuie sur les bilans que les amis acceptés choisissent de partager.
 
 ## Fonctionnalités
 

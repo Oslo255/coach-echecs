@@ -18,7 +18,7 @@ if(entryMode){
  show('backHome',false);document.body.classList.add('entry-mode');
 }
 function enterCoach(){
- let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards))?|account)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
+ let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
  location.replace('./'+hash);
 }
 let busy=false,snapshot=null,local=null;
@@ -33,7 +33,39 @@ function localSummary(){
  let failed=false;try{const store=C.createStore(localStorage,()=>{failed=true;});const s=store.get('state',null),profile=store.get('profile',null);
  if(failed||!s)return null;return {data:api.summary(C,A,s),name:profile?.user?'Profil local : '+safeText(profile.user,100):'Profil local sans pseudo Chess.com'};}catch{return null;}
 }
+// Le classement se limite aux bilans publiés par des amis acceptés.
+function renderRanking(){
+ const panel=$('friendRanking'),summary=$('rankingSummary'),list=$('rankingList');
+ list.replaceChildren();
+ const profile=snapshot?.profile;
+ if(!profile){panel.classList.add('hidden');return;}
+ const peers=(snapshot.friends||[]).filter(f=>f.status==='accepted'&&f.summary);
+ panel.classList.toggle('hidden',!peers.length);
+ if(!peers.length)return;
+ const key=$('rankingMetric').value,weekly=key==='active_days';
+ const now=new Date(),start=new Date(now);
+ start.setHours(0,0,0,0);start.setDate(start.getDate()-(start.getDay()+6)%7);
+ const rows=[...peers,{...profile,me:true}].filter(p=>{
+  const time=Date.parse(p.shared_at);
+  return Number.isFinite(p.summary?.[key])&&(!weekly||time>=start.getTime()&&time<=now.getTime());
+ }).sort((a,b)=>b.summary[key]-a.summary[key]||a.nickname.localeCompare(b.nickname,'fr'));
+ summary.textContent=weekly?'Défi de la semaine · Entraîne-toi trois jours différents. Seuls les bilans publiés depuis lundi sont comparés.':'Les derniers bilans partagés sont comparés. Les chiffres peuvent dater de jours différents.';
+ if(!rows.length)list.append(el('li','Aucun bilan pour cette période.','muted'));
+ let rank=0;
+ rows.forEach((p,i)=>{
+  const score=p.summary[key];
+  if(!i||score!==rows[i-1].summary[key])rank=i+1;
+  const row=el('li',undefined,p.me?'ranking-self':'');
+  row.append(el('span',String(rank)),el('b',safeText(p.nickname,32)+(p.me?' (toi)':'')),el('strong',weekly?score+' / 7 j'+(score>=3?' ✓':''):String(score)));
+  if(p.shared_at)row.append(el('small','Bilan du '+new Date(p.shared_at).toLocaleDateString('fr-FR'),'muted'));
+  list.append(row);
+ });
+}
+$('rankingMetric').onchange=renderRanking;
+
+
 function render(){
+ renderRanking();
  const p=snapshot?.profile;
  show('loginPanel',!client.hasSession());show('profileSetup',client.hasSession()&&!p&&snapshot!==null);show('sessionRetry',client.hasSession()&&snapshot===null);show('socialDashboard',client.hasSession()&&!!p);show('accountActions',client.hasSession());
  if(!p){$('friends').replaceChildren();$('requests').replaceChildren();$('inviteCode').textContent='';return;}

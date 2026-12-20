@@ -13,3 +13,14 @@ Les statistiques sont un instantané volontaire de la progression locale et peuv
 Documentation officielle : [Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow).
 
 Tableau de bord : https://supabase.com/dashboard/project/nvsibpamvqzqmrlfonsy .
+
+## Sauvegarde privée facultative
+
+Le transfert JSON fonctionne sans cette extension. Le classement entre amis utilise uniquement les bilans partagés volontairement. Il ne consulte aucune sauvegarde privée.
+
+1. Après `social-v52.sql`, appliquer `backup-v77.sql` sur le projet de test. La table privée est liée au profil connecté. Elle conserve une seule copie et la suppression du profil supprime également cette copie.
+2. Exécuter `backup-test.sql` dans le SQL Editor. Les deux comptes de test sont temporaires. La transaction contrôle les droits, l’isolation des comptes, les conflits de révision et la suppression, puis annule ses écritures.
+3. Vérifier la connexion Google et le transfert avec deux appareils de test. Dans la configuration de test, mettre `window.CHESS_COACH_PRIVATE_BACKUPS=true` dans `social-config.js` après installation du schéma. Avec deux onglets, vérifier qu’une ancienne copie ne peut pas écraser la dernière version. Contrôler aussi les mentions de confidentialité et la conservation des données du projet.
+4. Pour activer cette fonction sur le site, appliquer la migration au projet cible, puis activer le même réglage et incrémenter la version du cache dans `sw.js` avant la publication. Le réglage livré est désactivé.
+
+Le joueur confirme l’envoi du profil actif dans **Profil → Changer d’appareil**. Les modifications enregistrées localement sont ensuite regroupées avant envoi. Fermer ou recharger la page arrête l’envoi automatique. Une erreur ou une modification concurrente le suspend également. Sur le second appareil, le joueur sélectionne **Récupérer** puis confirme la restauration après prévisualisation. Aucune fusion automatique des parties ou des profils n’est effectuée. Pour une sauvegarde supérieure à 5 Mo, utiliser le transfert par fichier.
