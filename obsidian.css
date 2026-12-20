@@ -852,3 +852,65 @@ nav.tabs svg { width:22px; height:22px; stroke-width:1.75; }
   .og-layout { gap:12px; }
   #ogBar { margin:2px 0 8px; }
 }
+
+/* Cours et démonstrations pas à pas */
+#v-academy .ac-card {min-height:0;gap:6px;line-height:1.4;border-radius:12px}
+#v-academy .ac-state,#v-academy .small {font-size:.9rem;line-height:1.5}
+#v-academy .ac-state {margin-top:0}
+#v-academy .ac-card:hover,#v-academy .ac-quiz button:not(:disabled):hover {border-color:var(--pri)}
+#v-academy :is(.ac-path-card,.ac-group) summary {cursor:pointer}
+#v-academy .ac-head {border-top:2px solid var(--pri);gap:14px}
+#v-academy #acRecTitle {font-size:clamp(1.5rem,4vw,2rem);line-height:1.12}
+#v-academy .ac-lead {gap:12px}
+#v-academy .ac-lead p {max-width:62ch;color:var(--ink);font-size:1rem}
+#v-academy .ac-lead .btn {justify-self:start;min-height:44px}
+#acLesson {max-width:1000px;margin:auto;overflow-wrap:anywhere}
+#acLesson .ac-theory {line-height:1.55;margin-bottom:12px}
+#acTopic {color:var(--pri);font-weight:600;margin:8px 0}
+#acTitle {font-size:clamp(1.45rem,4vw,2rem);line-height:1.18}
+#acTheory,#acTakeaway {max-width:70ch;line-height:1.58}
+.ac-study-actions {margin-top:12px;display:flex;align-items:flex-start;gap:8px 14px;flex-wrap:wrap}
+#acNote {flex:1 1 11rem}
+#acNote>summary {cursor:pointer;min-height:44px;display:list-item;padding:10px 0;font-weight:600;font-size:.95rem}
+#acNote[open] {flex-basis:100%}
+.ac-method {border-left:3px solid var(--rule);padding:4px 14px;max-width:65ch}
+.ac-method h4 {font-size:1rem;color:var(--pri);margin:.7rem 0 .1rem}
+#acPractice,#acDemo {display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-content:start;margin-top:12px;padding:clamp(12px,2.1vw,22px)}
+#acPractice .ac-question,#acIntent {font-size:clamp(1.05rem,2.2vw,1.22rem);line-height:1.42;letter-spacing:normal;margin:0}
+#acPractice .ac-feedback {font-size:1rem;line-height:1.5;text-align:left;overflow-wrap:anywhere;padding:10px 12px}
+#acPractice .ac-step i {height:6px}
+#acPractice .ac-step i.retry {background:var(--warn)}
+#acPractice .ac-quiz button {line-height:1.4;padding:12px;min-height:48px}
+#acPractice .ac-quiz button.correct {opacity:1;border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--panel))}
+#acPractice .ac-quiz button.mistake {opacity:1;border-color:var(--acc);color:var(--acc)}
+#acPractice .ac-quiz button:disabled:not(.correct,.mistake) {opacity:.78}
+#acReview,.ac-demo-copy {display:grid;gap:13px;align-content:center}
+#acReview {max-width:38rem;margin:auto;justify-items:stretch}
+#acReview button,#acLesson .ac-lesson-tools button,#acSee,#acPlay {min-height:44px;font-size:.96rem;white-space:normal;line-height:1.35}
+#acReview p {text-align:left}
+#acCaption {font-size:1rem;line-height:1.6}
+#acLesson .board-toolbar {display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}
+#acDemo .ac-board-wrap,#acPractice .ac-board-wrap {align-self:start;margin:0 auto}
+#acPractice,#acDemo,#acResult {scroll-margin-top:4px}
+#acFeedback,#acNext {scroll-margin-bottom:8px}
+@media(min-width:840px){
+ #acDemo,#acPractice:has(#acBoardWrap:not(.hide)) {grid-template-columns:minmax(0,1.1fr) minmax(265px,1fr);column-gap:clamp(18px,3vw,32px)}
+ #acPractice:has(#acBoardWrap:not(.hide)) {grid-template-rows:auto auto auto auto auto 1fr}
+ #acBoardWrap {grid-column:1;grid-row:1/7}
+ #acPractice:has(#acBoardWrap:not(.hide))>:not(#acBoardWrap) {grid-column:2}
+ #acPractice .ac-lesson-tools {align-self:start}
+ #acPractice:not(:has(#acBoardWrap:not(.hide))) {max-width:48rem}
+ .ac-demo-copy {align-self:center}
+}
+@media(max-width:540px){
+ #acLesson .ac-progress {align-items:flex-start}
+ #acLesson .ac-progress b {flex-shrink:0}
+ #acLesson .row {gap:4px}
+ #acPractice,#acDemo {gap:10px}
+ #acPractice .ac-lesson-tools .btn {padding:10px 7px}
+ #acLesson #acNote summary{font-size:.9rem}
+ #acDemo .ac-board-wrap {max-width:min(100%,48vh)}
+}
+:root.board-expanded #acPractice {grid-template-columns:1fr;grid-template-rows:auto}
+:root.board-expanded #acPractice>* {grid-column:1!important;grid-row:auto}
+:root.board-expanded #acLesson .ac-theory {display:none}

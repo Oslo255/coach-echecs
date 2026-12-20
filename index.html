@@ -768,9 +768,9 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <nav class="section-nav" aria-label="Activités"></nav>
   <div class="sect-h"><h2>Cours</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
-    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Cours approfondis validés</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Cours approfondis validés" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
+    <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Cours réussis sans aide</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Cours réussis sans aide" aria-valuemin="0" aria-valuemax="103" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
     <details class="card ac-path-card ui-disclosure" data-full-open>
-      <summary>Mon parcours personnalisé</summary>
+      <summary>Mon parcours et mes réglages</summary>
       <div class="ac-control-grid">
         <label>Niveau du parcours<select id="acPathLevel"><option value="auto">Conseillé automatiquement</option><option value="1">Débutant</option><option value="2">Intermédiaire</option><option value="3">Avancé</option></select></label>
         <label>Objectif<select id="acPathCategory"><option value="auto">Selon mes besoins</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
@@ -783,7 +783,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div id="acExamList" class="ac-exam-list"></div>
     </details>
     <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Débutant</button><button data-level="2" aria-pressed="false">Intermédiaire</button><button data-level="3" aria-pressed="false">Avancé</button></div>
-    <label class="ac-search">Rechercher une leçon<input id="acSearch" type="search" placeholder="Ex. roque, pion, mat"></label>
+    <label class="ac-search">Rechercher un cours<input id="acSearch" type="search" placeholder="Ex. roque, pion, mat"></label>
     <details class="card ui-disclosure" data-full-open><summary>Filtrer les leçons</summary><div class="ac-control-grid">
       <label>Thème<select id="acCategory"><option value="all">Tous les thèmes</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
       <label>Progression<select id="acStatus"><option value="all">Toutes</option><option value="new">À découvrir</option><option value="review">À revoir</option><option value="done">Validées</option></select></label>
@@ -793,16 +793,48 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   </div>
   <div id="acLesson" class="hide">
     <div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn sm sec" id="acBack">Retour aux cours</button><button class="btn sm ghost" id="acRestart">Recommencer</button></div>
-    <div class="card ac-theory"><h3 id="acTitle"></h3><p id="acTheory"></p></div>
-    <div class="card" id="acPractice" style="margin-top:12px;display:grid;gap:12px">
+    <div class="ac-theory">
+      <div id="acTopic" class="small"></div>
+      <h3 id="acTitle" tabindex="-1"></h3>
+      <p id="acTheory"></p>
+      <div class="ac-study-actions" id="acStudy">
+        <button id="acSee" class="btn sm sec" type="button" aria-controls="acDemo" aria-expanded="false">Voir un exemple</button>
+        <details id="acNote">
+          <summary>Comment réfléchir</summary>
+          <div class="ac-method">
+            <p id="acMethod"></p>
+            <h4>Piège à éviter</h4>
+            <p id="acTrap"></p>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div id="acDemo" class="card hide">
+      <div class="ac-board-wrap"><div class="board-toolbar"><span class="board-turn" id="acDemoBoardTurn"></span><span class="small mut">Exemple sans note</span></div>
+        <div class="bwrap"><div id="acDemoBoard"></div></div>
+      </div>
+      <div class="ac-demo-copy">
+        <div id="acFrame" class="small mut"></div>
+        <h4 id="acIntent"></h4>
+        <div id="acCaption" aria-live="polite"></div>
+        <div class="ac-lesson-tools"><button id="acPrevMove" class="btn sm sec" type="button">Précédent</button><button id="acNextMove" class="btn sm" type="button">Voir le coup</button></div>
+        <button id="acPlay" class="btn sm ghost" type="button">Revenir à l’exercice</button>
+      </div>
+    </div>
+    <div class="card" id="acPractice">
       <div class="ac-progress"><span class="small mut" id="acStepLabel"></span><b id="acScore"></b></div><div id="acStepBar" class="ac-step" aria-hidden="true"></div>
-      <p class="ac-question" id="acQuestion"></p>
+      <p class="ac-question" id="acQuestion" tabindex="-1"></p>
       <div class="ac-board-wrap" id="acBoardWrap"><div class="board-toolbar"><span class="board-turn" id="acBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ac" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="acBoard"></div></div></div>
       <div id="acQuiz" class="ac-quiz hide"></div>
       <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
       <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div>
     </div>
-    <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><div id="acExamCorrections" class="hide"></div><button id="acResultAgain" class="btn sm sec">Refaire le cours</button><button id="acResultBack" class="btn sm">Retour à l'académie</button></div>
+    <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><div id="acReview" class="hide">
+        <p id="acTakeaway"></p>
+        <button id="acRetryMissed" type="button" class="btn sec"></button>
+        <button id="acFollow" type="button" class="btn"></button>
+      </div>
+      <div id="acExamCorrections" class="hide"></div><button id="acResultAgain" class="btn sm sec">Refaire le cours</button><button id="acResultBack" class="btn sm">Tous les cours</button></div>
   </div>
 </section>
 <section id="v-coach" class="view hide" aria-label="Coach interactif">

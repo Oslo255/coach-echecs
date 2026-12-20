@@ -161,10 +161,20 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  get('acCategory').value='all';get('acStatus').value='all';app.go('academy');assert.equal(get('acProgress').textContent,'0 / 103');assert.match(get('acList').innerHTML,/<details class="card ui-disclosure ac-group" data-level="1">/);get('acSearch').value='centre';get('acSearch').oninput();assert.match(get('acList').innerHTML,/data-level="1" open/);get('acClear').onclick();assert.match(get('acList').innerHTML,/Contrôler le centre/);
  const xpBefore=st.rewards.total,eloBefore=st.pzElo;
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
+ const firstFen=app.academyState().c.fen();
+ get('acSee').onclick();assert.equal(app.boards().ac.o.canMove(),false);get('acNextMove').onclick();
+ assert.equal(app.academyState().frame,1);assert.equal(app.academyState().c.fen(),firstFen);assert.match(get('acCaption').textContent,/Les Blancs/);
+ get('acPrevMove').onclick();assert.equal(app.academyState().frame,0);get('acPlay').onclick();
+ assert.equal(app.boards().ac.o.canMove(),true);assert.equal(app.academyState().independent,true);
  app.acMove(C.uciObj('g1f3'));assert.equal(app.academyState().score,0);
  app.acMove(C.uciObj('e2e4'));get('acNext').onclick();get('acHint').onclick();app.acMove(C.uciObj('e7e5'));get('acNext').onclick();
  const finishDeep=()=>{while(!app.academyState().finished){const a=app.academyState(),s=a.steps[a.step];if(!a.answered){if(s.kind==='quiz'){if(s.quiz.fen){assert.equal(app.boards().ac.c.fen(),new Chess(s.quiz.fen).fen());assert.equal(app.boards().ac.o.canMove(),false);assert.equal(app.boards().ac.orient,s.quiz.fen.split(' ')[1]);}app.acAnswer(s.quiz.correct);}else if(s.kind==='sequence'){while(!a.answered)app.acMove(C.uciObj(s.line[a.ply]));}else app.acMove(C.uciObj(s.task.answers[0]));}app.acNext();}};
  app.acAnswer(0);get('acNext').onclick();finishDeep();assert.equal(st.academyDeep.centre.best,10);assert.equal(st.academy.centre.best,2);assert.equal(C.trophyFor(st,'lesson','centre').rank,1);assert.match(get('acResultTitle').textContent,/Cours terminé/);
+ const beforeRetry=JSON.stringify([st.academy,st.academyDeep,st.trophies]);
+ get('acRetryMissed').onclick();assert.equal(app.academyState().steps.length,2);
+ assert.deepEqual([...app.academyState().indices],[0,1]);finishDeep();
+ assert.equal(JSON.stringify([st.academy,st.academyDeep,st.trophies]),beforeRetry);
+ assert.equal(get('acResultTitle').textContent,'Révision terminée');
  get('acResultAgain').onclick();app.acMove(C.uciObj('d2d4'));app.acNext();app.acMove(C.uciObj('d7d5'));app.acNext();app.acAnswer(0);app.acNext();finishDeep();app.acNext();assert.equal(st.academyDeep.centre.best,12);assert.equal(st.academy.centre.best,3);assert.equal(st.academy.centre.attempts,2);assert.equal(C.trophyFor(st,'lesson','centre').rank,2);assert.equal(C.trophySummary(st).items.length,1);assert.match(get('trophySummary').textContent,/1 or/);
  assert.equal(st.pzElo,eloBefore);assert.equal(st.rewards.total,xpBefore);assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).state.academy.centre.best,3);
  get('acResultBack').onclick();assert.equal(get('acProgress').textContent,'1 / 103');app.go('home');assert.equal(get('academyHomeProgress').textContent,'1 / 103 compétences validées · 1 approfondies');
@@ -515,7 +525,7 @@ test('Académie : 103 cours, 206 positions valides et non terminales, 103 QCM et
 test('Académie : accepter tous les mats légaux et refuser un coup légal hors consigne',()=>{
  const t=A.lessons.find(l=>l.id==='mat').tasks[0],c=new Chess(t.fen);let n=0;
  for(const m of c.moves({verbose:true})){const u=m.from+m.to+(m.promotion||'');const x=new Chess(t.fen);x.move(m);assert.equal(A.evaluate(Chess,t,u),x.in_checkmate());if(x.in_checkmate())n++;}
- assert.ok(n>1);assert.equal(A.evaluate(Chess,A.lessons[0].tasks[0],'g1f3'),false);assert.equal(A.evaluate(Chess,A.lessons[0].tasks[0],'d2d4'),true);
+ assert.ok(n>1);assert.equal(A.evaluate(Chess,A.lessons.find(l=>l.id==='centre').tasks[0],'g1f3'),false);assert.equal(A.evaluate(Chess,A.lessons.find(l=>l.id==='centre').tasks[0],'d2d4'),true);
 });
 test('Académie : parcours selon Elo, faiblesse constatée et acquis',()=>{
  assert.equal(A.suggestedLevel(null),1);assert.equal(A.suggestedLevel(999),1);assert.equal(A.suggestedLevel(1000),2);assert.equal(A.suggestedLevel(1500),3);
@@ -605,7 +615,7 @@ test('V5.4 : navigation principale en cinq destinations et feuille de style loca
  assert.deepEqual(destinations,['home','train','coach','progress','account']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.10-ouverture-guidee/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v8\.0-cours/);
  assert.match(read('sw.js'),/'knight\.webp'/);assert.ok(fs.existsSync(path.join(root,'knight.webp')));
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
@@ -877,8 +887,14 @@ test('V3.6 : notifications accessibles et animation désactivable',()=>{
  assert.match(read('index.html'),/id="badgeFilter"/);
 });
 
-test('V4.1 : contenu des 36 anciennes leçons après correction pédagogique, identités conservées',()=>{
- const crypto=require('node:crypto');assert.equal(crypto.createHash('sha256').update(JSON.stringify(A.lessons.slice(0,36))).digest('hex'),'c77d503f9070dac5790400e16cdbf1773bb1963134377fdea977884382d6b7b6');
+test('Académie · les acquis des 36 premiers cours restent rattachés aux mêmes identifiants',()=>{
+ const ids='centre developpement roque promotion mat fourchette clouage prise colonne opposition pion-passe chaine tour-regles fou-regles cavalier-regles dame-regles roi-regles capture-pion en-passant parer-echecs double-attaque enfilade decouverte couloir interposition capture-echec developper-fou recapture roi-actif pion-protege tour-derriere avant-poste rupture echanger-dames tour-septieme pion-exterieur'.split(' ');
+ const old=Object.fromEntries(ids.map(id=>[id,{best:3,attempts:1,at:1}]));
+ const restored=C.validateBackup({app:'coach-echecs',v:2,profile:null,state:{...C.defaults(),academy:old},pref:C.prefDefaults(),games:[]},Chess);
+ assert.deepEqual(restored.state.academy,old);
+ const done=A.catalog(old,{status:'done'}).flatMap(g=>g.groups.flatMap(c=>c.lessons.map(l=>l.id)));
+ assert.deepEqual(done.sort(),ids.sort());
+ assert.ok(A.learningPath(old).every(l=>!old[l.id]));
 });
 test('V3.7 : parcours personnalisable, exclut les compétences validées et respecte les filtres',()=>{
  const path=A.learningPath({},1516,{});assert.equal(path.length,6);assert.equal(path[0].level,3);
@@ -890,8 +906,14 @@ test('V3.7 : parcours personnalisable, exclut les compétences validées et resp
 });
 test('V3.7 : les examens tournent, couvrent dix leçons et valident les coups et les QCM',()=>{
  for(const level of [1,2,3])for(let n=0;n<8;n++){const q=A.examQuestions(level,n);assert.equal(q.length,10);assert.equal(new Set(q.map(x=>x.id)).size,10);assert.equal(q.filter(x=>x.kind==='board').length,5);
- for(const x of q){const l=A.lessons.find(l=>l.id===x.id);assert.equal(l.level,level);
- if(x.kind==='board')assert.ok(x.task.answers.every(u=>A.evaluate(Chess,x.task,u)));else assert.equal(x.quiz.choices[x.quiz.correct],l.quiz.choices[l.quiz.correct]);}}
+ for(const [i,x] of q.entries()){const l=A.lessons.find(l=>l.id===x.id);assert.equal(l.level,level);
+ if(x.kind==='board')assert.ok(x.task.answers.every(u=>A.evaluate(Chess,x.task,u)));else {
+  const expected=(n+i)%3===1?l.application:l.quiz;
+  assert.equal(x.quiz.prompt,expected.prompt);
+  assert.equal(x.quiz.explanation,expected.explanation);
+  assert.deepEqual([...x.quiz.choices].sort(),[...expected.choices].sort());
+  assert.equal(x.quiz.choices[x.quiz.correct],expected.choices[expected.correct]);
+ }}}
  assert.notDeepEqual(A.examQuestions(1,0).map(x=>x.id),A.examQuestions(1,1).map(x=>x.id));
  assert.deepEqual(A.examQuestions(4),[]);
 });
@@ -966,13 +988,29 @@ test('V4.1 : les 103 cours conservent leurs deux positions et proposent six QCM 
 test('V4.0 : progression approfondie indépendante des anciens trophées et sauvegardes',()=>{
  const s=C.defaults();C.recordLesson(s,'centre',3,1000);C.unlockTrophy(s,'lesson','centre','Centre',2,1000);assert.equal(C.recordDeepLesson(s,'centre',5,2000),true);assert.equal(C.recordDeepLesson(s,'centre',3,3000),true);assert.deepEqual(s.academyDeep.centre,{best:5,attempts:2,at:3000});assert.equal(C.recordDeepLesson(s,'centre',13),false);assert.equal(C.recordDeepLesson(s,'constructor',12),false);assert.equal(s.academy.centre.best,3);assert.equal(C.trophyFor(s,'lesson','centre').rank,2);assert.ok(C.validAcademyDeep(s.academyDeep));assert.ok(!C.validAcademyDeep({centre:{best:13,attempts:1,at:1}}));
 });
-test('V4.1 : chaque leçon reçoit trois QCM propres et deux QCM sur échiquier avec un seul choix valide',()=>{
- const originalKinds=new Set(),ids=new Set();
- for(const l of A.lessons){assert.ok(!ids.has(l.id));ids.add(l.id);const s=D.course(l,Chess),q=s.filter(x=>x.kind==='quiz');assert.equal(q.length,6);const position=q.filter(x=>x.quiz.fen);assert.equal(position.length,2);
- for(const [i,p] of position.entries()){const t=l.tasks[i];assert.equal(p.quiz.fen,t.fen);assert.ok(p.quiz.prompt.includes(t.prompt));assert.equal(p.quiz.candidates.length,3);for(const [j,u] of p.quiz.candidates.entries())assert.equal(A.evaluate(Chess,t,u),j===p.quiz.correct,l.id+' '+u);}
- for(const step of [s[4],s[6],s[11]]){assert.equal(step.kind,'quiz');assert.ok(!originalKinds.has(step.quiz.prompt),l.id+' '+step.quiz.prompt);originalKinds.add(step.quiz.prompt);}
+test('Cours · deux questions originales et quatre questions sur échiquier dont deux choix de coups',()=>{
+ const written=new Set(),ids=new Set();
+ for(const l of A.lessons){
+  assert.ok(!ids.has(l.id));ids.add(l.id);
+  const s=D.course(l,Chess),q=s.filter(x=>x.kind==='quiz');
+  assert.equal(q.length,6);assert.equal(q.filter(x=>x.quiz.fen).length,4);
+  const moves=q.filter(x=>x.quiz.type==='choice');
+  assert.equal(moves.length,2);
+  for(const [i,p] of moves.entries()){
+   const t=l.tasks[i];assert.equal(p.quiz.fen,t.fen);assert.ok(p.quiz.prompt.includes(t.prompt));
+   assert.equal(p.quiz.candidates.length,3);
+   for(const [j,u] of p.quiz.candidates.entries()){
+    assert.ok(new Chess(t.fen).move(C.uciObj(u)),l.id+' '+u);
+    assert.equal(A.evaluate(Chess,t,u),j===p.quiz.correct,l.id+' '+u);
+   }
+  }
+  for(const step of [s[2],s[11]]){
+   assert.equal(step.kind,'quiz');assert.ok(!written.has(step.quiz.prompt),l.id);
+   written.add(step.quiz.prompt);
+  }
+  assert.deepEqual(s[11].quiz,l.application);
  }
- assert.equal(ids.size,103);assert.equal(originalKinds.size,309);
+ assert.equal(ids.size,103);assert.equal(written.size,206);
 });
 test('V4.1 : les variantes de mat et de promotion spécifique atteignent réellement le motif',()=>{
  for(const id of ['mat','couloir','mat-tour-protegee','mat-escaliers','mat-promotion','mat-dame-face','mat-tour-ligne','end-maitrise-pat','end-mat-coordination']){
@@ -1238,10 +1276,30 @@ test('V5.0 : la base de problèmes est chargée sur demande et une erreur autori
  const first=ctx.load(),second=ctx.load();assert.equal(first,second);assert.equal(await first,true);assert.equal(calls,2);assert.equal(await ctx.load(),true);assert.equal(calls,2);
 });
 
-test('V5.0 : les 100 cours et leurs 1200 étapes d’origine restent exactement identiques',()=>{
- const crypto=require('node:crypto'),hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
- assert.equal(hash(A.lessons.slice(0,100)),'2f40a8eecac56c6e44fba108d60f0fe4cbe16d4eb11052327bb17d67f5971197');
- assert.equal(hash(A.lessons.slice(0,100).map(l=>D.course(l,Chess))),'cce074a5bd15b97ab8de98a238bff6bf2f3c90d376e913acf8e0fcf7759525bd');
+test('Cours · niveaux, thèmes et sauvegardes des 103 leçons après réorganisation',()=>{
+ const groups={
+  "1-open": "centre developpement open-fianchetto open-fou-dame open-fou-roi open-groque open-pion-d open-preparer-c open-recuperer-centre v5-cavalier-centre",
+  "1-rules": "capture-pion cavalier-capture cavalier-echecs cavalier-regles dame-capture dame-echecs dame-regles echec-fuite en-passant fou-capture fou-echecs fou-regles parer-echecs pion-bloque pion-double promotion promotion-cavalier promotion-fou promotion-tour roi-capture roi-regles roque tour-capture tour-echecs tour-regles",
+  "2-open": "developper-fou open-cavalier-proteger open-italienne open-londres open-tension-d4",
+  "2-strategy": "defendre-piece",
+  "2-tactics": "attaque-decouverte capture-echec clouage clouage-relatif clouage-tour couloir decouverte defense-cavalier defense-interposer-fou defense-tour double-attaque double-echecs enfilade fork-cavalier-b fork-fou fork-pion fork-tour fourchette interposition mat mat-dame-face mat-escaliers mat-promotion mat-tour-ligne mat-tour-protegee prise recapture sauver-dame v5-contre-echec",
+  "3-end": "end-carre-pion end-maitrise-pat end-mat-coordination end-opposition-distante end-pion-course end-promotion-choix end-roi-devant end-roi-escorte end-tour-coupe end-tour-vs-pion opposition pion-exterieur pion-passe pion-protege roi-actif tour-derriere v5-tour-pion-passe",
+  "3-strategy": "avant-poste chaine colonne echanger-dames rupture strategy-attaque-base strategy-cavalier-recentraliser strategy-double-tour strategy-fou-diagonale strategy-majorite strategy-pion-isole strategy-rook-lateral strategy-rooks-connected strategy-rupture-levier strategy-semi-open tour-septieme"
+};
+ const state=C.defaults();
+ for(const [group,list] of Object.entries(groups)){
+  const ids=list.split(' '),current=A.lessons.filter(l=>l.level+'-'+l.category===group);
+  assert.deepEqual(current.map(l=>l.id).sort(),ids,group);
+  for(const id of ids){
+   assert.ok(C.recordDeepLesson(state,id,12,1000));assert.ok(C.recordLesson(state,id,3,1000));
+  }
+ }
+ assert.equal(A.lessons.length,103);assert.equal(Object.keys(state.academyDeep).length,103);
+ assert.ok(C.validAcademyDeep(state.academyDeep));
+ const restored=C.validateBackup({app:'coach-echecs',v:2,profile:null,state,pref:C.prefDefaults(),games:[]},Chess);
+ assert.deepEqual(restored.state.academy,state.academy);assert.deepEqual(restored.state.academyDeep,state.academyDeep);
+ assert.deepEqual(A.learningPath(state.academy),[]);
+ assert.equal(A.lessons.flatMap(l=>D.course(l,Chess)).length,1236);
 });
 
 test('V5.1 : seuils Elo, réglage manuel, profondeur réellement atteinte par les 84 variantes',()=>{

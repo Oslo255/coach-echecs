@@ -32,6 +32,16 @@ Dans **Accueil → Semaine**, sélectionne un jour pour consulter son programme 
 
 **Profil → Changer d’appareil** permet d’exporter le profil actif et de prévisualiser une sauvegarde avant de la restaurer. La [copie en ligne facultative](supabase/README.md#sauvegarde-privée-facultative) nécessite une migration Supabase. Dans **Amis**, le classement s’appuie sur les bilans que les amis acceptés choisissent de partager.
 
+## Apprendre avec les cours
+
+Dans [Pratique → Cours](https://oslo255.github.io/coach-echecs/#academy), les 103 leçons se répartissent en trois niveaux. Le parcours suggéré tient compte de ton niveau et des difficultés repérées. Tu peux aussi choisir un thème ou rechercher un cours.
+
+**Voir un exemple** ouvre un échiquier indépendant. Avance ou recule d’un coup pour comprendre le plan, puis reviens à ton exercice. **Comment réfléchir** propose une méthode et signale le piège à éviter.
+
+Les 12 étapes de chaque cours comprennent deux positions à jouer, quatre suites guidées et six questions dont quatre sur l’échiquier. Les suites illustrent une réponse possible de l’adversaire. La correction tient compte des autres mats possibles quand le but est de mater.
+
+Une étape rapporte un point au premier essai sans indice. Tu peux demander une piste, puis afficher la solution. Le bilan permet de retravailler les étapes manquées ou aidées sans modifier ton record ni tes trophées. Rejoue le cours complet pour améliorer ta note sur 12. Les scores enregistrés restent liés aux mêmes identifiants.
+
 ## Mon ouverture
 
 Dans **Pratique → Ouvertures**, commence directement sur l’échiquier. Le coach montre un coup à la fois. Sélectionne la pièce, puis la case indiquée. Après un premier passage, **Rejouer sans aide** permet de retrouver la même suite de mémoire. Si tu bloques, **Voir le coup** révèle la réponse.
@@ -92,7 +102,7 @@ Avant toute migration vers un site existant : exporter la progression actuelle d
 
 ### Vérifier avec les tests
 
-Avec Node.js 18 ou plus récent, lancer `node --test tests/entry.cjs tests/navigation.cjs tests/parcours.cjs tests/social.cjs tests/regression.cjs tests/guided-openings.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
+Avec Node.js 18 ou plus récent, lancer `node --test tests/entry.cjs tests/navigation.cjs tests/parcours.cjs tests/social.cjs tests/regression.cjs tests/guided-openings.cjs tests/courses.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
 
 Voir `CHANGELOG-V2.md` et `THIRD_PARTY_NOTICES.md` pour les modifications et les limites de cette bêta.
 
@@ -118,7 +128,7 @@ Le coach transforme les erreurs de parties personnelles en corrections ciblées,
 
 ## Version 2.6 bêta
 
-L'Académie propose 103 leçons originales avec 206 positions interactives et 103 questions, classées par niveau et thème, recherchables et filtrables. Les trophées individuels récompensent les variantes maîtrisées, les finales réussies et les leçons terminées ; les récompenses XP sont conservées. Les compétences sont validées à 3/3 sans aide ni erreur et sauvegardées dans chaque profil. Les parcours et recommandations sont indicatifs selon le niveau et les difficultés observées. Voir [le journal de version](CHANGELOG-V2.6.md).
+Le parcours de cours et les trophées individuels sont intégrés au profil. Voir [le journal de version](CHANGELOG-V2.6.md) et [le fonctionnement actuel des cours](#apprendre-avec-les-cours).
 
 ## Version 2.7 bêta
 
