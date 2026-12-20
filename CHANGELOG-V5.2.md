@@ -1,0 +1,6 @@
+# V5.2 — Comptes et amis (candidate non activée)
+- Page Mes amis, connexion facultative avec Google, pseudo personnel et code d'invitation renouvelable.
+- Demandes d'amis réciproques avec acceptation, annulation et retrait ; partage volontaire de six statistiques agrégées avec les amis acceptés uniquement : Elo rapide Chess.com si disponible, Elo tactique interne, cours validés, trophées, série et jours actifs de la semaine.
+- Actualisation manuelle du partage, révocation, déconnexion et suppression du compte social. Pas de publication des parties, des erreurs ou de l'adresse e-mail aux amis. Aucun transfert de progression sans consentement.
+- Backend SQL privé et RPC authentifiées, pas de clé administrative côté navigateur. Projet Supabase dédié configuré et redirection initiale Google vérifiée. Le test de connexion complète et des comptes réels reste à effectuer après déploiement bêta. Le mode local et toutes les fonctionnalités V5.1 restent accessibles.
+- Tests locaux du client et des ressources ; les tests SQL transactionnels sur la base dédiée ont réussi ; la connexion Google de bout en bout, la sécurité opérationnelle et les tests sur appareils restent à effectuer. Voir [mise en service](supabase/README.md).

@@ -9,3 +9,5 @@
 Aucun nouveau service de télémétrie ni compte distant ajouté dans V5.0. Aucun mot de passe Chess.com demandé. Le code web ne permet pas de déduire à lui seul les pratiques de l'hébergeur, du navigateur TWA ou des SDK du futur AAB. Compléter l'identité, le contact, les mentions de confidentialité et la déclaration selon le paquet réellement construit. La page confidentialité existante demeure un brouillon.
 
 V5.1 : les préférences et résultats de profondeur des ouvertures sont enregistrés localement et inclus dans l’export de progression. Aucun nouveau transfert réseau.
+
+V5.2 candidate : ajout facultatif d'un service Supabase de comptes et relations d'amitié. Identifiant Google et adresse e-mail pour la connexion OAuth, pseudo, code d'invitation, amis et instantané volontaire de six indicateurs. Projet et redirection Google configurés, comptes réels encore à tester après publication bêta. Compléter les déclarations, vérifier les durées de conservation, hébergement, révocation et suppression réelle de compte avant soumission.

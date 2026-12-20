@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#142c24">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://nvsibpamvqzqmrlfonsy.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mes amis — Coach d'échecs</title><link rel="stylesheet" href="social.css">
+</head><body>
+<header><a href="./#home">← Accueil</a><h1>Mes amis</h1></header>
+<main>
+<p id="socialStatus" role="status" aria-live="polite"></p>
+<section id="notConfigured" class="card hidden"><h2>Comptes prochainement disponibles</h2><p>Le service en ligne n’est pas encore configuré. Tu peux toujours utiliser Coach d’échecs et conserver ta progression sur cet appareil.</p><a class="button" href="./#home">Retour à mon entraînement</a></section>
+<section id="loginPanel" class="card hidden">
+  <h2>Connexion ou inscription</h2><p>Utilise ton compte Google pour retrouver tes amis. Aucun mot de passe à créer.</p>
+  <button id="googleLogin" type="button" class="google">Continuer avec Google</button>
+  <p class="muted">Ton adresse e-mail n’est pas affichée à tes amis. <a href="confidentialite.html">Confidentialité</a></p>
+</section>
+<section id="profileSetup" class="card hidden">
+ <h2>Ton pseudo</h2><p>Ce nom sera visible par les personnes avec lesquelles tu échanges des demandes d’amis.</p>
+ <form id="nicknameForm"><label for="nickname">Pseudo (2 à 32 caractères)</label><input id="nickname" minlength="2" maxlength="32" required autocomplete="nickname"><button type="submit">Enregistrer mon profil</button></form>
+</section>
+<div id="socialDashboard" class="hidden">
+ <section class="card"><div class="row"><div><h2 id="myNickname">Mon compte</h2><p class="muted">Ton code d’invitation</p></div><button id="refresh" class="secondary">Actualiser</button></div>
+ <output id="inviteCode"></output><div class="row"><button id="copyCode">Copier mon code</button><button id="rotateCode" class="secondary">Changer le code</button></div>
+ <p class="muted">Partage ce code uniquement avec les personnes que tu souhaites ajouter.</p></section>
+ <section class="card"><h2>Ma progression</h2><p id="localProfile" class="muted"></p><div id="localStats" class="stats"></div><p id="sharingState" class="muted"></p>
+ <label class="check"><input type="checkbox" id="shareConsent"> Je souhaite partager ces statistiques avec mes amis acceptés.</label>
+ <div class="row"><button id="publishStats">Partager / actualiser</button><button id="stopSharing" class="secondary">Arrêter le partage</button></div>
+ <p class="muted">Les chiffres viennent de l’appareil actuel : ils ne constituent pas un classement vérifié. Tes parties, tes erreurs et ton adresse e-mail ne sont pas partagées. La progression locale n’est pas synchronisée automatiquement.</p></section>
+ <section class="card"><h2>Ajouter un ami</h2><form id="friendForm"><label for="friendCode">Son code d’invitation</label><input id="friendCode" type="text" minlength="32" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" required><button type="submit">Envoyer la demande d’ami</button></form></section>
+ <section class="card"><h2>Demandes d’amis</h2><div id="requests"></div></section>
+ <section class="card"><h2>Progression de mes amis</h2><div id="friends"></div></section>
+</div>
+<section id="accountActions" class="card hidden"><h2>Mon compte</h2><div class="row"><button id="logout" class="secondary">Me déconnecter</button><button id="deleteAccount" class="danger">Supprimer mon compte</button></div><p class="muted">Supprimer ton compte efface ton profil en ligne, les demandes, les amis et les statistiques partagées. Les données d’entraînement de cet appareil restent séparées.</p></section>
+</main><script src="core.js"></script><script src="academy.js"></script><script src="social-config.js"></script><script src="social-api.js"></script><script src="social-ui.js"></script></body></html>

@@ -1,0 +1,7 @@
+V5.2 — vérification avant mise en ligne (20/12/2026)
+- URL du projet et clé publiable récupérées auprès de Supabase ; aucune clé administrative ni secret Google dans le code.
+- Autorisation Google initiée via /auth/v1/authorize avec PKCE et URL de retour : arrivée sur la page de connexion Google.
+- Client OAuth et callback Supabase présents dans la redirection ; scopes email et profile.
+- Le propriétaire confirme la configuration du client OAuth, du fournisseur Google et des URL de retour.
+- Test de bout en bout non effectué : aucun compte Google connecté dans ce test. Une bêta publiée est nécessaire pour tester le retour et la session, puis les invitations et les statistiques avec deux comptes réels.
+- Les tests SQL transactionnels sur la base de données dédiée ont déjà été réussis ; aucun compte de test résiduel.

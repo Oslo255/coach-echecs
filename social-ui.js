@@ -1,0 +1,60 @@
+/* All remote values are rendered using textContent. No remote HTML injection. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),C=globalThis.CoachCore,A=globalThis.CoachAcademy,api=globalThis.CoachSocial;
+const show=(id,on)=>$(id).classList.toggle('hidden',!on);
+function status(message='',error=false){$('socialStatus').textContent=message;$('socialStatus').dataset.error=String(error);}
+const conf=api.config(globalThis.COACH_SOCIAL_CONFIG);if(!conf){show('notConfigured',true);return;}
+let storage;try{storage=sessionStorage;}catch{}
+const client=api.createClient(globalThis.COACH_SOCIAL_CONFIG,{storage});
+let busy=false,snapshot=null,local=null;
+function locked(on){busy=on;document.querySelectorAll('button').forEach(b=>b.disabled=on);}
+function safeText(value,max=100){return String(value??'').slice(0,max);}
+function el(tag,content,cls){const node=document.createElement(tag);if(cls)node.className=cls;if(content!==undefined)node.textContent=content;return node;}
+const labels=[['rapid_elo','Elo rapide Chess.com'],['tactical_elo','Elo tactique interne'],['lessons','Cours validés'],['trophies','Trophées'],['streak','Jours consécutifs'],['active_days','Jours actifs cette semaine']];
+function stats(node,data){node.replaceChildren();if(!data){node.append(el('p','Statistiques non partagées.','muted'));return;}
+for(const [k,label] of labels){const d=el('div',undefined,'stat');const n=data[k];d.append(el('b',Number.isFinite(n)?String(n):'—'),el('span',label));node.append(d);}}
+function button(text,action,cls='secondary'){const b=el('button',text,cls);b.type='button';b.onclick=()=>run(action);return b;}
+function localSummary(){
+ let failed=false;try{const store=C.createStore(localStorage,()=>{failed=true;});const s=store.get('state',null),profile=store.get('profile',null);
+ if(failed||!s)return null;return {data:api.summary(C,A,s),name:profile?.user?'Profil local : '+safeText(profile.user,100):'Profil local sans pseudo Chess.com'};}catch{return null;}
+}
+function render(){
+ const p=snapshot?.profile;
+ show('loginPanel',!client.hasSession());show('profileSetup',client.hasSession()&&!p);show('socialDashboard',client.hasSession()&&!!p);show('accountActions',client.hasSession());
+ if(!p){$('friends').replaceChildren();$('requests').replaceChildren();$('inviteCode').textContent='';return;}
+ $('myNickname').textContent=safeText(p.nickname,32);$('inviteCode').textContent=safeText(p.invite_code,32);
+ local=localSummary();$('localProfile').textContent=local?.name||'Aucune progression locale lisible.';stats($('localStats'),local?.data);
+ $('sharingState').textContent=p.shared_at?'Dernier partage : '+new Date(p.shared_at).toLocaleString('fr-FR'):'Partage désactivé.';
+ $('shareConsent').checked=false;
+ const requests=$('requests'),friends=$('friends');requests.replaceChildren();friends.replaceChildren();
+ for(const f of Array.isArray(snapshot.friends)?snapshot.friends:[]){
+  const name=safeText(f.nickname,32),card=el('article',undefined,'person');card.append(el('h3',name));const actions=el('div',undefined,'row');
+  if(f.status==='pending'){card.append(el('p',f.incoming?'Demande reçue':'Demande envoyée','muted'));if(f.incoming)actions.append(button('Accepter',async()=>{await client.rpc('friend',{p_other:f.id,p_action:'accept'});await refresh();},''));actions.append(button(f.incoming?'Refuser':'Annuler',async()=>{await client.rpc('friend',{p_other:f.id,p_action:'remove'});await refresh();}));card.append(actions);requests.append(card);}
+  else if(f.status==='accepted'){if(f.summary){const grid=el('div',undefined,'stats');stats(grid,f.summary);card.append(grid,el('p',f.shared_at?'Mis à jour le '+new Date(f.shared_at).toLocaleString('fr-FR'):'','muted'));}
+  else card.append(el('p','Cet ami ne partage pas encore sa progression.','muted'));
+  actions.append(button('Retirer cet ami',async()=>{if(confirm('Retirer '+name+' de tes amis ?')){await client.rpc('friend',{p_other:f.id,p_action:'remove'});await refresh();}}));card.append(actions);friends.append(card);}
+ }
+ if(!requests.children.length)requests.append(el('p','Aucune demande en attente.','muted'));
+ if(!friends.children.length)friends.append(el('p','Ajoute un ami grâce à son code d’invitation.','muted'));
+}
+async function refresh(){snapshot=await client.rpc('snapshot');render();}
+async function run(action){if(busy)return;locked(true);status('');try{await action();}catch(e){if(!client.hasSession()){snapshot=null;render();}status(e?.status===429?'Trop de tentatives. Réessaie plus tard.':!navigator.onLine?'Connexion internet indisponible.':'Impossible de terminer cette action. Vérifie la connexion ou réessaie.',true);}finally{locked(false);}}
+$('googleLogin').onclick=()=>run(async()=>{const redirect=new URL(location.pathname,location.origin).href;const target=await client.startGoogle(redirect);location.assign(target);});
+$('nicknameForm').onsubmit=e=>{e.preventDefault();run(async()=>{await client.rpc('profile',{p_nickname:$('nickname').value.trim()});$('nickname').value='';await refresh();});};
+$('refresh').onclick=()=>run(async()=>{await refresh();status('Données actualisées.');});
+$('copyCode').onclick=()=>run(async()=>{await navigator.clipboard.writeText(snapshot.profile.invite_code);status('Code copié.');});
+$('rotateCode').onclick=()=>run(async()=>{if(confirm('Changer ton code ? L’ancien ne permettra plus de t’ajouter.')){await client.rpc('rotate_code');await refresh();}});
+$('friendForm').onsubmit=e=>{e.preventDefault();run(async()=>{const code=$('friendCode').value.trim().toLowerCase();if(!/^[a-f0-9]{32}$/.test(code)){status('Le code doit contenir 32 caractères hexadécimaux.',true);return;}await client.rpc('request',{p_code:code});$('friendCode').value='';await refresh();status('Demande envoyée ou déjà existante.');});};
+$('publishStats').onclick=()=>run(async()=>{if(!$('shareConsent').checked){status('Coche la case pour confirmer le partage.',true);return;}const current=localSummary();if(!current){status('Aucune progression locale lisible.',true);return;}if(JSON.stringify(current)!==JSON.stringify(local)){local=current;render();status('La progression locale a changé : vérifie-la puis confirme à nouveau.');return;}await client.rpc('share',{p_summary:current.data});await refresh();status('Progression partagée avec tes amis acceptés.');});
+$('stopSharing').onclick=()=>run(async()=>{await client.rpc('share',{p_summary:null});await refresh();status('Partage désactivé.');});
+$('logout').onclick=()=>run(async()=>{await client.logout();snapshot=null;render();status('Déconnexion effectuée.');});
+$('deleteAccount').onclick=()=>run(async()=>{if(!confirm('Supprimer définitivement ton compte en ligne ? Cette action est irréversible.'))return;await client.rpc('delete_account');client.clear();snapshot=null;render();status('Compte en ligne supprimé.');});
+const incoming=new URL(location.href),authCode=incoming.searchParams.get('code'),authError=incoming.searchParams.has('error')||incoming.hash.includes('error='),unexpectedTokens=incoming.hash.includes('access_token=');
+if(authCode||authError||unexpectedTokens){
+ history.replaceState(null,'',incoming.pathname);
+ render();
+ if(authCode&&!authError&&!unexpectedTokens)run(async()=>{await client.finishGoogle(authCode);await refresh();status('Connexion Google réussie.');});
+ else{client.cancelGoogle();status('Connexion Google annulée ou indisponible. Réessaie.',true);}
+}else{render();if(client.hasSession())run(refresh);}
+})();
