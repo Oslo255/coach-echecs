@@ -1,6 +1,7 @@
 # Optional: start python3 -m http.server 8765, install Playwright + Chromium.
 # This recipe was not executed successfully in the development environment.
 from playwright.sync_api import sync_playwright
+from auth_browser_fixture import attach
 from pathlib import Path
 import os
 import tempfile
@@ -8,6 +9,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or None,headless=True)
  c=b.new_context(viewport={'width':390,'height':844},color_scheme='light',device_scale_factor=1,is_mobile=True,has_touch=True)
  c.add_init_script("""if(!localStorage.getItem('cc_bundle_v2')) {localStorage.setItem('cc_profile', JSON.stringify({user:'Test-local',time:30,goal:'elo',target:1600}));localStorage.setItem('cc_state',JSON.stringify({lastSync:Date.now(),ccStats:{rapid:1516}}));}""")
+ attach(c)
  c.route('https://api.chess.com/**',lambda route:route.abort())
  page=c.new_page(); errors=[]; logs=[]
  page.on('pageerror',lambda e: errors.append(str(e)))

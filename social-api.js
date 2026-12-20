@@ -17,11 +17,12 @@ function summary(C,A,state,now=new Date()){
 function validSession(s){return !!s&&typeof s.access_token==='string'&&s.access_token.length>20&&typeof s.refresh_token==='string'&&s.refresh_token.length>10&&Number.isFinite(s.expires_at);}
 function createClient(raw,{fetcher=globalThis.fetch,storage=null,clock=()=>Date.now(),cryptoImpl=globalThis.crypto}={}){
  const c=config(raw);if(!c)throw Error('configuration');
- const key='coach_social_session_v1:'+c.url,pkceKey='coach_social_pkce_v1:'+c.url;let session=null,refreshing=null,epoch=0;
+ const key='coach_social_session_v1:'+c.url,pkceKey='coach_social_pkce_v1:'+c.url,verifiedKey='coach_social_verified_v1:'+c.url;let session=null,refreshing=null,epoch=0;
  try{const saved=JSON.parse(storage?.getItem(key)||'null');if(validSession(saved))session=saved;}catch{}
  function persist(s){session=s;try{if(s)storage?.setItem(key,JSON.stringify(s));else storage?.removeItem(key);}catch{}}
  function cancelGoogle(){try{storage?.removeItem(pkceKey);}catch{}}
- function clear(){epoch++;persist(null);cancelGoogle();}
+ function unverify(){try{storage?.removeItem(verifiedKey);}catch{}}
+ function clear(){epoch++;persist(null);cancelGoogle();unverify();}
  async function call(path,body,access=null){
   const headers={'apikey':c.key,'Content-Type':'application/json','Accept':'application/json'};if(access)headers.Authorization='Bearer '+access;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -36,7 +37,10 @@ function createClient(raw,{fetcher=globalThis.fetch,storage=null,clock=()=>Date.
   return refreshing;
  }
  return {hasSession:()=>!!session,
+  markVerified(){if(validSession(session))try{storage?.setItem(verifiedKey,String(session.expires_at));}catch{}},
+  hasVerifiedSession(){try{return validSession(session)&&session.expires_at>clock()/1000&&storage?.getItem(verifiedKey)===String(session.expires_at);}catch{return false;}},
   async startGoogle(redirect){
+   unverify();
    const u=new URL(redirect);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/amis.html'))throw Error('invalid_redirect');
    if(!storage||!cryptoImpl?.subtle)throw Error('secure_storage_required');
    const bytes=cryptoImpl.getRandomValues(new Uint8Array(32)),hex=arr=>Array.from(arr,b=>b.toString(16).padStart(2,'0')).join(''),verifier=hex(bytes);

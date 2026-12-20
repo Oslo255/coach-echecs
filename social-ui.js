@@ -4,9 +4,23 @@
 const $=id=>document.getElementById(id),C=globalThis.CoachCore,A=globalThis.CoachAcademy,api=globalThis.CoachSocial;
 const show=(id,on)=>$(id).classList.toggle('hidden',!on);
 function status(message='',error=false){$('socialStatus').textContent=message;$('socialStatus').dataset.error=String(error);}
+$('retryConfig').onclick=()=>location.reload();
 const conf=api.config(globalThis.COACH_SOCIAL_CONFIG);if(!conf){show('notConfigured',true);return;}
 let storage;try{storage=sessionStorage;}catch{}
 const client=api.createClient(globalThis.COACH_SOCIAL_CONFIG,{storage});
+const entryKey='coach_login_entry_v1',returnKey='coach_login_return_v1';
+let entryMode=false;
+try{if(new URL(location.href).searchParams.get('entry')==='1')storage?.setItem(entryKey,'1');entryMode=storage?.getItem(entryKey)==='1';}catch{}
+if(entryMode){
+ $('socialTitle').textContent="Coach d’échecs";
+ $('loginTitle').textContent="Bienvenue !";
+ $('loginDescription').textContent="Connecte-toi avec Google pour accéder à ton entraînement.";
+ show('backHome',false);
+}
+function enterCoach(){
+ let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home|open|puz|end|ana|academy|coach|progress)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
+ location.replace('./'+hash);
+}
 let busy=false,snapshot=null,local=null;
 function locked(on){busy=on;document.querySelectorAll('button').forEach(b=>b.disabled=on);}
 function safeText(value,max=100){return String(value??'').slice(0,max);}
@@ -21,7 +35,7 @@ function localSummary(){
 }
 function render(){
  const p=snapshot?.profile;
- show('loginPanel',!client.hasSession());show('profileSetup',client.hasSession()&&!p);show('socialDashboard',client.hasSession()&&!!p);show('accountActions',client.hasSession());
+ show('loginPanel',!client.hasSession());show('profileSetup',client.hasSession()&&!p&&snapshot!==null);show('sessionRetry',client.hasSession()&&snapshot===null);show('socialDashboard',client.hasSession()&&!!p);show('accountActions',client.hasSession());
  if(!p){$('friends').replaceChildren();$('requests').replaceChildren();$('inviteCode').textContent='';return;}
  $('myNickname').textContent=safeText(p.nickname,32);$('inviteCode').textContent=safeText(p.invite_code,32);
  local=localSummary();$('localProfile').textContent=local?.name||'Aucune progression locale lisible.';stats($('localStats'),local?.data);
@@ -38,18 +52,20 @@ function render(){
  if(!requests.children.length)requests.append(el('p','Aucune demande en attente.','muted'));
  if(!friends.children.length)friends.append(el('p','Ajoute un ami grâce à son code d’invitation.','muted'));
 }
-async function refresh(){snapshot=await client.rpc('snapshot');render();}
+async function refresh(){snapshot=await client.rpc('snapshot');if(snapshot?.profile){client.markVerified();if(entryMode){enterCoach();return;}}render();}
 async function run(action){if(busy)return;locked(true);status('');try{await action();}catch(e){if(!client.hasSession()){snapshot=null;render();}status(e?.status===429?'Trop de tentatives. Réessaie plus tard.':!navigator.onLine?'Connexion internet indisponible.':'Impossible de terminer cette action. Vérifie la connexion ou réessaie.',true);}finally{locked(false);}}
 $('googleLogin').onclick=()=>run(async()=>{const redirect=new URL(location.pathname,location.origin).href;const target=await client.startGoogle(redirect);location.assign(target);});
 $('nicknameForm').onsubmit=e=>{e.preventDefault();run(async()=>{await client.rpc('profile',{p_nickname:$('nickname').value.trim()});$('nickname').value='';await refresh();});};
+$('sessionRetry').onclick=()=>run(refresh);
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 $('refresh').onclick=()=>run(async()=>{await refresh();status('Données actualisées.');});
 $('copyCode').onclick=()=>run(async()=>{await navigator.clipboard.writeText(snapshot.profile.invite_code);status('Code copié.');});
 $('rotateCode').onclick=()=>run(async()=>{if(confirm('Changer ton code ? L’ancien ne permettra plus de t’ajouter.')){await client.rpc('rotate_code');await refresh();}});
 $('friendForm').onsubmit=e=>{e.preventDefault();run(async()=>{const code=$('friendCode').value.trim().toLowerCase();if(!/^[a-f0-9]{32}$/.test(code)){status('Le code doit contenir 32 caractères hexadécimaux.',true);return;}await client.rpc('request',{p_code:code});$('friendCode').value='';await refresh();status('Demande envoyée ou déjà existante.');});};
 $('publishStats').onclick=()=>run(async()=>{if(!$('shareConsent').checked){status('Coche la case pour confirmer le partage.',true);return;}const current=localSummary();if(!current){status('Aucune progression locale lisible.',true);return;}if(JSON.stringify(current)!==JSON.stringify(local)){local=current;render();status('La progression locale a changé : vérifie-la puis confirme à nouveau.');return;}await client.rpc('share',{p_summary:current.data});await refresh();status('Progression partagée avec tes amis acceptés.');});
 $('stopSharing').onclick=()=>run(async()=>{await client.rpc('share',{p_summary:null});await refresh();status('Partage désactivé.');});
-$('logout').onclick=()=>run(async()=>{await client.logout();snapshot=null;render();status('Déconnexion effectuée.');});
-$('deleteAccount').onclick=()=>run(async()=>{if(!confirm('Supprimer définitivement ton compte en ligne ? Cette action est irréversible.'))return;await client.rpc('delete_account');client.clear();snapshot=null;render();status('Compte en ligne supprimé.');});
+$('logout').onclick=()=>run(async()=>{await client.logout();snapshot=null;location.replace('amis.html?entry=1');});
+$('deleteAccount').onclick=()=>run(async()=>{if(!confirm('Supprimer définitivement ton compte en ligne ? Cette action est irréversible.'))return;await client.rpc('delete_account');client.clear();snapshot=null;location.replace('amis.html?entry=1');});
 const incoming=new URL(location.href),authCode=incoming.searchParams.get('code'),authError=incoming.searchParams.has('error')||incoming.hash.includes('error='),unexpectedTokens=incoming.hash.includes('access_token=');
 if(authCode||authError||unexpectedTokens){
  history.replaceState(null,'',incoming.pathname);
