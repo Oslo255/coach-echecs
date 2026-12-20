@@ -12,7 +12,7 @@ const entryKey='coach_login_entry_v1',returnKey='coach_login_return_v1';
 let entryMode=false;
 try{if(new URL(location.href).searchParams.get('entry')==='1')storage?.setItem(entryKey,'1');entryMode=storage?.getItem(entryKey)==='1';}catch{}
 if(entryMode){
- $('socialTitle').textContent="Coach d’échecs";
+ $('socialTitle').textContent="Chess Coach";
  $('loginTitle').textContent="Bienvenue !";
  $('loginDescription').textContent="Connecte-toi avec Google pour accéder à ton entraînement.";
  show('backHome',false);document.body.classList.add('entry-mode');

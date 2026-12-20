@@ -1,12 +1,12 @@
 {
-  "name": "Coach d'échecs",
-  "short_name": "Coach échecs",
+  "name": "Chess Coach",
+  "short_name": "Chess Coach",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#142c24",
-  "theme_color": "#142c24",
+  "background_color": "#191918",
+  "theme_color": "#191918",
   "icons": [
     {
       "src": "icon-192.png",
@@ -21,7 +21,7 @@
     }
   ],
   "id": "./",
-  "description": "Coach d’échecs : cours, ouvertures, tactique, finales et analyse.",
+  "description": "Chess Coach : cours, ouvertures, tactique, finales et analyse.",
   "categories": [
     "education",
     "games"

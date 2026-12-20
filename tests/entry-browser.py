@@ -9,7 +9,7 @@ with sync_playwright() as p:
     ctx=browser.new_context(viewport={'width':390,'height':844},service_workers='block')
     page=ctx.new_page();page.goto(BASE+'#open');page.wait_for_url('**/amis.html?entry=1')
     page.locator('#googleLogin').wait_for(state='visible')
-    assert page.locator('#socialTitle').inner_text()=='Coach d’échecs'
+    assert page.locator('#socialTitle').inner_text()=='Chess Coach'
     assert not page.locator('#backHome').is_visible()
     assert page.evaluate("sessionStorage.getItem('coach_login_return_v1')")=='#open'
     print('OK visiteur non connecté : redirection sans accès au coach')
