@@ -32,9 +32,19 @@ Dans **Accueil → Semaine**, sélectionne un jour pour consulter son programme 
 
 **Profil → Changer d’appareil** permet d’exporter le profil actif et de prévisualiser une sauvegarde avant de la restaurer. La [copie en ligne facultative](supabase/README.md#sauvegarde-privée-facultative) nécessite une migration Supabase. Dans **Amis**, le classement s’appuie sur les bilans que les amis acceptés choisissent de partager.
 
+## Mon ouverture
+
+Dans **Pratique → Ouvertures**, commence directement sur l’échiquier. Le coach montre un coup à la fois. Sélectionne la pièce, puis la case indiquée. Après un premier passage, **Rejouer sans aide** permet de retrouver la même suite de mémoire. Si tu bloques, **Voir le coup** révèle la réponse.
+
+Pour reproduire une partie passée, appuie sur **Les Noirs ont joué autrement** et joue leur dernier coup à leur place. Le coach adapte son conseil. La même action existe avec les couleurs inversées. **Annuler** remet le coup précédent. En dehors du répertoire, Stockfish propose une courte suite si le moteur est disponible.
+
+En mode progressif, le premier objectif est de cinq coups à toi, dans la limite de la ligne disponible. Une réussite sans aide débloque la suite. Sous **Options**, tu peux recommencer, modifier la longueur ou ouvrir la bibliothèque. **Retour à mon ouverture** ramène à la position étudiée si tu as simplement consulté la bibliothèque.
+
+Voir [le fonctionnement du parcours guidé](OUVERTURE-GUIDEE.md) pour le choix des réponses et les limites.
+
 ## Régler la profondeur des ouvertures
 
-Dans **Pratique → Ouvertures**, choisis **Entraînement** ou **Explorer**, règle **Profondeur d’apprentissage**, puis ouvre une variante. Seuls tes coups comptent. Par exemple, pour travailler 30 coups avec les Blancs, tu joues 30 fois et les Noirs répondent 29 fois. Avec les Noirs, tu joues aussi la réponse au 30ᵉ coup des Blancs.
+Dans **Pratique → Ouvertures → Options → Bibliothèque et outils avancés**, choisis **Entraînement** ou **Explorer**, règle **Profondeur d’apprentissage**, puis ouvre une variante. Seuls tes coups comptent. Par exemple, pour travailler 30 coups avec les Blancs, tu joues 30 fois et les Noirs répondent 29 fois. Avec les Noirs, tu joues aussi la réponse au 30ᵉ coup des Blancs.
 
 Le réglage automatique propose entre 8 et 35 coups selon ton Elo, ou 12 si ton Elo est inconnu. Tu peux choisir de 5 à 50 coups. Modifier la profondeur relance l’entraînement. Dans l’arbre, tu gardes ta position si elle se trouve encore dans la suite choisie.
 
@@ -82,7 +92,7 @@ Avant toute migration vers un site existant : exporter la progression actuelle d
 
 ### Vérifier avec les tests
 
-Avec Node.js 18+ : `node --test tests/regression.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
+Avec Node.js 18 ou plus récent, lancer `node --test tests/entry.cjs tests/navigation.cjs tests/parcours.cjs tests/social.cjs tests/regression.cjs tests/guided-openings.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
 
 Voir `CHANGELOG-V2.md` et `THIRD_PARTY_NOTICES.md` pour les modifications et les limites de cette bêta.
 

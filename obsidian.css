@@ -809,3 +809,46 @@ nav.tabs svg { width:22px; height:22px; stroke-width:1.75; }
   #opDepthPanel:not(.hide) { display:grid; grid-template-columns:minmax(245px,32%) 1fr; align-items:center; gap:18px; }
   #opDepthInfo { margin:0; }
 }
+
+/* Mon ouverture. Les boutons suivent l'échiquier sur un écran étroit. */
+#ogPanel { max-width:956px; margin-inline:auto; }
+.og-head { flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+#ogSide { margin:0; width:auto; padding:3px; flex-wrap:nowrap; }
+#ogSide button { min-height:44px; padding:8px 14px; }
+.og-layout { display:grid; gap:16px; }
+.og-game,.og-coach { width:100%; min-width:0; max-width:min(100%,var(--board-max)); margin-inline:auto; }
+.og-sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#ogPanel .board-toolbar { row-gap:2px; }
+@media(max-width:899px) and (max-height:850px) {
+  :root:not(.large-text,.board-expanded) .og-game { max-width:min(var(--board-max),max(270px,100svh - 410px)); }
+}
+:root.board-expanded .og-layout { gap:10px; }
+#ogPanel :is(.bwrap,.board-toolbar) { margin:0 auto; max-width:100%; }
+#ogProgress { font-size:1rem; line-height:1.35; font-weight:650; }
+#ogBar { display:block; appearance:none; border:none; width:100%; height:5px; background:var(--line); color:var(--pri); margin:7px 0 12px; border-radius:4px; overflow:hidden; }
+#ogBar::-webkit-progress-bar { background:var(--line); }
+#ogBar::-webkit-progress-value { background:var(--pri); }
+#ogBar::-moz-progress-bar { background:var(--pri); }
+#ogStatus { padding:2px 0 2px 14px; border-inline-start:3px solid var(--pri); }
+#ogStatus p { margin:0; line-height:1.45; }
+#ogAction { color:var(--pri); margin:5px 0; font-size:clamp(1.38rem,3vw,1.8rem); line-height:1.2; overflow-wrap:anywhere; }
+#ogReason { font-size:1rem; }
+.og-coach,.og-options { display:grid; gap:10px; }
+.og-coach .btn { width:100%; white-space:normal; min-height:46px; }
+#ogTools { border-top:1px solid var(--line); padding-top:2px; margin:0; }
+#ogTools summary { min-height:46px; padding:12px 0; cursor:pointer; color:var(--mut); font-weight:600; }
+#ogTools :is(label,p) { margin:0; }
+#ogDepth { width:100%; max-width:100%; margin-top:6px; }
+#ogBack { margin-bottom:14px; }
+:root.board-expanded :is(#ogTools,#ogBack) { display:none!important; }
+@media(min-width:900px) {
+  :root:not(.large-text,.board-expanded) .og-layout { grid-template-columns:minmax(0,1.35fr) minmax(255px,1fr); align-items:center; gap:clamp(24px,4vw,48px); }
+  .og-coach { gap:16px; }
+}
+@media(max-width:540px) {
+  .og-head { margin:0 0 5px; }
+  .og-head h2 { font-size:1.4rem; }
+  #ogSide button { padding:6px 10px; }
+  .og-layout { gap:12px; }
+  #ogBar { margin:2px 0 8px; }
+}

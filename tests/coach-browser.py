@@ -55,6 +55,8 @@ with sync_playwright() as p:
     assert 'Position' in page.locator('#ciPositionInfo').inner_text()
     page.locator('#tabs [data-v=train]').click()
     page.locator('#v-train [data-v=open]').click()
+    page.locator('#ogTools > summary').click()
+    page.locator('#ogLibrary').click()
     page.locator('#opOptions > summary').click()
     page.locator('#omStart').click()
     assert page.locator('#omPanel').is_visible()

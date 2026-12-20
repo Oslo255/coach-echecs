@@ -18,6 +18,8 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#open')
+    page.locator('#ogTools > summary').click()
+    page.locator('#ogLibrary').click()
     el = page.locator
     target = el('#opDepthTarget')
     stage = el('#opDepthStage')
@@ -29,6 +31,8 @@ with sync_playwright() as p:
     saved = page.evaluate("JSON.parse(localStorage.getItem('cc_bundle_v2')).state.myRep.w.depthLines[0]")
     assert saved['base'] == 'b3 e5 Bb2 Nc6' and len(saved['extension'].split()) == 19
     page.reload()
+    page.locator('#ogTools > summary').click()
+    page.locator('#ogLibrary').click()
     expect(target).to_have_value('12')
     el('#opLines button').first.click()
     el('#treeShortcut').click()
@@ -74,6 +78,8 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#open')
+    page.locator('#ogTools > summary').click()
+    page.locator('#ogLibrary').click()
     el = page.locator
     el('#opDepthTarget').select_option('30')
     el('#opLines button').first.click()

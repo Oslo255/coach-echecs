@@ -42,7 +42,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeDetails'),get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools'),get('opOptions'),get('tcMenu')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  let puzzleFetches=0;const loc={hash:'',protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({document:doc,window:{scrollTo(){}},location:loc,history:{replaceState(a,b,v){loc.hash=v;},pushState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,CoachStrategy:ST,CoachFinals:EF,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>{puzzleFetches++;return {ok:true,json:async()=>puzzles};},setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener(){},URL,AbortController,confirm:()=>true});
  vm.runInContext(read('data.js'),ctx);
- vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,tcStart,tcNext,tcStop,tcFinish,tcState:()=>tcSession,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci,ciSessionStart,ciSessionResume,ciSessionSkip,ciSessionReset,ciTrainingCatalog,omStart,omMove,omHint,olStart,olNext,olTreeJump,omState:()=>om,omClose,opStyleRender,opStyleApply,strategyStart,strategyAnswer,strategyMove,strategyHint,strategyState:()=>strategy,strategyClose,egMove,egCheck,efAnswer,efQuizNext,efExamStart,efExamNext,efExamState:()=>efExam,egClose};\n}'),ctx);
+ vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.testApp={go,ogMove,guided:()=>og,eng,vsStart,vsPause,vsResume,vsFinish,anaLoadTraining,trainingState:()=>ana,acStart,acExamStart,acMove,acAnswer,acNext,academyState:()=>ac,openPersonal,personalLesson,state:()=>S,pzNext,pzMove,tcStart,tcNext,tcStop,tcFinish,tcState:()=>tcSession,puzzleState:()=>pz,opStart,opSeek,opBranch,opSetMode,opSelectLine,opResults,opMove,opDone,openingState:()=>op,boards:()=>({og:ogBoard,op:opBoard,ana:anaBoard,pz:pzBoard,ac:acBoard,eg:egBoard}),anaBadge,egStart,egEnd,egState:()=>eg,migrateTrophies,anaLoadFen,anaChess,reviewGame,anaMove,openSettings,openProfiles,showBackupPreview,openCoachGoals,launchCoachOpening,ciStart,ciMove,ciHint,ciAsk,ciState:()=>ci,ciSessionStart,ciSessionResume,ciSessionSkip,ciSessionReset,ciTrainingCatalog,omStart,omMove,omHint,olStart,olNext,olTreeJump,omState:()=>om,omClose,opStyleRender,opStyleApply,strategyStart,strategyAnswer,strategyMove,strategyHint,strategyState:()=>strategy,strategyClose,egMove,egCheck,efAnswer,efQuizNext,efExamStart,efExamNext,efExamState:()=>efExam,egClose};\n}'),ctx);
  const app=ctx.testApp;await app.eng.ready;
  assert.match(get('hHello').textContent,/Bonjour/);assert.equal(puzzleFetches,0);assert.ok(get('dailyTitle').textContent);assert.ok(get('dailyStart').textContent);
  assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('homeSummary').open,false);assert.equal(get('weekPanel').open,false);
@@ -90,7 +90,54 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
 
  assert.equal(await app.eng.ready,true);
  const r=await app.eng.run(C.START,{depth:15});assert.equal(r.best,'e2e4');
- app.go('open');app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(4);
+ // L'entrée ouvre un seul exercice. On peut reproduire la réponse adverse sur place.
+ app.go('open');
+ const drill=()=>app.guided(),move=uci=>app.ogMove(C.uciObj(uci));
+ assert.equal(drill().plan.actual,5);
+ assert.equal(get('ogAction').textContent,'Joue ton pion en e4');
+ assert.equal(app.boards().og.arr.length,1);
+ assert.equal(get('weekOpening').innerHTML.match(/data-week-opening=/g).length,1);
+ const firstPlan=drill().plan,originalDepth=st.openingDepth;
+ await move('d2d4');assert.equal(drill().prefix.length,0);assert.match(get('ogReason').textContent,/légal/);
+ await move('e2e4');assert.equal(drill().expected.san,'Nf3');
+ get('ogChange').onclick();assert.equal(drill().c.turn(),'b');assert.equal(app.boards().og.o.guide(),null);
+ await get('ogChange').onclick();assert.equal(drill().expected.san,'Nf3');
+ get('ogChange').onclick();await move('c7c5');
+ assert.equal(drill().expected.san,'c3');assert.equal(get('ogLast').textContent,'Les Noirs jouent c5');
+ await move('g1f3');assert.equal(drill().prefix.join(' '),'e4 c5');
+ await move('c2c3');assert.equal(drill().expected.san,'exd5');
+ const completeGuide=async()=>{for(let i=0;i<55&&!drill().done;i++){
+  const m=drill().expected;await move(m.from+m.to+(m.promotion||''));
+ }assert.ok(drill().done);};
+ await completeGuide();const learned=drill().plan;
+ assert.equal(st.openingDepth.records[learned.key].clean,0);assert.equal(st.openingDepth.records[firstPlan.key],undefined);
+ await get('ogNext').onclick();assert.equal(drill().plan.key,learned.key);assert.equal(app.boards().og.arr.length,0);
+ get('ogHint').onclick();assert.equal(app.boards().og.arr.length,1);
+ await completeGuide();assert.equal(st.openingDepth.records[learned.key].clean,0);
+ await get('ogNext').onclick();await completeGuide();assert.equal(st.openingDepth.records[learned.key].clean,1);
+ await move('d2d4');assert.equal(st.openingDepth.records[learned.key].n,3);
+ await get('ogBlack').onclick();assert.equal(drill().c.turn(),'b');assert.equal(app.boards().og.orient,'b');
+ get('ogChange').onclick();await move('d2d4');assert.equal(drill().expected.san,'d5');
+ await get('ogWhite').onclick();const initialEngine=app.eng.run;
+ await move('e2e4');get('ogChange').onclick();
+ app.eng.run=async()=>({best:'d2d4',lines:[{d:13,s:{cp:25},pv:['d2d4','e7e6','b1c3','d7d5']}]});
+ await move('a7a5');assert.ok(drill().extra);assert.equal(drill().expected.san,'d4');
+ const beforeExtra=JSON.stringify(st.openingDepth);
+ await move('d2d4');assert.equal(drill().expected.san,'Nc3');await move('b1c3');assert.ok(drill().done);assert.equal(JSON.stringify(st.openingDepth),beforeExtra);
+ await get('ogNext').onclick();await move('e2e4');get('ogChange').onclick();
+ app.eng.run=async()=>({best:'a1a8'});await move('a7a5');assert.ok(drill().failed);assert.equal(app.boards().og.arr.length,0);
+ get('ogChange').onclick();await move('e7e5');assert.equal(drill().expected.san,'Nf3');
+ let resolveGuide;app.eng.run=()=>new Promise(res=>{resolveGuide=res;});
+ get('ogChange').onclick();const late=move('a7a5');app.go('home');
+ resolveGuide({best:'d2d4',lines:[{d:13,s:{cp:25},pv:['d2d4']}]});await late;
+ assert.equal(drill(),null);app.eng.run=initialEngine;st.openingDepth=originalDepth;
+ app.go('open');get('ogLibrary').onclick();assert.equal(drill(),null);
+ get('ogBack').onclick();assert.equal(drill().plan.key,firstPlan.key);
+ await move('e2e4');const keepPosition=drill().c.fen();
+ get('ogLibrary').onclick();get('ogBack').onclick();assert.equal(drill().c.fen(),keepPosition);
+ get('ogReset').onclick();
+ const lateReply=move('e2e4');get('ogReset').onclick();await lateReply;assert.equal(drill().prefix.length,0);
+ app.go('open');get('ogLibrary').onclick();app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(4);
  assert.equal(app.openingState().ply,4);assert.equal(app.boards().op.quality,'book');assert.ok(app.boards().op.cells[app.boards().op.last.to].badge);assert.match(get('opProgress').textContent,/4 \/ /);
  const beforeExplore=ls.getItem('cc_bundle_v2');app.opSeek(0);assert.equal(app.boards().op.quality,null);assert.ok(Object.values(app.boards().op.cells).every(c=>!c.badge));app.opSeek(3);assert.equal(ls.getItem('cc_bundle_v2'),beforeExplore);
  app.opSeek(0);app.opBranch(5);assert.equal(app.openingState().idx,5);assert.equal(app.openingState().ply,1);
@@ -106,7 +153,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  }
  assert.ok(app.omState().done);assert.match(get('omTransition').innerHTML,/Transition/);
  assert.equal(st.openingMixed.stats.w_e4.assisted,1);assert.equal(JSON.stringify(st.rep),beforeMix);assert.equal(st.rewards.total,mixXp);assert.equal(st.pzElo,mixElo);
- await app.omStart('b_e5');assert.equal(app.omState().c.turn(),'b');app.go('home');assert.equal(app.omState(),null);app.go('open');
+ await app.omStart('b_e5');assert.equal(app.omState().c.turn(),'b');app.go('home');assert.equal(app.omState(),null);app.go('open');get('ogLibrary').onclick();
  const selections=JSON.stringify(st.repSel);get('opStyle').value='solid';app.opStyleRender();assert.match(get('opStylePlan').innerHTML,/Noirs contre e4/);app.opStyleApply();assert.equal(st.repSel.be4,'b_caro');assert.equal(JSON.stringify(st.rep),beforeMix);st.repSel=JSON.parse(selections);
 
  get('anaOn').checked=false;app.go('ana');app.anaLoadFen(C.START);app.anaMove({from:'e2',to:'e4'});
@@ -169,10 +216,10 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  assert.match(get('weekBasis').textContent,/Priorité choisie : Finale/);
  app.openCoachGoals();for(let d=0;d<7;d++)get('weekDay'+d).checked=false;
  get('weekSave').onclick();assert.match(get('weekMsg').textContent,/au moins un jour/);
- app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);const opening=app.openingState();const openingKey=opening.rep+':'+opening.line[1];
+ app.go('open');get('ogLibrary').onclick();app.opSetMode('train');app.opSelectLine('w_e4',0);const opening=app.openingState();const openingKey=opening.rep+':'+opening.line[1];
  st.rep[openingKey]={b:4,due:0};opening.errs=0;opening.helped=false;opening.learn=false;app.opDone();assert.equal(C.trophyFor(st,'opening',openingKey).rank,2);app.opDone();
  // Examen exact : pas de flèches, ni d'indice, ni de changement de variante.
- app.go('open');app.opSelectLine('w_e4',0);assert.match(get('opGuideContent').innerHTML,/Plan de cette variante/);
+ app.go('open');get('ogLibrary').onclick();app.opSelectLine('w_e4',0);assert.match(get('opGuideContent').innerHTML,/Plan de cette variante/);
  const initialRep=JSON.stringify(st.rep),initialXP=st.rewards.total;
  app.opSetMode('exam');assert.equal(get('opGuideContent').innerHTML,'');assert.equal(get('opHint').disabled,true);
  get('opHint').onclick();get('opShow').onclick();assert.equal(app.openingState().helped,false);assert.equal(app.openingState().learn,false);
@@ -184,7 +231,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  assert.ok(st.rep[black.rep+':'+black.line[1]].examAt>0);assert.equal(black.examHits,black.examTotal);assert.equal(st.rewards.total,initialXP);
  app.opSelectLine('b_scan',1);const abandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(abandoned.ply,0);assert.equal(st.rep[abandoned.rep+':'+abandoned.line[1]],undefined);
  // V5.1: manual depth, first guided, then independent, no changes to legacy stats.
- app.go('open');app.opSetMode('depth');app.opSelectLine('w_e4',0);
+ app.go('open');get('ogLibrary').onclick();app.opSetMode('depth');app.opSelectLine('w_e4',0);
  get('opDepthTarget').value='12';get('opDepthTarget').onchange();
  let deep=app.openingState();assert.equal(deep.depth.actual,12);assert.equal(deep.moves.length,23);assert.equal(deep.learn,true);
  const previousRep=JSON.stringify(st.rep),previousXp=st.rewards.total;
@@ -203,7 +250,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  assert.equal(JSON.stringify(st.rep),previousRep);assert.equal(st.rewards.total,previousXp);
  get('opDepthTarget').value='35';get('opDepthTarget').onchange();
  app.opSelectLine('b_scan',0);const depthAbandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(depthAbandoned.ply,0);assert.equal(st.openingDepth.records[depthAbandoned.depth.key],undefined);
- app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);
+ app.go('open');get('ogLibrary').onclick();app.opSetMode('train');app.opSelectLine('w_e4',0);
  app.go('end');const endId=vm.runInContext('EG[0].id',ctx);app.egStart(endId);app.egState().assisted=true;app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,1);app.egStart(endId);app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,2);
  // V4.7: questions, partie réelle jusqu'au mat, examen indépendant, moteur invalide.
  const savedRun=app.eng.run,oldXP=st.rewards.total,oldElo=st.pzElo;
@@ -236,7 +283,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  app.go('home');assert.equal(app.tcState(),null);assert.equal(st.tactical.sessions.timed,undefined);
 
  // V4.9 : arbre navigable (sans modifier les acquis), examen sur trois positions, révision.
- app.go('open');app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(1);
+ app.go('open');get('ogLibrary').onclick();app.opSetMode('explore');app.opSelectLine('w_e4',0);app.opSeek(1);
  assert.match(get('opTreeBody').innerHTML,/data-tree-ply="2"/);assert.match(get('opMoveExplain').textContent,/centrale/);
  const labBefore=JSON.stringify(st.rep),labXP=st.rewards.total,labElo=st.pzElo;
  app.olTreeJump(5,2);assert.equal(app.openingState().c.history().join(' '),'e4 c5');assert.equal(JSON.stringify(st.rep),labBefore);
@@ -248,7 +295,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  const node=C.openingLabNodes(Chess,'w_e4',data.REP.w_e4).find(x=>x.side==='w'&&x.prefix.length>=2);
  st.openingLab.positions[node.key]={n:1,clean:0,box:0,due:0,at:0};app.olStart('review','w_e4');const reviewLab=app.omState();assert.ok(reviewLab.queue.some(x=>x.key===node.key));
  app.omHint();const mLab=new Chess(reviewLab.c.fen()).move(reviewLab.queue[0].children[0].san);app.omMove(mLab);assert.equal(reviewLab.results[0],false);app.go('home');assert.equal(app.omState(),null);assert.equal(st.openingLab.exams.w_e4.n,1);
- app.launchCoachOpening({rep:'b_e5',i:0});assert.equal(app.openingState().rep,'b_e5');assert.equal(app.openingState().idx,0);app.go('home');
+ app.launchCoachOpening();assert.equal(app.guided().side,'w');assert.ok(app.guided().expected);app.go('home');
  app.go('ana');app.anaLoadFen(C.START);get('anaOn').checked=true;
  app.eng.run=async(fen,opt)=>({best:'e2e4',depth:20,lines:[{s:{cp:fen===C.START?100:-300},pv:['e2e4'],d:20}]});
  app.anaMove(C.uciObj('a2a3'));await new Promise(r=>setTimeout(r,60));
@@ -558,7 +605,7 @@ test('V5.4 : navigation principale en cinq destinations et feuille de style loca
  assert.deepEqual(destinations,['home','train','coach','progress','account']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.9-ouvertures/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.10-ouverture-guidee/);
  assert.match(read('sw.js'),/'knight\.webp'/);assert.ok(fs.existsSync(path.join(root,'knight.webp')));
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);

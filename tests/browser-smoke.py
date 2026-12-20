@@ -24,7 +24,7 @@ with sync_playwright() as p:
    page.locator('#tabs [data-v=train]').click();page.locator('#v-train [data-v="'+v+'"]').click()
   else: page.locator('#tabs [data-v="'+v+'"]').click()
   page.wait_for_timeout(250)
- nav('open');page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-open.png'));page.locator('#opLines button').first.click();page.wait_for_timeout(300);page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-open-selected.png'))
+ nav('open');page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-open.png'));page.locator('#ogTools > summary').click();page.locator('#ogLibrary').click();page.locator('#opLines button').first.click();page.wait_for_timeout(300);page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-open-selected.png'))
  print('library open',page.locator('#opLibrary').get_attribute('open'))
  page.locator('#opBackLibrary').click();assert page.locator('#opLibrary').get_attribute('open') is not None
  page.locator('#v-open .section-nav [data-v=academy]').click();assert page.locator('#v-academy').is_visible()

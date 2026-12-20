@@ -87,6 +87,8 @@ with sync_playwright() as p:
         localStorage.setItem('cc_bundle_v2',JSON.stringify(bundle));
     }""")
     page.reload()
+    page.locator('#ogTools > summary').click()
+    page.locator('#ogLibrary').click()
     expect(loc('#dueOpening')).to_have_text('Réviser · 1')
     click('#dueOpening')
     expect(loc('#opLineName')).to_contain_text('Deux cavaliers')

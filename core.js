@@ -788,6 +788,85 @@ function recordOpeningDepth(state,key,clean,now=Date.now()){
  state.openingDepth={...state.openingDepth,records:{...records,[key]:{n:(old?.n||0)+1,clean:next,due:now+(clean?[1,3,7,16,35][Math.min(4,next-1)]*864e5:36e5)}}};
  return true;
 }
+// Parcours guidé. On fixe le coup du joueur AVANT de parcourir les réponses
+// adverses. Une réussite ne doit jamais changer le coup enseigné à ce nœud.
+function guidedRoutes(reps,extensions,selection,side,games=[]){
+ if(!['w','b'].includes(side))return [];
+ const rows=[];
+ for(const group of side==='w'?['w']:['be4','bd4']){
+  const chosen=selection[group],keys=openingKeys(reps,group);
+  const ordered=[...new Set([chosen,...keys.filter(k=>!reps[k].mine)])];
+  for(const key of ordered){
+   const rep=reps[key];
+   if(!keys.includes(key)||rep.side!==side||rep.mine&&rep.verified!==true)continue;
+   // Une préférence explicite fixe la famille. Les lignes du livre complètent
+   // un répertoire personnel vérifié si l'adversaire quitte celui-ci.
+   if(!reps[chosen]?.mine&&keys.includes(chosen)&&key!==chosen)continue;
+   rep.lines.forEach(([,base],i)=>{
+    const moves=base.split(' ').slice(0,100),theory=moves.length;
+    const ext=extensions?.[key]?.[i]||rep.depthLines?.[i];
+    if(ext?.base===base&&ext.minDepth>=13&&typeof ext.extension==='string')moves.push(...ext.extension.split(' ').filter(Boolean));
+    const tail=extensions?.[key]?.[i]?.guided;
+    if(tail&&ext.base===base&&tail.from>=theory&&tail.from<moves.length)
+     moves.splice(tail.from,moves.length-tail.from,...tail.suffix.split(' '));
+    if(moves.length>100)moves.length=100;
+    if(moves.length%2!==(side==='w'?1:0))moves.pop();
+    if(moves.length)rows.push({key,i,moves,theory,personal:!!rep.mine});
+   });
+  }
+ }
+ const samples=games.filter(g=>g.side===side&&(!g.start||g.start===START)&&Array.isArray(g.moves));
+ const routes=[];
+ function walk(lines,seen,ply){
+  const options=new Map(),own=ply%2===(side==='w'?0:1);
+  for(const line of lines){
+   const san=line.moves[ply];if(!san)continue;
+   if(!options.has(san))options.set(san,{lines:[],games:[],points:0,rank:0});
+   const opt=options.get(san);opt.lines.push(line);
+   opt.rank=Math.max(opt.rank,ply>=line.theory?0:line.personal?2:1);
+  }
+  if(!options.size){routes.push(lines[0]);return;}
+  for(const g of seen){
+   const o=options.get(g.moves[ply]);if(!o)continue;
+   o.games.push(g);o.points+=g.result==='W'?1:g.result==='L'?0:.5;
+  }
+  // Les résultats départagent les habitudes suffisamment documentées.
+  // Les réponses de l'adversaire sont classées par fréquence, jamais par score.
+  const preference=o=>o.games.length<3?0:o.games.length*(o.points+2)/(o.games.length+4);
+  const order=[...options.values()].sort((a,b)=>own?
+    b.rank-a.rank||preference(b)-preference(a):b.games.length-a.games.length||b.rank-a.rank);
+  for(const o of own?order.slice(0,1):order)walk(o.lines,o.games,ply+1);
+ }
+ if(rows.length)walk(rows,samples,0);
+ return routes;
+}
+function guidedKey(side,moves){return 'd:'+rewardId('guide|'+side+'|'+moves.join(' '));}
+// Atteindre la profondeur demandée par étapes. Les débuts communs n'ont
+// qu'une seule fiche de révision, même s'ils figurent dans plusieurs livres.
+function guidedPlan(routes,side,records,elo,target=0,prefix=[],now=Date.now()){
+ const fixed=openingDepthTargets.includes(target)&&target>0;
+ const limit=fixed?target:recommendedOpeningDepth(elo);
+ const stages=fixed?[limit]:openingDepthTargets.filter(n=>n>0&&n<=limit);
+ const seen=new Set(),plans=[];
+ for(const route of routes){
+  if(!prefix.every((m,i)=>route.moves[i]===m))continue;
+  for(const n of stages){
+   const moves=route.moves.slice(0,openingMaxPly(side,n));
+   if(moves.length<=prefix.length)continue;
+   const key=guidedKey(side,moves),record=records?.[key];
+   const complete=record?.clean>0,due=record?.due<=now;
+   const end=moves.length===route.moves.length||n===limit;
+   if(complete&&!due&&!end)continue;
+   if(!seen.has(key)){
+    seen.add(key);
+    plans.push({key,moves,side,theory:route.theory,personal:route.personal,
+     actual:Math.ceil(moves.length/2),record,due,priority:record&&!complete?0:due?1:!record?2:3});
+   }
+   break;
+  }
+ }
+ return plans.sort((a,b)=>a.priority-b.priority||(a.priority===1||a.priority===3?a.record.due-b.record.due:0))[0]||null;
+}
 // V4.5 : répertoire à réponses variables, sans toucher à la maîtrise des lignes exactes.
 const mixedBranchKey=(rep,prefix,san)=>'b:'+rewardId(rep+'|'+prefix.join(' ')+'|'+san);
 function validOpeningMixed(s){
@@ -1219,5 +1298,5 @@ function activityCalendar(state,span,now=new Date()){
 }
 
 
-return {START,nextActivity,dueOpenings,trainingSteps,activityCalendar,defaults,openingDepthTargets,extendPersonalOpening,recommendedOpeningDepth,validOpeningDepth,openingDepthPlan,recordOpeningDepth,validDailyActivity,recordDailyActivity,dailyCounts,dailyProgram,dailyWeekSummary,openingLabDefaults,openingLabKey,validOpeningLab,openingLabNodes,openingLabQueue,recordOpeningLab,recordOpeningLabExam,openingGameCorrections,tacticalDefaults,validTactical,tacticalWeak,tacticalDue,tacticalPick,tacticalTarget,recordTactical,recordTacticalSession,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingPlayedLesson,openingTransition,openingStylePlan,validFinalCourse,recordFinalLesson,recordFinalExam,finalExamPlan,finalObjective,validStrategy,recordStrategy,strategyPick,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,guidedRoutes,guidedKey,guidedPlan,nextActivity,dueOpenings,trainingSteps,activityCalendar,defaults,openingDepthTargets,extendPersonalOpening,recommendedOpeningDepth,validOpeningDepth,openingDepthPlan,recordOpeningDepth,validDailyActivity,recordDailyActivity,dailyCounts,dailyProgram,dailyWeekSummary,openingLabDefaults,openingLabKey,validOpeningLab,openingLabNodes,openingLabQueue,recordOpeningLab,recordOpeningLabExam,openingGameCorrections,tacticalDefaults,validTactical,tacticalWeak,tacticalDue,tacticalPick,tacticalTarget,recordTactical,recordTacticalSession,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingPlayedLesson,openingTransition,openingStylePlan,validFinalCourse,recordFinalLesson,recordFinalExam,finalExamPlan,finalObjective,validStrategy,recordStrategy,strategyPick,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });
