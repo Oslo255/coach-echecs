@@ -11,6 +11,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#puz')
+    page.locator('#tcMenu > summary').click()
     page.locator('#tcMode').select_option('combo')
     page.locator('#tcStart').click()
     page.wait_for_function("document.querySelector('#pzFb').innerText.includes('coups à trouver')")
@@ -42,6 +43,7 @@ with sync_playwright() as p:
     assert '1 / 5' in page.locator('#tcProgress').inner_text()
     page.locator('#tcStop').click()
     page.reload()
+    page.locator('#tcMenu > summary').click()
     assert page.locator('#tcSetup').is_visible()
     state=page.evaluate("JSON.parse(localStorage.getItem('cc_bundle_v2')).state")
     assert len(state['tactical']['items'])==2

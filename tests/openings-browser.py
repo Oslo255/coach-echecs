@@ -11,6 +11,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#open')
     page.locator('#opRepSelect').select_option('w_e4')
+    page.locator('#opOptions > summary').click()
     page.locator('#olTreeOpen').click()
     assert page.locator('#opTree').is_visible()
     page.locator('#opTreeBody [data-tree-ply="1"]').first.click()

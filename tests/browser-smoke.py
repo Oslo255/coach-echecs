@@ -20,7 +20,11 @@ with sync_playwright() as p:
  print('Home',page.locator('#hHello').inner_text(),'nav',page.locator('#tabs button:visible').all_inner_texts())
  assert not page.locator('#mOnb').is_visible()
  page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-home.png'))
- def nav(v): page.locator('#tabs [data-v="'+v+'"]').click();page.wait_for_timeout(250)
+ def nav(v):
+  if v in ['open','puz','end','ana','academy']:
+   page.locator('#tabs [data-v=train]').click();page.locator('#v-train [data-v="'+v+'"]').click()
+  else: page.locator('#tabs [data-v="'+v+'"]').click()
+  page.wait_for_timeout(250)
  nav('open');page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-open.png'));page.locator('#opLines button').first.click();page.wait_for_timeout(300);page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-open-selected.png'))
  print('library open',page.locator('#opLibrary').get_attribute('open'))
  page.locator('#opBackLibrary').click();assert page.locator('#opLibrary').get_attribute('open') is not None
@@ -40,7 +44,7 @@ with sync_playwright() as p:
  assert not errors,errors
  for width in [320,360,412,768,1280]:
   page.set_viewport_size({'width':width,'height':844})
-  for v in ['home','open','puz','end','ana','academy','progress']:
+  for v in ['home','train','open','puz','end','ana','academy','coach','progress','account']:
    page.goto('http://127.0.0.1:8765/#'+v);page.wait_for_timeout(100)
    overflow=page.evaluate('document.documentElement.scrollWidth > innerWidth+1')
    if overflow: print('OVERFLOW',width,v,page.evaluate('document.documentElement.scrollWidth'))
