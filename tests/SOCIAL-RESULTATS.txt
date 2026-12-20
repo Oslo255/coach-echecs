@@ -1,0 +1,14 @@
+✔ Configuration: uniquement HTTPS Supabase et clé publiable; aucun secret ni domaine arbitraire (1.651458ms)
+✔ Résumé: liste fermée de six chiffres, aucun pseudo, jeu, position ou email (2.650353ms)
+✔ Google PKCE, RPC authentifié, partage explicite / retrait et déconnexion (8.738165ms)
+✔ Renouvellement partagé, pas de réutilisation après déconnexion, erreurs authentification effacent la session (0.933967ms)
+✔ SQL et interface: tables privées, RLS, RPC authentifiés, secrets non présents, cache hors ligne (2.79459ms)
+✔ Callback Google sans initiateur, expiré ou annulé : aucun échange réseau (1.350374ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 147.657166

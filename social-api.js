@@ -1,0 +1,61 @@
+/* Session-scoped Supabase Auth REST and a narrow RPC allow-list. No passwords or admin keys. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachSocial=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+const RPC=new Set(['profile','snapshot','request','friend','share','rotate_code','delete_account']);
+function config(raw){
+ try{const u=new URL(raw?.url);if(u.protocol!=='https:'||!/^([a-z0-9-]+)\.supabase\.co$/.test(u.hostname)||u.port||u.username||u.password||u.pathname!=='/'||u.search||u.hash||!/^sb_publishable_[A-Za-z0-9_-]{10,}$/.test(raw.publishableKey))return null;
+ return {url:u.origin,key:raw.publishableKey};}catch{return null;}
+}
+function safeInt(n,max){return Number.isFinite(n)?Math.min(max,Math.max(0,Math.round(n))):0;}
+function summary(C,A,state,now=new Date()){
+ const s=Object.assign(C.defaults(),state||{}),r=s.ccStats?.rapid;
+ return {lessons:safeInt(A.lessons.filter(l=>s.academy?.[l.id]?.best===3).length,100000),
+ trophies:safeInt(C.trophySummary(s).items.length,100000),streak:safeInt(C.streak(s,now),100000),
+ tactical_elo:safeInt(s.pzElo,10000),active_days:safeInt(C.dailyWeekSummary(s,now).active,7),
+ rapid_elo:Number.isFinite(r)&&r>=100&&r<=5000?Math.round(r):null};
+}
+function validSession(s){return !!s&&typeof s.access_token==='string'&&s.access_token.length>20&&typeof s.refresh_token==='string'&&s.refresh_token.length>10&&Number.isFinite(s.expires_at);}
+function createClient(raw,{fetcher=globalThis.fetch,storage=null,clock=()=>Date.now(),cryptoImpl=globalThis.crypto}={}){
+ const c=config(raw);if(!c)throw Error('configuration');
+ const key='coach_social_session_v1:'+c.url,pkceKey='coach_social_pkce_v1:'+c.url;let session=null,refreshing=null,epoch=0;
+ try{const saved=JSON.parse(storage?.getItem(key)||'null');if(validSession(saved))session=saved;}catch{}
+ function persist(s){session=s;try{if(s)storage?.setItem(key,JSON.stringify(s));else storage?.removeItem(key);}catch{}}
+ function cancelGoogle(){try{storage?.removeItem(pkceKey);}catch{}}
+ function clear(){epoch++;persist(null);cancelGoogle();}
+ async function call(path,body,access=null){
+  const headers={'apikey':c.key,'Content-Type':'application/json','Accept':'application/json'};if(access)headers.Authorization='Bearer '+access;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{const r=await fetcher(c.url+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',credentials:'omit',signal:controller.signal});
+   if(!r.ok){const e=Error('request_failed');e.status=r.status;throw e;}const text=await r.text();return text?JSON.parse(text):null;
+  }finally{clearTimeout(timer);}
+ }
+ function sessionFrom(r){const s={access_token:r?.access_token,refresh_token:r?.refresh_token,expires_at:Number.isFinite(r?.expires_at)?r.expires_at:clock()/1000+Number(r?.expires_in)};if(!validSession(s))throw Error('invalid_session');return s;}
+ async function token(){
+  if(!session)throw Error('not_authenticated');if(session.expires_at>clock()/1000+60)return session.access_token;
+  if(!refreshing){const e=epoch,refresh=session.refresh_token;refreshing=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh}).then(r=>{if(e!==epoch)throw Error('session_changed');const s=sessionFrom(r);persist(s);return s.access_token;}).catch(err=>{if(e===epoch&&(err.status===400||err.status===401||err.status===403))clear();throw err;}).finally(()=>{refreshing=null;});}
+  return refreshing;
+ }
+ return {hasSession:()=>!!session,
+  async startGoogle(redirect){
+   const u=new URL(redirect);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/amis.html'))throw Error('invalid_redirect');
+   if(!storage||!cryptoImpl?.subtle)throw Error('secure_storage_required');
+   const bytes=cryptoImpl.getRandomValues(new Uint8Array(32)),hex=arr=>Array.from(arr,b=>b.toString(16).padStart(2,'0')).join(''),verifier=hex(bytes);
+   const digest=new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+   const challenge=btoa(String.fromCharCode(...digest)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+   const pending=JSON.stringify({verifier,created_at:clock()});storage.setItem(pkceKey,pending);if(storage.getItem(pkceKey)!==pending)throw Error('secure_storage_required');
+   const auth=new URL(c.url+'/auth/v1/authorize');
+   auth.search=new URLSearchParams({provider:'google',redirect_to:u.href,code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'}).toString();return auth.href;
+  },
+  async finishGoogle(code){
+   let pending;try{pending=JSON.parse(storage?.getItem(pkceKey)||'null');}catch{}cancelGoogle();
+   if(typeof code!=='string'||!code||code.length>1024||!pending||!(/^[a-f0-9]{64}$/).test(pending.verifier)||!Number.isFinite(pending.created_at)||clock()-pending.created_at>600000||clock()<pending.created_at)throw Error('invalid_oauth_callback');
+   const e=epoch,r=await call('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:pending.verifier});if(e!==epoch)throw Error('session_changed');persist(sessionFrom(r));
+  },
+  cancelGoogle,
+  async rpc(name,args={}){if(!RPC.has(name))throw Error('invalid_rpc');const e=epoch,t=await token();if(e!==epoch)throw Error('session_changed');try{const result=await call('/rest/v1/rpc/coach_social_'+name,args,t);if(e!==epoch)throw Error('session_changed');return result;}catch(err){if(e===epoch&&err.status===401)clear();throw err;}},
+  async logout(){const access=session?.access_token;clear();if(access)try{await call('/auth/v1/logout?scope=local',{},access);}catch{}},
+  clear
+ };
+}
+return {config,summary,createClient};
+});
