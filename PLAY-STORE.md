@@ -1,6 +1,6 @@
 # Préparation à la distribution Android
 
-État V5.2 candidate : application web statique installable selon navigateur, HTTPS via GitHub Pages après publication. Cette checklist n'est ni une validation Google Play ni un engagement d'acceptation.
+État V5.3 candidate : application web statique installable selon navigateur, HTTPS via GitHub Pages après publication. Cette checklist n'est ni une validation Google Play ni un engagement d'acceptation.
 
 ## Déjà préparé
 - Manifeste local, icônes existantes, service worker versionné, instructions d'installation et contrôle du cache.

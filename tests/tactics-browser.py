@@ -1,10 +1,12 @@
 """Recette Chromium locale V4.8, serveur HTTP sur 8765."""
 from playwright.sync_api import sync_playwright
+from auth_browser_fixture import attach
 import os
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     ctx=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     ctx.add_init_script("""if(!localStorage.getItem('cc_bundle_v2')) {localStorage.setItem('cc_profile', JSON.stringify({user:'',time:30,goal:'elo',target:1600}));localStorage.setItem('cc_state',JSON.stringify({lastSync:Date.now()}));}""")
+    attach(ctx)
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))

@@ -1,0 +1,21 @@
+✔ Visiteur : redirection avant chargement app.js, route interne conservée (5.921552ms)
+✔ Compte valide : RPC avant lancement du programme (1.085745ms)
+✔ Nouveau compte sans pseudo et session rejetée : accès fermé (1.423615ms)
+✔ Hors ligne : uniquement même onglet et session précédemment vérifiée (2.057329ms)
+✔ HTML : interface fermée par défaut, app.js non exécuté avant validation, callback Google inchangé (0.63677ms)
+✔ Marqueur hors-ligne : session expirée ou déconnexion ne donnent plus accès (0.679594ms)
+✔ Configuration: uniquement HTTPS Supabase et clé publiable; aucun secret ni domaine arbitraire (1.133969ms)
+✔ Résumé: liste fermée de six chiffres, aucun pseudo, jeu, position ou email (3.199144ms)
+✔ Google PKCE, RPC authentifié, partage explicite / retrait et déconnexion (9.881877ms)
+✔ Renouvellement partagé, pas de réutilisation après déconnexion, erreurs authentification effacent la session (1.397215ms)
+✔ SQL et interface: tables privées, RLS, RPC authentifiés, secrets non présents, cache hors ligne (0.9026ms)
+✔ Callback Google sans initiateur, expiré ou annulé : aucun échange réseau (1.355563ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 178.44428
+Recette Chromium locale non exécutée : le lanceur Chromium est installé mais son binaire /usr/lib/chromium/chromium est absent. Les 12 contrôles ci-dessus utilisent des simulations locales ; ne pas assimiler à des tests de bout en bout Google.
