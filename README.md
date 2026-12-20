@@ -8,7 +8,7 @@ Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche s
 
 | Onglet | Rubriques et actions |
 | --- | --- |
-| Accueil | Aujourd’hui, Semaine, Détails du tableau de bord |
+| Accueil | Aujourd’hui, Semaine, Synthèse |
 | Pratique | Ouvertures, Cours, Tactique, Finales et Analyse. Tu peux aussi jouer contre Stockfish. |
 | Coach | Séance personnalisée, Stratégie et Bilan |
 | Progrès | Activité, Parcours, Parties, Défis et Trophées |
@@ -17,6 +17,10 @@ Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche s
 Chaque rubrique a une adresse que tu peux garder en favori, par exemple `#home/week` pour ton planning. Les boutons Précédent et Suivant du navigateur permettent de retrouver les rubriques visitées. Au clavier, utilise les flèches dans une barre de navigation puis Entrée pour ouvrir la rubrique choisie.
 
 Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Pratique** ou **Progrès → Parties** pour continuer dans la même page. Les parties enregistrées sont accessibles depuis **Progrès → Parties**.
+
+Les sous-onglets associent une icône et un libellé. Sur les écrans assez hauts, ils restent accessibles pendant le défilement en taille de texte standard. Tu peux te déplacer avec les flèches gauche et droite, puis ouvrir une rubrique avec Entrée. Un second appui sur la rubrique active remonte en haut de la page.
+
+Dans **Accueil → Semaine**, sélectionne un jour pour consulter son programme ou déplie **Planning des 7 jours** pour comparer les séances. Les exercices lancés depuis ce planning comptent le jour où tu les réalises. Dans **Coach → Stratégie**, tu peux commencer le plan illustré ou choisir directement un thème.
 
 ## Ta séance
 

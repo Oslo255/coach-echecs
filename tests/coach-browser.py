@@ -70,9 +70,15 @@ with sync_playwright() as p:
     assert page.locator('#opStylePlan .ci-row').count()==3
     page.locator('button[data-v=coach]').last.click()
     page.locator('[data-route="coach/strategy"]').click()
-    page.locator('#stTheme').select_option('attack')
-    page.locator('#ciLevel').select_option('beginner') if page.locator('#ciLevel').is_visible() else None
+    assert page.locator('#stStats [data-st-theme]').count()==4
+    assert page.locator('#stDiagram > span').count()==64
+    recommended=page.locator('#stPlan').inner_text()
     page.locator('#stStart').click()
+    assert page.locator('#stTitle').inner_text()==recommended
+    page.locator('#stClose').click()
+    assert page.locator('#stStart').evaluate('el=>el===document.activeElement')
+    page.locator('[data-st-theme="attack"]').click()
+    assert 'Attaque et initiative' in page.locator('#stTurn').inner_text()
     assert page.locator('#stBoard .sq').count()==64
     assert page.locator('#stChoices button').count()==3
     for width in [320,390,768,1280]:

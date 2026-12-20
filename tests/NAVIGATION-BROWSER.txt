@@ -6,7 +6,9 @@ tests/navigation-browser.py
 • Cinq onglets principaux et 18 destinations vérifiées à 320, 360, 390, 768 et 1280 pixels.
 • Chaque sous-rubrique affiche le panneau attendu et indique le bon onglet actif.
 • Navigation au clavier, historique, lien direct, rechargement et conservation du choix du nombre de positions.
-• Concordance de la séance du jour et du planning hebdomadaire, puis lancement du cours prévu.
+• Sous-onglets visibles après défilement, association avec les panneaux et retour en haut de page. Contrôle du texte agrandi et du contraste renforcé à 320, 390 et 768 pixels.
+• Accès direct au parcours et aux trophées. Lancement de la tactique à partir de la catégorie vide.
+• Concordance de la séance du jour et du planning hebdomadaire. Consultation d’une journée future, d’un jour libre et des sept jours, puis lancement du cours prévu.
 • Reprise de la partie depuis trois écrans et consultation du bilan d’une partie enregistrée.
 
 tests/parcours-browser.py
@@ -16,5 +18,6 @@ tests/parcours-browser.py
 
 tests/browser-smoke.py, tests/coach-browser.py, tests/openings-browser.py, tests/tactics-browser.py et tests/entry-browser.py
 • Contrôles de navigation, de taille de texte, des échiquiers, des séances et de l’accès avec un compte simulé.
+• Aperçu de la position de stratégie, lancement du plan conseillé, retour au bouton de départ et choix d’un thème.
 
 Ces contrôles utilisent des fenêtres de navigateur redimensionnées. Les téléphones physiques et la connexion avec un compte Google réel restent à vérifier.

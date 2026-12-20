@@ -116,7 +116,22 @@ with sync_playwright() as p:
     page.locator('button[data-route="home/week"]').click()
     assert tasks == page.locator('[data-week-task]').evaluate_all('els => els.map(el => el.dataset.weekTask)')
     assert page.locator('#weekDays .week-day').count() == 7
-    assert 'Cours interactif' in page.locator('#weekDays .current').inner_text()
+    expect(page.locator('#weekDays .current')).to_have_attribute('aria-pressed','true')
+    assert 'Cours interactif' in page.locator('#weekToday').inner_text()
+    page.locator('#weekDays .current').press('ArrowRight')
+    page.keyboard.press('Enter')
+    expect(page.locator('#weekDayTitle')).to_contain_text('Mardi')
+    expect(page.locator('.week-note')).to_be_visible()
+    page.locator('#weekDays button').last.click()
+    expect(page.locator('#weekDayTime')).to_have_text('Jour libre')
+    expect(page.locator('[data-week-free]')).to_be_visible()
+    expect(page.locator('#weekDays .current')).to_have_attribute('aria-current','date')
+    page.locator('#weekPanel details').filter(has=page.locator('#weekOverview')).locator('summary').click()
+    expect(page.locator('#weekOverview button')).to_have_count(7)
+    page.locator('#weekOverview button').first.click()
+    expect(page.locator('#weekDays .current')).to_be_focused()
+    expect(page.locator('#weekDayTitle')).to_have_text('Aujourd’hui')
+    assert tasks == page.locator('[data-week-task]').evaluate_all('els => els.map(el => el.dataset.weekTask)')
     page.locator('[data-week-task=academy]').click()
     check_route('academy')
     assert page.locator('#acLesson').is_visible()
@@ -125,6 +140,28 @@ with sync_playwright() as p:
     check_route('puz')
     expect(page.locator('#v-puz .section-nav [data-v=puz]')).to_be_focused()
 
+    # Les sous-onglets restent lisibles en défilement et contrôlent les bons panneaux.
+    page.locator('#tabs [data-v=progress]').click()
+    page.evaluate('window.scrollTo(0,600)')
+    subnav = page.locator('#v-progress .subnav')
+    expect(subnav).to_be_in_viewport(ratio=1)
+    subnav.locator('[aria-current=page]').click()
+    assert page.evaluate('window.scrollY') == 0
+    page.locator('#quickLessons').click()
+    check_route('progress/path')
+    page.go_back()
+    check_route('progress')
+    page.locator('#quickTrophies').click()
+    check_route('progress/awards')
+    page.locator('#trophyFilter').select_option('tactical')
+    expect(page.locator('#trophyGo')).to_be_visible()
+    page.locator('#trophyGo').click()
+    check_route('puz')
+    assert page.locator('#tcMenu').evaluate('el => el.open')
+    assert page.locator('.subnav button, .section-nav button').evaluate_all('''buttons=>buttons.every(b=>
+        b.querySelector('svg[aria-hidden=true]') && b.innerText.trim() &&
+        b.getAttribute('aria-controls').split(' ').every(id=>document.getElementById(id))
+    )''')
     routes = ['home','home/week','home/dashboard','train','coach','coach/strategy','coach/report',
               'progress','progress/path','progress/games','progress/goals','progress/awards','account','open','puz','end','ana','academy']
     for width in [320,360,390,768,1280]:
@@ -134,6 +171,17 @@ with sync_playwright() as p:
             check_route(dest)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,dest)
             assert page.locator('nav:visible').evaluate_all('els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)'), (width,dest)
+    # L'affichage agrandi doit pouvoir passer sur deux rangées sans défiler horizontalement.
+    page.evaluate("document.documentElement.classList.add('large-text','high-contrast')")
+    for width in [320,390,768]:
+        page.set_viewport_size({'width':width,'height':844})
+        for dest in ['home/week','coach/strategy','progress','open','academy']:
+            page.goto('http://127.0.0.1:8765/#'+dest)
+            check_route(dest)
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,dest)
+            assert page.locator('.view:visible nav button').evaluate_all(
+                'bs=>bs.length>=3 && bs.every(b=>b.scrollWidth<=b.clientWidth+1 && b.offsetHeight>=44)'
+            ), (width,dest)
     assert not errors, errors
     browser.close()
     print('Navigation validée sur cinq largeurs avec 18 destinations, historique, clavier et reprise de partie.')

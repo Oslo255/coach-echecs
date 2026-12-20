@@ -529,6 +529,34 @@ const routes = new Set([
   'progress','progress/path','progress/games','progress/goals','progress/awards','account', ...activities.map(([id])=>id)
 ]);
 
+// Des pictogrammes identiques dans les menus et le programme de la semaine.
+const sectionIcons = {
+  attack: 'M6 3l14 14m-5-1 4-4M3 3l4 1 11 11-3 3L4 7ZM4 18l3-3m-2-2 6 6m-2-2-4 4-2-2 4-4M14 7l3-3 4-1-1 4-3 3',
+  defence: 'M12 2c2 2 5 3 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5c3 0 6-1 8-3Zm-4 9 3 3 5-5',
+  pawns: 'M8 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6ZM5 11h6m-5 0c0 4-1 6-3 7v2h10v-2c-2-1-3-3-3-7m8-5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5Zm-3 7h6m-2 0c0 3 1 4 3 5v2h-5',
+  sacrifice: 'M4 20h16l-1-4H6Zm3-4c0-4 2-6 5-8l-1-5 4 2 5 6-2 2-5-2m-1-7C6 4 3 9 4 15m11-7h.1',
+  home: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z',
+  'home/week': 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1',
+  'home/dashboard': 'M3 4h7v9H3zM14 4h7v5h-7zM3 17h7v3H3zM14 13h7v7h-7z',
+  coach: 'M3 6q0-2 2-2h14q2 0 2 2v9q0 2-2 2H9l-5 4v-4q-1 0-1-2ZM8 9h8m-8 4h4',
+  'coach/strategy': 'M3 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0Zm1-12 5 5m0-5L4 9m11 7 5 5m0-5-5 5M9 15c7-1 2-10 11-10m-3-3 3 3-3 3',
+  'coach/report': 'M9 5H6q-2 0-2 2v12q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-3M9 3h6v4H9zM8 12h8m-8 4h5',
+  progress: 'M2 12h5l3-8 4 16 3-8h5',
+  'progress/path': 'M7 5h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h9M7 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm14 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  'progress/games': 'M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM3 9h18M3 15h18M9 3v18m6-18v18',
+  'progress/goals': 'M5 22V4c6-5 9 4 15 0v10c-6 4-9-5-15 0',
+  'progress/awards': 'M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 2v5m-4 2h8m-6 0 2-2 2 2',
+  open: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14',
+  academy: 'M2 9l10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6m4-2v7',
+  puz: 'M3 6h5V5a3 3 0 1 1 6 0v1h5v5h1a2.5 2.5 0 1 1 0 5h-1v5h-5v-1a3 3 0 1 0-6 0v1H3v-5h1a2.5 2.5 0 1 0 0-5H3Z',
+  end: 'M5 3h3v3h3V3h2v3h3V3h3v6l-3 3v5l3 2v2H5v-2l3-2v-5L5 9ZM8 12h8m-8 5h8',
+  ana: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5M7 12l3-3 2 2 2-2'
+};
+function sectionIcon(id) {
+  return `<svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${sectionIcons[id]}"/></svg>`;
+}
+
+
 // Chaque destination reste accessible par son lien, clavier et historique compris.
 function showPane(route) {
   document.querySelectorAll('[data-pane]').forEach(el => { el.hidden = el.dataset.pane !== route; });
@@ -599,7 +627,7 @@ document.querySelectorAll('.section-nav').forEach(nav => {
   ).join('');
   nav.addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
-    if (!b || b.dataset.v === view) return;
+    if (!b) return;
     navigate(b.dataset.v);
     if (e.detail === 0) $('v-'+view).querySelector('.section-nav [aria-current=page]').focus({preventScroll:true});
   });
@@ -607,12 +635,26 @@ document.querySelectorAll('.section-nav').forEach(nav => {
 document.querySelectorAll('.subnav, .quick-grid').forEach(group => {
   group.addEventListener('click', e => {
     const b = e.target.closest('[data-route]');
-    if (!b || b.dataset.route === currentRoute) return;
+    if (!b) return;
+    if (b.dataset.route === currentRoute) { window.scrollTo(0,0); return; }
     if (group.classList.contains('subnav')) go(b.dataset.route);
     else navigate(b.dataset.route);
   });
 });
-document.querySelectorAll('.subnav, .section-nav, #tabs').forEach(nav => {
+document.querySelectorAll('.subnav, .section-nav').forEach(nav => {
+  nav.querySelectorAll('button').forEach(button => {
+    const id = button.dataset.route || button.dataset.v;
+    button.insertAdjacentHTML('afterbegin',sectionIcon(id));
+    const panes = [...document.querySelectorAll(`[data-pane="${id}"]`)];
+    if (!panes.length) panes.push($('v-'+id));
+    const targets = panes.map((pane,i) => {
+      if (!pane.id) pane.id = 'pane-'+id.replace('/','-')+'-'+i;
+      return pane.id;
+    });
+    button.setAttribute('aria-controls',targets.join(' '));
+  });
+});
+document.querySelectorAll('.subnav, .section-nav, #weekDays, #tabs').forEach(nav => {
   nav.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const buttons = [...nav.querySelectorAll('button')], i = buttons.indexOf(e.target);
@@ -635,6 +677,9 @@ function playOrResume() {
 $('portalPlay').onclick = $('quickPlay').onclick = playOrResume;
 $('accountSettings').onclick=()=>openSettings();
 $('progressPlan').onclick=()=>navigate('home/week');
+document.querySelectorAll('[data-shortcut]').forEach(button=>{
+  button.addEventListener('click',()=>navigate(button.dataset.shortcut));
+});
 let ownFullscreen=false,expandedButton=null;
 function resetBoardSize(){
  const button=expandedButton;
@@ -741,6 +786,7 @@ $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(view==='home'||view==='progress'))renderHome();});
 function renderHome() {
+  if (dashboardDay !== todayKey()) weekSelection='';
   dashboardDay = todayKey();
   renderRewards();renderTrophies();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();renderPersonalStats();
   const d = new Date();
@@ -999,13 +1045,16 @@ $('pathSkills').addEventListener('click',e=>{
 
 function calendarMarkup(calendar){
  const delta=calendar.active-calendar.previous;
+ let change='';
+ if(delta)change=Math.abs(delta)+' j de '+(delta>0?'plus':'moins')+' sur '+calendar.days.length+' j';
+ else if(calendar.active)change='Stable sur '+calendar.days.length+' j';
  const first=calendar.days[0].weekday;
  const dateLabel=key=>new Date(key+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- return `<section class="training-calendar"><div class="cal-key"><h4>Régularité</h4>
-  <span>${calendar.active} j · ${delta>0?'+':''}${delta} j sur la période</span></div>
+ return `<section class="training-calendar"><div class="cal-key"><h4>${calendar.active?calendar.active+(calendar.active===1?' jour actif':' jours actifs'):'Aucun jour actif'}</h4>
+  <span>${change}</span></div>
   <div class="cal-days">${['L','M','M','J','V','S','D'].map(d=>'<b aria-hidden="true">'+d+'</b>').join('')}
   ${calendar.days.map((d,i)=>`<button type="button" class="cal-day heat-${Math.min(3,d.total)}" ${i?'':'style="grid-column:'+(first+1)+'"'} data-date="${d.date}" aria-label="${dateLabel(d.date)} · ${d.total} activité${d.total>1?'s':''}" aria-pressed="${i===calendar.days.length-1}">${+d.date.slice(-2)}</button>`).join('')}</div>
-  <p class="tiny mut">Le doré indique les jours actifs. Sélectionne une date pour voir le détail.</p>
+  <p class="tiny mut">Les jours actifs sont en doré. Choisis une date pour voir le détail.</p>
   <div id="calendarSelection" class="small" role="status">${calendarText(calendar.days.at(-1))}</div></section>`;
 }
 function calendarText(day){
@@ -1027,10 +1076,10 @@ function renderPersonalStats(){
  const delta=(a,b)=>a-b>0?'+'+(a-b):String(a-b);
  const date=d=>d.slice(5).split('-').reverse().join('/');
  const lessons=A.lessons.filter(l=>S.academy[l.id]?.best===3).length,exams=[1,2,3].filter(l=>S.academyExams[l]?.best>=8).length;
- $('personalStatsBody').innerHTML=`<p class="small mut">Du ${date(s.start)} au ${date(s.end)} inclus · comparaison avec les ${s.span} jours précédents.</p>
- <div class="stats-kpis"><div><b>${active}/${s.span}</b><span>Jours actifs</span></div><div><b>${r.cleanRate===null?'—':r.cleanRate+' %'}</b><span>Problèmes sans aide ni erreur (${r.nAttempt} tentatives)</span></div><div><b>${r.quality===null?'—':r.quality+'/100'}</b><span>Indice des coups analysés (${r.n} coups)</span></div></div>
+ $('personalStatsBody').innerHTML=`<p class="small mut stats-range">Du ${date(s.start)} au ${date(s.end)} inclus</p>
  ${calendarMarkup(calendar)}
- <h4>Activités enregistrées</h4><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Activité</th><th scope="col">Total</th><th scope="col">Écart</th></tr></thead><tbody>${rows.map(([name,k])=>`<tr><th scope="row">${name}</th><td>${calendar.totals[k]}</td><td>${delta(calendar.totals[k],calendar.prior[k])}</td></tr>`).join('')}</tbody></table></div>
+ <div class="stats-kpis"><div><b>${active}/${s.span}</b><span>Jours actifs</span></div><div><b>${r.cleanRate===null?'—':r.cleanRate+' %'}</b><span>Problèmes sans aide ni erreur (${r.nAttempt} tentatives)</span></div><div><b>${r.quality===null?'—':r.quality+'/100'}</b><span>Indice des coups analysés (${r.n} coups)</span></div></div>
+ <h4>Activités enregistrées</h4><p class="small mut">Comparaison avec les ${s.span} jours précédents.</p><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Activité</th><th scope="col">Total</th><th scope="col">Écart</th></tr></thead><tbody>${rows.map(([name,k])=>`<tr><th scope="row">${name}</th><td>${calendar.totals[k]}</td><td>${delta(calendar.totals[k],calendar.prior[k])}</td></tr>`).join('')}</tbody></table></div>
  <details><summary>Données par jour</summary><div class="stats-scroll"><table class="stats-table"><thead><tr><th scope="col">Date</th><th scope="col">Activités</th></tr></thead><tbody>${calendar.days.map(d=>`<tr><th scope="row">${date(d.date)}</th><td>${d.total}</td></tr>`).join('')}</tbody></table></div></details>
  <h4>Elo tactique interne sur la période</h4><p class="small">${s.elo.length<2?'Pas encore assez de relevés pour calculer une évolution.':`Évolution : ${delta(s.elo.at(-1)[1],s.elo[0][1])} points (${s.elo.length} relevés).`}</p>
  <svg id="statsEloChart" class="chart"></svg>
@@ -3077,6 +3126,55 @@ function renderHomeCoach(rating){
 }
 
 $('dailyTasks').addEventListener('click',e=>{const b=e.target.closest('button[data-daily-kind]');if(b)dailyLaunch(b.dataset.dailyKind);});
+// Le jour consulté sert à lire le programme. Une activité lancée compte toujours
+// pour le jour où elle est effectivement réalisée.
+let weekPrograms=[],weekSelection='';
+const taskDestinations={pz:'puz',ln:'open',eg:'end',an:'ana',academy:'academy',coach:'coach'};
+function showWeekDay(key) {
+ const day=weekPrograms.find(d=>d.key===key);
+ if(!day)return;
+ weekSelection=key;
+ $('weekDays').querySelectorAll('button').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.weekDate===key));
+ });
+ $('weekDayTitle').textContent=day.current?'Aujourd’hui':day.title;
+ $('weekDayTime').textContent=day.scheduled?day.minutes+' min':'Jour libre';
+ const note=day.current?'':'<p class="tiny mut week-note">Si tu commences maintenant, tes résultats compteront pour aujourd’hui.</p>';
+ $('weekToday').innerHTML=day.scheduled?'<div class="week-task-list">'+day.tasks.map(task=>{
+  const action=!day.current?'Pratiquer':task.complete?'Revoir':task.done?'Continuer':'Commencer';
+  const score=day.future?'':' · '+task.done+' / '+task.target;
+  return `<button type="button" class="week-exercise" data-week-task="${task.kind}">
+   ${sectionIcon(taskDestinations[task.kind])}
+   <span><b>${DAILY_NAMES[task.kind]}</b><small>${task.minutes} min${score}</small></span>
+   <span class="week-go">${action} <span aria-hidden="true">→</span></span></button>`;
+ }).join('')+'</div>'+note:
+ '<div class="week-rest"><p class="small mut">Aucune séance prévue ce jour-là.</p><button class="btn sm sec" type="button" data-week-free>Entraînement libre</button></div>';
+}
+function renderWeekDays(week,program,todayPlan){
+ weekPrograms=week.map(d=>{
+  const current=d.date===todayPlan.key;
+  const date=new Date(d.date+'T12:00:00');
+  const title=COACH_DAY[d.day]+' '+date.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  const active=Object.values(C.dailyCounts(S,d.date)).some(n=>n>0);
+  const plan=current?todayPlan:program(date);
+  const summary=plan.scheduled?plan.tasks.map(t=>DAILY_NAMES[t.kind]+' '+t.minutes+' min').join(', '):'Jour libre';
+  return {...plan,title,summary,current,active,future:d.date>todayPlan.key};
+ });
+ $('weekOverview').innerHTML=weekPrograms.map(day=>`<button type="button" data-week-open="${day.key}">
+  <b>${esc(day.title)}</b><span>${esc(day.summary)}</span><span aria-hidden="true">→</span>
+ </button>`).join('');
+ $('weekDays').innerHTML=weekPrograms.map(day=>{
+  const label=day.title+' · '+day.summary+(day.active?' · Activité enregistrée':'');
+  return `<button type="button" class="week-day ${day.current?'current':''}" data-week-date="${day.key}"
+    aria-current="${day.current?'date':'false'}" aria-controls="weekSelection" aria-label="${esc(label)}" title="${esc(label)}">
+    <span>${day.title.slice(0,3)}</span><b>${Number(day.key.slice(-2))}</b>
+    <i class="${day.active?'trained':day.scheduled?'planned':'free'}" aria-hidden="true"></i>
+  </button>`;
+ }).join('');
+ const keep=weekPrograms.some(d=>d.key===weekSelection);
+ showWeekDay(keep?weekSelection:todayPlan.key);
+}
+
 function renderWeeklyCoach(){
  const now=new Date(),elo=mainElo(),P=C.weeklyCoachPlan(profile,S,elo,now),R=C.weeklyCoachReport(S,now),goals=R.goals;
  const fmt=k=>new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
@@ -3088,12 +3186,7 @@ function renderWeeklyCoach(){
  renderDailyProgram(todayPlan,now);
  $('weekSubtitle').textContent=fmt(R.start)+' – '+fmt(P.week[6].date)+' · '+P.weeklyMinutes+' min proposées';
  $('weekBasis').textContent=(P.elo===null?'Elo de partie indisponible : programme équilibré.':'Elo de partie : '+P.elo+' · niveau pédagogique '+P.level+'.')+(P.phase?' Priorité '+(P.manual?'choisie':'suggérée')+' : '+COACH_PHASE[P.phase]+'.':'')+' Les durées sont indicatives.';
- $('weekToday').innerHTML=todayPlan.scheduled?'<div class="week-task-list">'+todayPlan.tasks.map(b=>`<button class="ln" data-week-task="${b.kind}"><span class="nm">${DAILY_NAMES[b.kind]}<span class="sb">${b.minutes} min · ${b.done} / ${b.target}</span></span><span class="week-go">${b.complete?'Revoir':b.done?'Continuer':'Commencer'} →</span></button>`).join('')+'</div>':'<p class="small mut">Jour libre selon ton planning. Tu peux toujours t’entraîner ou modifier tes jours.</p>';
- $('weekDays').innerHTML=P.week.map(d=>{
-  const completed=R.current.active.includes(d.date), current=d.date===todayPlan.key;
-  const day=current?todayPlan:program(new Date(d.date+'T12:00:00'));
-  return `<div class="week-day ${current?'current':''}"><div><b>${COACH_DAY[d.day]}</b><span class="tiny mut"> ${fmt(d.date)}</span></div><div class="small">${d.scheduled?day.tasks.map(b=>DAILY_NAMES[b.kind]+' '+b.minutes+' min').join(' · '):'Jour libre'}</div><span class="tiny ${completed?'week-done':'mut'}">${completed?'Activité enregistrée ✓':d.scheduled?'Planifié':'Repos'}</span></div>`;
- }).join('');
+ renderWeekDays(P.week,program,todayPlan);
  const rows=[['Jours planifiés avec activité',R.plannedActive,R.targetDays],...Object.keys(COACH_NAMES).map(k=>[COACH_NAMES[k],R.current.totals[k],goals[k]])];
  $('weekGoals').innerHTML=rows.map(([name,value,target])=>`<div class="week-goal"><div class="row"><b>${name}</b><span>${target?value+' / '+target:value+' · sans objectif'}</span></div>${target?'<div class="bar" role="progressbar" aria-label="'+esc(name)+'" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+Math.min(value,target)+'"><i style="width:'+Math.min(100,value/target*100)+'%"></i></div>':''}</div>`).join('');
  const c=R.current,p=R.previous;
@@ -3108,6 +3201,14 @@ function renderWeeklyCoach(){
 }
 $('weekPanel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.weekDate){showWeekDay(b.dataset.weekDate);return;}
+ if(b.dataset.weekOpen){
+  showWeekDay(b.dataset.weekOpen);
+  $('weekDays').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  $('weekDays').scrollIntoView({block:'start'});
+  return;
+ }
+ if(b.hasAttribute('data-week-free')){navigate('train');return;}
  if(b.dataset.weekTask){dailyLaunch(b.dataset.weekTask);return;}
  if(b.dataset.weekPhase){
   const ph=b.dataset.weekPhase;
@@ -3156,9 +3257,28 @@ function renderTrophies(){
  const {counts,items,gold}=C.trophySummary(S),filter=$('trophyFilter').value||'all',visible=items.filter(t=>filter==='all'||t.kind===filter);
  $('quickTrophies').textContent=$('miniTrophies').textContent=items.length;
  $('homeTrophyCount').textContent=items.length===1?'Trophée':'Trophées';
- $('trophySummary').textContent=items.length+' trophées · '+gold+' or · '+(items.length-gold)+' argent';
+ $('trophySummary').textContent=items.length?items.length+(items.length===1?' trophée · ':' trophées · ')+gold+' or · '+(items.length-gold)+' argent':'Ta collection est encore vide.';
+ $('trophyCounts').classList.toggle('hide',!items.length);
  $('trophyCounts').textContent=counts.opening+' ouvertures · '+counts.lesson+' leçons · '+counts.final+' finales · '+counts.tactical+' tactiques';
- $('trophyList').innerHTML=visible.slice(0,trophyLimit).map(t=>`<article class="trophy-card"><span class="trophy-medal" aria-hidden="true">${t.rank===2?'🏆':'🥈'}</span><div><b>${esc(t.title)}</b><span class="small mut">${TROPHY_LABELS[t.kind]} · ${t.rank===2?'Or':'Argent'}</span></div></article>`).join('')||'<p class="small mut">Aucun trophée dans cette catégorie pour le moment.</p>';
+ $('trophyList').innerHTML=visible.slice(0,trophyLimit).map(t=>`<article class="trophy-card"><span class="trophy-medal" aria-hidden="true">${t.rank===2?'🏆':'🥈'}</span><div><b>${esc(t.title)}</b><span class="small mut">${TROPHY_LABELS[t.kind]} · ${t.rank===2?'Or':'Argent'}</span></div></article>`).join('');
+ $('trophyEmpty').classList.toggle('hide',!!visible.length);
+ $('trophyList').classList.toggle('hide',!visible.length);
+ if(!visible.length){
+  const paths={
+    opening:['open','Atteins le niveau 5 avec une variante de ton répertoire.','Travailler une ouverture'],
+    lesson:['academy','Termine une leçon pour gagner l’argent. Vise 12/12 pour décrocher l’or.','Choisir une leçon'],
+    final:['end','Réussis une finale avec aide pour gagner l’argent ou sans aide pour décrocher l’or.','Choisir une finale'],
+    tactical:['puz','Réussis au moins trois positions dans une séance tactique de cinq exercices.','Préparer une séance']
+  };
+  const [route,hint,label]=paths[filter]||paths.lesson;
+  $('trophyAim').textContent=items.length?'Un trophée à débloquer':'Ton premier trophée';
+  $('trophyHint').textContent=hint;
+  $('trophyGo').textContent=label;
+  $('trophyGo').onclick=()=>{
+    navigate(route);
+    if(route==='puz'){$('tcMenu').open=true;$('tcMenu').querySelector('summary').focus();}
+  };
+ }
  $('trophyMore').classList.toggle('hide',visible.length<=trophyLimit);
 }
 $('trophyFilter').onchange=()=>{trophyLimit=8;renderTrophies();};
@@ -3458,11 +3578,39 @@ $('ciUnderstand').onclick=()=>ciUnderstand();
 const ST=globalThis.CoachStrategy;
 let strategy=null;
 const stBoard=new Board($('stBoard'),{color:()=>strategy?.side,canMove:()=>view==='coach'&&strategy?.phase==='move'&&!strategy.lock,onMove:strategyMove});
-function strategySummary(){
- const r=S.strategy||{},now=Date.now(),positions=ST.positions;
- $('stSummary').textContent=positions.filter(p=>r[p.id]?.box>=2).length+' / '+positions.length+' plans consolidés · '+positions.filter(p=>r[p.id]&&r[p.id].due<=now).length+' à revoir';
- $('stStats').innerHTML=Object.entries(ST.themes).map(([k,name])=>{const ps=positions.filter(p=>p.theme===k);return '<div class="ci-row"><b>'+esc(name)+'</b><span class="small mut">'+ps.filter(p=>r[p.id]?.box>=2).length+' / '+ps.length+' consolidés · '+ps.filter(p=>r[p.id]).length+' travaillés</span></div>';}).join('');
+// Le diagramme montre la position proposée, avec les pièces choisies dans les réglages.
+function strategyDiagram(fen){
+ const position=new Chess(fen);
+ const squares=position.board().flat();
+ if(position.turn()==='b')squares.reverse();
+ return squares.map((piece,i)=>`<span class="${(i+Math.floor(i/8))%2?'dark':''}">${piece?pieceSVG(piece.color+piece.type):''}</span>`).join('');
 }
+function strategyPick(theme,previous){
+ const level={beginner:1,intermediate:2,advanced:3}[ciLevel()];
+ return C.strategyPick(ST.positions,S.strategy,theme,level,previous);
+}
+function strategySummary(){
+ if($('stCard').hidden)return;
+ const r=S.strategy||{},now=Date.now(),positions=ST.positions;
+ const mastered=ps=>ps.filter(p=>r[p.id]?.box>=2).length;
+ const reviews=ps=>ps.filter(p=>r[p.id]&&r[p.id].due<=now).length;
+ $('stSummary').textContent=mastered(positions)+' / '+positions.length+' plans consolidés · '+reviews(positions)+' à revoir';
+ const recommended=strategyPick('auto');
+ $('stPlan').textContent=recommended.title;
+ $('stPlanType').textContent=ST.themes[recommended.theme]+' · '+(recommended.fen.split(' ')[1]==='w'?'Trait aux blancs':'Trait aux noirs');
+ $('stDiagram').innerHTML=strategyDiagram(recommended.fen);
+ $('stStart').onclick=()=>strategyStart(recommended);
+ $('stStats').innerHTML=Object.entries(ST.themes).map(([key,name])=>{
+  const pool=positions.filter(p=>p.theme===key),done=mastered(pool),due=reviews(pool);
+  return `<button type="button" class="theme-choice" data-st-theme="${key}">
+    <span class="theme-top">${sectionIcon(key)}<span aria-hidden="true">→</span></span>
+    <b>${esc(name)}</b>
+    <small>${done} / ${pool.length}${due?' · '+due+' à revoir':' consolidés'}</small>
+    <span class="bar" aria-hidden="true"><i style="width:${100*done/pool.length}%"></i></span>
+   </button>`;
+ }).join('');
+}
+
 function strategyClose(){strategy=null;$('stPractice').classList.add('hide');$('stOptions').classList.remove('hide');}
 function strategyMsg(kind,msg){setFb('stFeedback',kind,esc(msg));ciSay(msg);}
 function strategyRender(){
@@ -3477,16 +3625,18 @@ function strategyRender(){
  else if(done)$('stPrompt').textContent='Bilan du plan';
  else $('stPrompt').textContent=s.lock?'Réponse illustrative de l’adversaire…':p.level===1?p.goals[step]:'À toi : applique le plan ('+(step+1)+'/'+p.goals.length+').';
 }
-function strategyStart(p=null){
+function strategyStart(p=null,theme='auto'){
  if(currentRoute!=='coach/strategy')go('coach/strategy');
  if(ci?.mode==='practice'&&!ci.done){if(!confirm('Quitter la position du coach en cours ? Ta séance sauvegardée reste disponible.'))return;}
  ciExit();$('ciPractice').classList.add('hide');$('ciQueue').classList.add('hide');
- const level={beginner:1,intermediate:2,advanced:3}[ciLevel()];
- p=p||C.strategyPick(ST.positions,S.strategy,$('stTheme').value||'auto',level,strategy?.p.id);
+ p=p||strategyPick(theme,strategy?.p.id);
  if(!p||!C.safeFen(Chess,p.fen)||!C.legalLine(Chess,p.fen,p.line,true))return toast('Aucune position disponible.');
- strategy={p,c:new Chess(p.fen),side:p.fen.split(' ')[1],phase:'quiz',ply:0,assisted:false,errors:0,lock:false,last:null,hint:0};
+ strategy={p,theme,c:new Chess(p.fen),side:p.fen.split(' ')[1],phase:'quiz',ply:0,assisted:false,errors:0,lock:false,last:null,hint:0};
  $('stOptions').classList.add('hide');$('stPractice').classList.remove('hide');$('stExplain').textContent='';
- strategyRender();strategyMsg('info','Observe la position et choisis le plan avant de jouer.');$('stPractice').scrollIntoView?.({block:'start'});
+ strategyRender();strategyMsg('info','Observe la position et choisis le plan avant de jouer.');
+ $('stTitle').setAttribute('tabindex','-1');
+ $('stTitle').focus?.({preventScroll:true});
+ $('stPractice').scrollIntoView?.({block:'start'});
 }
 function strategyAnswer(i){
  const s=strategy;if(!s||s.phase!=='quiz'||!Number.isInteger(i)||i<0||i>=s.p.choices.length)return;
@@ -3521,7 +3671,19 @@ function strategyFinish(s){
  const rec=S.strategy[s.p.id];
  strategyMsg(clean?'ok':'info',(clean?'Plan réussi sans aide.':'Plan travaillé avec aide ou nouvelle tentative.')+' '+(saved?'Révision conseillée : '+new Date(rec.due).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+(rec.box>=2?' · Plan consolidé.':''):'Résultat non enregistré.'));
 }
-$('stStart').onclick=()=>strategyStart();$('stNext').onclick=()=>strategyStart();$('stReplay').onclick=()=>{if(strategy)strategyStart(strategy.p);};$('stClose').onclick=strategyClose;$('stHint').onclick=strategyHint;
+$('stStats').addEventListener('click',e=>{
+ const button=e.target.closest('button[data-st-theme]');
+ if(button)strategyStart(null,button.dataset.stTheme);
+});
+$('stNext').onclick=()=>strategyStart(null,strategy?.theme);
+$('stReplay').onclick=()=>{if(strategy)strategyStart(strategy.p,strategy.theme);};
+$('stClose').onclick=()=>{
+ const previous=strategy?.theme;
+ strategyClose();
+ const button=$('stStats').querySelector('[data-st-theme="'+previous+'"]')||$('stStart');
+ button.focus();
+};
+$('stHint').onclick=strategyHint;
 $('stChoices').addEventListener('click',e=>{const b=e.target.closest('[data-st-choice]');if(b)strategyAnswer(Number(b.dataset.stChoice));});
 $('stContinue').onclick=()=>{if(strategy?.phase!=='done'||strategy.c.game_over())return;if(ana.vs||reviewBusy)return toast('Termine d’abord l’entraînement ou la revue en cours.');if(!eng.ok)return toast('Stockfish doit être disponible.');const fen=strategy.c.fen(),side=strategy.side;go('ana');vsStart(fen,side,5,'guided');};
 $('ciTrain').onclick=ciRunTraining;$('ciNext').onclick=()=>ci?.sessionKey?ciSessionResume():ciRunTraining();

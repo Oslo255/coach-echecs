@@ -126,7 +126,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <nav class="subnav" aria-label="Accueil">
     <button type="button" data-route="home">Aujourd’hui</button>
     <button type="button" data-route="home/week">Semaine</button>
-    <button type="button" data-route="home/dashboard">Détails</button>
+    <button type="button" data-route="home/dashboard">Synthèse</button>
   </nav>
   <div data-pane="home">
     <div class="daily-card" aria-labelledby="dailyTitle">
@@ -201,9 +201,16 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   </div>
   <div data-pane="home/week" hidden>
   <details class="card week-panel ui-disclosure" id="weekPanel" data-full-open><summary id="weekTitle">Ma semaine <span class="small mut" id="weekSubtitle"></span></summary>
-    <div class="week-head"><h4>Aujourd’hui</h4><button class="btn sm ghost" id="weekEdit">Modifier mes objectifs</button></div>
-    <div id="weekToday"></div>
-    <details class="week-details" open><summary>Planning des 7 jours</summary><div id="weekDays" class="week-days"></div></details>
+    <div id="weekDays" class="week-days" role="group" aria-label="Choisir un jour du planning"></div>
+    <div class="week-legend">
+      <span><i class="planned"></i>Prévu</span><span><i class="trained"></i>Activité</span><span><i class="free"></i>Repos</span>
+      <button type="button" class="text-action" id="weekEdit" aria-label="Modifier mes objectifs hebdomadaires">Modifier</button>
+    </div>
+    <div id="weekSelection">
+      <div class="week-head" role="status"><h4 id="weekDayTitle"></h4><span class="small mut" id="weekDayTime"></span></div>
+      <div id="weekToday"></div>
+    </div>
+    <details class="week-details"><summary>Planning des 7 jours</summary><div id="weekOverview"></div></details>
     <details class="week-details"><summary>Mes objectifs de la semaine</summary><p class="small mut" id="weekBasis"></p><p class="small mut">Activités enregistrées, répétitions comprises.</p><div id="weekGoals" class="week-goals"></div></details>
     <details class="week-details"><summary>Bilan de progression</summary><div id="weekReport"></div></details>
     <details class="week-details"><summary>Erreurs récurrentes et exercices ciblés</summary><div id="weekWeakness"></div></details>
@@ -243,9 +250,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <p class="tiny mut">Dès trois positions par thème, le score indique la part des positions réussies sans aide au dernier essai. Le tracé se complète après les six thèmes.</p>
     </div>
   </div>
-  <div class="card progress-overview" data-pane="progress" aria-label="Résumé de progression"><div><b id="quickElo">—</b><span>Elo tactique interne</span></div><div><b id="quickLessons">0 / 103</b><span>Leçons validées</span></div><div><b id="quickTrophies">0</b><span>Trophées</span></div><div><b id="quickStreak">0</b><span>Jours d’affilée</span></div></div>
+  <div class="progress-overview" data-pane="progress" role="group" aria-label="Résumé de progression">
+    <button type="button" data-shortcut="puz"><b id="quickElo">—</b><span>Elo tactique interne</span></button>
+    <button type="button" data-shortcut="progress/path"><b id="quickLessons">0 / 103</b><span>Leçons validées</span></button>
+    <button type="button" data-shortcut="progress/awards"><b id="quickTrophies">0</b><span>Trophées</span></button>
+    <button type="button" data-shortcut="home/week"><b id="quickStreak">0</b><span>Jours d’affilée</span></button>
+  </div>
   <div class="card stats-detail progress-panel" data-pane="progress">
-    <div class="stats-head"><h3 id="personalStatsTitle">Mon activité en détail</h3><label>Période <select id="statsPeriod"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div>
+    <div class="stats-head"><h3 id="personalStatsTitle">Mon activité</h3><select id="statsPeriod" aria-label="Période d’activité"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></div>
     <div id="personalStatsBody"></div>
   </div>
   <div class="progress-panel" data-pane="progress/games"><div class="ins progress-ins">
@@ -264,8 +276,15 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="card" id="insOpen"></div>
   </div></div>
   <div class="card trophy-panel progress-panel" data-pane="progress/awards"><h3 id="trophyTitle">Mes trophées</h3><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
-    <p class="small">Or : variante maîtrisée au niveau 5, leçon approfondie 12/12 (anciens trophées conservés) ou finale réussie sans aide. Argent : leçon terminée ou finale réussie avec aide. Un trophée acquis reste dans ta collection.</p>
+    <details class="trophy-help"><summary>Comment gagner des trophées ?</summary>
+      <p class="small mut">Une leçon terminée ou une finale réussie avec aide te rapporte un trophée d’argent. Décroche l’or avec une leçon à 12/12, une finale sans aide ou une variante au niveau 5.</p>
+      <p class="small mut">En séance tactique de cinq positions, trois réussites donnent l’argent et cinq donnent l’or. Les trophées obtenus restent dans ta collection.</p>
+    </details>
     <label class="trophy-filter">Afficher les trophées<select id="trophyFilter"><option value="all">Tous</option><option value="opening">Ouvertures</option><option value="lesson">Leçons</option><option value="final">Finales</option><option value="tactical">Tactique</option></select></label>
+    <div id="trophyEmpty" class="hide">
+      <h4 id="trophyAim"></h4><p class="small mut" id="trophyHint"></p>
+      <button type="button" class="btn sm primary-action" id="trophyGo"></button>
+    </div>
     <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
   </div>
   <div class="card reward-panel progress-panel" data-pane="progress/goals">
@@ -799,12 +818,23 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   </div>
   </div>
   <div data-pane="coach/strategy" class="card" id="stCard">
-    <h3>Stratégie du milieu de partie</h3>
+    <h3>Milieu de partie</h3>
     <p class="small mut" id="stSummary"></p>
     <div id="stOptions">
-      <label class="field">Thème<select id="stTheme"><option value="auto">Selon ma progression</option><option value="attack">Attaque et initiative</option><option value="defence">Défense et prophylaxie</option><option value="pawns">Structures de pions</option><option value="sacrifice">Sacrifices et calcul</option></select></label>
-      <button id="stStart" class="btn">Travailler un plan</button>
-      <details class="ui-disclosure"><summary>Ma maîtrise par thème</summary><div id="stStats" class="ci-list"></div><p class="tiny mut">Consolidé après deux réussites autonomes espacées, à partir de la date de révision. Les reprises immédiates ne font pas avancer la maîtrise.</p></details>
+      <div class="strategy-plan">
+        <div>
+          <span class="lbl">Conseil du coach</span>
+          <h4 id="stPlan"></h4>
+          <p class="small" id="stPlanType"></p>
+          <button id="stStart" class="btn" aria-describedby="stPlan">Commencer</button>
+        </div>
+        <div id="stDiagram" aria-hidden="true"></div>
+      </div>
+      <h4 id="stTheme">Travailler un thème</h4>
+      <div id="stStats" role="group" aria-labelledby="stTheme"></div>
+      <details class="ui-disclosure"><summary>Comment consolider un plan ?</summary>
+        <p class="small mut">Réussis la position deux fois sans aide, en attendant la date de révision entre les deux essais. Tu peux rejouer tout de suite pour t’entraîner.</p>
+      </details>
     </div>
     <div id="stPractice" class="hide">
       <div class="row"><h4 id="stTitle"></h4><button id="stClose" class="btn sm sec">Quitter</button></div>
@@ -819,7 +849,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     </div>
   </div>
   <div data-pane="coach/report" class="coach-report">
-  <details class="card ui-disclosure" id="ciDiagnosticDetails" data-full-open><summary>Mon diagnostic et mes points faibles</summary>
+  <details class="card ui-disclosure" id="ciDiagnosticDetails" data-full-open><summary>Mon diagnostic</summary>
   <div class="ci-diagnostic" id="ciDiagnostic">
     <p id="ciDiagPriority" class="small"></p>
     <p id="ciDiagEvidence" class="small mut"></p>
