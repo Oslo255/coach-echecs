@@ -11,6 +11,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#coach')
+    page.locator('#ciDiagnosticDetails > summary').click()
     assert page.locator('#ciDiagnostic').is_visible()
     assert page.locator('#ciDiagEvidence').inner_text()
     page.locator('#ciDiagnostic summary').nth(1).click()
@@ -52,7 +53,9 @@ with sync_playwright() as p:
     page.locator('#anaCoachOpen').click()
     assert page.locator('#ciPractice').is_visible()
     assert 'Position' in page.locator('#ciPositionInfo').inner_text()
-    page.locator('button[data-v=open]').last.click()
+    page.locator('#tabs [data-v=train]').click()
+    page.locator('#v-train [data-v=open]').click()
+    page.locator('#opOptions > summary').click()
     page.locator('#omStart').click()
     assert page.locator('#omPanel').is_visible()
     assert page.locator('#omBoard .sq').count()==64
@@ -62,7 +65,7 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
     page.locator('#omClose').click()
-    page.locator('#opAdvanced summary').click()
+    page.locator('#opAdvanced details').last.locator('summary').click()
     page.locator('#opStyle').select_option('solid')
     assert page.locator('#opStylePlan .ci-row').count()==3
     page.locator('button[data-v=coach]').last.click()
@@ -75,7 +78,8 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
     page.locator('#stClose').click()
-    page.locator('button[data-v=puz]').last.click()
+    page.locator('#tabs [data-v=train]').click()
+    page.locator('#v-train [data-v=puz]').click()
     page.locator('#v-puz button[data-v=end]').click()
     page.locator('#efLevel').select_option('1')
     page.locator('[data-ef-id=fin-1-mate]').click()

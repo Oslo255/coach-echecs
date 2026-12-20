@@ -16,3 +16,15 @@ output{display:block;font:600 .94rem monospace;overflow-wrap:anywhere;padding:10
 #socialStatus:not(:empty){border-radius:9px;padding:10px 12px;background:var(--surface);border:1px solid var(--line)}#socialStatus[data-error=true]{border-color:#b44}
 
 .google{display:block;width:100%;margin:12px 0;background:#fff;color:#202124;border:1px solid #747775;text-align:center;}
+
+/* V5.4 — same visual language as the training app. */
+:root{--bg:#f4f6f3;--surface:#fff;--ink:#172722;--muted:#50635a;--line:#d5ded6;--green:#285e48;--button:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#111b19;--surface:#1c2a25;--ink:#e9f2ec;--muted:#acbdb2;--line:#3a4b41;--green:#a4d6b7;--button:#152d22}}
+header h1{font-weight:750;letter-spacing:-.035em}
+.card{border-radius:16px}
+.entry-mode header{justify-content:center;padding-top:clamp(36px,12vh,110px)}
+.entry-mode main{max-width:440px}
+.entry-mode #loginPanel,.entry-mode #profileSetup{padding:clamp(20px,5vw,32px)}
+.entry-mode #loginTitle{font-size:1.6rem;letter-spacing:-.025em}
+.entry-mode #loginDescription{color:var(--muted)}
+.entry-mode .google{min-height:52px;border-radius:10px;font-size:1rem;margin:20px 0}

@@ -1,0 +1,1 @@
+Recette navigateur V5.4 : non exécutée. Le lanceur Chromium est disponible mais le navigateur binaire est absent. Aucun test visuel réel à 320/360/390/768/1280 px n’a pu être validé.

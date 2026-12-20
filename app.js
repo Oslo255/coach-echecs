@@ -524,7 +524,7 @@ function plan() { return C.plan(profile,S); }
 /* ---------- Navigation ---------- */
 let view = 'home';
 function go(v) {
-  if(!['home','open','puz','end','ana','academy','progress','coach'].includes(v))return;
+  if(!['home','train','open','puz','end','ana','academy','progress','coach','account'].includes(v))return;
   if(view==='puz'&&v!=='puz'&&tcSession)tcStop(false);
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
@@ -547,8 +547,7 @@ function go(v) {
   if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
 }
 function updateNav(v=view){
- const narrow=window.matchMedia?.('(max-width:1099px)').matches;
- const group=narrow&&(v==='academy'?'open':v==='end'?'puz':v==='ana'?'coach':null);
+ const group=['open','puz','end','ana','academy'].includes(v)?'train':null;
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':b.dataset.v===group?'location':'false'));
 }
 addEventListener('resize',()=>updateNav());
@@ -557,7 +556,11 @@ function navigate(v){go(v);focusView(v);}
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) navigate(b.dataset.v); });
 document.querySelectorAll('.section-nav').forEach(nav=>nav.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)navigate(b.dataset.v);}));
 $('homeProgress').onclick=()=>navigate('progress');
-$('progressPlan').onclick=()=>{navigate('home');$('weekPanel').open=true;$('weekPanel').scrollIntoView?.({block:'start'});$('weekEdit').focus?.({preventScroll:true});};
+$('homeTrain').onclick=()=>navigate('train');
+$('v-train').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)navigate(b.dataset.v);});
+$('portalPlay').onclick=()=>{navigate('ana');$('anaVs').click();};
+$('accountSettings').onclick=()=>openSettings();
+$('progressPlan').onclick=()=>{navigate('home');$('homeDetails').open=true;$('weekPanel').open=true;$('weekPanel').scrollIntoView?.({block:'start'});$('weekEdit').focus?.({preventScroll:true});};
 let ownFullscreen=false;
 function resetBoardSize(){
  document.documentElement.classList.remove('board-expanded');
@@ -577,7 +580,7 @@ document.querySelectorAll('.board-size-toggle').forEach(b=>{
   b.scrollIntoView?.({block:'start'});
  });
 });
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&['home','open','puz','end','ana','academy','progress','coach'].includes(v))go(v);});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&['home','train','open','puz','end','ana','academy','progress','coach','account'].includes(v))go(v);});
 $('skipContent').onclick=e=>{e.preventDefault();$('mainContent').focus?.();};
 function connectionStatus(){$('connectionStatus').classList.toggle('hide',navigator.onLine!==false);}
 addEventListener('online',connectionStatus);addEventListener('offline',connectionStatus);connectionStatus();
@@ -685,7 +688,7 @@ function renderHome() {
       <div class="row" style="margin-top:10px"><button class="btn sm sec" id="impBtn">Mettre à jour mes parties</button></div>`;
   }
   $('impBtn').onclick = () => profile?.user ? homeSync(false) : openOnb(1);
-  $('homeImport').textContent=profile?.user?'Actualiser mes parties':'Connecter Chess.com';
+  $('accountImportLabel').textContent=profile?.user?'Actualiser mes parties Chess.com':'Connecter Chess.com';
   // Ouvertures jouées
   const ops = {}; mg.forEach(g => { const k = g.on ? g.on.split(' ').slice(0, 4).join(' ') : g.eco; if (!k) return; const c = myColor(g); const key = (c === 'w' ? 'Blancs · ' : 'Noirs · ') + k; ops[key] = ops[key] || { n: 0, s: 0 }; ops[key].n++; const r2 = myRes(g); ops[key].s += r2 === 'W' ? 1 : r2 === 'D' ? .5 : 0; });
   const ol = Object.entries(ops).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
@@ -891,7 +894,7 @@ function omOverview(){
 }
 function omClose(restore=true){
  om=null;$('opMyRepDetails').classList.remove('hide');$('omPanel').classList.add('hide');$('opAdvanced').classList.remove('hide');$('opStandardLayout').classList.remove('hide');
- if(restore){openInit();$('opAdvanced').scrollIntoView?.({block:'start'});}
+ if(restore){openInit();$('opOptions').open=true;$('opAdvanced').scrollIntoView?.({block:'start'});}
 }
 function omFeedback(kind,msg){setFb('omFeedback',kind,esc(msg));}
 function omRender(){
@@ -1564,7 +1567,7 @@ function tcStop(reset=true){
 async function tcStart(mode,timed=false){
  if(!['mix','combo','review'].includes(mode))return;
  tcStop(false);++pzRequest;eng.cancel('pzAlt');const current={mode,timed:!!timed,total:5,target:Math.max(600,Math.min(3000,Math.round(S.pzElo))),seen:[],results:[],deadline:0};
- tcSession=current;pz={...pz,src:'base',th:'all',p:null};tcRender();
+ tcSession=current;$('tcMenu').open=true;pz={...pz,src:'base',th:'all',p:null};tcRender();
  await loadPuzzleDb();if(tcSession!==current||view!=='puz')return;
  current.pool=tcPool();
  if(mode==='review')current.total=Math.min(5,current.pool.filter(p=>C.tacticalDue(S,p.key,Date.now())).length);
@@ -2385,7 +2388,7 @@ function openSettings() {
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Coach échecs</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
-    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 5.3 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+    <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 5.4 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
   $('genB').onclick = e => {
     const b = e.target.closest('.opts[data-k] button'); if (!b) return;
     const k = b.parentElement.dataset.k, v = b.dataset.v; if(!Object.hasOwn(C.prefDefaults(),k))return;
@@ -2659,6 +2662,7 @@ function renderDailyProgram(weekly,now){
  const plan=C.dailyProgram(profile,S,mainElo(),hasGames,now,weekly),week=C.dailyWeekSummary(S,now);
  $('dailyTitle').textContent=plan.scheduled?'Ta séance du jour':'Jour de repos';
  $('dailyStatus').textContent=plan.scheduled?plan.completed+' / '+plan.tasks.length+' blocs terminés · '+plan.minutes+' min indicatives':'Tu peux t’entraîner librement ou changer tes jours.';
+ $('dailyDetail').classList.toggle('hide',!plan.tasks.length);
  $('dailyTasks').innerHTML=plan.tasks.map(t=>'<div class="daily-task"><div><b>'+DAILY_NAMES[t.kind]+'</b><span class="small mut">'+t.minutes+' min · '+t.done+' / '+t.target+(t.complete?' · terminé':'')+'</span></div><button class="btn sm sec" data-daily-kind="'+t.kind+'" aria-label="'+(t.complete?'Revoir ':'Commencer ')+DAILY_NAMES[t.kind]+'">'+(t.complete?'Revoir':'Commencer')+'</button></div>').join('');
  $('dailyStart').textContent=plan.next?'Commencer : '+DAILY_NAMES[plan.next.kind]:plan.scheduled?'Voir ma progression':'Ouvrir mon coach';
  $('dailyStart').onclick=()=>plan.next?dailyLaunch(plan.next.kind):navigate(plan.scheduled?'progress':'coach');
@@ -2820,7 +2824,7 @@ function ciQueueRender(){
  if(($('ciFilter').value==='all'?rows:ready).length>24)$('ciQueueSummary').textContent+=' · 24 affichées en priorité';
 }
 function ciEnter(){
- $('ciGreeting').textContent='Ton entraînement personnalisé';
+ $('ciGreeting').textContent='Travailler une position';
  const due=C.coachPracticeQueue(S).filter(x=>x.status!=='later').length,level=ciLevel();
  $('ciRecommendation').textContent='Priorité conseillée : '+C.COACH_LABELS[ciPriority()]+(due?' · '+due+' correction(s) disponible(s)':' · exercices guidés disponibles')+' · '+({beginner:'débutant',intermediate:'intermédiaire',advanced:'avancé'}[level]);
  $('ciLevel').value=PREF.coachLevel;$('ciVoice').checked=PREF.coachVoice&&ciVoiceAvailable();$('ciVoice').disabled=!ciVoiceAvailable();
@@ -3112,7 +3116,7 @@ $('ciSessionStart').onclick=ciSessionStart;$('ciSessionResume').onclick=ciSessio
 $('ciCorrect').onclick=()=>{ciQueueOpen=true;$('ciQueue').classList.remove('hide');ciQueueRender();$('ciQueue').scrollIntoView?.({block:'start'});};
 $('ciFilter').onchange=ciQueueRender;
 $('ciQueueList').addEventListener('click',e=>{const b=e.target.closest('[data-ci-row]');if(b){const r=ciRows[Number(b.dataset.ciRow)];if(r)ciStart(r.p);}});
-$('ciProgressGo').onclick=()=>{ciProfile();$('ciProfile').scrollIntoView?.({block:'start'});};
+$('ciProgressGo').onclick=()=>{ciProfile();$('ciProfileDetails').open=true;$('ciProfile').scrollIntoView?.({block:'start'});};
 $('ciImport').onclick=()=>{openPersonal();$('pzGen').click();};
 $('ciDiagAnalyze').onclick=()=>{if(reviewBusy){toast('Une revue de partie est déjà en cours.');return;}coachRefreshDetails=true;openPersonal();$('pzGen').click();};
 for(const id of ['ciDiagTopics','ciSkills'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-ci-focus]');if(b)ciFocusTheme(b.dataset.ciFocus);});
@@ -3129,7 +3133,7 @@ $('ciQuestions').addEventListener('click',e=>{const b=e.target.closest('[data-ci
 function start(snap) {
   mergeMyRep();migrateTrophies();if(C.advanceAchievements(S).events.length)saveAchievements(false);
   const v = (snap && snap.view) || location.hash.slice(1);
-  go(['home', 'open', 'puz', 'end', 'ana', 'academy', 'progress', 'coach'].includes(v) ? v : 'home');
+  go(['home', 'train', 'open', 'puz', 'end', 'ana', 'academy', 'progress', 'coach', 'account'].includes(v) ? v : 'home');
   if (!profile) openOnb(1);
   else if (profile.user && Date.now() - (S.lastSync || 0) > 3 * 36e5) homeSync(true);
 }

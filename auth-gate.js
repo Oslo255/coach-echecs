@@ -8,7 +8,7 @@ const root=document.documentElement;
 const entryKey='coach_login_entry_v1',returnKey='coach_login_return_v1';
 let started=false,checking=false;
 function goLogin(){
- try{storage?.setItem(entryKey,'1');const hash=location.hash;storage?.setItem(returnKey,/^#(home|open|puz|end|ana|academy|coach|progress)$/.test(hash)?hash:'#home');}catch{}
+ try{storage?.setItem(entryKey,'1');const hash=location.hash;storage?.setItem(returnKey,/^#(home|train|open|puz|end|ana|academy|coach|progress|account)$/.test(hash)?hash:'#home');}catch{}
  location.replace('amis.html?entry=1');
 }
 function failure(message){delete root.dataset.coachEntry;$('entryMessage').textContent=message;$('entryRetry').classList.remove('hide');}

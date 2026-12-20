@@ -15,10 +15,10 @@ if(entryMode){
  $('socialTitle').textContent="Coach d’échecs";
  $('loginTitle').textContent="Bienvenue !";
  $('loginDescription').textContent="Connecte-toi avec Google pour accéder à ton entraînement.";
- show('backHome',false);
+ show('backHome',false);document.body.classList.add('entry-mode');
 }
 function enterCoach(){
- let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home|open|puz|end|ana|academy|coach|progress)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
+ let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home|train|open|puz|end|ana|academy|coach|progress|account)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
  location.replace('./'+hash);
 }
 let busy=false,snapshot=null,local=null;

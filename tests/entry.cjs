@@ -15,6 +15,7 @@ async function simulate({session=true,profile=true,online=true,verified=false,de
 }
 test('Visiteur : redirection avant chargement app.js, route interne conservée',async()=>{
  const x=await simulate({session:false});assert.deepEqual(x.calls,['redirect:amis.html?entry=1']);assert.equal(x.store.get('coach_login_return_v1'),'#open');assert.equal(x.root.dataset.coachEntry,undefined);
+ for(const hash of ['#train','#account']){const q=await simulate({session:false,hash});assert.equal(q.store.get('coach_login_return_v1'),hash);}
  const y=await simulate({session:false,hash:'#https://evil.example'});assert.equal(y.store.get('coach_login_return_v1'),'#home');
 });
 test('Compte valide : RPC avant lancement du programme',async()=>{
