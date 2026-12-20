@@ -296,7 +296,7 @@ function validateBackup(d,Chess){
  if(state.repSel!==null&&(!isObj(state.repSel)||!Object.values(state.repSel).every(x=>text(x,100))))throw Error('répertoire invalide');
  if(state.lastDay!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(state.lastDay))throw Error('date invalide');
  if(!Array.isArray(state.mine)||!state.mine.every(p=>isObj(p)&&text(p.id,4000)&&text(p.src,4000)&&number(p.rating,0,10000)&&text(p.fen,200)&&safeFen(Chess,p.fen)&&legalLine(Chess,p.fen,p.moves,true)&&(p.coachPriority===undefined||number(p.coachPriority,0,100))&&(p.coachPhase===undefined||['op','mid','end'].includes(p.coachPhase))&&(p.coachEvidence===undefined||(isObj(p.coachEvidence)&&validUci(p.coachEvidence.played)&&validUci(p.coachEvidence.best)&&p.coachEvidence.best===p.moves[0]&&legalLine(Chess,p.fen,[p.coachEvidence.played],true)&&number(p.coachEvidence.before,0,100)&&number(p.coachEvidence.after,0,100)&&p.coachEvidence.after<=p.coachEvidence.before&&Number.isInteger(p.coachEvidence.ply)&&number(p.coachEvidence.ply,1,1500)))&&(!p.th||(Array.isArray(p.th)&&p.th.every(t=>text(t,100))))))throw Error('exercices invalides');
- if(state.myRep!==undefined&&(!isObj(state.myRep)||Object.entries(state.myRep).some(([k,r])=>!['w','be4','bd4'].includes(k)||!isObj(r)||!text(r.name,200)||r.side!==(k==='w'?'w':'b')||!number(r.n)||!Array.isArray(r.lines)||!r.lines.length||!r.lines.every(l=>Array.isArray(l)&&text(l[0],400)&&text(l[1],4000)&&legalLine(Chess,START,l[1].split(' ')))||!Array.isArray(r.fixes)||!r.fixes.every(f=>isObj(f)&&number(f.mv)&&number(f.loss)&&text(f.played,40)&&text(f.best,40)&&['w','b'].includes(f.side)))))throw Error('répertoire personnel invalide');
+ if(state.myRep!==undefined&&(!isObj(state.myRep)||Object.entries(state.myRep).some(([k,r])=>!['w','be4','bd4'].includes(k)||!isObj(r)||!text(r.name,200)||r.side!==(k==='w'?'w':'b')||!number(r.n)||!Array.isArray(r.lines)||!r.lines.length||!r.lines.every(l=>Array.isArray(l)&&text(l[0],400)&&text(l[1],4000)&&legalLine(Chess,START,l[1].split(' ')))||!validDepthLines(Chess,r)||!Array.isArray(r.fixes)||!r.fixes.every(f=>isObj(f)&&number(f.mv)&&number(f.loss)&&text(f.played,40)&&text(f.best,40)&&['w','b'].includes(f.side)))))throw Error('répertoire personnel invalide');
  if(state.th!==undefined&&(!isObj(state.th)||!Object.values(state.th).every(x=>isObj(x)&&number(x.n)&&number(x.ok,0,x.n))))throw Error('thèmes invalides');
  if(state.phase!==undefined&&(!isObj(state.phase)||!['op','mid','end'].every(k=>isObj(state.phase[k])&&number(state.phase[k].n)&&number(state.phase[k].e,0,state.phase[k].n))))throw Error('phases invalides');
  if(state.ccStats!==undefined&&(!isObj(state.ccStats)||!Object.entries(state.ccStats).every(([k,v])=>['rapid','blitz','bullet','daily'].includes(k)&&number(v,0,5000))))throw Error('Elo invalide');
@@ -719,7 +719,7 @@ function openingSearch(reps,group,selected,scope,filter,query,progress={},now=Da
 }
 function openingBranches(lines,prefix){
  const map=new Map();
- lines.forEach((line,i)=>{const moves=line[1].split(' ');if(moves.length<=prefix.length||!prefix.every((m,j)=>moves[j]===m))return;const san=moves[prefix.length];if(!map.has(san))map.set(san,{san,indices:[]});map.get(san).indices.push(i);});
+ lines.forEach((line,i)=>{const moves=Array.isArray(line[1])?line[1]:line[1].split(' ');if(moves.length<=prefix.length||!prefix.every((m,j)=>moves[j]===m))return;const san=moves[prefix.length];if(!map.has(san))map.set(san,{san,indices:[]});map.get(san).indices.push(i);});
  return [...map.values()];
 }
 function openingPosition(Chess,moves,ply){
@@ -728,29 +728,57 @@ function openingPosition(Chess,moves,ply){
  return {c,last};
 }
 // V5.1 : profondeur pédagogique en coups du joueur, indépendante de la maîtrise historique.
-const openingDepthTargets=[0,5,8,12,15,18,22,26,30];
+const openingDepthTargets=[0,5,8,12,15,18,22,26,30,35,40,50];
 function recommendedOpeningDepth(elo){
- return !number(elo,100,5000)?8:elo<800?5:elo<1200?8:elo<1600?12:elo<1800?15:elo<2000?18:elo<2200?22:elo<2400?26:30;
+ return !number(elo,100,5000)?12:elo<800?8:elo<1200?12:elo<1600?15:elo<1800?18:elo<2000?22:elo<2200?26:elo<2400?30:35;
 }
 function validOpeningDepth(s){
  return isObj(s)&&openingDepthTargets.includes(s.target)&&isObj(s.records)&&Object.keys(s.records).length<=3000&&Object.entries(s.records).every(([k,r])=>/^d:[0-9a-f]{16}$/.test(k)&&isObj(r)&&['n','clean','due'].every(x=>Number.isSafeInteger(r[x])&&number(r[x],0,x==='due'?8.64e15:1e6))&&r.n>0&&r.clean<=r.n);
 }
+function validDepthLines(Chess,r){
+ if(r.depthLines===undefined)return true;
+ return isObj(r.depthLines)&&Object.entries(r.depthLines).every(([i,e])=>{
+  if(!/^(0|[1-9]\d*)$/.test(i)||!isObj(e)||typeof e.base!=='string'||e.base!==r.lines[i]?.[1]||!text(e.extension,1000)||!number(e.minDepth,13,100))return false;
+  const moves=(e.base+' '+e.extension).split(' ');
+  return moves.length<=2*Math.max(...openingDepthTargets)&&legalLine(Chess,START,moves);
+ });
+}
+const openingMaxPly=(side,wanted)=>2*wanted-(side==='w'?1:0);
+// Conserver toutes les réponses du répertoire avant de calculer la suite.
+async function extendPersonalOpening(Chess,base,side,prior,wanted,analyze){
+ const moves=base.split(' '),limit=openingMaxPly(side,wanted);
+ const extension=prior?.base===base&&prior.minDepth>=13?prior.extension.split(' '):[];
+ const history=moves.concat(extension),pos=openingPosition(Chess,history,history.length);
+ if(!pos||!wanted||!openingDepthTargets.includes(wanted))return null;
+ const {c}=pos;
+ const uci=c.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||''));
+ while(uci.length<limit&&!c.game_over()){
+  const result=await analyze(c.fen(),uci.join(' ')),line=result?.lines?.[0];
+  if(!line||!(line.d>=13)||!line.pv?.length||line.pv[0]!==result.best)return null;
+  for(const u of line.pv){
+   const m=validUci(u)&&c.move(uciObj(u));
+   if(!m)return null;
+   uci.push(u);extension.push(m.san);
+   if(uci.length>=limit||c.game_over())break;
+  }
+ }
+ return {base,extension:extension.join(' '),minDepth:13};
+}
 function openingDepthPlan(Chess,rep,line,side,extension,elo,target=0){
  if(!openingGroup(rep)||!Array.isArray(line)||typeof line[1]!=='string'||!['w','b'].includes(side))return null;
  const base=line[1].split(' '),wanted=openingDepthTargets.includes(target)&&target?target:recommendedOpeningDepth(elo);
- let moves=base.slice(),extended=false;
- if(extension?.base===line[1]&&typeof extension.extension==='string'&&number(extension.minDepth,13,100)){
-  const all=base.concat(extension.extension.split(' ').filter(Boolean));
-  if(legalLine(Chess,START,all)){moves=all;extended=moves.length>base.length;}
+ const maxPly=openingMaxPly(side,wanted);
+ let moves=base.slice(0,maxPly);
+ if(maxPly>base.length&&extension?.base===line[1]&&typeof extension.extension==='string'&&number(extension.minDepth,13,100)){
+  const all=base.concat(extension.extension.split(' ').filter(Boolean)).slice(0,maxPly);
+  if(legalLine(Chess,START,all))moves=all;
  }
- if(!legalLine(Chess,START,moves))return null;
+ if(moves.length<=base.length&&!legalLine(Chess,START,moves))return null;
  // Stop immediately after the player's final move; don't count the reply as a personal move.
- const maxPly=wanted*2-(side==='w'?1:0);
- moves=moves.slice(0,maxPly);
  while(moves.length&&((moves.length-1)%2!==(side==='w'?0:1)))moves.pop();
  if(!moves.length)return null;
  const actual=Math.ceil(moves.length/2),baseOwn=base.filter((_,i)=>i%2===(side==='w'?0:1)).length;
- return {moves,wanted,actual,baseLength:base.length,baseOwn,extended:extended&&moves.length>base.length,key:'d:'+rewardId(rep+'|'+line[1]+'|'+moves.join(' '))};
+ return {moves,wanted,actual,baseLength:base.length,baseOwn,extended:moves.length>base.length,key:'d:'+rewardId(rep+'|'+line[1]+'|'+moves.join(' '))};
 }
 function recordOpeningDepth(state,key,clean,now=Date.now()){
  if(!validOpeningDepth(state.openingDepth)||!/^d:[0-9a-f]{16}$/.test(key)||typeof clean!=='boolean'||!Number.isSafeInteger(now)||!number(now,0,8.63e15))return false;
@@ -785,7 +813,11 @@ function recordOpeningMixed(state,rep,clean,keys){
  return true;
 }
 function openingMoveLesson(Chess,fen,san){
- const c=new Chess(fen),m=c.move(san);if(!m)return null;
+ const c=new Chess(fen);
+ return openingPlayedLesson(c,c.move(san));
+}
+function openingPlayedLesson(c,m){
+ if(!m)return null;
  const names=COACH_PIECES,parts=[];
  if(m.flags.includes('k')||m.flags.includes('q'))parts.push('Le roi se déplace vers une aile et la tour se rapproche du centre. Vérifie la sécurité de la nouvelle position.');
  else if(m.piece==='p')parts.push(['d4','e4','d5','e5'].includes(m.to)?'Le pion occupe une case centrale.':'Le déplacement modifie la structure de pions et les cases contrôlées.');
@@ -1187,5 +1219,5 @@ function activityCalendar(state,span,now=new Date()){
 }
 
 
-return {START,nextActivity,dueOpenings,trainingSteps,activityCalendar,defaults,openingDepthTargets,recommendedOpeningDepth,validOpeningDepth,openingDepthPlan,recordOpeningDepth,validDailyActivity,recordDailyActivity,dailyCounts,dailyProgram,dailyWeekSummary,openingLabDefaults,openingLabKey,validOpeningLab,openingLabNodes,openingLabQueue,recordOpeningLab,recordOpeningLabExam,openingGameCorrections,tacticalDefaults,validTactical,tacticalWeak,tacticalDue,tacticalPick,tacticalTarget,recordTactical,recordTacticalSession,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingTransition,openingStylePlan,validFinalCourse,recordFinalLesson,recordFinalExam,finalExamPlan,finalObjective,validStrategy,recordStrategy,strategyPick,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
+return {START,nextActivity,dueOpenings,trainingSteps,activityCalendar,defaults,openingDepthTargets,extendPersonalOpening,recommendedOpeningDepth,validOpeningDepth,openingDepthPlan,recordOpeningDepth,validDailyActivity,recordDailyActivity,dailyCounts,dailyProgram,dailyWeekSummary,openingLabDefaults,openingLabKey,validOpeningLab,openingLabNodes,openingLabQueue,recordOpeningLab,recordOpeningLabExam,openingGameCorrections,tacticalDefaults,validTactical,tacticalWeak,tacticalDue,tacticalPick,tacticalTarget,recordTactical,recordTacticalSession,safeFen,safeEngineOptions,safeGameId,importedGameId,coachGoalDefaults,validCoachGoals,coachGoals,weeklyCoachReport,recurringWeaknesses,weeklyCoachPlan,coachOpeningRecommendations,coachPositionId,coachPracticeKey,validCoachPractice,recordCoachPractice,coachPracticeProfile,coachPracticeQueue,validCoachSession,coachSessionPlan,coachSessionResult,coachSessionSummary,validCoachGameDiagnosis,coachGameDiagnosis,validCoachPracticeLog,coachPersonalDiagnosis,coachWeeklyPractice,coachMilestone,comparableCoachScore,coachEngineLine,COACH_LABELS,trainingOutcome,recordTraining,validTraining,recordLesson,recordDeepLesson,validAcademyDeep,validAcademyPath,validAcademyExams,recordAcademyExam,validTrophies,unlockTrophy,trophyFor,trophySummary,personalQueue,coachTrend,rewardDefaults,recordReward,rewardSummary,trainingRank,achievementDefaults,validAchievements,achievementSummary,advanceAchievements,prefDefaults,validPref,dashboardOrder,personalStats,userKey,result,streak,legalLine,validGame,validateBackup,createStore,plan,reviewSchedule,validUci,uciObj,evalIndex,phaseOf,analyseMoves,openingPrefixes,moveBadgeKind,coachMoveFacts,coachHabits,coachReviewFocus,reviewSummary,coachInsights,openingGroup,openingKeys,openingMastery,openingSearch,openingBranches,openingPosition,validOpeningMixed,openingMixedBranches,openingMixedReply,recordOpeningMixed,openingMoveLesson,openingPlayedLesson,openingTransition,openingStylePlan,validFinalCourse,recordFinalLesson,recordFinalExam,finalExamPlan,finalObjective,validStrategy,recordStrategy,strategyPick,asBackup,backupEntries,deviceBackup,activateLocal,restoreLocal};
 });

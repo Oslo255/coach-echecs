@@ -509,7 +509,7 @@ nav.tabs svg { width:22px; height:22px; stroke-width:1.75; }
   --board-max:min(96vw,max(245px,calc(100dvh - 211px)),800px);
   --nav-bottom:0px;
 }
-:root.board-expanded :is(.top,#tabs,.section-nav,.subnav,.sect-h,.analysis-start,#tcMenu:not(:has(#tcActive:not(.hide))),#pzFilters,#pzPersonal,#opOptions,#opLibrary,#opSeg,#openingTools,#opBoardArea > .card:first-child,#efHome,#egList) { display:none!important; }
+:root.board-expanded :is(.top,#tabs,.section-nav,.subnav,.sect-h,.analysis-start,#tcMenu:not(:has(#tcActive:not(.hide))),#pzFilters,#pzPersonal,#opOptions,.op-settings,#opLibrary,#opSeg,#openingTools,#opBoardArea > .card:first-child,#efHome,#egList) { display:none!important; }
 :root.board-expanded #mainContent { margin:0 auto; max-width:900px; padding:var(--safe-t) 10px calc(18px + var(--safe-b)); }
 :root.board-expanded #mainContent .view:not(.hide) { margin:0 auto; max-width:100%; }
 :root.board-expanded #mainContent .play { gap:16px; margin:0!important; }
@@ -799,4 +799,13 @@ nav.tabs svg { width:22px; height:22px; stroke-width:1.75; }
   :root.large-text .strategy-plan { grid-template-columns:1fr; }
   :root.large-text #stDiagram { max-width:170px; width:100%; justify-self:center; }
   :root.large-text #stStats { grid-template-columns:1fr; }
+}
+
+.op-settings { grid-column:1/-1; min-width:0; }
+.op-settings .lbl { margin-top:0; }
+#opDepthStage { margin:8px 0 0; }
+@media (min-width:660px) {
+  #opModes { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #opDepthPanel:not(.hide) { display:grid; grid-template-columns:minmax(245px,32%) 1fr; align-items:center; gap:18px; }
+  #opDepthInfo { margin:0; }
 }

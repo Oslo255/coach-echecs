@@ -1,5 +1,7 @@
 const fs=require('fs'),vm=require('vm'),{spawn}=require('child_process'),{Chess}=require(process.cwd()+'/chess.js');
 const {REP:R,OPENING_DEPTH_LINES:previous}=vm.runInNewContext(fs.readFileSync('data.js','utf8')+';({REP,OPENING_DEPTH_LINES})');
+// Le plafond est exprimé en coups du joueur, soit deux demi-coups par tour complet.
+const maxPlies=2*Math.max(...require(process.cwd()+'/core.js').openingDepthTargets);
 let jobs=Object.entries(R).flatMap(([rep,r])=>r.lines.map((l,i)=>({rep,i,l}))),done=0;const rows={};
 function engine(){
  const p=spawn(process.execPath,['stockfish-18-lite-single.js'],{stdio:['pipe','pipe','inherit']});
@@ -11,9 +13,9 @@ async function run(){let e=engine();try{await e.init();while(jobs.length){
  let {rep,i,l}=jobs.shift(),c=new Chess();for(let san of l[1].split(' '))if(!c.move(san))throw Error(rep+i+san);
  const prior=previous[rep]?.[i];if(prior?.base!==l[1])throw Error('Préfixe incompatible '+rep+i);
  let extension=prior.extension.split(' ').filter(Boolean),depths=[prior.minDepth];for(const san of extension)if(c.game_over()||!c.move(san))throw Error('Ancienne suite illégale '+rep+i);
- while(c.history().length<60&&!c.game_over()){
+ while(c.history().length<maxPlies&&!c.game_over()){
   const {pv,depth}=await e.pv(c);if(depth<15)throw Error('depth '+depth);
-  let before=extension.length;for(let u of pv){if(c.history().length>=60||c.game_over())break;let m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)throw Error('illegal '+u);extension.push(m.san)}
+  let before=extension.length;for(let u of pv){if(c.history().length>=maxPlies||c.game_over())break;let m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)throw Error('illegal '+u);extension.push(m.san)}
   if(extension.length===before)throw Error('empty PV '+rep+i);
   depths.push(depth);
  }

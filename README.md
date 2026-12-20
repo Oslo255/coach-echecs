@@ -32,6 +32,16 @@ Dans **Accueil → Semaine**, sélectionne un jour pour consulter son programme 
 
 **Profil → Changer d’appareil** permet d’exporter le profil actif et de prévisualiser une sauvegarde avant de la restaurer. La [copie en ligne facultative](supabase/README.md#sauvegarde-privée-facultative) nécessite une migration Supabase. Dans **Amis**, le classement s’appuie sur les bilans que les amis acceptés choisissent de partager.
 
+## Régler la profondeur des ouvertures
+
+Dans **Pratique → Ouvertures**, choisis **Entraînement** ou **Explorer**, règle **Profondeur d’apprentissage**, puis ouvre une variante. Seuls tes coups comptent. Par exemple, pour travailler 30 coups avec les Blancs, tu joues 30 fois et les Noirs répondent 29 fois. Avec les Noirs, tu joues aussi la réponse au 30ᵉ coup des Blancs.
+
+Le réglage automatique propose entre 8 et 35 coups selon ton Elo, ou 12 si ton Elo est inconnu. Tu peux choisir de 5 à 50 coups. Modifier la profondeur relance l’entraînement. Dans l’arbre, tu gardes ta position si elle se trouve encore dans la suite choisie.
+
+Les 84 variantes du catalogue vont jusqu’au 50ᵉ coup. Au-delà de la ligne d’origine, les coups proposés par Stockfish illustrent une suite possible, parfois jusque dans le milieu de partie ou en finale. **Ligne d’origine** et **Examen** gardent les coups et la progression du répertoire initial.
+
+Pour une variante issue de tes parties, Stockfish calcule la suite sur ton appareil et la conserve avec ton répertoire. Une fin de partie peut écourter la suite. En cas d’indisponibilité du moteur, tu peux jouer les coups déjà disponibles et utiliser **Relancer le calcul** pour atteindre ton objectif.
+
 ## Fonctionnalités
 
 Application web (installable sur téléphone) pour progresser aux échecs :

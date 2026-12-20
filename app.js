@@ -575,7 +575,7 @@ function go(route, restore=false) {
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
   if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
-  if(view==='open'&&v!=='open'){if(om)omClose(false);if(['exam','depth'].includes(opMode)&&!op.finished)resetOpening();}
+  if(view==='open'&&v!=='open'){if(om)omClose(false);if(op.loading||(['exam','depth'].includes(opMode)&&!op.finished))resetOpening();}
   if(view!==v)resetBoardSize();
   view = v;
   document.documentElement.dataset.view=v;
@@ -1143,7 +1143,7 @@ function renderMyRepCard(r) {
 
 let opMode='depth', opScope='current', opFilter='all', opQuery='';
 let op = { k: 'w', line: null, ply: 0, c: null, helped: false, errs: 0 };
-const opBoard = new Board($('opBoard'), { color: () => REP[curRep()].side, canMove: () => opMode!=='explore' && op.line && !op.finished && op.ply < op.moves.length && op.c.turn() === REP[op.rep].side, onMove: m => opMove(m) });
+const opBoard = new Board($('opBoard'), { color: () => REP[curRep()].side, canMove: () => !op.loading && opMode!=='explore' && op.line && !op.finished && op.ply < op.moves.length && op.c.turn() === REP[op.rep].side, onMove: m => opMove(m) });
 // V4.5 : un entraînement de répertoire distinct, sans spoiler ni modification des acquis.
 let om=null,opStyleRows=[];
 const omBoard=new Board($('omBoard'),{color:()=>om?.side,canMove:()=>view==='open'&&!!om&&!om.done&&!om.lock&&om.c.turn()===om.side,onMove:omMove});
@@ -1167,7 +1167,7 @@ function omRender(){
 }
 function omStart(rep=curRep()){
  const r=REP[rep];if(!r||!C.openingGroup(rep))return;
- if(op.line&&!op.finished&&opMode!=='explore')resetOpening();
+ if(op.loading||(op.line&&!op.finished&&opMode!=='explore'))resetOpening();
  const lines=r.lines.filter(l=>C.legalLine(Chess,C.START,l[1].split(' '))&&l[1].split(' ').some((_,j)=>j%2===(r.side==='w'?0:1)));
  if(!lines.length){toast('Aucune ligne jouable pour ce répertoire.');return;}
  om={rep,side:r.side,lines,c:new Chess(),prefix:[],keys:[],hints:0,helped:false,errors:0,lock:false,done:false,moves:0,last:null};
@@ -1238,24 +1238,58 @@ function curRep() { const ch = chooseRep().sel; S.repSel = S.repSel || {}; const
 const repKey = (r, i) => r + ':' + (REP[r] && REP[r].lines[i] ? REP[r].lines[i][1] : i);
 const box = (r, i) => S.rep[repKey(r, i)]?.b || 0;
 const opDepthCache=new Map();
+function usesOpeningDepth(){return opMode==='depth'||opMode==='explore';}
+$('opDepthTarget').innerHTML=C.openingDepthTargets.map(n=>`<option value="${n}">${n?n+' coups personnels':'Automatique selon mon Elo'}</option>`).join('');
 function opDepthWanted(){return S.openingDepth?.target||C.recommendedOpeningDepth(mainElo());}
 function opDepthPlan(rep,i,wanted=opDepthWanted()){
  const R=REP[rep],line=R?.lines[i];if(!line)return null;
- const ext=OPENING_DEPTH_LINES[rep]?.[i],key=rep+'|'+i+'|'+wanted+'|'+line[1];
+ const ext=OPENING_DEPTH_LINES[rep]?.[i]||R.depthLines?.[i];
+ const key=rep+'|'+i+'|'+wanted+'|'+line[1]+'|'+(R.depthLines?.[i]?.extension||'');
  if(opDepthCache.has(key))return opDepthCache.get(key);
  const d=C.openingDepthPlan(Chess,rep,line,R.side,ext,null,wanted);
  if(opDepthCache.size>=600)opDepthCache.clear();
  opDepthCache.set(key,d);return d;
 }
+function opExploreLines(){
+ return REP[op.rep].lines.map((l,i)=>[l[0],opDepthPlan(op.rep,i,op.depth.wanted)?.moves||[]]);
+}
 function opDepthRender(){
- const visible=opMode==='depth';$('opDepthPanel').classList.toggle('hide',!visible);if(!visible)return;
- const elo=mainElo(),target=S.openingDepth?.target||0,wanted=target||C.recommendedOpeningDepth(elo);
+ const visible=usesOpeningDepth(),stage=$('opDepthStage'),d=op.depth;
+ $('opDepthPanel').classList.toggle('hide',!visible);
+ stage.classList.toggle('hide',!visible||!d);
+ $('opDepthRetry').classList.toggle('hide',!visible||!op.depthFailed);
+ if(!visible)return;
+ const target=S.openingDepth?.target||0;
  $('opDepthTarget').value=String(target);
- $('opDepthInfo').textContent=(target?'Choix manuel : ':elo?'Elo Chess.com '+elo+' : ':'Elo inconnu : ')+wanted+' coups à jouer par toi. Les suites au-delà du catalogue sont des exemples calculés par Stockfish, pas de la théorie forcée ; elles peuvent atteindre le milieu de partie.';
- const d=op.depth;
- if(!d){$('opDepthStage').textContent='Choisis une variante. Première répétition guidée, puis essaie sans aide.';return;}
- const rec=S.openingDepth?.records[d.key],played=op.c.history({verbose:true}).filter(m=>m.color===REP[op.rep].side).length;
- $('opDepthStage').textContent=played+' / '+d.actual+' coups personnels'+(d.actual<d.wanted?' (ligne disponible plus courte)':'')+' · '+(op.ply>=d.baseLength&&d.extended?'Suite illustrative Stockfish':'Répertoire d’origine')+' · '+(rec?rec.clean+' / '+rec.n+' répétitions sans aide':'À découvrir');
+ $('opDepthInfo').textContent=(target?'':('Objectif automatique de '+opDepthWanted()+' coups. '))+'Seuls tes coups comptent. Stockfish propose la suite après la ligne d’origine.';
+ if(!d)return;
+ if(op.loading){stage.textContent='Stockfish prépare la suite jusqu’à ton '+d.wanted+'ᵉ coup…';return;}
+ const rec=S.openingDepth.records[d.key],played=REP[op.rep].side==='w'?Math.ceil(op.ply/2):Math.floor(op.ply/2);
+ const short=op.depthFailed?' · Calcul indisponible, ligne limitée à '+d.actual+' coups':d.actual<d.wanted?' · Fin de partie avant le '+d.wanted+'ᵉ coup':'';
+ const source=op.ply>=d.baseLength&&d.extended?'Suite illustrative Stockfish':'Répertoire d’origine';
+ stage.textContent=played+' / '+d.actual+' coups personnels · '+source+short+(opMode==='explore'?'':rec?' · '+rec.clean+' / '+rec.n+' sans aide':' · Découverte guidée');
+}
+async function opExtendLine(session,R){
+ const i=session.idx,base=session.line[1],state=S;
+ const current=()=>op===session&&S===state&&REP[session.rep]===R&&view==='open';
+ let result;
+ try{
+  result=await C.extendPersonalOpening(Chess,base,R.side,R.depthLines?.[i],session.depth.wanted,async(fen,history)=>{
+   const reply=await eng.run(fen,{depth:13,key:'opDepth',position:'position fen '+START+' moves '+history});
+   return current()?reply:null;
+  });
+ }catch(error){console.warn('Calcul de la suite interrompu',error);}
+ if(!current())return false;
+ session.loading=false;
+ if(!result){session.depthFailed=true;return true;}
+ if(result.extension){
+  R.depthLines={...R.depthLines,[i]:{base,extension:result.extension,minDepth:result.minDepth}};
+  if(!save())toast('Suite disponible pour cette séance uniquement.');
+  session.depth=opDepthPlan(session.rep,i,session.depth.wanted);
+  session.moves=session.depth.moves;
+  session.learn=opMode==='depth'&&!S.openingDepth.records[session.depth.key];
+ }
+ return true;
 }
 function opOpeningBadge(){return op.depth&&op.ply>op.depth.baseLength?'unknown':op.rep.startsWith('my_')?'repertoire':'book';}
 function opResults(){return C.openingSearch(REP,op.k,curRep(),opScope,opFilter,opQuery,S.rep);}
@@ -1265,36 +1299,38 @@ function renderOpList(){
   $('dueOpening').textContent='Réviser · '+reviews.length;
   $('dueOpening').onclick=()=>startOpeningReview(reviews[0]);
   const r=curRep(), R=REP[r], results=opResults(), due=C.dueOpenings(REP,{current:r},S.rep).length;
-  const mastery=C.openingMastery(R.lines,r,S.rep),wanted=opMode==='depth'?opDepthWanted():0;
+  const mastery=C.openingMastery(R.lines,r,S.rep),wanted=usesOpeningDepth()?opDepthWanted():0;
   $('opMastery').innerHTML=`<b>${mastery.percent}% de progression des révisions</b><div class="bar" role="progressbar" aria-label="Progression des révisions" aria-valuenow="${mastery.percent}" aria-valuemin="0" aria-valuemax="100"><i style="width:${mastery.percent}%"></i></div><div class="small mut">${mastery.mastered}/${mastery.total} maîtrisées · ${mastery.examined}/${mastery.total} examens réussis (lignes d’origine)</div>`;
   $('opFilterSummary').textContent=opScope!=='current'||opFilter!=='all'?'Filtres et maîtrise · filtres actifs':'Filtres et maîtrise';
   $('opDue').textContent=due+' à réviser dans ce répertoire';
   $('opCount').textContent=results.length+' variante'+(results.length===1?'':'s');
   $('opLines').innerHTML=results.length?results.map(x=>{
     const R2=REP[x.rep], l=R2.lines[x.i], active=op.line&&op.rep===x.rep&&op.idx===x.i;
-    const depth=opMode==='depth'?opDepthPlan(x.rep,x.i,wanted):null,drec=depth&&S.openingDepth.records[depth.key];
-    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.due?'À réviser':x.level===0?'À découvrir':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · 🎓 Examen réussi':''}${depth?' · '+depth.actual+' coups personnels · '+(drec?drec.clean+'/'+drec.n+' sans aide':'niveau à découvrir'):''}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
+    const depth=wanted?opDepthPlan(x.rep,x.i,wanted):null,drec=depth&&S.openingDepth.records[depth.key];
+    const pending=depth&&depth.actual<wanted&&x.rep.startsWith('my_')&&(!active||op.loading);
+    const depthText=!depth?'':pending?' · Objectif de '+wanted+' coups avec Stockfish':' · '+depth.actual+' coups personnels'+(drec?' · '+drec.clean+'/'+drec.n+' sans aide':'');
+    return `<button class="ln" data-rep="${esc(x.rep)}" data-i="${x.i}" aria-current="${!!active}"><span class="nm">${esc(l[0])}${trophyBadge("opening",repKey(x.rep,x.i))}<span class="sb">${opScope!=='current'?esc(R2.name)+' · ':''}${opMode==='exam'?'':esc(l[1].split(' ').slice(0,6).join(' '))+'… · '}${x.due?'À réviser':x.level===0?'À découvrir':x.level===5?'Maîtrisée':'En cours'} · ${x.level*20}%${x.examined?' · 🎓 Examen réussi':''}${depthText}</span></span><span class="pips" aria-label="maîtrise ${x.level} sur 5">${[0,1,2,3,4].map(k=>`<i class="${k<x.level?'on':''}"></i>`).join('')}</span></button>`;
   }).join(''):'<p class="small mut">Aucune variante ne correspond. Essaie un autre filtre ou élargis la recherche.</p>';
   const n=results.findIndex(x=>op.line&&x.rep===op.rep&&x.i===op.idx);
   $('opPrevLine').disabled=n<=0;
   $('opNextLine').disabled=n>=results.length-1||!results.length;
 }
 function resetOpening(k=op.k){
+  if(op.loading)eng.cancel('opDepth');
   if(om)omClose(false);
   op={k,line:null,ply:0,c:null,helped:false,errs:0};
   opBoard.setChess(new Chess()); $('opMoves').innerHTML='';
   setFb('opFb','info','Choisis une variante dans la liste ou commence une révision.');
 }
-function opGuideRender(){
+function opGuideRender(last){
  const visible=!!op.line&&opMode!=='exam';
  $('opGuide').classList.toggle('hide',!visible);
  if(!visible){$('opGuideContent').innerHTML='';return;}
- const guide=OPENING_GUIDES[op.rep],trap=OPENING_TRAPS[op.rep],hist=op.c.history({verbose:true}),last=hist.at(-1);
+ const guide=OPENING_GUIDES[op.rep],trap=OPENING_TRAPS[op.rep];
  const objective=guide?.goal||"Comprendre la position obtenue dans ton répertoire personnel.";
  const plan=guide?.plans[op.idx]||"Repère les cases centrales, les pièces à développer et les ruptures de pions possibles ; utilise l’analyse pour vérifier tes idées.";
  const risk=guide?.risk||"Une ligne issue de tes parties n'est pas forcément le meilleur choix : vérifie les menaces adverses.";
- const previous=last?C.openingPosition(Chess,op.c.history(),op.c.history().length-1):null;
- const fact=previous?C.openingMoveLesson(Chess,previous.c.fen(),last.san)?.text||'Observe la position après ce coup.':'Observe le centre et la position des pièces avant de commencer.';
+ const fact=last?.text||'Observe le centre et la position des pièces avant de commencer.';
  const end=op.ply===op.moves.length?C.openingTransition(Chess,op.c.fen(),REP[op.rep].side):null;
  $('opGuideContent').innerHTML=`<dl><dt>Objectif</dt><dd>${esc(objective)}</dd><dt>Plan de cette variante</dt><dd>${esc(plan)}</dd><dt>Point de vigilance</dt><dd>${esc(risk)}</dd><dt>${last?'Après '+esc(last.san):'Position de départ'}</dt><dd>${esc(fact)}</dd></dl><p class="small mut">Plans indicatifs : adapte-les à la réponse adverse.</p>${trap?`<details class="opening-trap"><summary>Piège illustratif : ${esc(trap.name)}</summary><p>${esc(trap.tip)}</p><p class="small mut">${esc(trap.moves)}</p><p class="small mut">Exemple distinct de la variante étudiée, non forcé.</p></details>`:""}`;
  if(end)$('opGuideContent').innerHTML+='<h4>Transition vers le milieu de partie</h4><p class="small mut">'+esc('Pions centraux : '+(end.centres.join(', ')||'aucun')+' · colonnes ouvertes : '+(end.open.join(', ')||'aucune'))+'</p><ul>'+end.advice.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul>';
@@ -1302,20 +1338,21 @@ function opGuideRender(){
 function opControls(){
   const explore=opMode==='explore',exam=opMode==='exam';
   $('opTrainCtrl').classList.toggle('hide',explore);$('opExploreCtrl').classList.toggle('hide',!explore);
-  $('opBranchesBox').classList.toggle('hide',!explore||!op.line);
+  $('opBranchesBox').classList.toggle('hide',!explore||!op.line||!!op.loading);
   document.querySelectorAll('#opModes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===opMode)));
   $('opLineName').textContent=op.line?op.line[0]:'Choisis une variante';
-  $('opProgress').textContent=op.line?op.ply+' / '+op.moves.length+' demi-coups':'';
-  $('opFirst').disabled=$('opPrev').disabled=!op.line||op.ply===0;
-  $('opForward').disabled=$('opLast').disabled=!op.line||op.ply>=op.moves?.length;
-  $('opAnalyse').disabled=!op.line;
-  $('opRestart').disabled=!op.line;
+  $('opProgress').textContent=op.line&&opMode!=='depth'&&!op.loading?op.ply+' / '+op.moves.length+' demi-coups':'';
+  $('opFirst').disabled=$('opPrev').disabled=!op.line||!!op.loading||op.ply===0;
+  $('opForward').disabled=$('opLast').disabled=!op.line||!!op.loading||op.ply>=op.moves?.length;
+  $('opAnalyse').disabled=!op.line||!!op.loading;
+  $('opRestart').disabled=!op.line||!!op.loading;
   $('opRestart').textContent=exam?'Recommencer l’examen':'Rejouer';
   $('opNext').textContent=exam?'Variante suivante':opMode==='depth'?'Prochaine variante adaptée':'Révision suivante';
   $('opExamScore').textContent=exam&&op.line?('Coups personnels corrects : '+op.examHits+' / '+op.examTotal+' · '+(op.finished?(op.examPassed?'Réussi':'Non réussi'):'Sans aide')):'';
-  opGuideRender();olTreeRender();olExplain();opDepthRender();
+  const lesson=op.line&&!exam?C.openingPlayedLesson(op.c,opBoard.last):null;
+  opGuideRender(lesson);olTreeRender();olExplain(lesson);opDepthRender();
   $('opHint').classList.toggle('hide',exam);$('opShow').classList.toggle('hide',exam);
-  $('opHint').disabled=$('opShow').disabled=exam||!op.line||op.finished||op.ply>=op.moves?.length||op.c.turn()!==REP[op.rep].side;
+  $('opHint').disabled=$('opShow').disabled=exam||!op.line||!!op.loading||op.finished||op.ply>=op.moves?.length||op.c.turn()!==REP[op.rep].side;
 }
 function openInit() {
   document.querySelectorAll('#opSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===op.k)));
@@ -1366,7 +1403,7 @@ function renderDev(r) {
   $('opDev').innerHTML = list.map(d => { const pl = Object.keys(d.played).sort((a, b) => d.played[b] - d.played[a])[0]; return `<div class="dev">Coup ${d.mv}${d.side === 'b' ? '…' : '.'} — tu as joué <b>${esc(pl)}</b> au lieu de <b>${esc(d.exp)}</b> <span class="mut">(${d.n} partie${d.n > 1 ? 's' : ''}, ${esc(d.name)})</span></div>`; }).join('');
 }
 function setFb(id, cls, html) { const e = $(id); e.className = 'fb ' + cls; e.innerHTML = html; }
-function opStart(i) {
+async function opStart(i,seek=0) {
   const r=curRep(), R=REP[r];
   if(i===undefined){
     const results=opResults();
@@ -1382,14 +1419,24 @@ function opStart(i) {
     i=next.i;
   }
   if(!Number.isInteger(i)||!R.lines[i])return;
-  const depth=opMode==='depth'?opDepthPlan(r,i):null;if(opMode==='depth'&&!depth)return toast('Variante indisponible.');
+  const depth=usesOpeningDepth()?opDepthPlan(r,i):null;if(usesOpeningDepth()&&!depth)return toast('Variante indisponible.');
+  if(op.loading)eng.cancel('opDepth');
   op={depth,k:op.k,rep:r,idx:i,line:R.lines[i],moves:depth?depth.moves:R.lines[i][1].split(' '),ply:0,c:new Chess(),helped:false,errs:0,learn:opMode==='depth'?!S.openingDepth.records[depth.key]:opMode==='train'&&box(r,i)===0,finished:false,examHits:0,examTotal:R.lines[i][1].split(' ').filter((_,j)=>j%2===(R.side==='w'?0:1)).length,examPassed:false};
   opBoard.setChess(op.c);opBoard.flip(R.side);
+  if(depth&&r.startsWith('my_')&&depth.actual<depth.wanted){
+    op.loading=true;
+    setFb('opFb','info','Calcul de la suite en cours…');
+    renderOpList();opMovesRender();
+    const session=op;
+    if(!await opExtendLine(session,R)||session!==op)return;
+  }
   setFb('opFb','info',opMode==='explore'?'Explore les coups librement : ta progression n’est pas modifiée.':opMode==='exam'?'Examen de la variante exacte : joue tous tes coups sans aide. Une erreur termine l’examen sans pénalité.':`<span class="turn ${R.side}"></span><span><b>${esc(op.line[0])}</b> — ${op.learn?'découverte : suis les flèches vertes':opMode==='depth'?'retrouve les coups de la suite étudiée':'joue les coups de ton répertoire'}</span>`);
-  renderOpList();opMovesRender();if(opMode!=='explore')opAuto();
+  renderOpList();
+  if(opMode==='explore'&&seek>0)return opSeek(Math.min(seek,op.moves.length));
+  opMovesRender();if(opMode!=='explore')opAuto();
 }
 function opMovesRender() {
-  const explore=opMode==='explore', h=op.line?(explore?op.moves:op.c.history()):[];let s='';
+  const explore=opMode==='explore', h=op.line&&!op.loading?(explore?op.moves:op.moves.slice(0,op.ply)):[];let s='';
   h.forEach((m,i)=>{
     if(i%2===0)s+=`<span class="n">${i/2+1}.</span>`;
     s+=explore?`<button data-ply="${i+1}" aria-current="${op.ply===i+1}">${esc(m)}</button>`:`<span>${esc(m)}</span> `;
@@ -1397,27 +1444,23 @@ function opMovesRender() {
   $('opMoves').className=explore?'op-steps':'mvs';
   $('opMoves').innerHTML=s||'<span class="mut">—</span>';
   opControls();
-  if(explore&&op.line){
-    const branching=C.openingBranches(REP[op.rep].lines,op.moves.slice(0,op.ply));
+  if(explore&&op.line&&!op.loading){
+    const branching=C.openingBranches(opExploreLines(),op.moves.slice(0,op.ply));
     $('opBranches').innerHTML=branching.length?branching.map(x=>`<button data-branch="${x.indices.includes(op.idx)?op.idx:x.indices[0]}" aria-label="${esc(x.san)}, ${x.indices.length} variante(s)">${esc(x.san)} · ${x.indices.length}</button>`).join(''):'<span class="small mut">Fin de la ligne.</span>';
   }
 }
 function opSeek(ply){
- if(opMode!=='explore'||!op.line)return;
+ if(opMode!=='explore'||!op.line||op.loading)return;
  const pos=C.openingPosition(Chess,op.moves,ply);if(!pos)return;
- op.ply=ply;op.c=pos.c;opBoard.setChess(op.c,pos.last,op.rep.startsWith('my_')?'repertoire':'book');opMovesRender();
+ op.ply=ply;op.c=pos.c;opBoard.setChess(op.c,pos.last,opOpeningBadge());opMovesRender();
 }
-function opBranch(i){
- if(opMode!=='explore'||!op.line||!Number.isInteger(i))return;
- const prefix=op.moves.slice(0,op.ply), line=REP[op.rep].lines[i];
- if(!line||!C.openingBranches(REP[op.rep].lines,prefix).some(x=>x.indices.includes(i)))return;
- const ply=op.ply+1;op.idx=i;op.line=line;op.moves=line[1].split(' ');opSeek(ply);renderOpList();
-}
+function opBranch(i){olTreeJump(i,op.ply+1);}
 function opSetMode(mode){
  if(!['train','depth','explore','exam'].includes(mode)||mode===opMode)return;
+ const seek=opMode==='depth'&&mode==='explore'?op.ply:0;
  opMode=mode;
  if(PREF.uiMode==='simple'){$('opMovesPanel').open=mode==='explore';$('opGuide').open=mode==='explore';}
- if(op.line){const idx=op.idx;opStart(idx);}else{renderOpList();opControls();}renderDev(curRep());olOverview();
+ if(op.line){opStart(op.idx,seek);}else{renderOpList();opControls();}renderDev(curRep());olOverview();
 }
 async function opAuto() {
   const session=op; const side = REP[op.rep].side;
@@ -1428,8 +1471,8 @@ async function opAuto() {
   if (op.learn) { const t = new Chess(op.c.fen()).move(op.moves[op.ply]); if(!t)return;opBoard.arrows([{ from: t.from, to: t.to }]); }
 }
 function opMove(mv) {
-  if(opMode==='explore'||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;
-  const played=new Chess(op.c.fen()).move(mv);const prefix=op.c.history();
+  if(opMode==='explore'||!op.line||op.loading||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;
+  const played=new Chess(op.c.fen()).move(mv);const prefix=op.moves.slice(0,op.ply);
   if(opMode==='train'&&played&&played.san!==op.moves[op.ply]){const other=REP[op.rep].lines.findIndex(l=>{const parts=l[1].split(' ');return parts[op.ply]===played.san&&prefix.every((m,i)=>m===parts[i]);});if(other>=0){op.idx=other;op.line=REP[op.rep].lines[other];op.moves=op.line[1].split(' ');op.learn=op.learn||box(op.rep,other)===0;renderOpList();}}
   const exp = new Chess(op.c.fen()).move(op.moves[op.ply]);
   if(opMode==='train'&&played)olTrack(op.rep,prefix,!op.learn&&played.san===exp?.san,op);
@@ -1450,9 +1493,14 @@ function opMove(mv) {
   }
 }
 function opDone() {
-  if(opMode==='explore'||!op.line||op.finished)return;
+  if(opMode==='explore'||!op.line||op.loading||op.finished)return;
   if(opMode==='depth'){
     if(!op.depth||op.ply!==op.moves.length)return;
+    if(op.depthFailed){
+      op.finished=true;opBoard.arrows([]);opControls();
+      setFb('opFb','info','Ligne disponible terminée. Relance le calcul pour travailler les '+op.depth.wanted+' coups demandés.');
+      return;
+    }
     op.finished=true;const clean=!op.errs&&!op.helped&&!op.learn,old=S.openingDepth;
     const saved=C.recordOpeningDepth(S,op.depth.key,clean)&&saveDaily('ln');
     if(!saved)S.openingDepth=old;
@@ -1485,10 +1533,12 @@ $('opSearch').oninput=()=>{opQuery=$('opSearch').value;renderOpList();};
 $('opScope').onchange=()=>{opScope=$('opScope').value;renderOpList();};
 $('opFilter').onchange=()=>{opFilter=$('opFilter').value;renderOpList();};
 $('opClear').onclick=()=>{opQuery='';opScope='current';opFilter='all';$('opSearch').value=opQuery;$('opScope').value=opScope;$('opFilter').value=opFilter;renderOpList();};
+$('opDepthRetry').onclick=()=>opStart(op.idx,op.ply);
 $('opDepthTarget').onchange=()=>{
  const target=Number($('opDepthTarget').value);if(!C.openingDepthTargets.includes(target))return;
- const old=S.openingDepth;S.openingDepth={...old,target};if(!save()){S.openingDepth=old;toast('Réglage non enregistré.');}
- if(op.line&&opMode==='depth')opStart(op.idx);else{renderOpList();opControls();}
+ const old=S.openingDepth;S.openingDepth={...old,target};
+ if(!save()){S.openingDepth=old;opDepthRender();toast('Réglage non enregistré.');return;}
+ if(op.line&&usesOpeningDepth())opStart(op.idx,opMode==='explore'?op.ply:0);else{renderOpList();opControls();}
 };
 $('opModes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)opSetMode(b.dataset.mode);});
 $('opLines').addEventListener('click',e=>{const b=e.target.closest('.ln');if(b)opSelectLine(b.dataset.rep,+b.dataset.i,true);});
@@ -1500,8 +1550,8 @@ $('opBackLibrary').onclick=e=>{e.preventDefault();$('opLibrary').open=true;$('op
 $('opAnalyse').onclick=()=>{if(opMode==='explore'&&op.line){anaLoadFen(op.c.fen());go('ana');}};
 $('opNext').onclick=()=>{if(opMode!=='exam')return opStart();if(!op.line)return opStart();const list=opResults(),at=list.findIndex(x=>op.rep===x.rep&&op.idx===x.i);const next=list[at+1];if(next)opSelectLine(next.rep,next.i);else toast('Aucune autre variante dans cette liste.');};
 $('opRestart').onclick=()=>{if(op.line)opStart(op.idx);};
-$('opHint').onclick=()=>{if(!['train','depth'].includes(opMode)||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;if(opMode==='train')olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.sel=t.from;opBoard.render();setFb('opFb','info','Indice : la pièce à jouer est sélectionnée.');};
-$('opShow').onclick=()=>{if(!['train','depth'].includes(opMode)||!op.line||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;if(opMode==='train')olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.arrows([{from:t.from,to:t.to}]);setFb('opFb','info',(opMode==='depth'?'Le coup de la suite étudiée est ':'Le coup du répertoire est ')+esc(t.san)+'. À toi de le jouer.');};
+$('opHint').onclick=()=>{if(!['train','depth'].includes(opMode)||!op.line||op.loading||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;if(opMode==='train')olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.sel=t.from;opBoard.render();setFb('opFb','info','Indice : la pièce à jouer est sélectionnée.');};
+$('opShow').onclick=()=>{if(!['train','depth'].includes(opMode)||!op.line||op.loading||op.finished||op.ply>=op.moves.length||op.c.turn()!==REP[op.rep].side)return;op.helped=true;if(opMode==='train')olTrack(op.rep,op.c.history(),false,op);const t=new Chess(op.c.fen()).move(op.moves[op.ply]);if(!t)return;opBoard.arrows([{from:t.from,to:t.to}]);setFb('opFb','info',(opMode==='depth'?'Le coup de la suite étudiée est ':'Le coup du répertoire est ')+esc(t.san)+'. À toi de le jouer.');};
 $('opChange').onclick=()=>{
  const pre=C.openingKeys(REP,op.k),cur=curRep(),auto=chooseRep().sel[op.k];
  showGen('Choisir le répertoire',`<p class="small mut">Recommandé : <b>${esc(REP[auto].name)}</b></p><div style="display:grid;gap:8px">`+pre.map(k=>`<button class="ln" data-rep="${esc(k)}"><span class="nm">${esc(REP[k].name)}<span class="sb">${REP[k].lines.length} lignes</span></span>${k===cur?'✓':''}</button>`).join('')+'</div>');
@@ -1517,12 +1567,12 @@ function olTrack(rep,prefix,clean,session){
  if(!save()){if(old)S.openingLab.positions[key]=old;else delete S.openingLab.positions[key];toast('Révision non enregistrée.');}
 }
 function olTreeRender(){
- const visible=opMode==='explore'&&!!op.line;
+ const visible=opMode==='explore'&&!!op.line&&!op.loading;
  $('opTree').classList.toggle('hide',!visible);
  if(!visible){$('opTreeBody').innerHTML='';return;}
- const R=REP[op.rep],steps=op.moves.slice(0,op.ply),html=[];
+ const lines=opExploreLines(),steps=op.moves.slice(0,op.ply),html=[];
  for(let depth=0;depth<=steps.length;depth++){
-  const prefix=steps.slice(0,depth),branches=C.openingBranches(R.lines,prefix);
+  const prefix=steps.slice(0,depth),branches=C.openingBranches(lines,prefix);
   if(!branches.length){html.push('<p class="small mut">Fin de variante.</p>');break;}
   html.push('<div class="ol-tree-level"><span class="small mut">'+(Math.floor(depth/2)+1)+(depth%2?'… Noirs':'. Blancs')+'</span><div class="ol-tree-branches">'+branches.map(b=>{
    const selected=steps[depth]===b.san,idx=b.indices.includes(op.idx)?op.idx:b.indices[0],n=b.indices.length;
@@ -1532,18 +1582,15 @@ function olTreeRender(){
  $('opTreeBody').innerHTML=html.join('');
 }
 function olTreeJump(i,ply){
- if(opMode!=='explore'||!op.line||!Number.isInteger(i)||!Number.isInteger(ply))return;
- const line=REP[op.rep].lines[i];if(!line)return;
- const moves=line[1].split(' '),prefix=op.moves.slice(0,ply-1);
- if(ply<1||ply>op.ply+1||!prefix.every((m,j)=>moves[j]===m))return;
- op.idx=i;op.line=line;op.moves=moves;opSeek(ply);renderOpList();$('opTreeBody').querySelector?.(`[data-tree-i="${i}"][data-tree-ply="${ply}"]`)?.focus?.({preventScroll:true});
+ if(opMode!=='explore'||!op.line||op.loading||!Number.isInteger(i)||!Number.isInteger(ply))return;
+ const depth=opDepthPlan(op.rep,i,op.depth.wanted);
+ if(!depth||ply<1||ply>op.ply+1||ply>depth.moves.length)return;
+ if(!op.moves.slice(0,ply-1).every((m,j)=>depth.moves[j]===m))return;
+ if(i===op.idx)opSeek(ply);else opStart(i,ply);
+ $('opTreeBody').querySelector?.(`[data-tree-i="${i}"][data-tree-ply="${ply}"]`)?.focus?.({preventScroll:true});
 }
-function olExplain(){
- const visible=opMode!=='exam'&&op.line&&op.ply>0;
- $('opMoveExplain').classList.toggle('hide',!visible);
- if(!visible){$('opMoveExplain').textContent='';return;}
- const hist=op.c.history(),last=hist.at(-1),prev=C.openingPosition(Chess,hist,hist.length-1);
- const fact=prev&&C.openingMoveLesson(Chess,prev.c.fen(),last);
+function olExplain(fact){
+ $('opMoveExplain').classList.toggle('hide',!fact);
  $('opMoveExplain').textContent=fact?fact.san+' — '+fact.text:'';
 }
 const olNodeCache=new Map();
@@ -1566,7 +1613,7 @@ function olStart(mode,rep=curRep()){
  if(!['review','exam'].includes(mode)||!REP[rep])return;
  const R=REP[rep],nodes=olNodes(rep,R),queue=C.openingLabQueue(nodes,S,R.side,mode);
  if(!queue.length||mode==='exam'&&queue.length<3){toast('Pas assez de positions disponibles.');return;}
- if(op.line&&!op.finished&&opMode!=='explore')resetOpening();
+ if(op.loading||(op.line&&!op.finished&&opMode!=='explore'))resetOpening();
  om={lab:true,mode,rep,side:R.side,queue,index:0,results:[],unsaved:false};
  $('opDevCard').classList.add('hide');$('opMyRepDetails').classList.add('hide');
  $('omPanel').classList.remove('hide');$('opAdvanced').classList.add('hide');$('opStandardLayout').classList.add('hide');

@@ -192,6 +192,16 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  await playDepth(deep);assert.equal(st.openingDepth.records[deep.depth.key].n,1);assert.equal(st.openingDepth.records[deep.depth.key].clean,0);
  get('opRestart').onclick();deep=app.openingState();assert.equal(deep.learn,false);await playDepth(deep);assert.equal(st.openingDepth.records[deep.depth.key].clean,1);assert.equal(JSON.stringify(st.rep),previousRep);assert.equal(st.rewards.total,previousXp);
  const deepKey=deep.depth.key;get('opDepthTarget').value='18';get('opDepthTarget').onchange();assert.equal(app.openingState().depth.actual,18);get('opDepthTarget').value='30';get('opDepthTarget').onchange();assert.equal(app.openingState().depth.actual,30);assert.notEqual(app.openingState().depth.key,deepKey);assert.equal(st.openingDepth.records[deepKey].clean,1);
+ for(const rep of ['w_e4','b_scan']){
+  app.opSelectLine(rep,0);
+  get('opDepthTarget').value='50';get('opDepthTarget').onchange();
+  const session=app.openingState();await playDepth(session);
+  assert.equal(session.ply,rep==='w_e4'?99:100);
+  assert.equal(session.depth.actual,50);
+  assert.equal(st.openingDepth.records[session.depth.key].n,1);
+ }
+ assert.equal(JSON.stringify(st.rep),previousRep);assert.equal(st.rewards.total,previousXp);
+ get('opDepthTarget').value='35';get('opDepthTarget').onchange();
  app.opSelectLine('b_scan',0);const depthAbandoned=app.openingState();app.go('home');await new Promise(r=>setTimeout(r,25));assert.equal(depthAbandoned.ply,0);assert.equal(st.openingDepth.records[depthAbandoned.depth.key],undefined);
  app.go('open');app.opSetMode('train');app.opSelectLine('w_e4',0);
  app.go('end');const endId=vm.runInContext('EG[0].id',ctx);app.egStart(endId);app.egState().assisted=true;app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,1);app.egStart(endId);app.egEnd(true,'Objectif atteint');assert.equal(C.trophyFor(st,'final',endId).rank,2);
@@ -548,7 +558,7 @@ test('V5.4 : navigation principale en cinq destinations et feuille de style loca
  assert.deepEqual(destinations,['home','train','coach','progress','account']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.8-navigation/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v7\.9-ouvertures/);
  assert.match(read('sw.js'),/'knight\.webp'/);assert.ok(fs.existsSync(path.join(root,'knight.webp')));
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
@@ -1189,20 +1199,50 @@ test('V5.0 : les 100 cours et leurs 1200 étapes d’origine restent exactement 
 
 test('V5.1 : seuils Elo, réglage manuel, profondeur réellement atteinte par les 84 variantes',()=>{
  const R=data.REP,E=data.OPENING_DEPTH_LINES;
- assert.deepEqual([null,799,800,1199,1200,1516,1599,1600,1799,1800,1999,2000,2199,2200,2399,2400,2800].map(C.recommendedOpeningDepth),[8,5,8,8,12,12,12,15,15,18,18,22,22,26,26,30,30]);
+ assert.deepEqual([null,799,800,1199,1200,1516,1599,1600,1799,1800,1999,2000,2199,2200,2399,2400,2800].map(C.recommendedOpeningDepth),[12,8,12,12,15,15,15,18,18,22,22,26,26,30,30,35,35]);
  let n=0;for(const [rep,r] of Object.entries(R))for(const [i,l] of r.lines.entries()){
   const ext=E[rep][i];assert.equal(ext.base,l[1]);assert.ok(ext.minDepth>=13);
-  const c=new Chess();for(const m of ext.base.split(' ').concat(ext.extension.split(' ')))assert.ok(c.move(m),rep+' '+i+' '+m);
-  const plies=c.history().length;assert.ok(plies>=36&&plies<=60);if(plies<60)assert.ok(c.game_over());n++;
-  for(const wanted of [5,8,12,15,18,22,26,30]){
+  const c=new Chess();for(const m of ext.base.split(' ').concat(ext.extension.split(' '))){
+   assert.ok(!c.game_over()&&c.move(m),rep+' '+i+' '+m);
+  }
+  const plies=c.history().length;assert.equal(plies,100);n++;
+  for(const wanted of C.openingDepthTargets.filter(Boolean)){
    const d=C.openingDepthPlan(Chess,rep,l,r.side,ext,1516,wanted);
    const available=r.side==='w'?Math.ceil(plies/2):Math.floor(plies/2);assert.equal(d.actual,Math.min(wanted,available));assert.equal(d.moves.length,2*d.actual-(r.side==='w'?1:0));
    assert.ok(d.moves.slice(0,Math.min(d.moves.length,d.baseLength)).every((m,j)=>m===l[1].split(' ')[j]));
   }
  }
  assert.equal(n,84);
- const personal=C.openingDepthPlan(Chess,'my_w',['Personnel','e4 e5 Nf3 Nc6'],'w',null,2200);assert.equal(personal.actual,2);assert.equal(personal.wanted,26);assert.equal(personal.extended,false);
+ const personal=C.openingDepthPlan(Chess,'my_w',['Personnel','e4 e5 Nf3 Nc6'],'w',null,2200);assert.equal(personal.actual,2);assert.equal(personal.wanted,30);assert.equal(personal.extended,false);
  const broken=C.openingDepthPlan(Chess,'w_e4',R.w_e4.lines[0],'w',{...E.w_e4[0],extension:'Qz9'},2200);assert.equal(broken.extended,false);assert.equal(broken.actual,9);
+});
+test('Profondeur personnelle : inclure la réponse adverse, reprendre une suite et contrôler la sauvegarde',async()=>{
+ const base='e4 e5 Nf3 Nc6',history=[];
+ const analyze=async(fen,moves)=>{
+  history.push(moves);
+  const pv=history.length===1?['f1c4','f8c5','c2c3','g8f6','d2d3','d7d6']:['d7d6','e1g1','e8g8','f1e1','a7a6','c4b3'];
+  return {best:pv[0],lines:[{d:13,pv}]};
+ };
+ const five=await C.extendPersonalOpening(Chess,base,'w',null,5,analyze);
+ assert.equal(history[0],'e2e4 e7e5 g1f3 b8c6');
+ assert.equal(five.extension,'Bc4 Bc5 c3 Nf6 d3');
+ const eight=await C.extendPersonalOpening(Chess,base,'w',five,8,analyze);
+ assert.equal(history[1],history[0]+' f1c4 f8c5 c2c3 g8f6 d2d3');
+ assert.equal(eight.extension,'Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3');
+ const state=C.defaults();state.openingDepth.target=50;
+ state.myRep={w:{name:'Personnel',n:1,side:'w',lines:[['Partie',base]],fixes:[],depthLines:{0:eight}}};
+ const backup=C.asBackup({profile:null,state,pref:C.prefDefaults(),games:[]});
+ assert.deepEqual(C.validateBackup(backup,Chess).state.myRep.w.depthLines[0],eight);
+ backup.state.myRep.w.depthLines[0]={...eight,extension:'Qz9'};
+ assert.throws(()=>C.validateBackup(backup,Chess),/répertoire personnel/);
+});
+test('Profondeur personnelle : arrêt au mat, aucun calcul invalide enregistré',async()=>{
+ const black=await C.extendPersonalOpening(Chess,'f3 e5 g4','b',null,50,async()=>({best:'d8h4',lines:[{d:13,pv:['d8h4','e2e4']}]}));
+ assert.equal(black.extension,'Qh4#');
+ const base='e4 e5 Nf3 Nc6';
+ for(const result of [null,{best:'f1c4',lines:[{d:12,pv:['f1c4']}]},{best:'e2e4',lines:[{d:13,pv:['e2e4']}]}]){
+  assert.equal(await C.extendPersonalOpening(Chess,base,'w',null,5,async()=>result),null);
+ }
 });
 test('V5.1 : résultats par longueur indépendants, dates de révision et migration sauvegarde',()=>{
  const s=C.defaults(),r=data.REP.w_e4,l=r.lines[0],e=data.OPENING_DEPTH_LINES.w_e4[0],a=C.openingDepthPlan(Chess,'w_e4',l,'w',e,700),b=C.openingDepthPlan(Chess,'w_e4',l,'w',e,2200);
