@@ -1,5 +1,4 @@
 # Optional: start python3 -m http.server 8765, install Playwright + Chromium.
-# This recipe was not executed successfully in the development environment.
 from playwright.sync_api import sync_playwright
 from auth_browser_fixture import attach
 from pathlib import Path
@@ -38,7 +37,7 @@ with sync_playwright() as p:
  page.locator('#v-ana .board-size-toggle').click()
  page.locator('#anaBoard [data-sq=e2]').focus();page.keyboard.press('Enter');page.keyboard.press('ArrowUp');page.keyboard.press('ArrowUp');page.keyboard.press('Enter');page.wait_for_timeout(500);print('moves',page.locator('#anaMoves').inner_text());assert 'e4' in page.locator('#anaMoves').inner_text()
  nav('progress');page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-progress.png'))
- page.locator('#profChip').click();page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-settings.png'));page.locator('[data-k=theme] [data-v=dark]').click();page.locator('[data-k=largeText] [data-v=true]').click();page.locator('#genClose').click()
+ page.locator('#profChip').click();page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-settings.png'));page.locator('details.settings-group').filter(has=page.locator('[data-k=largeText]')).locator('summary').first.click();page.locator('[data-k=largeText] [data-v=true]').click();page.locator('#genClose').click()
  nav('home');page.screenshot(path=str(Path(tempfile.gettempdir())/'coach31-home-dark-large.png'))
  print('errors',errors,'logs',logs[:10])
  assert not errors,errors

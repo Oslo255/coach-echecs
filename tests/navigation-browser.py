@@ -1,6 +1,6 @@
-"""Recette V5.4 : serveur HTTP local port 8765, Playwright et Chromium requis."""
-import os
-from playwright.sync_api import sync_playwright
+"""Recette de navigation : serveur HTTP local port 8765, Playwright et Chromium requis."""
+import os, datetime
+from playwright.sync_api import sync_playwright, expect
 from auth_browser_fixture import attach
 
 with sync_playwright() as p:
@@ -31,12 +31,109 @@ with sync_playwright() as p:
     page.locator('#tabs [data-v=progress]').click()
     page.locator('#progressPlan').click()
     assert page.locator('#weekPanel').is_visible()
+    page.set_default_timeout(7000)
+    # Retour et suivant conservent le bon panneau et son onglet principal.
+    def check_route(route):
+        section = '#v-'+route.split('/')[0]
+        page.locator(section).wait_for()
+        assert page.url.endswith('#'+route), page.url
+        assert page.locator('.view:visible').count() == 1
+        assert page.locator('#tabs [aria-current]:not([aria-current=false])').count() == 1
+        if page.locator(section+' .subnav').count():
+            selected = page.locator(section+' .subnav [aria-current=page]')
+            expect(selected).to_have_attribute('data-route', route)
+            panels = page.locator('[data-pane]:visible').evaluate_all('els => els.map(el => el.dataset.pane)')
+            assert set(panels) == {route}, (route, panels)
+        if page.locator(section+' .section-nav').count():
+            selected = page.locator(section+' .section-nav [aria-current=page]')
+            expect(selected).to_have_attribute('data-v', route)
+            assert page.locator(section+' .section-nav button').count() == 5
+    check_route('home/week')
+    page.go_back()
+    check_route('progress')
+    page.go_forward()
+    check_route('home/week')
+    page.locator('button[data-route="home/week"]').press('ArrowRight')
+    expect(page.locator('button[data-route="home/dashboard"]')).to_be_focused()
+    page.keyboard.press('Enter')
+    check_route('home/dashboard')
+    assert page.locator('#dashSections').is_visible()
+    page.locator('button[data-route=home]').click()
+    for dest in ['puz','academy','ana']:
+        page.locator('.quick-grid [data-route='+dest+']').click()
+        check_route(dest)
+        page.go_back()
+        check_route('home')
+
+    # Le raccourci de jeu doit reprendre la partie, sans ouvrir "Arrêter".
+    page.locator('#engDot.on').wait_for()
+    page.locator('#quickPlay').click()
+    page.locator('#vsColor').select_option('w')
+    page.locator('#vsGo').click()
+    expect(page.locator('#vsStatus')).to_have_text('À toi de jouer')
+    for tab, shortcut in [('home','quickPlay'),('train','portalPlay')]:
+        page.locator('#tabs [data-v='+tab+']').click()
+        expect(page.locator('#'+shortcut)).to_contain_text('Reprendre')
+        page.locator('#'+shortcut).click()
+        check_route('ana')
+        assert not page.locator('#mGen').is_visible()
+        expect(page.locator('#vsAdvice')).to_have_text('Entraînement repris.')
+        expect(page.locator('#vsPause')).to_have_text('Pause')
+
+    page.locator('#tabs [data-v=progress]').click()
+    page.locator('button[data-route="progress/games"]').click()
+    expect(page.locator('#trainingPlay')).to_have_text('Reprendre la partie')
+    assert not page.locator('#trainingReview').is_visible()
+    page.locator('#trainingPlay').click()
+    page.locator('#vsResign').click()
+    page.locator('#vsConfirmResign').click()
+    page.locator('#tabs [data-v=progress]').click()
+    page.locator('button[data-route="progress/games"]').click()
+    expect(page.locator('#trainingStatus')).to_have_text('1 partie enregistrée')
+    page.locator('#trainingReview').click()
+    page.locator('[data-training="0"]').click()
+    expect(page.locator('#vsTitle')).to_have_text('Bilan d’entraînement')
+    page.locator('#tabs [data-v=progress]').click()
+    for route in ['progress/games','progress/goals','progress/awards','progress']:
+        page.locator('button[data-route="'+route+'"]').click()
+        check_route(route)
+    page.locator('#tabs [data-v=coach]').click()
+    page.locator('#ciSessionSize').select_option('8')
+    for route in ['coach/strategy','coach/report','coach','coach/strategy']:
+        page.locator('button[data-route="'+route+'"]').click()
+        check_route(route)
+    assert page.locator('#ciSessionSize').input_value() == '8'
+    page.reload()
+    check_route('coach/strategy')
+    assert page.locator('#stStart').is_visible()
+
+    # Un lundi de 30 minutes inclut aussi un cours dans le planning.
+    page.clock.set_fixed_time(datetime.datetime(2026,12,21,12,tzinfo=datetime.timezone.utc))
+    page.locator('#tabs [data-v=home]').click()
+    page.locator('#dailyDetail summary').click()
+    tasks = page.locator('[data-daily-kind]').evaluate_all('els => els.map(el => el.dataset.dailyKind)')
+    assert len(tasks) == 3 and 'academy' in tasks, tasks
+    page.locator('button[data-route="home/week"]').click()
+    assert tasks == page.locator('[data-week-task]').evaluate_all('els => els.map(el => el.dataset.weekTask)')
+    assert page.locator('#weekDays .week-day').count() == 7
+    assert 'Cours interactif' in page.locator('#weekDays .current').inner_text()
+    page.locator('[data-week-task=academy]').click()
+    check_route('academy')
+    assert page.locator('#acLesson').is_visible()
+    page.locator('#v-academy .section-nav [data-v=academy]').press('ArrowRight')
+    page.keyboard.press('Enter')
+    check_route('puz')
+    expect(page.locator('#v-puz .section-nav [data-v=puz]')).to_be_focused()
+
+    routes = ['home','home/week','home/dashboard','train','coach','coach/strategy','coach/report',
+              'progress','progress/games','progress/goals','progress/awards','account','open','puz','end','ana','academy']
     for width in [320,360,390,768,1280]:
         page.set_viewport_size({'width':width,'height':844})
-        for dest in ['home','train','coach','progress','account','open','puz','end','ana','academy']:
+        for dest in routes:
             page.goto('http://127.0.0.1:8765/#'+dest)
-            page.locator('#v-'+dest).wait_for()
+            check_route(dest)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (width,dest)
+            assert page.locator('nav:visible').evaluate_all('els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)'), (width,dest)
     assert not errors, errors
     browser.close()
-    print('Navigation V5.4 : cinq onglets, dix destinations, retours, détails et cinq largeurs : OK.')
+    print('Navigation validée sur cinq largeurs avec 17 destinations, historique, clavier et reprise de partie.')

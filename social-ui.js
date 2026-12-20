@@ -18,7 +18,7 @@ if(entryMode){
  show('backHome',false);document.body.classList.add('entry-mode');
 }
 function enterCoach(){
- let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home|train|open|puz|end|ana|academy|coach|progress|account)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
+ let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards))?|account)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
  location.replace('./'+hash);
 }
 let busy=false,snapshot=null,local=null;

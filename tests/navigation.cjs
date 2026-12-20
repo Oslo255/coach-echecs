@@ -3,14 +3,15 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const html=read('index.html'),source=read('app.js'),css=read('interface.css');
 const section=id=>html.slice(html.indexOf('<section id="'+id+'"'),html.indexOf('</section>',html.indexOf('<section id="'+id+'"')));
-test('V5.4 : cinq onglets stables, toutes les activités accessibles depuis Entraîner',()=>{
+test('V5.4 : cinq onglets stables, toutes les activités accessibles depuis Pratique',()=>{
  const nav=html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];
  const routes=x=>[...x.matchAll(/data-v="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(routes(nav),['home','train','coach','progress','account']);
  assert.deepEqual(routes(section('v-train')),['open','academy','puz','end','ana']);
  assert.match(section('v-train'),/id="portalPlay"/);
  for(const id of ['open','puz','end','ana','academy'])assert.match(html,new RegExp('id="v-'+id+'"'));
- assert.match(source,/\$\('portalPlay'\)\.onclick=\(\)=>\{navigate\('ana'\);\$\('anaVs'\)\.click\(\);\}/);
+ assert.match(source,/\$\('portalPlay'\).onclick = \$\('quickPlay'\).onclick = playOrResume/);
+ assert.match(source,/if \(!ana.vs\) \$\('anaVs'\).click\(\);/);
 });
 test('V5.4 : onglet actuel ou groupe actuel, sans sélection simultanée',()=>{
  const buttons=['home','train','coach','progress','account'].map(v=>({dataset:{v},setAttribute(k,x){this[k]=x;}}));

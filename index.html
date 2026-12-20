@@ -58,7 +58,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 <header class="top">
   <h1><img src="knights.svg" alt="" width="31" height="31">Chess Coach</h1>
   <button class="chip" id="engChip" title="État du moteur" aria-label="État du moteur"><span class="dot" id="engDot"></span><span id="engTxt">Stockfish…</span></button>
-  <button class="chip" id="profChip" aria-label="Profil et réglages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+  <button class="chip" id="profChip" aria-label="Profil et réglages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
 </header>
 <div id="updateBanner" class="connection-status hide" role="status">Une mise à jour est disponible. <button class="btn sm" id="updateApply">Installer</button> <button class="btn sm sec" id="updateLater">Plus tard</button></div>
 <div id="connectionStatus" class="connection-status hide" role="status">Hors connexion · synchronisation Chess.com indisponible</div>
@@ -123,21 +123,41 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <h2 id="hHello">Bonjour</h2>
       <div class="mut small" id="hGoal"></div>
     </div>
-  <div class="card daily-card" aria-labelledby="dailyTitle">
-    <h2 id="dailyTitle">Ta séance du jour</h2>
-    <p id="dailyStatus" class="small mut" aria-live="polite"></p>
-    <button id="dailyStart" class="btn start-session">Commencer</button>
-    <details class="daily-detail ui-disclosure" id="dailyDetail"><summary>Détail de la séance</summary><div id="dailyTasks" class="daily-tasks"></div></details>
-    <details class="week-details"><summary>Activité cette semaine · <span id="dailyWeek"></span></summary>
-      <div id="dailyWeekCounts" class="daily-stats"></div>
-      <p class="tiny mut">Les répétitions comptent comme activité, pas comme nouvelles compétences.</p>
-    </details>
+  <nav class="subnav" aria-label="Accueil">
+    <button type="button" data-route="home">Aujourd’hui</button>
+    <button type="button" data-route="home/week">Semaine</button>
+    <button type="button" data-route="home/dashboard">Détails</button>
+  </nav>
+  <div data-pane="home">
+    <div class="daily-card" aria-labelledby="dailyTitle">
+      <div class="daily-feature">
+        <h2 id="dailyTitle">Ta séance du jour</h2>
+        <p id="dailyStatus" aria-live="polite"></p>
+        <div class="daily-meter" id="dailyMeter" aria-hidden="true"></div>
+        <button id="dailyStart" class="btn start-session">Commencer</button>
+      </div>
+      <details class="daily-detail ui-disclosure" id="dailyDetail"><summary>Détail de la séance</summary><div id="dailyTasks" class="daily-tasks"></div></details>
+    </div>
+    <div class="quick-header"><h3>Accès rapide</h3>
+      <button id="homeTrain" class="text-action">Toutes les activités <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="quick-grid">
+    <button type="button" data-route="puz"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h6a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v5h-6a3 3 0 1 0-6 0H3v-6a3 3 0 1 0 0-6z"/></svg><span>Tactique</span></button>
+    <button type="button" data-route="academy"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C8 3 5 4 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3 0-6-1-10 2v14"/></svg><span>Cours</span></button>
+    <button type="button" id="quickPlay"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l13 8-13 8z"/></svg><span>Jouer</span></button>
+    <button type="button" data-route="ana"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 12l3-3 2 2 2-3"/></svg><span>Analyse</span></button>
+    </div>
+    <button class="progress-link" id="homeProgress">
+      <span class="quick-header"><span>Ma progression</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></span>
+      <span class="mini-stats">
+        <span><b id="miniElo"></b>Elo tactique</span>
+        <span><b id="miniStreak"></b><span id="miniDays"></span></span>
+        <span><b id="miniTrophies"></b><span id="homeTrophyCount"></span></span>
+      </span>
+    </button>
   </div>
-  <div class="home-primary-links portal-links">
-    <button class="portal-link" id="homeTrain"><span class="portal-icon" aria-hidden="true">♞</span><span><b>Entraînement libre</b><small>Choisis ton activité</small></span><span aria-hidden="true">›</span></button>
-    <button class="portal-link" id="homeProgress"><span class="portal-icon" aria-hidden="true">↗</span><span><b>Ma progression</b><small id="homeTrophyCount"></small></span><span aria-hidden="true">›</span></button>
-  </div>
-  <details class="card ui-disclosure" id="homeDetails" data-full-open><summary>Mon programme et tableau de bord détaillé</summary>
+  <div data-pane="home/dashboard" hidden>
+  <details class="card ui-disclosure" id="homeDetails" data-full-open><summary>Tableau de bord</summary>
   <div class="hero home-hero">
 
     <details class="home-summary ui-disclosure" id="legacyPlan" data-full-open><summary>Plan classique</summary><div>
@@ -165,40 +185,63 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <p id="coachReason" class="small"></p><button id="coachHomeOpen" class="btn sm">Ouvrir mon coach</button><details class="coach-more"><summary>Diagnostic et corrections personnelles</summary>
     <div id="coachEvidence" class="small mut" style="margin:8px 0"></div><div class="coach-habits"><h4>Habitudes à travailler</h4><p class="small" id="coachHabits"></p><button class="btn sm sec hide" id="coachHabitLesson">Leçon conseillée</button></div><button id="coachAction" class="btn sm" style="margin:0 0 10px">Choisir mon entraînement</button><div class="coach-personal"><span id="coachPersonal" class="small"></span><button class="btn sm sec" id="coachAnalyse">Analyser mes parties</button></div><div class="coach-details"><span id="coachTarget"></span><button class="btn sm sec" id="reviewCount">Révisions à jour</button></div></details>
   </div>
-  <details class="card week-panel ui-disclosure" id="weekPanel" data-full-open><summary id="weekTitle">Mon programme de la semaine <span class="small mut" id="weekSubtitle"></span></summary>
-    <div class="week-head"><button class="btn sm ghost" id="weekEdit">Mes objectifs</button></div>
-    <p class="small mut" id="weekBasis"></p>
-    <h4>Séance ciblée du jour</h4><p class="tiny mut">Alternative au plan complet ci-dessus, selon tes priorités de la semaine.</p><div id="weekToday"></div>
-    <details class="week-details"><summary>Planning des 7 jours</summary><div id="weekDays" class="week-days"></div></details>
-    <details class="week-details"><summary>Mes objectifs de la semaine</summary><p class="small mut">Activités enregistrées, répétitions comprises.</p><div id="weekGoals" class="week-goals"></div></details>
+
+  </div>
+
+  </details>
+  </div>
+  <div data-pane="home/week" hidden>
+  <details class="card week-panel ui-disclosure" id="weekPanel" data-full-open><summary id="weekTitle">Ma semaine <span class="small mut" id="weekSubtitle"></span></summary>
+    <div class="week-head"><h4>Aujourd’hui</h4><button class="btn sm ghost" id="weekEdit">Modifier mes objectifs</button></div>
+    <div id="weekToday"></div>
+    <details class="week-details" open><summary>Planning des 7 jours</summary><div id="weekDays" class="week-days"></div></details>
+    <details class="week-details"><summary>Mes objectifs de la semaine</summary><p class="small mut" id="weekBasis"></p><p class="small mut">Activités enregistrées, répétitions comprises.</p><div id="weekGoals" class="week-goals"></div></details>
     <details class="week-details"><summary>Bilan de progression</summary><div id="weekReport"></div></details>
     <details class="week-details"><summary>Erreurs récurrentes et exercices ciblés</summary><div id="weekWeakness"></div></details>
     <details class="week-details"><summary>Ouvertures à travailler</summary><div id="weekOpening"></div></details>
   </details>
+    <div class="card week-activity">
+    <details class="week-details"><summary>Activité cette semaine · <span id="dailyWeek"></span></summary>
+      <div id="dailyWeekCounts" class="daily-stats"></div>
+      <p class="tiny mut">Les répétitions comptent comme activité, pas comme nouvelles compétences.</p>
+    </details>
+    </div>
   </div>
-
-  </details>
 </section>
 <section id="v-progress" class="view hide">
-  <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan">Mon programme</button></div>
-  <div class="card progress-overview" aria-label="Résumé de progression"><div><b id="quickElo">—</b><span>Elo tactique interne</span></div><div><b id="quickLessons">0 / 103</b><span>Leçons validées</span></div><div><b id="quickTrophies">0</b><span>Trophées</span></div><div><b id="quickStreak">0</b><span>Jours d’affilée</span></div></div>
-  <details class="card stats-detail ui-disclosure" data-full-open><summary>Statistiques par période</summary>
+  <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>Planning</button></div>
+  <nav class="subnav" aria-label="Progrès">
+    <button type="button" data-route="progress">Activité</button>
+    <button type="button" data-route="progress/games">Parties</button>
+    <button type="button" data-route="progress/goals">Défis</button>
+    <button type="button" data-route="progress/awards">Trophées</button>
+  </nav>
+  <div class="card progress-overview" data-pane="progress" aria-label="Résumé de progression"><div><b id="quickElo">—</b><span>Elo tactique interne</span></div><div><b id="quickLessons">0 / 103</b><span>Leçons validées</span></div><div><b id="quickTrophies">0</b><span>Trophées</span></div><div><b id="quickStreak">0</b><span>Jours d’affilée</span></div></div>
+  <div class="card stats-detail progress-panel" data-pane="progress">
     <div class="stats-head"><h3 id="personalStatsTitle">Mon activité en détail</h3><label>Période <select id="statsPeriod"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select></label></div>
     <div id="personalStatsBody"></div>
-  </details>
-  <details class="card ui-disclosure" data-full-open><summary>Parties, points faibles et courbes Elo</summary><div class="ins progress-ins">
-    <div class="card" id="insProg"></div>
+  </div>
+  <div class="progress-panel" data-pane="progress/games"><div class="ins progress-ins">
     <div class="card" id="insGames"></div>
+    <div class="card" id="insTraining">
+      <h3>Contre Stockfish</h3>
+      <p class="small" id="trainingStatus"></p>
+      <div class="game-actions">
+        <button type="button" class="btn sm" id="trainingPlay">Jouer une partie</button>
+        <button type="button" class="btn sm sec" id="trainingReview">Revoir mes parties</button>
+      </div>
+    </div>
     <div class="card" id="insDiagnostic"></div>
+    <div class="card" id="insProg"></div>
     <div class="card" id="insWeak"></div>
     <div class="card" id="insOpen"></div>
-  </div></details>
-  <details class="card trophy-panel ui-disclosure" data-full-open><summary id="trophyTitle">Mes trophées</summary><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
+  </div></div>
+  <div class="card trophy-panel progress-panel" data-pane="progress/awards"><h3 id="trophyTitle">Mes trophées</h3><b id="trophySummary"></b><p id="trophyCounts" class="small mut"></p>
     <p class="small">Or : variante maîtrisée au niveau 5, leçon approfondie 12/12 (anciens trophées conservés) ou finale réussie sans aide. Argent : leçon terminée ou finale réussie avec aide. Un trophée acquis reste dans ta collection.</p>
     <label class="trophy-filter">Afficher les trophées<select id="trophyFilter"><option value="all">Tous</option><option value="opening">Ouvertures</option><option value="lesson">Leçons</option><option value="final">Finales</option><option value="tactical">Tactique</option></select></label>
     <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
-  </details>
-  <details class="card reward-panel ui-disclosure" data-full-open><summary>Défis, rang et badges</summary>
+  </div>
+  <div class="card reward-panel progress-panel" data-pane="progress/goals">
     <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
     <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
     <p class="tiny mut" id="rewardNext"></p>
@@ -210,29 +253,30 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <label class="trophy-filter">Filtrer les badges<select id="badgeFilter"><option value="all">Tous les badges</option><option value="earned">Obtenus</option><option value="locked">À débloquer</option><option value="common">Communs</option><option value="rare">Rares</option><option value="epic">Épiques</option><option value="legendary">Légendaires</option></select></label>
     <div id="rewardBadges" class="reward-badges"></div><button id="badgeMore" class="btn sec hide">Voir plus de badges</button>
     <details class="tiny mut"><summary>Comment gagner de l'XP ?</summary><p>Problème sans erreur ni indice : 5 XP (10 par jour). Variante mémorisée sans aide : 10 XP (3). Finale réussie sans indice ni annulation : 15 XP (2). Revue d'au moins 10 coups évalués : 20 XP (2). Une même activité ne compte qu'une fois par jour. Défis remis à zéro à minuit ou le lundi. Les missions donnent des distinctions, pas d’XP supplémentaire. Réussis 2 objectifs sur 4 par jour ou 3 sur 4 par semaine. Les missions ne sont pas obligatoires et les badges acquis restent dans ta collection. L'XP commence en V2.4 et ne change pas ton Elo.</p></details>
-  </details>
+  </div>
 </section>
 
 <section id="v-train" class="view hide portal-view" aria-label="Entraînement">
-  <div class="sect-h"><h2>Entraînement</h2></div>
+  <div class="sect-h"><h2>Entraînement libre</h2></div>
   <h3 class="portal-heading">Apprendre</h3><div class="portal-links">
-<button type="button" class="portal-link" data-v="open" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg></span><span><b>Ouvertures</b><small>Mémoriser et comprendre les variantes</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="academy" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg></span><span><b>Académie</b><small>Cours interactifs et examens</small></span><span aria-hidden="true">›</span></button></div>
+<button type="button" class="portal-link" data-v="open" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg></span><span><b>Ouvertures</b><small>Mémoriser et comprendre les variantes</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="academy" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg></span><span><b>Cours</b><small>Académie et examens</small></span><span aria-hidden="true">›</span></button></div>
   <h3 class="portal-heading">Pratiquer</h3><div class="portal-links">
-<button type="button" class="portal-link" data-v="puz" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span><span><b>Tactique</b><small>Résoudre des problèmes à ton niveau</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="end" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg></span><span><b>Finales</b><small>Jouer les positions essentielles</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" id="portalPlay" ><span class="portal-icon" aria-hidden="true">♞</span><span><b>Jouer contre Stockfish</b><small>Partie d’entraînement avec le moteur</small></span><span aria-hidden="true">›</span></button></div>
-  <h3 class="portal-heading">Analyser</h3><div class="portal-links">
+<button type="button" class="portal-link" data-v="puz" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span><span><b>Tactique</b><small>Résoudre des problèmes à ton niveau</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="end" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg></span><span><b>Finales</b><small>Jouer les positions essentielles</small></span><span aria-hidden="true">›</span></button></div>
+  <h3 class="portal-heading">Jouer et analyser</h3><div class="portal-links">
+    <button type="button" class="portal-link" id="portalPlay" ><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16l-1-3H5zM6 18c0-4 6-5 6-10l-6 5-3-3 6-6 1-2c7 1 9 7 8 16M10 6h.1"/></svg></span><span><b id="portalPlayLabel">Jouer contre Stockfish</b><small>Partie d’entraînement avec le moteur</small></span><span aria-hidden="true">›</span></button>
 <button type="button" class="portal-link" data-v="ana" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span><span><b>Analyse de parties</b><small>Comprendre et corriger tes coups</small></span><span aria-hidden="true">›</span></button></div>
 </section>
 <section id="v-account" class="view hide portal-view" aria-label="Profil">
   <div class="sect-h"><h2>Mon profil</h2></div>
   <h3 class="portal-heading">Compte et amis</h3>
   <div class="portal-links">
-    <a class="portal-link" href="amis.html"><span class="portal-icon" aria-hidden="true">♟</span><span><b>Mes amis et mon compte Google</b><small>Invitations, partage et déconnexion</small></span><span aria-hidden="true">›</span></a>
-    <button class="portal-link" id="homeImport"><span class="portal-icon" aria-hidden="true">↻</span><span><b id="accountImportLabel">Mes parties Chess.com</b><small>Importer tes parties pour personnaliser ton coach</small></span><span aria-hidden="true">›</span></button>
+    <a class="portal-link" href="amis.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg></span><span><b>Mes amis et mon compte Google</b><small>Invitations, partage et déconnexion</small></span><span aria-hidden="true">›</span></a>
+    <button class="portal-link" id="homeImport"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5m5 5a8 8 0 0 1-14 4l-2-3m0 5v-5h5"/></svg></span><span><b id="accountImportLabel">Mes parties Chess.com</b><small>Importer tes parties pour personnaliser ton coach</small></span><span aria-hidden="true">›</span></button>
   </div>
   <h3 class="portal-heading">Préférences</h3><div class="portal-links">
-    <button class="portal-link" id="accountSettings"><span class="portal-icon" aria-hidden="true">⚙</span><span><b>Réglages et sauvegardes</b><small>Objectifs, échiquier, accessibilité et données</small></span><span aria-hidden="true">›</span></button>
+    <button class="portal-link" id="accountSettings"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 3 .5 2 3-1 3 1 4-2 3-3 .5-1 3h-4l-1-3-3-.5-2-3 1-4-1-3 2-3L9 5z"/></svg></span><span><b>Réglages et sauvegardes</b><small>Objectifs, échiquier, accessibilité et données</small></span><span aria-hidden="true">›</span></button>
     <button class="btn sec" id="homeDisplay">Affichage complet</button>
-    <a class="portal-link" href="confidentialite.html"><span><b>Confidentialité</b><small>Utilisation et partage de tes données</small></span><span aria-hidden="true">›</span></a>
+    <a class="portal-link" href="confidentialite.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg></span><span><b>Confidentialité</b><small>Utilisation et partage de tes données</small></span><span aria-hidden="true">›</span></a>
   </div>
   <p class="small mut">La progression d’entraînement est enregistrée sur cet appareil. Le partage avec tes amis est facultatif.</p>
 </section>
@@ -317,7 +361,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .op-details{margin-top:14px}.op-details summary{cursor:pointer;font-weight:600;min-height:42px;padding:8px 0}
 </style>
 <section id="v-open" class="view hide">
-  <nav class="section-nav" aria-label="Apprentissage"><button class="section-back" type="button" data-v="train" aria-label="Tous les entraînements">←</button><button type="button" data-v="open" aria-current="page">Ouvertures</button><button type="button" data-v="academy">Académie</button></nav>
+  <nav class="section-nav" aria-label="Activités"></nav>
   <div class="sect-h"><h2>Ouvertures</h2><button class="btn sm ghost expert-duplicate" id="opChange">Répertoires</button></div>
   <div class="seg" id="opSeg" role="group" aria-label="Couleur et premier coup">
     <button data-k="w" aria-pressed="true">Blancs</button>
@@ -421,8 +465,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 
 <!-- ======== PROBLÈMES ======== -->
 <section id="v-puz" class="view hide">
-  <nav class="section-nav" aria-label="Exercices"><button class="section-back" type="button" data-v="train" aria-label="Tous les entraînements">←</button><button type="button" data-v="puz" aria-current="page">Problèmes</button><button type="button" data-v="end">Finales</button></nav>
-  <div class="sect-h"><h2>Problèmes</h2><span class="small mut">Ton Elo : <b id="pzElo">1200</b></span></div>
+  <nav class="section-nav" aria-label="Activités"></nav>
+  <div class="sect-h"><h2>Tactique</h2><span class="small mut">Elo tactique : <b id="pzElo">1200</b></span></div>
   <details class="card ui-disclosure" id="tcMenu" data-full-open><summary>Séance tactique personnalisée</summary><section class="tc-panel" aria-label="Entraînement tactique personnalisé">
     <div id="tcSetup"><h3 class="panel-title">Séance tactique</h3><p id="tcAdvice" class="small mut"></p>
       <div class="tc-options"><label>Objectif<select id="tcMode"><option value="mix">Adaptatif · 5 problèmes</option><option value="combo">Combinaisons · 3 coups ou plus</option><option value="review">Réviser mes erreurs et acquis</option></select></label>
@@ -495,7 +539,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .goal.d{background:var(--pri)}
 </style>
 <section id="v-end" class="view hide">
-  <nav class="section-nav" aria-label="Exercices"><button class="section-back" type="button" data-v="train" aria-label="Tous les entraînements">←</button><button type="button" data-v="puz">Problèmes</button><button type="button" data-v="end" aria-current="page">Finales</button></nav>
+  <nav class="section-nav" aria-label="Activités"></nav>
   <div class="sect-h"><h2>Finales</h2><span class="small mut"><b id="egDone">0</b> / <span id="egTot"></span> classiques réussies</span></div>
   <div id="efHome" class="card">
     <h3>Parcours de maîtrise des finales</h3>
@@ -551,7 +595,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 textarea,input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px}
 </style>
 <section id="v-ana" class="view hide">
-  <nav class="section-nav section-return" aria-label="Entraînement"><button type="button" data-v="train">← Tous les entraînements</button></nav>
+  <nav class="section-nav" aria-label="Activités"></nav>
   <div class="sect-h"><h2>Analyse</h2><span class="small mut" id="anaDepth"></span></div>
   <div class="analysis-start"><button class="btn sec" id="anaGames">Mes parties</button><button class="btn" id="anaVs">Jouer contre Stockfish</button><button class="btn sec" id="anaCoachOpen">Coach interactif</button></div>
   <div class="play">
@@ -618,8 +662,8 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
 @media(max-width:370px){nav.tabs button{font-size:10px;overflow-wrap:anywhere}}
 </style>
 <section id="v-academy" class="view hide">
-  <nav class="section-nav" aria-label="Apprentissage"><button class="section-back" type="button" data-v="train" aria-label="Tous les entraînements">←</button><button type="button" data-v="open">Ouvertures</button><button type="button" data-v="academy" aria-current="page">Académie</button></nav>
-  <div class="sect-h"><h2>Académie</h2><span id="acTotal" class="small mut"></span></div>
+  <nav class="section-nav" aria-label="Activités"></nav>
+  <div class="sect-h"><h2>Cours</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
     <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Cours approfondis validés</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Cours approfondis validés" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
     <details class="card ac-path-card ui-disclosure" data-full-open>
@@ -660,11 +704,17 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
 </section>
 <section id="v-coach" class="view hide" aria-label="Coach interactif">
   <div class="sect-h"><h2>Mon coach</h2><button id="ciAnalysis" class="btn sm sec">Analyse</button></div>
+  <nav class="subnav" aria-label="Coach">
+    <button type="button" data-route="coach">Séance</button>
+    <button type="button" data-route="coach/strategy">Stratégie</button>
+    <button type="button" data-route="coach/report">Bilan</button>
+  </nav>
+  <div data-pane="coach" class="coach-work">
   <div class="card ci-session" id="ciSessionCard">
     <h3>Ma séance personnalisée</h3>
     <p class="small mut" id="ciSessionIntro">Enchaîne plusieurs positions : révisions, erreurs personnelles et exercices adaptés.</p>
     <div id="ciSessionOptions" class="ci-actions">
-      <label class="field">Thème<select id="ciSessionFocus"><option value="auto">Conseillé par le coach</option><option value="opening">Ouvertures</option><option value="material">Captures et pièces exposées</option><option value="mate">Menaces de mat</option><option value="check">Sécurité du roi</option><option value="ending">Finales</option><option value="calculation">Calcul des variantes</option></select></label>
+      <label class="field">Thème<select id="ciSessionFocus"><option value="auto">Sur conseil du coach</option><option value="opening">Ouvertures</option><option value="material">Pièces en prise</option><option value="mate">Menaces de mat</option><option value="check">Sécurité du roi</option><option value="ending">Finales</option><option value="calculation">Calcul des variantes</option></select></label>
       <label class="field">Nombre de positions<select id="ciSessionSize"><option value="3">3 · courte</option><option value="5" selected>5 · standard</option><option value="8">8 · approfondie</option></select></label>
     </div>
     <div id="ciSessionProgress" class="hide" aria-live="polite">
@@ -683,7 +733,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <button id="ciUnderstand" class="btn sec">Comprendre un coup</button>
       <button id="ciTrain" class="btn">Exercice rapide</button>
       <button id="ciCorrect" class="btn sec">Corriger mes erreurs</button>
-      <button id="ciProgressGo" class="btn sec">Mes résultats du coach</button>
+      <button id="ciProgressGo" class="btn sec">Mon bilan</button>
     </div>
     <details class="ui-disclosure"><summary>Préférences du coach</summary>
       <label class="field">Niveau des explications<select id="ciLevel"><option value="auto">Automatique selon mon Elo</option><option value="beginner">Débutant</option><option value="intermediate">Intermédiaire</option><option value="advanced">Avancé</option></select></label>
@@ -712,11 +762,12 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div class="fb info" id="ciAnswer" role="status" aria-live="polite">Choisis une question.</div>
     </div>
   </div>
-  <div class="card" id="stCard">
+  </div>
+  <div data-pane="coach/strategy" class="card" id="stCard">
     <h3>Stratégie du milieu de partie</h3>
     <p class="small mut" id="stSummary"></p>
     <div id="stOptions">
-      <label class="field">Thème<select id="stTheme"><option value="auto">Conseillé selon ma progression</option><option value="attack">Attaque et initiative</option><option value="defence">Défense et prophylaxie</option><option value="pawns">Structures de pions</option><option value="sacrifice">Sacrifices et calcul</option></select></label>
+      <label class="field">Thème<select id="stTheme"><option value="auto">Selon ma progression</option><option value="attack">Attaque et initiative</option><option value="defence">Défense et prophylaxie</option><option value="pawns">Structures de pions</option><option value="sacrifice">Sacrifices et calcul</option></select></label>
       <button id="stStart" class="btn">Travailler un plan</button>
       <details class="ui-disclosure"><summary>Ma maîtrise par thème</summary><div id="stStats" class="ci-list"></div><p class="tiny mut">Consolidé après deux réussites autonomes espacées, à partir de la date de révision. Les reprises immédiates ne font pas avancer la maîtrise.</p></details>
     </div>
@@ -732,6 +783,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <p class="tiny mut">Variante pédagogique : d’autres réponses légales peuvent exister. Le résultat ne mesure pas ton Elo.</p>
     </div>
   </div>
+  <div data-pane="coach/report" class="coach-report">
   <details class="card ui-disclosure" id="ciDiagnosticDetails" data-full-open><summary>Mon diagnostic et mes points faibles</summary>
   <div class="ci-diagnostic" id="ciDiagnostic">
     <p id="ciDiagPriority" class="small"></p>
@@ -757,7 +809,8 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <p class="tiny mut">Un trophée est gagné après trois positions différentes d’un thème, chacune réussie sans aide lors de deux séances espacées. Les trophées restent acquis.</p>
   </div>
   </details>
-  <div class="card"><h3>Partie accompagnée</h3><p class="small">Joue contre Stockfish avec les conseils activés. Aucun conseil pendant une partie en ligne contre un joueur.</p><button id="ciGuidedGame" class="btn">Jouer avec le coach</button></div>
+  </div>
+  <div data-pane="coach" class="card guided-card"><h3>Partie accompagnée</h3><p class="small">Joue contre Stockfish avec les conseils activés. Aucun conseil pendant une partie en ligne contre un joueur.</p><button id="ciGuidedGame" class="btn">Jouer avec le coach</button></div>
 </section>
 </main>
 <!-- ======== NAVIGATION ======== -->
@@ -770,10 +823,10 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 </style>
 <nav class="tabs" id="tabs" aria-label="Navigation principale">
   <button type="button" data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
-  <button type="button" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>Entraîner</span></button>
+  <button type="button" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>Pratique</span></button>
   <button type="button" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/><path d="M9 10h6m-6 4h3"/></svg><span>Coach</span></button>
   <button type="button" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-3m4 3V9m4 6V5"/></svg><span>Progrès</span></button>
-  <button type="button" data-v="account"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Profil</span></button>
+  <button type="button" data-v="account"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg><span>Profil</span></button>
 </nav>
 
 <!-- ======== FENÊTRES ======== -->

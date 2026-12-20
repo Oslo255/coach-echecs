@@ -1,1 +1,15 @@
-Recette navigateur V5.4 : non exécutée. Le lanceur Chromium est disponible mais le navigateur binaire est absent. Aucun test visuel réel à 320/360/390/768/1280 px n’a pu être validé.
+Navigation de Chess Coach
+
+Tests effectués dans Chromium sans interface graphique, avec Playwright et le serveur HTTP local sur le port 8765. La connexion et les réponses Supabase sont simulées dans les tests.
+
+tests/navigation-browser.py
+• Cinq onglets principaux et 17 destinations vérifiées à 320, 360, 390, 768 et 1280 pixels.
+• Chaque sous-rubrique affiche le panneau attendu et indique le bon onglet actif.
+• Navigation au clavier, historique, lien direct, rechargement et conservation du choix du nombre de positions.
+• Concordance de la séance du jour et du planning hebdomadaire, puis lancement du cours prévu.
+• Reprise de la partie depuis trois écrans et consultation du bilan d’une partie enregistrée.
+
+tests/browser-smoke.py, tests/coach-browser.py, tests/openings-browser.py, tests/tactics-browser.py et tests/entry-browser.py
+• Contrôles de navigation, de taille de texte, des échiquiers, des séances et de l’accès avec un compte simulé.
+
+Ces contrôles utilisent des fenêtres de navigateur redimensionnées. Les téléphones physiques et la connexion avec un compte Google réel restent à vérifier.

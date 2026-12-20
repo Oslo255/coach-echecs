@@ -11,7 +11,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:8765/#coach')
-    page.locator('#ciDiagnosticDetails > summary').click()
+    page.locator('[data-route="coach/report"]').click()
     assert page.locator('#ciDiagnostic').is_visible()
     assert page.locator('#ciDiagEvidence').inner_text()
     page.locator('#ciDiagnostic summary').nth(1).click()
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     assert page.locator('#ciSkills button').count()==6
     page.locator('#ciSkills button').first.click()
     assert page.locator('#ciSessionFocus').input_value()!='auto'
-    page.locator('#ciDiagnostic summary').nth(2).click()
+    assert page.locator('#ciSessionFocus').is_visible()
     page.locator('#ciSessionFocus').select_option('mate')
     page.locator('#ciSessionSize').select_option('3')
     page.locator('#ciSessionStart').click()
@@ -69,6 +69,7 @@ with sync_playwright() as p:
     page.locator('#opStyle').select_option('solid')
     assert page.locator('#opStylePlan .ci-row').count()==3
     page.locator('button[data-v=coach]').last.click()
+    page.locator('[data-route="coach/strategy"]').click()
     page.locator('#stTheme').select_option('attack')
     page.locator('#ciLevel').select_option('beginner') if page.locator('#ciLevel').is_visible() else None
     page.locator('#stStart').click()

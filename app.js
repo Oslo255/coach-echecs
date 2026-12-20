@@ -169,7 +169,7 @@ function applyPref() {
   if(modeChanged){document.querySelectorAll('details[data-full-open],details.ac-group').forEach(d=>d.open=PREF.uiMode==='full'||d.classList.contains('ac-group')&&$('acSearch').value.trim()!=='');if($('pzGen').disabled)$('pzPersonalTools').open=true;}
   const modeButton=$('homeDisplay');modeButton.textContent=PREF.uiMode==='simple'?'Affichage complet':'Affichage simple';
   document.documentElement.dataset.pieces=PREF.pieces;
-  const sections=$('dashSections');if(sections)for(const id of C.dashboardOrder(PREF.dashboard))sections.appendChild($(id));
+  const sections=$('dashSections');if(sections)for(const id of C.dashboardOrder(PREF.dashboard))if(id!=='weekPanel')sections.appendChild($(id));
   document.documentElement.classList.toggle('nocoords', !PREF.coords);
   document.documentElement.dataset.boardSize=PREF.boardSize;
   for(const [cls,on] of [['no-targets',!PREF.targets],['no-last',!PREF.lastMove],['high-contrast',PREF.contrast],['large-text',PREF.largeText]])document.documentElement.classList.toggle(cls,on);
@@ -520,9 +520,29 @@ const GOALS = [['elo', 'Gagner des points Elo'], ['open', 'Mieux jouer mes ouver
 const TIMES = [15, 30, 45, 60, 90, 120];
 function plan() { return C.plan(profile,S); }
 /* ---------- Navigation ---------- */
-let view = 'home';
-function go(v) {
-  if(!['home','train','open','puz','end','ana','academy','progress','coach','account'].includes(v))return;
+let view = 'home', currentRoute = '', dashboardDay = '';
+const activities = [
+  ['open','Ouvertures'], ['academy','Cours'], ['puz','Tactique'], ['end','Finales'], ['ana','Analyse']
+];
+const routes = new Set([
+  'home','home/week','home/dashboard','train','coach','coach/strategy','coach/report',
+  'progress','progress/games','progress/goals','progress/awards','account', ...activities.map(([id])=>id)
+]);
+
+// Chaque destination reste accessible par son lien, clavier et historique compris.
+function showPane(route) {
+  document.querySelectorAll('[data-pane]').forEach(el => { el.hidden = el.dataset.pane !== route; });
+  document.querySelectorAll('.subnav [data-route]').forEach(b =>
+    b.setAttribute('aria-current', b.dataset.route === route ? 'page' : 'false'));
+  if (route === 'home/week') $('weekPanel').open = true;
+  if (route === 'home/dashboard') $('homeDetails').open = true;
+  if (route === 'coach/report') $('ciDiagnosticDetails').open = true;
+}
+function go(route, restore=false) {
+  if (!routes.has(route)) return;
+  const v = route.split('/')[0];
+  const sameView = view === v && !!currentRoute;
+  if (view === 'coach' && v === 'coach' && route !== currentRoute) ciSilence();
   if(view==='puz'&&v!=='puz'&&tcSession)tcStop(false);
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
@@ -533,8 +553,15 @@ function go(v) {
   document.documentElement.dataset.view=v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
   updateNav(v);
+  showPane(route);
+  if (v === 'train') $('portalPlayLabel').textContent = ana.vs ? 'Reprendre la partie' : 'Jouer contre Stockfish';
   window.scrollTo(0, 0);
-  if (v === 'home'||v==='progress') renderHome();
+  // Les panneaux du tableau de bord sont préparés ensemble. Conserver les
+  // listes et les filtres lors d’un simple changement de sous-rubrique.
+  if (v === 'home'||v==='progress') {
+    if (!sameView || dashboardDay !== todayKey()) renderHome();
+    else if (route === 'progress') renderPersonalStats();
+  }
   if (v === 'open') openInit();
   if (v === 'puz') pzInit();
   if (v === 'end') egInit();
@@ -542,7 +569,11 @@ function go(v) {
   if (v === 'coach') ciEnter();
   if (v === 'ana') anaRefresh();
   else eng.cancel('ana');
-  if (location.hash !== '#' + v) history.replaceState(null, '', '#' + v);
+  if (location.hash !== '#' + route) {
+    if (restore || !currentRoute) history.replaceState(null, '', '#' + route);
+    else history.pushState(null, '', '#' + route);
+  }
+  currentRoute = route;
 }
 function updateNav(v=view){
  const group=['open','puz','end','ana','academy'].includes(v)?'train':null;
@@ -550,15 +581,59 @@ function updateNav(v=view){
 }
 addEventListener('resize',()=>updateNav());
 function focusView(v){const title=$('v-'+v)?.querySelector('h2');if(title){title.setAttribute('tabindex','-1');title.focus?.({preventScroll:true});}}
-function navigate(v){go(v);focusView(v);}
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) navigate(b.dataset.v); });
-document.querySelectorAll('.section-nav').forEach(nav=>nav.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)navigate(b.dataset.v);}));
+function navigate(route) {
+  // Un deuxième appui sur l’onglet actif ne doit pas recommencer un exercice.
+  if (route !== currentRoute) go(route);
+  else window.scrollTo(0,0);
+  focusView(view);
+}
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (b) navigate(b.dataset.v);
+});
+document.querySelectorAll('.section-nav').forEach(nav => {
+  const active = nav.closest('.view').id.slice(2);
+  nav.innerHTML = activities.map(([id,label]) =>
+    `<button type="button" data-v="${id}" aria-current="${id===active?'page':'false'}">${label}</button>`
+  ).join('');
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b || b.dataset.v === view) return;
+    navigate(b.dataset.v);
+    if (e.detail === 0) $('v-'+view).querySelector('.section-nav [aria-current=page]').focus({preventScroll:true});
+  });
+});
+document.querySelectorAll('.subnav, .quick-grid').forEach(group => {
+  group.addEventListener('click', e => {
+    const b = e.target.closest('[data-route]');
+    if (!b || b.dataset.route === currentRoute) return;
+    if (group.classList.contains('subnav')) go(b.dataset.route);
+    else navigate(b.dataset.route);
+  });
+});
+document.querySelectorAll('.subnav, .section-nav, #tabs').forEach(nav => {
+  nav.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const buttons = [...nav.querySelectorAll('button')], i = buttons.indexOf(e.target);
+    if (i < 0) return;
+    const target = {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:buttons.length-1};
+    if (nav.id === 'tabs') Object.assign(target, {ArrowUp:i-1, ArrowDown:i+1});
+    if (!Object.hasOwn(target,e.key)) return;
+    e.preventDefault();
+    buttons[(target[e.key]+buttons.length)%buttons.length].focus();
+  });
+});
 $('homeProgress').onclick=()=>navigate('progress');
 $('homeTrain').onclick=()=>navigate('train');
 $('v-train').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)navigate(b.dataset.v);});
-$('portalPlay').onclick=()=>{navigate('ana');$('anaVs').click();};
+function playOrResume() {
+  navigate('ana');
+  if (!ana.vs) $('anaVs').click();
+  else if (ana.vs.paused) vsResume();
+}
+$('portalPlay').onclick = $('quickPlay').onclick = playOrResume;
 $('accountSettings').onclick=()=>openSettings();
-$('progressPlan').onclick=()=>{navigate('home');$('homeDetails').open=true;$('weekPanel').open=true;$('weekPanel').scrollIntoView?.({block:'start'});$('weekEdit').focus?.({preventScroll:true});};
+$('progressPlan').onclick=()=>navigate('home/week');
 let ownFullscreen=false;
 function resetBoardSize(){
  document.documentElement.classList.remove('board-expanded');
@@ -578,7 +653,13 @@ document.querySelectorAll('.board-size-toggle').forEach(b=>{
   b.scrollIntoView?.({block:'start'});
  });
 });
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&['home','train','open','puz','end','ana','academy','progress','coach','account'].includes(v))go(v);});
+addEventListener('hashchange',()=>{
+  const route=location.hash.slice(1);
+  if (route === currentRoute || !routes.has(route)) return;
+  if (!$('mGen').classList.contains('hide')) closeGen();
+  go(route,true);
+  if ($('mOnb').classList.contains('hide')) focusView(view);
+});
 $('skipContent').onclick=e=>{e.preventDefault();$('mainContent').focus?.();};
 function connectionStatus(){$('connectionStatus').classList.toggle('hide',navigator.onLine!==false);}
 addEventListener('online',connectionStatus);addEventListener('offline',connectionStatus);connectionStatus();
@@ -625,6 +706,7 @@ $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(view==='home'||view==='progress'))renderHome();});
 function renderHome() {
+  dashboardDay = todayKey();
   renderRewards();renderTrophies();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();renderPersonalStats();
   const d = new Date();
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -635,9 +717,14 @@ function renderHome() {
   $('sElo').textContent = r.main ? r.all[r.main].elo : '—';
   $('sEloL').textContent = r.main ? 'Elo ' + CAT[r.main] : 'Elo Chess.com';
   $('sPz').textContent = Math.round(S.pzElo);
-  $('sStreak').textContent = C.streak(S);
+  const streak = C.streak(S);
+  $('sStreak').textContent = streak;
+  $('miniElo').textContent=Math.round(S.pzElo);
+  $('miniStreak').textContent=streak;
+  $('miniDays').textContent=streak===1?'Jour de suite':'Jours de suite';
+  $('quickPlay').querySelector('span').textContent=ana.vs?'Reprendre':'Jouer';
   $('quickElo').textContent=Math.round(S.pzElo);$('quickLessons').textContent=acPassed()+' / '+A.lessons.length;
-  $('quickTrophies').textContent=C.trophySummary(S).items.length;$('quickStreak').textContent=C.streak(S);
+  $('quickStreak').textContent=streak;
   const P = plan(), T = today();
   $('coachReason').textContent=P.reason; $('reviewCount').textContent=P.due ? P.due+' problème(s) à revoir' : 'Révisions à jour';
   const insight=C.coachInsights(S), phaseNames={op:'ouvertures',mid:'milieu de partie',end:'finales'};
@@ -669,13 +756,13 @@ function renderHome() {
   // Parties
   const mg = myGames();
   if (!mg.length) {
-    $('insGames').innerHTML = `<h3>Tes parties</h3><p class="small" style="margin:0 0 12px">Aucune partie importée. Connecte ton compte Chess.com pour un répertoire personnalisé et des exercices tirés de tes erreurs.</p><button class="btn sm" id="impBtn">Récupérer mes parties</button>`;
+    $('insGames').innerHTML = `<h3>Parties Chess.com</h3><p class="small">Importe tes parties pour suivre tes résultats et travailler tes erreurs avec le coach.</p><button class="btn sm" id="impBtn">Importer mes parties</button>`;
   } else {
     const res = { W: 0, D: 0, L: 0 }, col = { w: { n: 0, s: 0 }, b: { n: 0, s: 0 } };
     mg.forEach(g => { const r = myRes(g); res[r]++; const c = col[myColor(g)]; c.n++; c.s += r === 'W' ? 1 : r === 'D' ? .5 : 0; });
     const rv = Object.keys(S.reviewed).length;
     const cats = Object.entries(r.all).map(([k, v]) => `<div class="kv"><span>${CAT[k]}</span><b> ${esc(v.elo)} <span class="mut tiny">(${v.n} parties)</span></b></div>`).join('');
-    $('insGames').innerHTML = `<h3>Tes ${mg.length} parties</h3>
+    $('insGames').innerHTML = `<h3>Parties Chess.com · ${mg.length}</h3>
       <div class="hbar"><span>Victoires</span><div class="bar"><i style="width:${res.W / mg.length * 100}%;background:var(--ok)"></i></div><b>${res.W}</b></div>
       <div class="hbar"><span>Nulles</span><div class="bar"><i style="width:${res.D / mg.length * 100}%;background:#7a8790"></i></div><b>${res.D}</b></div>
       <div class="hbar"><span>Défaites</span><div class="bar"><i style="width:${res.L / mg.length * 100}%;background:var(--acc)"></i></div><b>${res.L}</b></div>
@@ -683,14 +770,16 @@ function renderHome() {
       <div class="kv"><span>Score avec les noirs</span><b>${col.b.n ? Math.round(col.b.s / col.b.n * 100) : 0} %</b></div>
       ${cats}
       <div class="kv"><span>Parties analysées par Stockfish</span><b>${rv}</b></div>
-      <div class="row" style="margin-top:10px"><button class="btn sm sec" id="impBtn">Mettre à jour mes parties</button></div>`;
+      <div class="game-actions">${ana.vs?'':'<button class="btn sm" id="reviewImported">Revoir mes parties</button>'}<button class="btn sm sec" id="impBtn">Actualiser</button></div>`;
   }
   $('impBtn').onclick = () => profile?.user ? homeSync(false) : openOnb(1);
+  if (mg.length && !ana.vs) $('reviewImported').onclick = () => { navigate('ana'); $('anaGames').click(); };
   $('accountImportLabel').textContent=profile?.user?'Actualiser mes parties Chess.com':'Connecter Chess.com';
   // Ouvertures jouées
   const ops = {}; mg.forEach(g => { const k = g.on ? g.on.split(' ').slice(0, 4).join(' ') : g.eco; if (!k) return; const c = myColor(g); const key = (c === 'w' ? 'Blancs · ' : 'Noirs · ') + k; ops[key] = ops[key] || { n: 0, s: 0 }; ops[key].n++; const r2 = myRes(g); ops[key].s += r2 === 'W' ? 1 : r2 === 'D' ? .5 : 0; });
   const ol = Object.entries(ops).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
   renderWeak(); renderProg(); renderDiagnostic();
+  $('insOpen').classList.toggle('hide', !ol.length);
   $('insOpen').innerHTML = `<h3>Tes ouvertures les plus jouées</h3>` + (ol.length ? ol.map(([k, v]) => { const p = Math.round(v.s / v.n * 100); return `<div class="hbar" style="grid-template-columns:minmax(0,1fr) 5em 3.2em"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="bar"><i style="width:${p}%;background:${p >= 55 ? 'var(--ok)' : p < 40 ? 'var(--acc)' : 'var(--pri)'}"></i></div><b>${p} %</b></div><div class="tiny mut" style="margin:-4px 0 6px">${v.n} parties</div>`; }).join('') : '<p class="small mut" style="margin:0">Apparaîtront ici après l\'import (nom, nombre de parties et score).</p>');
 }
 setTimeout(() => homeRO.observe($('insProg')), 0);
@@ -792,11 +881,14 @@ function renderDiagnostic(){
   const trend=C.coachTrend(S);
   const trendText=trend?'Erreurs majeures : '+trend.previous.rate.toFixed(1)+' % sur '+trend.previous.games+' analyses antérieures → '+trend.current.rate.toFixed(1)+' % sur '+trend.current.games+' analyses récentes. Écart '+(trend.delta>0?'+':'')+trend.delta+' points. Comparaison indicative, parties de difficulté variable.':'Comparaison disponible après au moins 3 analyses et 30 coups évalués dans chacun des deux groupes.';
   const a=(S.attempts||[]).filter(x=>x.at>=Date.now()-7*864e5),ok=a.filter(x=>x.kind==='clean').length;
+  const hasEvidence = insight.games || a.length || stats.some(([k])=>phases[k]?.n) || C.personalQueue(S).items.length;
+  $('insDiagnostic').classList.toggle('hide', !hasEvidence);
   $('insDiagnostic').innerHTML='<h3>Bilan des compétences</h3><div class="small mut">'+(insight.games?'Dernières '+insight.games+' analyses personnelles · erreurs majeures selon l’indice pédagogique.':'Historique antérieur · analyse de nouvelles parties pour actualiser le diagnostic.')+'</div>'+rows.join('')+'<p class="small mut">'+esc(trendText)+'</p><div class="kv"><span>Tactique · 7 jours</span><b>'+(a.length?Math.round(100*ok/a.length)+' % sans aide · '+a.length+' tentatives':'Pas encore de données')+'</b></div>';
   $('insDiagnostic').onclick=e=>{const b=e.target.closest('[data-personal]');if(b)openPersonal(b.dataset.personal);};
 }
 function renderWeak() {
   const it = weakItems();
+  $('insWeak').classList.toggle('hide', !it.length);
   $('insWeak').innerHTML = '<h3>Tes points faibles</h3>' + (it.length ? it.map((x, i) => `<div class="weak"><b>${esc(x.t)}</b><div class="small mut">${esc(x.d)}</div><button class="btn sm sec" data-w="${i}" style="margin-top:6px">${esc(x.l)}</button></div>`).join('') : '<p class="small mut" style="margin:0">Récupère tes parties et fais quelques problèmes : l\'app repérera tes points faibles.</p>');
   $('insWeak').onclick = e => { const b = e.target.closest('[data-w]'); if (!b) return; const a = it[+b.dataset.w].a;
     if (a === 'weak') { pz.src = 'base'; pz.th = 'weak'; pz.p = null; go('puz'); }
@@ -845,10 +937,17 @@ function renderProg() {
   const step = Math.max(1, Math.floor(eg.length / 60)), ep = eg.filter((p, i) => i % step === 0 || i === eg.length - 1);
   const ph = (S.pzHist || []).map(([d, e]) => [d.slice(5).split('-').reverse().join('/'), e]);
   const days = []; for (let i = 27; i >= 0; i--) { const x = new Date(); x.setDate(x.getDate() - i); const k = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); const t = S.days[k]; days.push(t ? t.pz + t.ln + t.eg + t.an : 0); }
-  $('insProg').innerHTML = `<h3>Ta progression</h3><div class="lbl">Elo Chess.com${cat ? ' · ' + CAT[cat] : ''}</div><svg class="chart" id="chElo"></svg><div class="lbl" style="margin-top:8px">Elo problèmes</div><svg class="chart" id="chPz"></svg><div class="lbl" style="margin-top:8px">Activité des 4 dernières semaines</div><div class="days" role="img" aria-label="${days.filter(Boolean).length} jours actifs sur 28, ${days.reduce((a,b)=>a+b,0)} activités">${days.map(v => `<i style="opacity:${v ? Math.min(1, .3 + v / 15) : 1}" class="${v ? 'on' : ''}" title="${v} exercices"></i>`).join('')}</div>`;
-  chart($('chElo'), ep, 'var(--pri)'); chart($('chPz'), ph, 'var(--acc)');
+  const hasStats = ep.length>1 || ph.length>1 || days.some(Boolean);
+  $('insProg').classList.toggle('hide',!hasStats);
+  if (!hasStats) return;
+  $('insProg').innerHTML = `<h3>Ta progression</h3>
+    ${ep.length>1?'<div class="lbl">Elo Chess.com · '+CAT[cat]+'</div><svg class="chart" id="chElo"></svg>':''}
+    ${ph.length>1?'<div class="lbl">Elo tactique</div><svg class="chart" id="chPz"></svg>':''}
+    <div class="lbl" style="margin-top:8px">Activité des 4 dernières semaines</div><div class="days" role="img" aria-label="${days.filter(Boolean).length} jours actifs sur 28, ${days.reduce((a,b)=>a+b,0)} activités">${days.map(v => `<i style="opacity:${v ? Math.min(1, .3 + v / 15) : 1}" class="${v ? 'on' : ''}" title="${v} exercices"></i>`).join('')}</div>`;
+  if(ep.length>1) chart($('chElo'), ep, 'var(--pri)');
+  if(ph.length>1) chart($('chPz'), ph, 'var(--acc)');
 }
-const homeRO = new ResizeObserver(() => { if (view === 'progress') { try { renderProg(); } catch (e) {} } });
+const homeRO = new ResizeObserver(() => { if (currentRoute === 'progress/games') { try { renderProg(); } catch (e) {} } });
 
 /* ---------- Ouvertures ---------- */
 let opRepBuildBusy=false;
@@ -1272,7 +1371,7 @@ function olTreeJump(i,ply){
  const line=REP[op.rep].lines[i];if(!line)return;
  const moves=line[1].split(' '),prefix=op.moves.slice(0,ply-1);
  if(ply<1||ply>op.ply+1||!prefix.every((m,j)=>moves[j]===m))return;
- op.idx=i;op.line=line;op.moves=moves;opSeek(ply);renderOpList();$('opTreeBody').querySelector?.('[data-tree-i=+i+][data-tree-ply=+ply+]')?.focus?.({preventScroll:true});
+ op.idx=i;op.line=line;op.moves=moves;opSeek(ply);renderOpList();$('opTreeBody').querySelector?.(`[data-tree-i="${i}"][data-tree-ply="${ply}"]`)?.focus?.({preventScroll:true});
 }
 function olExplain(){
  const visible=opMode!=='exam'&&op.line&&op.ply>0;
@@ -1922,8 +2021,13 @@ function vsStart(start,user,skill,mode){
 }
 function vsResultText(g){return g.result==='*'?'Interrompu':g.result==='1/2-1/2'?'Nulle':g.result===(g.side==='w'?'1-0':'0-1')?'Victoire':'Défaite';}
 function renderTrainingHome(){
- $('trainingHome').textContent=trainingList().length+' entraînement(s) enregistré(s)';
- $('trainingHomeGo').onclick=()=>{go('ana');if(!ana.vs)$('anaVs').click();};
+ const count=trainingList().length;
+ const status=ana.vs?'Une partie est en cours.':count?(count===1?'1 partie enregistrée':count+' parties enregistrées'):'Joue à ton niveau, avec ou sans conseils. Tu pourras ensuite revoir chaque coup.';
+ $('trainingStatus').textContent=$('trainingHome').textContent=status;
+ $('trainingPlay').textContent=$('trainingHomeGo').textContent=ana.vs?'Reprendre la partie':'Jouer une partie';
+ $('trainingPlay').onclick=$('trainingHomeGo').onclick=playOrResume;
+ $('trainingReview').classList.toggle('hide', !count || !!ana.vs);
+ $('trainingReview').onclick=()=>{navigate('ana');$('vsHistory').click();};
 }
 function renderVsPanel(){
  const vs=ana.vs,g=currentTraining();$('vsPanel').classList.toggle('hide',!vs&&!g);
@@ -2648,37 +2752,42 @@ function launchCoachOpening(rec){
  opScope='current';opFilter='all';opQuery='';
  opSetMode('depth');go('open');opSelectLine(rec.rep,rec.i,true);
 }
+const DAILY_ACTIONS={ln:'Réviser les ouvertures',pz:'Faire de la tactique',eg:'Jouer une finale',an:'Analyser une partie',academy:'Suivre le cours',coach:'Voir mon coach'};
 const DAILY_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse de partie',academy:'Cours interactif',coach:'Coach et stratégie'};
 function dailyLaunch(kind){
  if(kind==='academy'){navigate('academy');$('acRecGo').click();}
  else if(kind==='coach')navigate('coach');
  else coachLaunch(kind);
 }
-function renderDailyProgram(weekly,now){
- const hasGames=myGames().length>0;
- const plan=C.dailyProgram(profile,S,mainElo(),hasGames,now,weekly),week=C.dailyWeekSummary(S,now);
- $('dailyTitle').textContent=plan.scheduled?'Ta séance du jour':'Jour de repos';
- $('dailyStatus').textContent=plan.scheduled?plan.completed+' / '+plan.tasks.length+' blocs terminés · '+plan.minutes+' min indicatives':'Tu peux t’entraîner librement ou changer tes jours.';
+function renderDailyProgram(plan,now){
+ const week=C.dailyWeekSummary(S,now);
+ $('dailyTitle').textContent=plan.next?'Séance du jour':plan.scheduled?'Séance terminée':'Jour de repos';
+ $('dailyMeter').innerHTML=plan.tasks.map(t=>'<i class="'+(t.complete?'complete':'')+'"></i>').join('');
+ $('dailyStatus').textContent=plan.scheduled?plan.minutes+' min · '+plan.completed+' / '+plan.tasks.length+' blocs terminés':'Pas de séance prévue. Entraîne-toi à ton rythme.';
  $('dailyDetail').classList.toggle('hide',!plan.tasks.length);
  $('dailyTasks').innerHTML=plan.tasks.map(t=>'<div class="daily-task"><div><b>'+DAILY_NAMES[t.kind]+'</b><span class="small mut">'+t.minutes+' min · '+t.done+' / '+t.target+(t.complete?' · terminé':'')+'</span></div><button class="btn sm sec" data-daily-kind="'+t.kind+'" aria-label="'+(t.complete?'Revoir ':'Commencer ')+DAILY_NAMES[t.kind]+'">'+(t.complete?'Revoir':'Commencer')+'</button></div>').join('');
- $('dailyStart').textContent=plan.next?'Commencer : '+DAILY_NAMES[plan.next.kind]:plan.scheduled?'Voir ma progression':'Ouvrir mon coach';
+ $('dailyStart').textContent=plan.next?(plan.next.done?'Continuer ma séance':DAILY_ACTIONS[plan.next.kind]):plan.scheduled?'Voir ma progression':'Ouvrir mon coach';
  $('dailyStart').onclick=()=>plan.next?dailyLaunch(plan.next.kind):navigate(plan.scheduled?'progress':'coach');
- $('dailyWeek').textContent=week.active+' jour(s) d’activité depuis lundi';
+ $('dailyWeek').textContent=week.active+(week.active===1?' jour actif':' jours actifs');
  $('dailyWeekCounts').innerHTML=Object.entries(week.totals).map(([k,n])=>'<div class="daily-stat"><b>'+n+'</b><span>'+DAILY_NAMES[k]+'</span></div>').join('');
 }
 $('dailyTasks').addEventListener('click',e=>{const b=e.target.closest('button[data-daily-kind]');if(b)dailyLaunch(b.dataset.dailyKind);});
 function renderWeeklyCoach(){
- const now=new Date(),P=C.weeklyCoachPlan(profile,S,mainElo(),now),R=C.weeklyCoachReport(S,now),goals=R.goals;
+ const now=new Date(),elo=mainElo(),P=C.weeklyCoachPlan(profile,S,elo,now),R=C.weeklyCoachReport(S,now),goals=R.goals;
  const fmt=k=>new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
  const rate=(v,n)=>v===null?'—':v+' % ('+n+')';
- const todayPlan=P.week.find(x=>x.date===todayKey());
- renderDailyProgram(P,now);
+ // Comme sur l’accueil, inclure les cours et les séances guidées dans le temps prévu.
+ const hasGames=myGames().length>0;
+ const program=date=>C.dailyProgram(profile,S,elo,hasGames,date,P);
+ const todayPlan=program(now);
+ renderDailyProgram(todayPlan,now);
  $('weekSubtitle').textContent=fmt(R.start)+' – '+fmt(P.week[6].date)+' · '+P.weeklyMinutes+' min proposées';
  $('weekBasis').textContent=(P.elo===null?'Elo de partie indisponible : programme équilibré.':'Elo de partie : '+P.elo+' · niveau pédagogique '+P.level+'.')+(P.phase?' Priorité '+(P.manual?'choisie':'suggérée')+' : '+COACH_PHASE[P.phase]+'.':'')+' Les durées sont indicatives.';
- $('weekToday').innerHTML=todayPlan?.scheduled?'<div class="week-task-list">'+todayPlan.blocks.map(b=>`<button class="ln" data-week-task="${b.kind}"><span class="nm">${COACH_NAMES[b.kind]}<span class="sb">${b.minutes} minutes proposées</span></span><span class="week-go">Commencer →</span></button>`).join('')+'</div>':'<p class="small mut">Jour libre selon ton planning. Tu peux toujours t’entraîner ou modifier tes jours.</p>';
+ $('weekToday').innerHTML=todayPlan.scheduled?'<div class="week-task-list">'+todayPlan.tasks.map(b=>`<button class="ln" data-week-task="${b.kind}"><span class="nm">${DAILY_NAMES[b.kind]}<span class="sb">${b.minutes} min · ${b.done} / ${b.target}</span></span><span class="week-go">${b.complete?'Revoir':b.done?'Continuer':'Commencer'} →</span></button>`).join('')+'</div>':'<p class="small mut">Jour libre selon ton planning. Tu peux toujours t’entraîner ou modifier tes jours.</p>';
  $('weekDays').innerHTML=P.week.map(d=>{
-  const completed=R.current.active.includes(d.date);
-  return `<div class="week-day ${d.date===todayKey()?'current':''}"><div><b>${COACH_DAY[d.day]}</b><span class="tiny mut"> ${fmt(d.date)}</span></div><div class="small">${d.scheduled?d.blocks.map(b=>COACH_NAMES[b.kind]+' '+b.minutes+' min').join(' · '):'Jour libre'}</div><span class="tiny ${completed?'week-done':'mut'}">${completed?'Activité enregistrée ✓':d.scheduled?'Planifié':'Repos'}</span></div>`;
+  const completed=R.current.active.includes(d.date), current=d.date===todayPlan.key;
+  const day=current?todayPlan:program(new Date(d.date+'T12:00:00'));
+  return `<div class="week-day ${current?'current':''}"><div><b>${COACH_DAY[d.day]}</b><span class="tiny mut"> ${fmt(d.date)}</span></div><div class="small">${d.scheduled?day.tasks.map(b=>DAILY_NAMES[b.kind]+' '+b.minutes+' min').join(' · '):'Jour libre'}</div><span class="tiny ${completed?'week-done':'mut'}">${completed?'Activité enregistrée ✓':d.scheduled?'Planifié':'Repos'}</span></div>`;
  }).join('');
  const rows=[['Jours planifiés avec activité',R.plannedActive,R.targetDays],...Object.keys(COACH_NAMES).map(k=>[COACH_NAMES[k],R.current.totals[k],goals[k]])];
  $('weekGoals').innerHTML=rows.map(([name,value,target])=>`<div class="week-goal"><div class="row"><b>${name}</b><span>${target?value+' / '+target:value+' · sans objectif'}</span></div>${target?'<div class="bar" role="progressbar" aria-label="'+esc(name)+'" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+Math.min(value,target)+'"><i style="width:'+Math.min(100,value/target*100)+'%"></i></div>':''}</div>`).join('');
@@ -2694,7 +2803,7 @@ function renderWeeklyCoach(){
 }
 $('weekPanel').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.weekTask){coachLaunch(b.dataset.weekTask);return;}
+ if(b.dataset.weekTask){dailyLaunch(b.dataset.weekTask);return;}
  if(b.dataset.weekPhase){
   const ph=b.dataset.weekPhase;
   if(C.personalQueue(S,ph).items.length)openPersonal(ph);
@@ -2740,7 +2849,8 @@ function migrateTrophies(){
 }
 function renderTrophies(){
  const {counts,items,gold}=C.trophySummary(S),filter=$('trophyFilter').value||'all',visible=items.filter(t=>filter==='all'||t.kind===filter);
- $('homeTrophyCount').textContent=items.length+' trophée'+(items.length!==1?'s':'')+' obtenu'+(items.length!==1?'s':'');
+ $('quickTrophies').textContent=$('miniTrophies').textContent=items.length;
+ $('homeTrophyCount').textContent=items.length===1?'Trophée':'Trophées';
  $('trophySummary').textContent=items.length+' trophées · '+gold+' or · '+(items.length-gold)+' argent';
  $('trophyCounts').textContent=counts.opening+' ouvertures · '+counts.lesson+' leçons · '+counts.final+' finales · '+counts.tactical+' tactiques';
  $('trophyList').innerHTML=visible.slice(0,trophyLimit).map(t=>`<article class="trophy-card"><span class="trophy-medal" aria-hidden="true">${t.rank===2?'🏆':'🥈'}</span><div><b>${esc(t.title)}</b><span class="small mut">${TROPHY_LABELS[t.kind]} · ${t.rank===2?'Or':'Argent'}</span></div></article>`).join('')||'<p class="small mut">Aucun trophée dans cette catégorie pour le moment.</p>';
@@ -2803,6 +2913,7 @@ function ciDiagnosisRender(){
 }
 function ciFocusTheme(topic){
  if(!Object.hasOwn(C.COACH_LABELS,topic))return;
+ if(currentRoute!=='coach')go('coach');
  if(ciSessionCurrent()){toast('Termine ou clôture ta séance actuelle avant de choisir un autre thème.');$('ciSessionCard').scrollIntoView?.({block:'start'});return;}
  $('ciSessionFocus').value=topic;$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
 }
@@ -2910,7 +3021,7 @@ function ciRenderPractice(){
 function ciStoredLine(fen,line){return Array.isArray(line)&&line.length&&C.legalLine(Chess,fen,line,true)?line.slice(0,5):null;}
 async function ciStart(p,session=null){
  if(!p||!C.safeFen(Chess,p.fen)||!C.legalLine(Chess,p.fen,p.moves,true))return toast('Position de correction indisponible.');
- if(view!=='coach')go('coach');strategyClose();eng.cancel('ci');ciSilence();
+ if(currentRoute!=='coach')go('coach');strategyClose();eng.cancel('ci');ciSilence();
  const personal=!!p.coachEvidence;
  ci={p,topic:ciTopic(p),mode:'practice',c:new Chess(p.fen),side:p.fen.split(' ')[1],moves:0,target:personal?3:Math.min(3,Math.ceil(p.moves.length/2)),history:[],hint:0,assisted:false,done:false,lock:true,ref:null,fallback:p.moves.slice(0,5),personal,recorded:false,sessionKey:session?.key||null,sessionStarted:session?.started??null};
  $('ciDialog').classList.add('hide');$('ciAnswer').textContent='Choisis une question.';$('ciMoveExplain').textContent='';ciRenderPractice();$('ciPractice').scrollIntoView?.({block:'start'});return ciPrepare(ci);
@@ -2992,7 +3103,7 @@ function ciUnderstand(ctx=null){
  if(!ctx?.move){go('ana');return;}
  const played=ctx.move.from+ctx.move.to+(ctx.move.promotion||''),x=ctx.x,known=x&&x.k!=='unknown',best=known&&C.validUci(x.best)?x.best:null;
  const detail=C.coachMoveFacts(Chess,ctx.fen,played,best,ctx.reply,x?.phase);if(!detail)return toast('Position indisponible.');
- if(view!=='coach')go('coach');strategyClose();eng.cancel('ci');ciSilence();$('ciMoveExplain').textContent='';
+ if(currentRoute!=='coach')go('coach');strategyClose();eng.cancel('ci');ciSilence();$('ciMoveExplain').textContent='';
  ci={mode:'understand',p:{fen:ctx.fen,src:'Position étudiée',moves:best?[best]:[played]},c:new Chess(ctx.fen),side:ctx.fen.split(' ')[1],topic:detail.topic,history:[],lock:false,done:false,hint:0,ref:best?{pv:[best],s:null,d:0}:null,ctx:{...ctx,played,best,detail}};
  $('ciDialog').classList.remove('hide');ciRenderPractice();$('ciPractice').scrollIntoView?.({block:'start'});ciAsk('why');
 }
@@ -3062,7 +3173,7 @@ function strategyRender(){
  else $('stPrompt').textContent=s.lock?'Réponse illustrative de l’adversaire…':p.level===1?p.goals[step]:'À toi : applique le plan ('+(step+1)+'/'+p.goals.length+').';
 }
 function strategyStart(p=null){
- if(view!=='coach')go('coach');
+ if(currentRoute!=='coach/strategy')go('coach/strategy');
  if(ci?.mode==='practice'&&!ci.done){if(!confirm('Quitter la position du coach en cours ? Ta séance sauvegardée reste disponible.'))return;}
  ciExit();$('ciPractice').classList.add('hide');$('ciQueue').classList.add('hide');
  const level={beginner:1,intermediate:2,advanced:3}[ciLevel()];
@@ -3113,7 +3224,7 @@ $('ciSessionStart').onclick=ciSessionStart;$('ciSessionResume').onclick=ciSessio
 $('ciCorrect').onclick=()=>{ciQueueOpen=true;$('ciQueue').classList.remove('hide');ciQueueRender();$('ciQueue').scrollIntoView?.({block:'start'});};
 $('ciFilter').onchange=ciQueueRender;
 $('ciQueueList').addEventListener('click',e=>{const b=e.target.closest('[data-ci-row]');if(b){const r=ciRows[Number(b.dataset.ciRow)];if(r)ciStart(r.p);}});
-$('ciProgressGo').onclick=()=>{ciProfile();$('ciProfileDetails').open=true;$('ciProfile').scrollIntoView?.({block:'start'});};
+$('ciProgressGo').onclick=()=>{navigate('coach/report');$('ciProfileDetails').open=true;$('ciProfile').scrollIntoView?.({block:'start'});};
 $('ciImport').onclick=()=>{openPersonal();$('pzGen').click();};
 $('ciDiagAnalyze').onclick=()=>{if(reviewBusy){toast('Une revue de partie est déjà en cours.');return;}coachRefreshDetails=true;openPersonal();$('pzGen').click();};
 for(const id of ['ciDiagTopics','ciSkills'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-ci-focus]');if(b)ciFocusTheme(b.dataset.ciFocus);});
@@ -3130,11 +3241,11 @@ $('ciQuestions').addEventListener('click',e=>{const b=e.target.closest('[data-ci
 function start(snap) {
   mergeMyRep();migrateTrophies();if(C.advanceAchievements(S).events.length)saveAchievements(false);
   const v = (snap && snap.view) || location.hash.slice(1);
-  go(['home', 'train', 'open', 'puz', 'end', 'ana', 'academy', 'progress', 'coach', 'account'].includes(v) ? v : 'home');
+  go(routes.has(v) ? v : 'home',true);
   if (!profile) openOnb(1);
   else if (profile.user && Date.now() - (S.lastSync || 0) > 3 * 36e5) homeSync(true);
 }
-window.claude?.hot?.snapshot?.(() => ({ view }));
+window.claude?.hot?.snapshot?.(() => ({ view: currentRoute }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 eng.ready.then(() => { if (view === 'ana') anaRefresh(); });
 }

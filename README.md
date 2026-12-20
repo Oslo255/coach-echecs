@@ -1,8 +1,24 @@
 # Chess Coach
 
-**V5.4 candidate** — [navigation simplifiée](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
+**Historique** — [navigation simplifiée en V5.4](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
-La navigation principale comporte cinq destinations. Les anciens écrans restent accessibles depuis Entraîner ou par leurs liens directs. Les fonctions détaillées se trouvent dans les panneaux repliables ; l’affichage complet demeure disponible dans Profil.
+## Se repérer dans Chess Coach
+
+Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Depuis l’accueil, tu peux commencer ta séance du jour ou ouvrir directement la tactique, les cours, le jeu et l’analyse.
+
+| Onglet | Rubriques et actions |
+| --- | --- |
+| Accueil | Aujourd’hui, Semaine, Détails du tableau de bord |
+| Pratique | Ouvertures, Cours, Tactique, Finales et Analyse. Tu peux aussi jouer contre Stockfish. |
+| Coach | Séance personnalisée, Stratégie et Bilan |
+| Progrès | Activité, Parties, Défis et Trophées |
+| Profil | Compte, amis, import Chess.com, réglages et sauvegardes |
+
+Chaque rubrique a une adresse que tu peux garder en favori, par exemple `#home/week` pour ton planning. Les boutons Précédent et Suivant du navigateur permettent de retrouver les rubriques visitées. Au clavier, utilise les flèches dans une barre de navigation puis Entrée pour ouvrir la rubrique choisie.
+
+Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Pratique** ou **Progrès → Parties** pour continuer dans la même page. Les parties enregistrées sont accessibles depuis **Progrès → Parties**.
+
+## Fonctionnalités
 
 Application web (installable sur téléphone) pour progresser aux échecs :
 
@@ -10,7 +26,7 @@ Application web (installable sur téléphone) pour progresser aux échecs :
 - **Problèmes** : près de 6 000 problèmes classés par niveau et par thème (mat, fourchette, découverte, sacrifice…), exercices tirés de tes propres erreurs, mode « points faibles ».
 - **Finales** : 31 finales théoriques à jouer contre Stockfish.
 - **Analyse** : échiquier relié à Stockfish 18, revue complète de partie, jeu contre le moteur.
-- **Accueil** : plan du jour et raccourcis ; **Progression** : statistiques, bilan, courbes, défis et récompenses.
+- **Progrès** regroupe les statistiques, les parties, les courbes, les défis et les récompenses.
 - Glisser-déposer, sons, thèmes d'échiquier, mode sombre, fonctionne hors ligne, sauvegarde exportable.
 
 Les parties sont récupérées directement via l'API publique de Chess.com (lecture seule, aucun mot de passe).
