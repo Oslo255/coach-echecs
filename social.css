@@ -32,4 +32,4 @@ header h1{font-weight:750;letter-spacing:-.035em}
 :root{color-scheme:dark;--bg:#191918;--surface:#242422;--ink:#faf4e9;--muted:#c1baad;--line:#534b40;--green:#e9c788;--button:#191918}
 h1,h2,h3{font-family:Georgia,serif;font-weight:500}
 header{background:var(--bg);border-bottom:1px solid var(--line)}
-#socialTitle::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.45em;vertical-align:middle;background:url(crown.svg) center/contain no-repeat}
+#socialTitle::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.45em;vertical-align:middle;background:url(knights.svg) center/contain no-repeat}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-39 -5 272 272">
+  <title>Chess Coach</title>
+  <defs>
+    <g id="knight" stroke-linejoin="round">
+      <path d="M37 180C17 149 -4 112 6 72Q23 -5 98 7L116 1 112 19 127 29 153 61Q157 67 149 76L144 81 126 70Q95 74 85 48C82 90 152 121 116 180Z"/>
+      <path d="M37 180H116Q126 180 126 189T116 198H37Q27 198 27 189T37 180M37 198H116Q119 207 137 210Q145 212 145 220V221H9V218Q9 211 20 209Q32 207 37 198M9 221H145Q154 222 154 235V243H1V235Q1 222 9 221"/>
+      <path d="M98 7Q5 55 42 167M80 18Q48 12 27 30M57 39Q27 43 9 64M39 64Q9 79 4 102M30 96Q14 111 15 139M32 130L26 155" fill="none" stroke-linecap="round"/>
+      <path d="M111 33L125 37 130 45 119 42ZM143 63Q151 64 146 72Z" fill="currentColor" stroke="none"/>
+    </g>
+  </defs>
+  <use href="#knight" fill="#f3cf83" color="#111110" stroke="#111110" stroke-width="5"/>
+  <g transform="translate(57 78) scale(.74)">
+    <use href="#knight" fill="#111110" stroke="#111110" stroke-width="19"/>
+    <use href="#knight" fill="#111110" color="#f3cf83" stroke="#f3cf83" stroke-width="7"/>
+  </g>
+</svg>
