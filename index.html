@@ -431,13 +431,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       </div>
       <div class="og-coach">
         <div role="status" aria-live="polite" aria-atomic="true" id="ogStatus">
-          <p id="ogLast" class="small mut"></p>
+          <p id="ogLast" class="small mut"></p><p id="ogReply"></p>
           <h3 id="ogAction"></h3>
           <p id="ogReason"></p>
           <span id="ogCoordinates" class="og-sr"></span>
         </div>
         <button type="button" class="btn hide" id="ogNext">Continuer</button>
         <button type="button" class="btn sec hide" id="ogHint">Voir le coup</button>
+        <div id="ogWhyCard" class="why-box hide"><div id="ogWhyRead" class="why-read" aria-live="polite"></div><button id="ogWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
         <button type="button" class="btn ghost hide" id="ogChange">Mon adversaire a joué autrement</button>
         <details id="ogTools" class="ui-disclosure">
           <summary>Options</summary>
@@ -484,7 +485,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="bwrap om-board-wrap"><div id="omBoard"></div></div>
     <div id="omFeedback" class="fb info" role="status" aria-live="polite"></div>
     <p class="small" id="omExplanation" aria-live="polite"></p>
-    <p id="omHistory" class="small mut"></p>
+    <div id="omWhyCard" class="why-box hide"><div id="omWhyRead" class="why-read" aria-live="polite"></div><button id="omWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div><p id="omHistory" class="small mut"></p>
     <div class="ci-actions"><button class="btn sec" id="omHint">Indice</button><button class="btn sec" id="omReplay">Rejouer en variant</button><button class="btn sec hide" id="omContinue">Jouer le milieu de partie</button></div>
     <p id="olScore" class="small hide" role="status"></p><button class="btn hide" id="olNext">Position suivante</button><div id="omTransition" class="hide"></div>
   </div>
@@ -526,7 +527,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <button id="opDepthRetry" class="btn sm sec hide">Relancer le calcul</button>
       </div>
       <div class="board-toolbar"><span class="board-turn" id="opBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="op" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="opBoard"></div></div>
-      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div><p id="opMoveExplain" class="ol-explain hide"></p>
+      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div><p id="opMoveExplain" class="ol-explain hide"></p><div id="opWhyCard" class="why-box hide"><div id="opWhyRead" class="why-read" aria-live="polite"></div><button id="opWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <div class="ctl" id="opTrainCtrl">
         <button class="btn sec sm" id="opHint">Indice</button>
         <button class="btn sec sm" id="opShow">Montrer</button>
@@ -607,6 +608,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       </div>
     </div>
     <div style="display:grid;gap:12px">
+      <div id="pzWhyCard" class="why-box hide"><div id="pzWhyRead" class="why-read" aria-live="polite"></div><button id="pzWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <div id="pzLesson" class="card small hide" role="status"></div>
       <details class="card ui-disclosure" data-full-open><summary>Niveau, série et options</summary>
         <div class="row" style="justify-content:space-between"><span class="lbl">Niveau du problème</span><b id="pzRating">—</b></div>
@@ -670,6 +672,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
           <button class="btn sec sm" id="egAna">Analyser</button>
           <button class="btn sm" id="egRestart">Rejouer</button><button class="btn hide" id="efNext">Position suivante</button>
         </div>
+        <div id="egWhyCard" class="why-box hide"><div id="egWhyRead" class="why-read" aria-live="polite"></div><button id="egWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       </div>
       <div style="display:grid;gap:12px">
         <div class="card">
@@ -714,6 +717,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <button type="button" class="btn sm sec hide" id="anaCompare" aria-pressed="false" aria-controls="anaBoard anaCompareKey">Comparer</button>
         <div id="anaCompareKey" class="hide" role="status"><span id="anaComparePlayed"></span><span id="anaCompareBest"></span></div>
       </div>
+      <div id="anaWhyCard" class="why-box hide"><div id="anaWhyRead" class="why-read" aria-live="polite"></div><button id="anaWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <details class="move-quality-legend small"><summary>Comprendre les symboles</summary>
         <div class="grade-list" id="anaGradeLegend"></div>
         <p>Les flèches bleues suggèrent le prochain coup. Dans « Comparer », la flèche verte montre le conseil de Stockfish avant ton coup et la flèche rouge en pointillés montre le coup joué.</p>
@@ -841,7 +845,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div class="ac-board-wrap" id="acBoardWrap"><div class="board-toolbar"><span class="board-turn" id="acBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ac" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="acBoard"></div></div></div>
       <div id="acQuiz" class="ac-quiz hide"></div>
       <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
-      <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div>
+      <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div><div id="acWhyCard" class="why-box hide"><div id="acWhyRead" class="why-read" aria-live="polite"></div><button id="acWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
     </div>
     <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><div id="acReview" class="hide">
         <p id="acTakeaway"></p>
@@ -903,6 +907,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <div class="board-toolbar"><span class="board-turn" id="ciBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ci" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div>
     <div class="bwrap ci-board-wrap"><div id="ciBoard"></div></div>
     <p class="small mut" id="ciLine"></p><p class="small" id="ciMoveExplain" aria-live="polite"></p>
+    <div id="ciWhyCard" class="why-box hide"><div id="ciWhyRead" class="why-read" aria-live="polite"></div><button id="ciWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
     <div id="ciFeedback" class="fb info" role="status" aria-live="polite"></div>
     <div class="ci-actions"><button id="ciHint" class="btn sec">Indice</button><button id="ciRetry" class="btn sec">Recommencer</button><button id="ciNext" class="btn hide">Autre position</button><button id="ciAskShow" class="btn sec">Question au coach</button><button id="ciRelatedLesson" class="btn sec hide">Leçon associée</button></div>
     <div id="ciDialog" class="hide ci-dialog">
@@ -938,7 +943,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <p id="stPrompt"></p>
       <div id="stChoices" class="ci-questions"></div>
       <div id="stFeedback" class="fb info" role="status" aria-live="polite"></div>
-      <p id="stExplain" class="small"></p>
+      <p id="stExplain" class="small"></p><div id="stWhyCard" class="why-box hide"><div id="stWhyRead" class="why-read" aria-live="polite"></div><button id="stWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <div class="ci-actions"><button id="stHint" class="btn sec hide">Indice</button><button id="stReplay" class="btn sec">Recommencer</button><button id="stNext" class="btn hide">Autre position</button><button id="stContinue" class="btn sec hide">Continuer contre Stockfish</button></div>
       <p class="tiny mut">Variante pédagogique : d’autres réponses légales peuvent exister. Le résultat ne mesure pas ton Elo.</p>
     </div>
@@ -1088,6 +1093,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 <script src="core.js"></script>
 <script src="academy.js"></script>
 <script src="academy-deep.js"></script>
+<script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
 <script src="social-config.js"></script>

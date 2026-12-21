@@ -61,6 +61,16 @@ Dans **Pratique → Analyse**, le symbole de la case d’arrivée est expliqué 
 
 Le classement retient le seuil le plus élevé atteint. L’indice de position va de 0 à 100 pour le camp qui joue. Il ne donne pas une probabilité de victoire. Le résultat peut évoluer avec la profondeur. Une analyse incomplète laisse le coup sans note. Le symbole ♟ indique une correspondance avec le répertoire et # signale le mat. Dans les exercices, ✓ signifie que la consigne est réussie. En partie sans aide, les indications sont masquées jusqu’au bilan.
 
+## Comprendre l’idée du coup
+
+Dans **Mon ouverture**, touche **Pourquoi ce coup ?** pour voir ce que ta pièce va faire et remonte d’un coup pour comprendre la réponse adverse. Par exemple, après 1. e4 e5, le cavalier qui arrive en f3 attaque le pion e5 et libère g1 pour le petit roque. Tu gardes une seule suite à apprendre.
+
+Sur le diagramme, **Avant** montre le trajet de la pièce. **Après** montre ce qui change. Les flèches rouges indiquent une attaque, les vertes une protection et les bleues un trajet ou une case importante. Les flèches de navigation passent d’une explication à l’autre sans modifier ta partie.
+
+Dans **Analyse**, compare le coup joué, une réponse possible et l’alternative de Stockfish quand le calcul en propose une. En **Finales**, relis ton coup et la réponse adverse ou étudie l’indice demandé. Dans les problèmes tactiques, **Comprendre la solution** apparaît après la résolution ou quand tu affiches la solution. Les aides restent masquées pendant les examens et les parties sans aide.
+
+Les exemples d’ouverture rédigés à la main sont complétés par des observations calculées sur ton appareil à partir des positions avant et après le coup. Elles décrivent des effets concrets et des suites possibles. Elles ne couvrent pas toutes les variantes. Seule l’analyse du moteur sert à noter la qualité des coups en partie.
+
 ## Mon ouverture
 
 Dans **Pratique → Ouvertures**, commence directement sur l’échiquier. Le coach montre un coup à la fois. Sélectionne la pièce, puis la case indiquée. Après un premier passage, **Rejouer sans aide** permet de retrouver la même suite de mémoire. Si tu bloques, **Voir le coup** révèle la réponse.
@@ -121,7 +131,7 @@ Avant toute migration vers un site existant : exporter la progression actuelle d
 
 ### Vérifier avec les tests
 
-Avec Node.js 18 ou plus récent, lancer `node --test tests/entry.cjs tests/navigation.cjs tests/parcours.cjs tests/social.cjs tests/regression.cjs tests/guided-openings.cjs tests/courses.cjs tests/boards.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
+Avec Node.js 18 ou plus récent, lancer `node --test tests/entry.cjs tests/navigation.cjs tests/parcours.cjs tests/social.cjs tests/regression.cjs tests/guided-openings.cjs tests/courses.cjs tests/boards.cjs tests/move-guide.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
 
 Voir `CHANGELOG-V2.md` et `THIRD_PARTY_NOTICES.md` pour les modifications et les limites de cette bêta.
 

@@ -1036,3 +1036,53 @@ nav.tabs svg { width:22px; height:22px; stroke-width:1.75; }
  .grade-list {grid-template-columns:1fr 1fr}
 }
 :root.large-text #anaCompare {grid-column:1/-1}
+/* V8.2 — explications intégrées au plateau et diagramme de lecture. */
+#ogStatus #ogLast:has(+ #ogReply:not(:empty)) {font-weight:650;color:var(--ink);font-size:.94rem}
+#ogStatus #ogReply {color:var(--mut);font-size:.935rem;margin:3px 0 11px;line-height:1.45}
+#ogReply:empty,.why-read:empty,#ciMoveExplain:empty {display:none}
+.why-box {width:100%;margin:12px auto 0;max-width:var(--board-max);min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.why-row {padding:12px 14px;color:var(--ink);font-size:.965rem;line-height:1.46}
+.why-row strong {display:block;color:var(--pri);font-size:.9rem;letter-spacing:.01em;font-weight:650;line-height:1.35}
+.why-row p {margin:4px 0 0}
+.why-row+.why-row {border-top:1px solid var(--line)}
+.why-box .why-link {width:100%;min-height:44px;background:transparent;color:var(--pri);text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.36;cursor:pointer;font:inherit;font-size:.925rem;font-weight:600;padding:10px 14px;border:0;border-top:1px solid var(--line);border-radius:0}
+.why-box .why-link::after {content:"";width:8px;height:8px;flex:none;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:4px}
+.why-box.why-simple .why-link {border-top:0}
+.why-link:hover {background:#d2ac6810}
+.why-box.why-simple {background:transparent;margin-top:6px}
+.why-link:focus-visible {outline:3px solid var(--pri);outline-offset:-4px}
+.og-coach .why-box,#pzWhyCard {margin-top:0}
+#ogWhyCard.why-simple {border-color:var(--rule)}
+#pzWhyCard {align-self:start}
+#ciWhyCard,#stWhyCard,#omWhyCard {max-width:100%;margin:10px 0}
+#anaLesson {border:0;background:transparent;gap:12px}
+#anaLesson .coach-explain-block h4 {color:var(--pri);font-size:1rem}
+#anaLesson .coach-explain-block ul {list-style:none;padding-left:0;line-height:1.48}
+#anaLesson .coach-explain-block li+li {margin-top:5px}
+#anaLesson .coach-explain-block p {font-size:.96rem}
+#mGen .sheet:has(.why-view) {max-width:500px;max-height:96svh;padding-top:16px}
+#mGen .sheet:has(.why-view) #genT {font-size:1.5rem;text-align:center;margin:0 0 8px}
+.why-view {display:grid;min-width:0;gap:12px}
+.why-navigator {display:flex;align-items:center;justify-content:center;gap:12px}
+.why-navigator div {flex:1;min-width:0;text-align:center}
+.why-navigator strong,.why-navigator small {display:block}
+.why-navigator strong {color:var(--pri);font-size:1.025rem;line-height:1.23}
+.why-navigator small {font-size:.875rem;line-height:1.35;margin-top:3px}
+.why-navigator .btn {padding:0 10px;width:44px;min-height:44px;font:500 1.65rem/1 system-ui}
+.why-position {width:min(100%,max(212px,42svh));margin:2px auto}
+#whyBoard .sq {cursor:default}
+.why-phase {width:100%;display:flex;justify-content:center}
+.why-phase button {flex:1;min-height:42px}
+#whyCopy {font-size:.965rem;line-height:1.45;overflow-wrap:anywhere}
+#whyCopy p {margin:0;color:var(--mut)}
+#whyCopy .why-main {color:var(--ink);font-weight:550}
+#whyCopy p+p {margin-top:7px}
+#whyCopy .why-warning {border-left:3px solid #e59262;padding-left:9px;color:var(--ink)}
+@media(max-width:600px){
+ #mGen .sheet:has(.why-view){padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+ #mGen .sheet:has(.why-view) #genT {font-size:1.3rem}
+ .why-row {padding:10px 12px}
+ .why-position {width:min(100%,max(200px,40svh))}
+ .why-view {gap:10px}
+ #ogStatus #ogReply {margin:2px 0 6px}
+}
