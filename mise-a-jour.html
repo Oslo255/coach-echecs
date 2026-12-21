@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151514">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Les coups expliqués · Chess Coach</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#151514;--ink:#faf4e9;--mut:#c8c1b6;--gold:#edca89;--edge:#45413a;--green:#99d8b0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.53 system-ui,-apple-system,sans-serif}
+main{width:min(90%,31rem);margin:auto;padding:max(1.2rem,env(safe-area-inset-top)) 0 max(2rem,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:.72rem;font:1.55rem Georgia,serif;letter-spacing:-.03em}
+header img{width:2.6rem;height:2.6rem}
+header::after{content:"";flex:auto;height:1px;background:#736144;margin-left:.5rem}
+section{margin:clamp(2rem,8vh,5rem) 0 2rem}
+p{margin:0;color:var(--mut)}
+#status{font-size:.875rem;letter-spacing:.07em;color:var(--gold);font-weight:650;text-transform:uppercase;display:flex;align-items:center;gap:.45rem}
+[data-state="ready"] #status{color:var(--green)}
+[data-state="ready"] #status::before{content:"✓";border-radius:100%;width:1.3rem;line-height:1.3rem;text-align:center;background:var(--green);color:var(--bg)}
+h1{font:500 clamp(2.05rem,7vw,2.85rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:.7rem 0 1rem;text-wrap:balance}
+.controls{margin-top:1.6rem;display:grid;gap:.55rem}
+button,a{font:inherit;text-decoration:none;text-align:center;font-weight:650;cursor:pointer;padding:.85rem 1rem;border-radius:.75rem;border:1px solid transparent;background:var(--gold);color:#251e14}
+button:active,a:active{filter:brightness(.92)}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+button:not([hidden])+a{background:transparent;color:var(--ink);border-color:var(--edge)}
+figure{display:flex;align-items:center;gap:clamp(.85rem,4vw,1.4rem);margin:0;padding:1.45rem 0;border-top:1px solid var(--edge)}
+figure svg{width:36%;max-width:9.5rem;flex:none;height:auto}
+figcaption{flex:1}
+h2{font:500 1.45rem/1.18 Georgia,serif;margin:0 0 .45rem}
+figcaption strong{font-size:.94rem;color:var(--gold);display:block;margin-bottom:.3rem}
+details{border-top:1px solid var(--edge);color:var(--mut)}
+summary{padding:1rem 0;cursor:pointer;font-size:.95rem;color:var(--ink)}
+details p{font-size:.95rem}
+@media(max-width:345px){figure{display:block}figure svg{width:7.5rem;float:left;margin:0 1rem .5rem 0}figure::after{content:"";display:block;clear:both}}
+@media(min-height:850px){main{padding-top:6vh}}
+</style>
+<script src="mise-a-jour.js" defer></script>
+</head>
+<body>
+<main>
+<header><img src="knights.svg" width="42" height="42" alt="">Chess Coach</header>
+<section id="check" aria-labelledby="title">
+  <div role="status" aria-live="polite" aria-atomic="true">
+    <p id="status">Ouvertures</p>
+    <h1 id="title">Les coups expliqués</h1>
+    <p id="message">Dans « Mon ouverture », touche « Pourquoi ce coup ? » pour afficher le diagramme.</p>
+  </div>
+  <div class="controls">
+    <button id="action" type="button" hidden>Vérifier à nouveau</button>
+    <a id="open" href="./#open">Ouvrir mon échiquier</a>
+  </div>
+  <noscript><p>Active JavaScript dans ton navigateur pour vérifier la mise à jour et jouer.</p></noscript>
+</section>
+<figure>
+  <svg role="img" aria-label="Extrait de l’échiquier, des colonnes e à g. Le cavalier blanc en f3 attaque le pion noir en e5." viewBox="0 0 166 166">
+    <defs>
+      <clipPath id="frame"><rect x="16" width="150" height="150" rx="8"/></clipPath>
+      <g id="pawn" stroke-linejoin="round" stroke-width="2.2">
+        <path d="M25 6a7 7 0 0 1 4.9 12c5 5 5.2 9.5 2.4 14 4.1 2.7 6.4 6 6.7 10H11c.3-4 2.6-7.3 6.7-10-2.8-4.5-2.6-9 2.4-14A7 7 0 0 1 25 6Z"/>
+        <path d="M15 36h20" fill="none"/>
+      </g>
+    </defs>
+    <g clip-path="url(#frame)">
+      <rect x="16" width="150" height="150" fill="#d9d3c7"/>
+      <path d="M16 0h50v50H16zM116 0h50v50h-50zM66 50h50v50H66zM16 100h50v50H16zM116 100h50v50h-50z" fill="#807b73"/>
+      <rect x="66" y="100" width="50" height="50" fill="#ecc477"/>
+      <use href="#pawn" x="16" fill="#20201f" stroke="#f8efd9"/>
+      <use href="#pawn" x="16" y="50" fill="#fff9ee" stroke="#23211e"/>
+      <g fill="#fff9ee" stroke="#23211e" stroke-width="2.2" stroke-linejoin="round" transform="translate(66 100)">
+        <path d="M12 38c1-8 9-11 10-19l-9 8-7-3 8-14 3-5 5 4c14-1 20 10 18 29Z"/>
+        <path d="M10 38h31l2 5H8zM27 10q8 6 8 21" stroke-linecap="round"/>
+        <circle cx="18" cy="14" r="1.7" fill="#23211e" stroke="none"/>
+      </g>
+      <path d="M81 105 60 63l-6 3-2-22 16 15-5 2 21 42z" fill="#b33324" stroke="#ab2c20" stroke-linejoin="round" stroke-width="2"/>
+    </g>
+    <g fill="#d1c9ba" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle">
+      <text x="6" y="30">5</text><text x="6" y="80">4</text><text x="6" y="130">3</text>
+      <text x="41" y="164">e</text><text x="91" y="164">f</text><text x="141" y="164">g</text>
+    </g>
+  </svg>
+  <figcaption><strong>1. e4 e5 &nbsp;2. Cf3</strong><h2>Pourquoi ce coup ?</h2><p>Le cavalier attaque le pion e5 et libère la case g1 pour le petit roque.</p></figcaption>
+</figure>
+<details><summary>Tu joues sur ton téléphone ?</summary>
+  <p>Ouvre ce lien dans le navigateur où tu joues habituellement. Si tu as installé Chess Coach sur ton écran d’accueil, termine ton exercice avant de fermer puis de rouvrir l’application.</p>
+</details>
+</main>
+</body>
+</html>

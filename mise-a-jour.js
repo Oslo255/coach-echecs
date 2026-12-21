@@ -1,0 +1,109 @@
+/* Entrée indépendante de la partie. Le contrôle porte sur les ressources
+   effectivement servies par ce navigateur, y compris son ancien cache. */
+(function(){
+'use strict';
+const byId=id=>document.getElementById(id);
+const panel=byId('check'),action=byId('action'),open=byId('open');
+const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href;
+let checking=false,requested=false;
+
+function show(state,label,title,message,button,handle){
+ panel.dataset.state=state;
+ byId('status').textContent=label;
+ byId('title').textContent=title;
+ byId('message').textContent=message;
+ action.hidden=!button;
+ action.textContent=button||'';
+ action.onclick=handle||null;
+ open.textContent=state==='waiting'?'Plus tard, ouvrir Chess Coach':'Ouvrir mon échiquier';
+}
+function retry(){
+ show('retry','Vérification incomplète','Réessaie dans un instant',
+  'Vérifie ta connexion. Si une mise à jour est déjà en cours, laisse-la se terminer.',
+  'Vérifier à nouveau',check);
+}
+function available(){
+ show('ready','Disponible ici','Les explications sont prêtes',
+  'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
+}
+
+async function hasGuide(signal){
+ // La page principale est servie par le cache actif tant qu’il contrôle cet onglet.
+ const read=async file=>{
+  const r=await fetch(new URL(file,root).href,{cache:'no-store',credentials:'omit',mode:'same-origin',signal});
+  if(!r.ok||r.redirected)throw Error('Ressource indisponible');
+  return r.text();
+ };
+ const html=await read('./');
+ if(!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
+ return (await read('move-guide.js')).includes('CoachMoveGuide');
+}
+const ours=r=>r?.scope===root&&(!r.active||r.active.scriptURL===workerURL);
+function offer(reg){
+ const waiting=reg.waiting;
+ if(!ours(reg)||waiting?.scriptURL!==workerURL||waiting.state!=='installed')return retry();
+ show('waiting','Mise à jour disponible','Activer les explications',
+  'Termine ta partie ou ton exercice et ferme les autres onglets Chess Coach avant d’installer la mise à jour.',
+  'Installer la mise à jour',()=>{
+   if(checking)return;
+   if(!ours(reg)||reg.waiting!==waiting||waiting.state!=='installed')return check();
+   requested=true;
+   // Même protocole que le bandeau du jeu. Aucun rechargement d’un autre onglet.
+   try{waiting.postMessage({type:'UPDATE_NOW'});}catch{requested=false;return retry();}
+   check();
+  });
+}
+
+async function verify(signal){
+ const sw=navigator.serviceWorker;
+ const reg=sw?.getRegistration?await sw.getRegistration(root):undefined;
+ if(signal.aborted)return;
+ if(reg&&!ours(reg))return retry();
+ if(!reg&&sw?.controller)return retry();
+ if(!reg){
+  const ready=await hasGuide(signal);
+  if(!signal.aborted)ready?available():retry();
+  return;
+ }
+ if(!requested&&reg.active?.state==='activated'&&sw.controller===reg.active){
+  if(await hasGuide(signal)){if(!signal.aborted)available();return;}
+  if(signal.aborted)return;
+  if(!reg.installing&&!reg.waiting)await reg.update();
+ }
+ if(signal.aborted)return;
+ if(reg.installing||requested||reg.active?.state==='activating'){
+  show('checking','Mise à jour',requested?'Installation en cours…':'Préparation en cours…',
+    'Garde cette page ouverte quelques instants.');
+  while(!signal.aborted&&(reg.installing||reg.active?.state==='activating'||(requested&&reg.waiting))){
+   await new Promise(resolve=>setTimeout(resolve,200));
+  }
+ }
+ if(signal.aborted)return;
+ if(reg.waiting)return offer(reg);
+ if(!reg.active||reg.active.scriptURL!==workerURL||reg.active.state!=='activated')return retry();
+ if(sw.controller!==reg.active){
+  show('reload','Vérification','Rouvre cette page',
+    'Recharge uniquement cette page pour vérifier la version utilisée dans ce navigateur.',
+    'Recharger cette page',()=>location.reload());
+  return;
+ }
+ if(await hasGuide(signal)){if(!signal.aborted)available();return;}
+ if(!signal.aborted)retry();
+}
+async function check(){
+ if(checking)return;
+ checking=true;
+ const ctl=new AbortController();
+ const stop=setTimeout(()=>ctl.abort(),30000);
+ show('checking','Mise à jour',requested?'Installation en cours…':'Vérification en cours…',
+  'Garde cette page ouverte quelques instants.');
+ try{
+  await Promise.race([verify(ctl.signal),new Promise((resolve,reject)=>{
+   ctl.signal.addEventListener('abort',()=>reject(Error('Délai dépassé')),{once:true});
+  })]);
+ }catch{retry();}
+ finally{clearTimeout(stop);requested=false;checking=false;}
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)check();});
+check();
+})();
