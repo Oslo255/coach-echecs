@@ -349,9 +349,8 @@ nav.tabs button[aria-current=page] svg{color:var(--pri)}
 .trophy-mini{font-size:1em;white-space:nowrap;display:inline-block}
 #homeTrophyCount{display:block;font-weight:500;font-size:.78em}
 
-/* V3.3 — qualité du dernier coup, toujours en bas à droite de la destination */
-.sq .move-quality{position:absolute;bottom:2px;right:2px;z-index:7;display:grid;place-items:center;width:34%;height:34%;min-width:15px;min-height:15px;border-radius:50%;border:1px solid #fff;color:#fff;font-size:clamp(9px,1.8vw,15px);font-weight:800;line-height:1;pointer-events:none;box-shadow:0 1px 3px #0005}
-.sq:has(.move-quality) .cf{right:auto;left:2px}
+/* Marques du dernier coup, communes aux thèmes. */
+.sq .move-quality{position:absolute;top:1px;right:1px;z-index:7;display:grid;place-items:center;width:34%;height:34%;min-width:15px;min-height:15px;border-radius:50%;border:1px solid #fff;color:#fff;font-size:clamp(9px,1.8vw,15px);font-weight:800;line-height:1;pointer-events:none;box-shadow:0 1px 3px #0005}
 .move-quality-status{min-height:1.5em;margin:8px 0 0;text-align:center;font-weight:650;font-size:.95rem}
 .move-quality-status:empty{display:none}
 .move-quality-legend{margin-top:5px;text-align:left;color:var(--mut)}

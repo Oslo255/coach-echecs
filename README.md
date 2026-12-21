@@ -42,6 +42,25 @@ Les 12 étapes de chaque cours comprennent deux positions à jouer, quatre suite
 
 Une étape rapporte un point au premier essai sans indice. Tu peux demander une piste, puis afficher la solution. Le bilan permet de retravailler les étapes manquées ou aidées sans modifier ton record ni tes trophées. Rejoue le cours complet pour améliorer ta note sur 12. Les scores enregistrés restent liés aux mêmes identifiants.
 
+## Jouer et comprendre un coup
+
+Touche la pièce puis sa destination, ou fais-la glisser. Un point marque une case libre et un cercle signale une prise. Pour annuler le geste, relâche hors de l’échiquier. Au clavier, déplace-toi avec les flèches, valide avec Entrée ou Espace et annule avec Échap.
+
+Dans **Réglages → Échiquier et commandes**, choisis une palette, la vitesse de déplacement et le son des pièces. Les boutons d’écoute permettent de tester le déplacement, la prise, le roque, l’échec, la promotion et le mat. Le mode silencieux coupe tous ces sons. Les animations respectent la préférence de réduction des mouvements de l’appareil.
+
+Dans **Pratique → Analyse**, le symbole de la case d’arrivée est expliqué sous l’échiquier. **Comparer** revient à la position précédente et superpose le coup joué en rouge pointillé et le conseil de Stockfish en vert. **Retour** rétablit la position jouée. Les coups et l’historique sont conservés. Les lettres des pièces sont françaises à l’écran et les PGN conservent la notation internationale.
+
+| Symbole | Indication | Signification |
+| --- | --- | --- |
+| ★ | Meilleur coup | Premier choix du moteur à la profondeur du calcul |
+| ! | Excellent coup | Autre choix à moins de 1,5 point d’écart, dans une position encore disputée sans changement de mat annoncé |
+| ✓ | Bon coup | Moins de 5 points perdus, hors catégories précédentes |
+| ?! | Imprécision | Au moins 5 points perdus |
+| ? | Erreur | Au moins 12 points perdus, ou nouveau mat forcé pour l’adversaire |
+| ?? | Gaffe | Au moins 25 points perdus |
+
+Le classement retient le seuil le plus élevé atteint. L’indice de position va de 0 à 100 pour le camp qui joue. Il ne donne pas une probabilité de victoire. Le résultat peut évoluer avec la profondeur. Une analyse incomplète laisse le coup sans note. Le symbole ♟ indique une correspondance avec le répertoire et # signale le mat. Dans les exercices, ✓ signifie que la consigne est réussie. En partie sans aide, les indications sont masquées jusqu’au bilan.
+
 ## Mon ouverture
 
 Dans **Pratique → Ouvertures**, commence directement sur l’échiquier. Le coach montre un coup à la fois. Sélectionne la pièce, puis la case indiquée. Après un premier passage, **Rejouer sans aide** permet de retrouver la même suite de mémoire. Si tu bloques, **Voir le coup** révèle la réponse.
@@ -102,7 +121,7 @@ Avant toute migration vers un site existant : exporter la progression actuelle d
 
 ### Vérifier avec les tests
 
-Avec Node.js 18 ou plus récent, lancer `node --test tests/entry.cjs tests/navigation.cjs tests/parcours.cjs tests/social.cjs tests/regression.cjs tests/guided-openings.cjs tests/courses.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
+Avec Node.js 18 ou plus récent, lancer `node --test tests/entry.cjs tests/navigation.cjs tests/parcours.cjs tests/social.cjs tests/regression.cjs tests/guided-openings.cjs tests/courses.cjs tests/boards.cjs`. Aucun paquet npm requis. Les tests couvrent les données, plusieurs fonctions métier, la navigation avec DOM simulé et un vrai démarrage Stockfish 18 en ligne de commande. Ils ne remplacent pas un test end-to-end sur Android ou dans un navigateur complet.
 
 Voir `CHANGELOG-V2.md` et `THIRD_PARTY_NOTICES.md` pour les modifications et les limites de cette bêta.
 

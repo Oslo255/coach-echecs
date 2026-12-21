@@ -705,8 +705,22 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <div>
       <div class="evalbar"><i id="anaBar"></i></div>
       <div class="board-toolbar"><span class="board-turn" id="anaBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ana" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="anaBoard"></div></div>
-      <p class="move-quality-status" id="anaMoveQuality" role="status" aria-live="polite"></p>
-      <details class="move-quality-legend small"><summary>Signification des symboles</summary><p>♟ Théorique (répertoire local) · ★ Meilleur coup Stockfish · ✓ Bon coup · ?! Imprécision · ? Erreur · ?? Gaffe · # Mat · – Non évalué.</p><p>En analyse libre, les évaluations arrivent après le calcul du moteur. La revue complète évalue tous les coups ; les symboles sont indicatifs. En mode sans aide, aucune évaluation pendant la partie.</p></details>
+      <div id="anaGrade" class="board-grade hide">
+        <span class="grade-icon" id="anaGradeIcon" aria-hidden="true"></span>
+        <div class="grade-copy">
+          <p class="move-quality-status" id="anaMoveQuality" role="status" aria-live="polite"></p>
+          <div class="grade-note" id="anaGradeNote"></div>
+        </div>
+        <button type="button" class="btn sm sec hide" id="anaCompare" aria-pressed="false" aria-controls="anaBoard anaCompareKey">Comparer</button>
+        <div id="anaCompareKey" class="hide" role="status"><span id="anaComparePlayed"></span><span id="anaCompareBest"></span></div>
+      </div>
+      <details class="move-quality-legend small"><summary>Comprendre les symboles</summary>
+        <div class="grade-list" id="anaGradeLegend"></div>
+        <p>Les flèches bleues suggèrent le prochain coup. Dans « Comparer », la flèche verte montre le conseil de Stockfish avant ton coup et la flèche rouge en pointillés montre le coup joué.</p>
+        <p>Le classement dépend de la profondeur de calcul. L’indice de position va de 0 à 100 du point de vue du joueur qui vient de jouer. Le premier choix du moteur reçoit une étoile. Un autre coup peut être excellent si l’écart est inférieur à 1,5 point dans une position encore disputée.</p>
+        <p>Une baisse de 5, 12 ou 25 points correspond respectivement à une imprécision, une erreur ou une gaffe. Un coup qui permet un nouveau mat forcé est classé au minimum comme une erreur.</p>
+        <p>L’analyse en direct évalue la position affichée. Pour vérifier toute la partie, utilise « Revue complète ». En entraînement sans aide, les indications restent masquées pendant la partie.</p>
+      </details>
       <div class="ctl">
         <button class="btn sec sm" id="anaFirst" aria-label="Début"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
         <button class="btn sec sm" id="anaPrev" aria-label="Coup précédent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5v14L6 12z"/></svg></button>

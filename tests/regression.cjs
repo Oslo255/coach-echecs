@@ -313,21 +313,27 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  get('anaFirst').onclick();assert.equal(app.boards().ana.quality,null);get('anaLast').onclick();assert.equal(app.boards().ana.quality,'blunder');
  get('anaFlip').onclick();assert.equal(app.boards().ana.cells.a3.badge.textContent,'??');
  assert.match(get('anaLesson').innerHTML,/Gaffe/);assert.match(get('anaLesson').innerHTML,/Alternative Stockfish/);assert.match(get('anaLesson').innerHTML,/Ajouter et travailler la correction/);
+ const fenPlayed=app.boards().ana.c.fen(),movesAtCompare=JSON.stringify(app.trainingState().mv);
+ get('anaCompare').onclick();assert.equal(app.boards().ana.c.fen(),C.START);assert.equal(app.boards().ana.o.canMove(),false);
+ assert.deepEqual([...app.boards().ana.arr].map(a=>a.to),['a3','e4']);assert.match(get('anaCompareBest').textContent,/e4/);
+ app.anaMove(C.uciObj('d2d4'));assert.equal(JSON.stringify(app.trainingState().mv),movesAtCompare);
+ get('anaCompare').onclick();assert.equal(app.boards().ana.c.fen(),fenPlayed);assert.equal(app.boards().ana.quality,'blunder');
  const savedXP=st.rewards.total,savedElo=st.pzElo,prevMine=st.mine.length;get('anaPracticeCorrection').onclick();await new Promise(r=>setTimeout(r,25));
  assert.equal(st.mine.length,prevMine+1);assert.equal(app.puzzleState().p.moves[0],'e2e4');assert.ok(app.puzzleState().p.replay);await app.pzMove(C.uciObj('e2e4'));assert.equal(st.rewards.total,savedXP);assert.equal(st.pzElo,savedElo);
  get('anaOn').checked=false;app.eng.run=originalRun;app.go('home');
  app.openSettings();assert.match(get('genB').innerHTML,/Gérer les profils/);
  assert.match(get('genB').innerHTML,/settings-preview/);assert.match(get('genB').innerHTML,/Contraste renforcé/);assert.match(get('genB').innerHTML,/Installer Chess Coach/);
- assert.doesNotMatch(get("genB").innerHTML,/data-k="(accent|theme|board)"/);
- const setPref=(k,v)=>{const parent=new El();parent.dataset.k=k;const button=new El();button.dataset.v=v;button.parentElement=parent;get('genB').onclick({target:{closest:()=>button}});};
+ assert.doesNotMatch(get("genB").innerHTML,/data-k="(accent|theme)"/);
+ for(const key of ['board','sound','volume','soundStyle','motion'])assert.ok(get('genB').innerHTML.includes('data-k="'+key+'"'));
+ const setPref=(k,v)=>{const parent=new El();parent.dataset.k=k;const button=new El();button.dataset.v=v;button.parentElement=parent;get('genB').onclick({target:{closest:selector=>selector.includes('data-sound-test')?null:button}});};
  setPref('board','sauge');setPref('boardSize','large');setPref('targets','false');setPref('contrast','true');
  const prefs=JSON.parse(ls.getItem('cc_bundle_v2')).pref;assert.equal(prefs.board,'sauge');assert.equal(prefs.boardSize,'large');assert.equal(prefs.targets,false);assert.equal(prefs.contrast,true);
  setPref('accent','plum');setPref('pieces','geometry');setPref('dashboard','coach');setPref('board','lavande');
- assert.equal(doc.documentElement.dataset.accent,'obsidienne');assert.equal(doc.documentElement.dataset.pieces,'geometry');assert.equal(doc.documentElement.dataset.board,'obsidienne');
+ assert.equal(doc.documentElement.dataset.accent,'obsidienne');assert.equal(doc.documentElement.dataset.pieces,'geometry');assert.equal(doc.documentElement.dataset.board,'lavande');
  assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).pref.dashboard,'coach');
  assert.match(app.boards().ana.cells.e1.querySelector('.p').innerHTML,/piece-geometry/);
  get('statsPeriod').value='7';get('statsPeriod').onchange();assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).pref.statsPeriod,'7');assert.match(get('personalStatsBody').innerHTML,/7 jours précédents/);assert.match(get('personalStatsBody').innerHTML,/Leçons validées/);
- setPref('board','sauge');assert.equal(doc.documentElement.dataset.board,'obsidienne');assert.equal(doc.documentElement.dataset.boardSize,'large');
+ setPref('board','sauge');assert.equal(doc.documentElement.dataset.board,'sauge');assert.equal(doc.documentElement.dataset.boardSize,'large');
  app.go('bogus');assert.equal(loc.hash,'#home');
  app.openProfiles();assert.match(get('genB').innerHTML,/Profils sauvegardés/);
  app.showBackupPreview([C.asBackup({profile:null,state:C.defaults(),pref:C.prefDefaults(),games:[]})]);assert.match(get('genB').innerHTML,/Choisis un profil/);
@@ -615,7 +621,7 @@ test('V5.4 : navigation principale en cinq destinations et feuille de style loca
  assert.deepEqual(destinations,['home','train','coach','progress','account']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v8\.0-cours/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v8\.1-echiquiers/);
  assert.match(read('sw.js'),/'knight\.webp'/);assert.ok(fs.existsSync(path.join(root,'knight.webp')));
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
@@ -752,7 +758,7 @@ test('V3.1 : filtres repliables indépendants du jeu, cinq échiquiers et comman
  assert.ok(pz.indexOf('id="pzBoard"')>pz.indexOf('</details>'));
  assert.match(html,/<details class="card op-library" id="opLibrary" open>/);
  for(const id of ['op','pz','eg','ana','ac']){assert.match(html,new RegExp('data-board-view="'+id+'"'));assert.match(html,new RegExp('id="'+id+'Board"'));}
- assert.match(source,/requestFullscreen\(\)/);assert.match(source,/fullscreenchange/);assert.match(source,/if\(view!==v\)resetBoardSize/);
+ assert.match(source,/requestFullscreen\(\)/);assert.match(source,/fullscreenchange/);assert.match(source,/if\(view!==v\)\s*\{\s*releaseBoards\(\);\s*resetBoardSize\(\);\s*\}/);
 });
 test('V3.1 : réglages, clavier et taille du texte accessibles sans changement de schéma',()=>{
  const css=read('interface.css');
@@ -804,20 +810,20 @@ test('V3.3 : classification fidèle au moteur, théorie limitée au catalogue et
  for(const k of ['best','ok','inacc','mistake','blunder'])assert.equal(C.moveBadgeKind({k}),k);
  assert.equal(C.moveBadgeKind({k:'unknown'}),'unknown');assert.equal(C.moveBadgeKind(null,true),'book');
  assert.equal(C.moveBadgeKind({k:'blunder'},true),'blunder');assert.equal(C.moveBadgeKind({k:'best'},true),'book');assert.equal(C.moveBadgeKind(null,false,true),'mate');
- assert.match(read('interface.css'),/\.sq \.move-quality\{[^}]*bottom:2px;right:2px/);assert.match(read('index.html'),/id="anaMoveQuality" role="status"/);
+ assert.match(read('interface.css'),/\.sq \.move-quality\{[^}]*top:1px;right:1px/);assert.match(read('index.html'),/id="anaMoveQuality" role="status"/);
 });
 
 test('V3.4 : diagnostic de mat en un et réponse légale du moteur, sans prétendre une ligne forcée',()=>{
  const c=new Chess();c.move('f3');c.move('e5');
  const d=C.coachMoveFacts(Chess,c.fen(),'g2g4','e2e4','d8h4','op');
- assert.equal(d.topic,'mate');assert.equal(d.lesson,'mat');assert.match(d.threats.join(' '),/Qh4#/);assert.equal(d.response.san,'Qh4#');assert.match(d.response.facts.join(' '),/mat/);
+ assert.equal(d.topic,'mate');assert.equal(d.lesson,'mat');assert.match(d.threats.join(' '),/Dh4#/);assert.equal(d.response.san,'Qh4#');assert.match(d.response.facts.join(' '),/mat/);
  assert.equal(C.coachMoveFacts(Chess,c.fen(),'a1a8','e2e4'),null);
  const invalid=C.coachMoveFacts(Chess,c.fen(),'g2g4','a1a8','a8a1','op');assert.equal(invalid.best,null);assert.equal(invalid.response,null);
 });
 test('V3.4 : capture légale sans recapture immédiate, leçon liée, habitudes dédupliquées',()=>{
  const f='4k3/8/8/3r4/8/8/3Q4/4K3 w - - 0 1';
  const d=C.coachMoveFacts(Chess,f,'d2d3','d2d5','d5d3','mid');
- assert.equal(d.topic,'material');assert.equal(d.lesson,'prise');assert.match(d.threats.join(' '),/Rxd3.*dame.*sans recapture/);assert.equal(d.best,'Qxd5');
+ assert.equal(d.topic,'material');assert.equal(d.lesson,'prise');assert.match(d.threats.join(' '),/Txd3.*dame.*sans recapture/);assert.equal(d.best,'Qxd5');
  const p=(played,src='ta partie contre Bob')=>({fen:f,src,coachPhase:'mid',coachEvidence:{played,best:'d2d5'}});
  const h=C.coachHabits(Chess,[p('d2d3'),p('d2d3'),p('d2d4'),p('d2d1','Correction de revue')]);assert.equal(h.sample,2);assert.equal(h.patterns[0].n,2);assert.equal(h.patterns[0].id,'material');
  assert.equal(C.coachHabits(Chess,[p('d2d3')]).patterns.length,0);
