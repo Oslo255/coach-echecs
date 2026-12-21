@@ -79,7 +79,7 @@ Dans [Analyse](https://oslo255.github.io/coach-echecs/#ana), sélectionne un cou
 
 Avec **Et si…**, remplace le coup sélectionné ou pars de la position juste après. Joue une pièce et observe la réponse de Stockfish. Le calcul des essais utilise une profondeur de 12, la note peut donc varier par rapport à une revue approfondie. Désactive **Réponse de Stockfish** pour jouer les deux couleurs. **Annuler** retire ton dernier coup et sa réponse éventuelle. **Recommencer** remet la position de départ de l’essai.
 
-**Retour à ma partie** ferme la simulation. Les essais sont temporaires et ne changent ni la partie, ni la revue, ni les récompenses. Ces outils sont masqués pendant une partie contre le moteur. [Vérifier la mise à jour dans ce navigateur](https://oslo255.github.io/coach-echecs/mise-a-jour.html#ana).
+**Retour à ma partie** ferme la simulation. Les essais sont temporaires et ne changent ni la partie, ni la revue, ni les récompenses. Ces outils sont masqués pendant une partie contre le moteur. [Vérifier la mise à jour dans ce navigateur](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=8.3#ana).
 
 ## Mon ouverture
 
