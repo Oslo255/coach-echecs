@@ -71,6 +71,16 @@ Dans **Analyse**, compare le coup joué, une réponse possible et l’alternativ
 
 Les exemples d’ouverture rédigés à la main sont complétés par des observations calculées sur ton appareil à partir des positions avant et après le coup. Elles décrivent des effets concrets et des suites possibles. Elles ne couvrent pas toutes les variantes. Seule l’analyse du moteur sert à noter la qualité des coups en partie.
 
+## Comprendre une erreur et essayer une autre idée
+
+Dans [Analyse](https://oslo255.github.io/coach-echecs/#ana), sélectionne un coup évalué. En cas d’imprécision, d’erreur ou de gaffe avec une autre proposition légale, touche le bouton d’explication sous l’échiquier. Dans le bilan de la revue complète, tu peux aussi choisir **Comprendre** près d’une erreur.
+
+**Coup joué** et **Conseil** partent de la même position. Le diagramme montre une suite possible, jusqu’à six demi-coups. Si la même attaque peut être parée, il montre la parade. Ce que l’adversaire a réellement joué reste dans la partie. Utilise **Pause** et les commandes de lecture pour avancer à ton rythme. Quand les animations sont désactivées, la lecture démarre sur demande.
+
+Avec **Et si…**, remplace le coup sélectionné ou pars de la position juste après. Joue une pièce et observe la réponse de Stockfish. Le calcul des essais utilise une profondeur de 12, la note peut donc varier par rapport à une revue approfondie. Désactive **Réponse de Stockfish** pour jouer les deux couleurs. **Annuler** retire ton dernier coup et sa réponse éventuelle. **Recommencer** remet la position de départ de l’essai.
+
+**Retour à ma partie** ferme la simulation. Les essais sont temporaires et ne changent ni la partie, ni la revue, ni les récompenses. Ces outils sont masqués pendant une partie contre le moteur. [Vérifier la mise à jour dans ce navigateur](https://oslo255.github.io/coach-echecs/mise-a-jour.html#ana).
+
 ## Mon ouverture
 
 Dans **Pratique → Ouvertures**, commence directement sur l’échiquier. Le coach montre un coup à la fois. Sélectionne la pièce, puis la case indiquée. Après un premier passage, **Rejouer sans aide** permet de retrouver la même suite de mémoire. Si tu bloques, **Voir le coup** révèle la réponse.

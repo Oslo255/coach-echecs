@@ -24,7 +24,8 @@ const readMove=(c,raw)=>{
  const u=typeof raw==='string'?raw:code(raw);
  if(!C.validUci(u))return typeof raw==='string'&&raw.length<=10?c.move(raw):null;
  const m=c.move(C.uciObj(u));
- return m&&code(m)===u?m:null;
+ if(m&&code(m)!==u){c.undo();return null;}
+ return m;
 };
 
 // Les coups commentés à la main ne s'appliquent qu'à la position exacte,
@@ -397,7 +398,7 @@ function series(fen,moves,phase=''){
 }
 // N'expliquer un écart concret que si la même réponse a été rejouée sur
 // les deux branches. Une capture ou une parade est une possibilité locale.
-function contrast(played,other,reply){
+function contrast(played,other,reply,parade){
  if(!played||!other||played.fen!==other.fen||code(played.m)===code(other.m))return '';
  const a=new Chess(played.after),b=new Chess(other.after);
  if(a.game_over()||b.game_over())return '';
@@ -413,6 +414,7 @@ function contrast(played,other,reply){
   if(same?.san.endsWith('+')){
    b.move(same);
    const defenses=b.moves({verbose:true}),def=defenses.find(x=>x.piece==='p')||defenses[0];
+   if(def)parade?.(code(same),code(def));
    if(def)return 'Ce coup évite le mat immédiat. Sur '+C.frenchSan(same.san)+', '+side(played.m.color)+' peuvent répondre '+C.frenchSan(def.san)+'.';
   }
   return 'Ce coup évite le mat immédiat par '+C.frenchSan(threat.san)+'.';
@@ -426,12 +428,131 @@ function contrast(played,other,reply){
     return board.moves({verbose:true}).find(m=>m.captured&&m.to===move.to);
    };
    const rec=recapture(b,same);
-   if(rec&&!recapture(a,threat))return who+' peuvent maintenant répondre à '+C.frenchSan(same.san)+' par '+C.frenchSan(rec.san)+' et reprendre la pièce.';
+   if(rec&&!recapture(a,threat)){
+    parade?.(code(same),code(rec));
+    return who+' peuvent maintenant répondre à '+C.frenchSan(same.san)+' par '+C.frenchSan(rec.san)+' et reprendre la pièce.';
+   }
   }
  }
  if(threat.san.endsWith('+')&&!same)return 'Cette fois, l’échec '+C.frenchSan(threat.san)+' est impossible.';
  return '';
 }
 
-return {describe,series,contrast,openingCount:()=> (book??=buildBook()).size};
+// Conserver la partie jusqu’au point choisi, y compris les répétitions.
+// Les seuls coups annulables sont ceux de cet essai.
+function variation(start,prefix=[]){
+ if(!C.safeFen(Chess,start)||!Array.isArray(prefix))return null;
+ const c=new Chess(start),history=[],turns=[];
+ for(const raw of prefix){
+  const m=readMove(c,raw);if(!m)return null;
+  history.push(code(m));
+ }
+ const base=c.fen(),side=c.turn(),records=[];
+ function position(){
+  const moves=history.concat(records.map(r=>code(r.m)));
+  return {fen:c.fen(),position:moves.length>1500?'position fen '+c.fen():
+   'position fen '+start+(moves.length?' moves '+moves.join(' '):'')};
+ }
+ function play(raw,engine=false){
+  if(c.game_over()||engine&&!records.length)return null;
+  const before=position(),m=readMove(c,raw);
+  if(!m)return null;
+  if(!engine)turns.push(records.length);
+  const rec={m,before,note:describe(before.fen,m),engine};
+  records.push(rec);
+  rec.after=position();
+  return rec;
+ }
+ function undo(){
+  if(!turns.length)return false;
+  const n=turns.pop();
+  while(records.length>n){c.undo();records.pop();}
+  return true;
+ }
+ return {c,base,side,position,play,undo,records};
+}
+// Décrire les prises à l’écran, sans extrapoler une perte définitive
+// au-delà de la ligne calculée (compensation, sacrifice, reprise ultérieure).
+function tradeSummary(steps){
+ const sideToMove=steps[0]?.m.color;
+ if(!sideToMove||steps.some(step=>step.m.promotion)||steps.at(-1).san.endsWith('#'))return '';
+ const taken=[],lost=[];
+ for(const {m} of steps){
+  if(!m.captured)continue;
+  const name=(m.captured==='q'||m.captured==='r'?'une ':'un ')+names[m.captured];
+  (m.color===sideToMove?taken:lost).push(name);
+ }
+ if(lost.length+taken.length<2)return '';
+ const words=[lost.length?'perdu '+join(lost):'',taken.length?'pris '+join(taken):''].filter(Boolean);
+ return 'À ce stade, '+side(sideToMove)+' ont '+join(words)+'.';
+}
+// Les deux branches partent de la même position. Il s’agit d’exemples
+// calculés, jamais de coups attribués à l’adversaire de la partie.
+function explainMistake(ctx){
+ if(!ctx||!['inacc','mistake','blunder'].includes(ctx.x?.k))return null;
+ const {fen,move,x}=ctx,played=describe(fen,move),best=C.validUci(x.best)&&describe(fen,x.best);
+ if(!played||!best||code(played.m)===x.best)return null;
+ const uciList=list=>Array.isArray(list)?list.slice(0,6):[];
+ const predicted=uciList(ctx.replyPv),alternative=uciList(ctx.pv);
+ const opponent=new Chess(played.after);
+ const mate=opponent.game_over()?null:opponent.moves({verbose:true}).find(m=>m.san.endsWith('#'));
+ const reply=mate?code(mate):ctx.reply;
+ const branch=(start,line)=>{
+  const c=new Chess(start),steps=[];
+  for(const u of line){
+   if(c.game_over()||!C.validUci(u))break;
+   const note=describe(c.fen(),u);
+   if(!note||!readMove(c,u))break;
+   steps.push(note);
+  }
+  return steps;
+ };
+ const actual=branch(fen,[code(played.m),...(predicted[0]===reply?predicted:[reply])].slice(0,6));
+ let parade=null;
+ const contrastText=contrast(played,best,reply,(attack,defense)=>{parade=[x.best,attack,defense];});
+ // Si le texte décrit une parade, montrer exactement la même attaque et la défense
+ // sur le diagramme. Ce court exemple reste distinct de la variante principale du moteur.
+ const better=branch(fen,parade||(alternative[0]===x.best?alternative:[x.best]));
+ const answer=actual[1],last=actual.at(-1);
+ const opponentName=up(side(opponent.turn()));
+ let why='',habit='';
+ if(mate){
+  why=played.lead;
+  habit='Avant de jouer, cherche les échecs adverses. Pour chaque échec, trouve une fuite, une prise ou une case où interposer une pièce.';
+ }else if(opponent.in_draw()){
+  why=played.lead;
+  habit='Vérifie si le camp adverse dispose encore d’un coup légal après ta manœuvre.';
+ }else if(x.missesMate&&better.at(-1)?.san.endsWith('#')&&better.at(-1).m.color===played.m.color){
+  why='Un mat était possible. La suite qui commence par '+best.san+' se termine par '+better.at(-1).san+'.';
+  habit='Avant un échange, regarde si tu peux donner échec et fermer les dernières cases de fuite.';
+ }else if(x.allowsMate){
+  why=opponentName+' ont une suite de mat selon le moteur.'+(answer?' Elle commence par '+answer.san+'.':'');
+  habit='Repère la première case où le roi manque de défense et cherche comment couvrir cette case.';
+ }else if(last.san.endsWith('#')&&last.m.color!==played.m.color){
+  why='Dans cet exemple, '+side(last.m.color)+' finissent par mater avec '+last.san+'.';
+  habit='Cherche la première menace sur le roi et les cases de fuite qui lui restent.';
+ }else if(answer?.m.captured){
+  const r=answer.m,board=new Chess(answer.after);
+  const rec=board.moves({verbose:true}).find(m=>m.captured&&m.to===r.to);
+  const target=r.flags.includes('e')?r.to[0]+r.from[1]:r.to;
+  why=opponentName+' peuvent prendre '+piece(r.captured)+' en '+target+' par '+answer.san+'. ';
+  why+=rec?'Une reprise comme '+C.frenchSan(rec.san)+' est possible. Compare les échanges.':'Aucune reprise immédiate sur '+r.to+' n’est légale.';
+  habit=rec?'Compte ce que chaque camp prend jusqu’à la fin des échanges.':'Vérifie qui défend la pièce et si ce défenseur peut vraiment reprendre.';
+ }else if(answer?.san.endsWith('+')||['Double attaque','Clouage','Échec à la découverte'].includes(answer?.theme)){
+  why=opponentName+' peuvent répondre '+answer.san+'. '+answer.lead;
+  habit=answer.san.endsWith('+')?'Cherche les échecs qui gagnent du temps pour attaquer une autre pièce.':'Vérifie si une seule pièce adverse peut créer deux menaces.';
+ }else if(x.missesMate){
+  why='Stockfish voyait une suite de mat en commençant par '+best.san+'. Après '+played.san+', il ne la retrouve plus.';
+  habit='Teste les échecs et les réponses forcées avant de déplacer une autre pièce.';
+ }else{
+  why=answer?'Sur '+played.san+', '+side(answer.m.color)+' peuvent répondre '+answer.san+'. '+answer.lead:played.lead;
+  habit=x.phase==='opening'?'Compare le développement et la sécurité des rois après les deux coups.':
+   x.phase==='ending'?'Compare les cases accessibles aux rois et les pions qui peuvent avancer.':
+   'Avant de choisir ton coup, imagine la meilleure réponse adverse. Compare ensuite les deux positions.';
+ }
+ return {actual,better,why,habit,parade:!!parade,remedy:contrastText||best.lead,
+  trade:tradeSummary(actual),betterTrade:tradeSummary(better)};
+}
+
+return {describe,series,contrast,variation,explainMistake,openingCount:()=> (book??=buildBook()).size};
 });

@@ -533,7 +533,8 @@ class Board {
     const board=this.c,start=board.fen();
     let promotion;
     if(legal.some(m=>m.promotion)){
-      promotion=await askPromo(board.turn());
+      this.o.onPromotion?.(true);
+      try{promotion=await askPromo(board.turn());}finally{this.o.onPromotion?.(false);}
       if(!promotion)return false;
     }
     if(this.c!==board||this.c.fen()!==start||!this.can()||!this.legal(from,to).length)return false;
@@ -822,7 +823,7 @@ function go(route, restore=false) {
   if(view==='puz'&&v!=='puz'&&tcSession)tcStop(false);
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
-  if(view==='ana'&&v!=='ana'){cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
+  if(view==='ana'&&v!=='ana'){if(experiment)closeGen();cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
   if(view==='open'&&v!=='open'){ogStop();if(om)omClose(false);if(op.loading||(['exam','depth'].includes(opMode)&&!op.finished))resetOpening();}
   if(view!==v){releaseBoards();resetBoardSize();}
   view = v;
@@ -2631,7 +2632,7 @@ function vsCancel(){eng.cancel('vs');eng.cancel('vsCoach');eng.cancel('vsHint');
 function anaLoadFen(fen) { if(!C.safeFen(Chess,fen)){toast('Position FEN incohérente.');return false;}if(ana.vs)vsFinish('abandon');vsCancel();$('anaRev').classList.add('hide'); ana = { start: fen, mv: [], idx: 0, rev: null, vs: null, game: null }; anaBoard.flip(fen.split(' ')[1]);return true; }
 function appendAna(m){if(ana.grades)ana.grades.length=ana.idx;ana.mv=ana.mv.slice(0,ana.idx);ana.mv.push({from:m.from,to:m.to,promotion:m.promotion,san:m.san});ana.idx++;}
 function anaMove(mv) {
-  if(ana.comparing||ana.vsBusy||(ana.vs&&(ana.vs.paused||anaChess().game_over()||anaChess().turn()!==ana.vs.user)))return;
+  if(experiment||ana.comparing||ana.vsBusy||(ana.vs&&(ana.vs.paused||anaChess().game_over()||anaChess().turn()!==ana.vs.user)))return;
   const c=anaChess(),before=c.fen(),m=c.move(mv);if(!m)return;
   if(ana.vs){
    appendAna(m);
@@ -2845,6 +2846,7 @@ function gradeSummary(R){
  }).join('');
 }
 function anaRefresh() {
+  if(experiment){if(experiment.session===ana&&!ana.vs)return;closeGen();}
   const c = anaChess(); const last = ana.idx ? ana.mv[ana.idx - 1] : null;
   const wasComparing=!!ana.comparing;ana.comparing=false;
   $('anaBar').parentElement?.classList.remove('comparing');
@@ -2878,9 +2880,9 @@ function renderCoachHabits(){
 }
 function coachContext(i){
  if(i<0||!ana.mv[i])return null;
- const R=ana.rev;if(R)return {fen:R.fens[i],move:R.mvs[i],x:R.coach[i],pv:R.ev[i]?.pv||[],reply:R.ev[i+1]?.pv?.[0]};
+ const R=ana.rev;if(R)return {fen:R.fens[i],move:R.mvs[i],x:R.coach[i],pv:R.ev[i]?.pv||[],reply:R.ev[i+1]?.pv?.[0],replyPv:R.ev[i+1]?.pv||[]};
  const c=new Chess(ana.start);for(const m of ana.mv.slice(0,i))c.move(m);const fen=c.fen(),move=c.move(ana.mv[i]),x=ana.grades?.[i];
- return move?{fen,move,x,pv:x?.pv||[],reply:x?.reply}:null;
+ return move?{fen,move,x,pv:x?.pv||[],reply:x?.reply,replyPv:x?.replyPv||[]}:null;
 }
 function renderReviewFocus(){
  const R=ana.rev,el=$('anaFocus');if(!R){el.innerHTML='';return;}
@@ -2894,13 +2896,16 @@ function renderReviewFocus(){
   return `<article class="focus-move">
     <button class="coach-focus-row" data-focus="${i+1}"><b>${number} ${esc(C.frenchSan(san))}</b><span>${esc(COACH_MOVE_NAMES[kind])} · −${Math.round(row.loss)} points</span><span aria-hidden="true">→</span></button>
     ${alternative?`<div><details><summary>Meilleur coup</summary><b>${esc(pvSan(fen,[mark.best]))}</b></details>
+    <button type="button" class="btn sm sec" data-show-error="${i}" aria-haspopup="dialog">Comprendre</button>
     <button type="button" class="btn sm" data-replay="${i}" aria-label="Rejouer le coup ${number} ${esc(C.frenchSan(san))} avec le coach">Rejouer</button></div>`:''}</article>`;
  }).join('');
 }
 $('anaFocus').addEventListener('click',e=>{
  if(!ana.rev||ana.vs)return;
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.replay!==undefined){
+ if(b.dataset.showError!==undefined){
+  openExperiment('demo',Number(b.dataset.showError));
+ }else if(b.dataset.replay!==undefined){
   const i=Number(b.dataset.replay),ctx=coachContext(i);
   if(ctx)ciOpenFromAnalysis(ctx,i);
  }else if(b.dataset.focus){
@@ -2912,12 +2917,12 @@ $('anaFocus').addEventListener('click',e=>{
 function renderCoachLesson(){
  const i=ana.idx-1,lesson=$('anaLesson'),R=ana.rev;
  $('anaCoachCard').classList.toggle('hide',!!ana.vs);
- if(ana.vs){guidedIdeas();return;}
+ if(ana.vs){exploreControls(null);guidedIdeas();return;}
  if(R){
   const critical=R.coach.map((m,j)=>['blunder','mistake'].includes(m.k)&&(!analysisSide()||R.mvs[j].color===analysisSide())?j+1:0).filter(Boolean);
   $('anaCriticalPrev').disabled=!critical.some(j=>j<ana.idx);$('anaCriticalNext').disabled=!critical.some(j=>j>ana.idx);
  }
- const ctx=coachContext(i),ideas=analysisIdeas(ctx);if(!ctx){lesson.textContent='Joue ou sélectionne un coup pour comprendre la position.';return;}
+ const ctx=coachContext(i),ideas=analysisIdeas(ctx);exploreControls(ctx);if(!ctx){lesson.textContent='Joue ou sélectionne un coup pour comprendre la position.';return;}
  const {fen,move,x,pv,reply}=ctx,played=move.from+move.to+(move.promotion||'');
  const detail=C.coachMoveFacts(Chess,fen,played,x?.k!=='unknown'?x?.best:null,reply,x?.phase);
  if(!detail){lesson.textContent='Position indisponible.';return;}
@@ -2977,7 +2982,7 @@ let liveTimer=null,liveTicket=0;
 function cancelLiveAnalysis(){clearTimeout(liveTimer);liveTimer=null;liveTicket++;eng.cancel('ana');}
 function anaEval(c) {
   cancelLiveAnalysis();
-  if(ana.vs||ana.comparing)return;
+  if(experiment||ana.vs||ana.comparing)return;
   const fen=c.fen(),session=ana,idx=ana.idx,ticket=liveTicket,position=vsPosition();
   const current=()=>ticket===liveTicket&&view==='ana'&&ana===session&&ana.idx===idx&&!ana.vs&&$('anaOn').checked&&!document.hidden;
   if(!$('anaOn').checked){$('anaPv').textContent='Moteur désactivé.';$('anaDepth').textContent='';anaBoard.arrows([]);return;}
@@ -3001,7 +3006,7 @@ function anaEval(c) {
       const b=await eng.run(fen,{depth:12,key:'ana',position});
       if(!current())return;
       const grade=C.analyseMoves({fens:[before,fen],mvs:[m],ev:[cv(a),cv(b)]})[0];
-      if(grade.k!=='unknown'){(session.grades??=[])[idx-1]={...grade,pv:cv(a)?.pv||[],reply:cv(b)?.pv?.[0]};setAnalysisBadge();}
+      if(grade.k!=='unknown'){(session.grades??=[])[idx-1]={...grade,pv:cv(a)?.pv||[],reply:cv(b)?.pv?.[0],replyPv:cv(b)?.pv?.slice(0,6)||[]};setAnalysisBadge();}
      }catch{}
      if(!current())return;
     }
@@ -3082,7 +3087,7 @@ $('anaReview').onclick = async () => {
   R.cl = classify(R); R.coach=C.analyseMoves(R); ana.rev = R; $('anaRev').classList.remove('hide');
   gradeSummary(R);
   const sides=analysisSide()?[analysisSide()]:['w','b'];
-  $('anaQuality').textContent=sides.map(side=>{const s=C.reviewSummary(R,side);return (side==='w'?'Blancs':'Noirs')+' : '+(s.n?s.quality+'/100 · '+s.n+' coups':'non évalués');}).join(' | ')+' — indice pédagogique interne, pas une précision Chess.com ni une probabilité de victoire.';
+  $('anaQuality').textContent=sides.map(side=>{const s=C.reviewSummary(R,side);return (side==='w'?'Blancs':'Noirs')+' : '+(s.n?s.quality+'/100 · '+s.n+(s.n===1?' coup':' coups'):'non évalués');}).join(' | ')+' — indice pédagogique interne, pas une précision Chess.com ni une probabilité de victoire.';
   if (isPersonalGame(ana.game) && C.result(ana.game.r) && ana.game.m.join(' ')===g.m.join(' ')) { const made = harvest(ana.game, R); rememberCoach(ana.game,R); S.reviewed[ana.game.id] = 1; save(); if (made) toast(made + ' exercice(s) ajouté(s) aux Problèmes'); }
   const training=currentTraining();if(training&&training.start===g.start&&training.m.join(' ')===g.m.join(' ')){
    const sum=C.reviewSummary(R,training.side);if(sum.n){C.recordTraining(S,{...training,review:{n:sum.n,quality:sum.quality,major:sum.major}},Chess);const made=harvestTraining(training,R);save();if(made)toast(made+' correction(s) d’entraînement créée(s)');}
@@ -3203,14 +3208,305 @@ function guidedIdeas(){
  whyPanel('ana',steps,{side,pair:true,orientation:anaBoard.orient});
 }
 
+/* Analyse · démonstration et variantes indépendantes.
+   Ne jamais appeler anaMove ou appendAna depuis cet échiquier. */
+let experiment=null;
+function exploreControls(ctx){
+ const cause=$('anaCause'),tryMove=$('anaWhatIf');
+ const bad=!ana.vs&&['inacc','mistake','blunder'].includes(ctx?.x?.k)&&
+  C.validUci(ctx.x.best)&&ctx.x.best!==ctx.move.from+ctx.move.to+(ctx.move.promotion||'')&&
+  C.legalLine(Chess,ctx.fen,[ctx.x.best],true);
+ $('anaExplore').classList.toggle('hide',!!ana.vs||(!ctx&&anaBoard.c.game_over()));
+ cause.classList.toggle('hide',!bad);
+ cause.textContent=ctx?.x?.k==='inacc'?'Pourquoi cette imprécision ?':
+  analysisSide()&&ctx?.move.color!==analysisSide()?'Pourquoi cette erreur ?':'Pourquoi mon coup est-il mauvais ?';
+ tryMove.textContent=bad?'Et si…':'Et si… Essayer un autre coup';
+ cause.onclick=bad?()=>openExperiment('demo'):null;
+ tryMove.onclick=ana.vs?null:()=>openExperiment('try');
+}
+function stopExample(s){
+ clearTimeout(s.timer);s.timer=null;s.playing=false;
+}
+function stopTrial(s){
+ s.ticket++;s.busy=false;eng.cancel('trial');
+ s.board?.cancelDrag();s.board?.finishFlight();
+}
+function disposeExperiment(){
+ const s=experiment;if(!s)return;
+ experiment=null;stopExample(s);stopTrial(s);
+ allBoards.delete(s.board);
+ if(promoResolve&&s.promotion){
+  $('mPromo').classList.add('hide');promoResolve(null);promoResolve=null;promoFocus=null;
+ }
+ $('genClose').textContent='Fermer';$('genB').innerHTML='';
+ return s;
+}
+function openExperiment(mode,i=ana.idx-1){
+ if(view!=='ana'||ana.vs||experiment||i< -1||i>=ana.mv.length)return;
+ if(reviewBusy){toast('Termine ou arrête la revue avant de faire un essai.');return;}
+ const ctx=coachContext(i),lesson=G.explainMistake(ctx);
+ if(mode==='demo'&&!lesson)return;
+ const at=ctx?i:0,fen=ctx?.fen||ana.start;
+ if(!ctx&&new Chess(fen).game_over())return;
+ cancelLiveAnalysis();
+ showGen('Et si…',`
+  <div class="experiment">
+   <button id="trialClose" type="button" aria-label="Retour à la partie">×</button>
+   <div id="trialChoice" class="seg" role="group" aria-label="Position de départ">
+    <button type="button" id="trialFirst"></button><button type="button" id="trialSecond"></button>
+   </div>
+   <div class="trial-top"><strong id="trialStep"></strong><span id="trialTurn"></span></div>
+   <div class="trial-position"><div id="trialBoard"></div></div>
+   <div id="trialPlayback" class="trial-keys">
+    <button id="trialPrev" type="button" class="btn sec" aria-label="Reculer d’un coup">‹</button>
+    <button id="trialPlay" type="button" class="btn sec">Lire</button>
+    <button id="trialNext" type="button" class="btn sec" aria-label="Avancer d’un coup">›</button>
+   </div>
+   <div id="trialTools" class="trial-tools">
+    <button id="trialUndo" type="button" class="btn sm sec">Annuler</button>
+    <button id="trialReset" type="button" class="btn sm sec">Recommencer</button>
+    <button id="trialFlip" type="button" class="btn sm sec">Retourner</button>
+   </div>
+   <div id="trialText" aria-live="polite" aria-atomic="true"></div>
+   <button type="button" id="trialSwitch" class="btn">Essayer un autre coup</button>
+   <div id="trialOptions" class="trial-options">
+    <label><input id="trialAuto" type="checkbox"> Réponse de Stockfish</label>
+    <button type="button" id="trialHint" class="btn sm sec"></button>
+   </div>
+   <button type="button" id="trialReview" class="why-link">Revoir l’erreur</button>
+  </div>`);
+ const s=experiment={session:ana,ctx,lesson,at,fen,mode:'',ticket:0,cache:new Map(),busy:false,auto:$('anaOn').checked,after:false};
+ s.board=new Board($('trialBoard'),{lockView:true,
+  canMove:()=>experiment===s&&s.mode==='try'&&!s.busy&&!s.error&&!s.line?.c.game_over(),
+  color:()=>s.line?.c.turn(),onMove:m=>playTrial(s,m),
+  onPromotion:active=>s.promotion=active
+ });
+ s.board.flip(anaBoard.orient);
+ $('trialAuto').checked=s.auto;
+ $('trialClose').onclick=closeGen;
+ $('genClose').textContent='Retour à ma partie';
+ $('trialFirst').onclick=()=>s.mode==='demo'?startDemo(s,false):startTrial(s,false);
+ $('trialSecond').onclick=()=>s.mode==='demo'?startDemo(s,true):startTrial(s,true);
+ $('trialSwitch').onclick=()=>startTrial(s,false);
+ $('trialReview').onclick=()=>startDemo(s,false);
+ $('trialPrev').onclick=()=>seekDemo(s,s.step-1);
+ $('trialNext').onclick=()=>seekDemo(s,s.step+1);
+ $('trialPlay').onclick=()=>{
+  if(s.playing){stopExample(s);updatePlayback(s);return;}
+  if(s.step===s.steps.length)seekDemo(s,0);
+  scheduleDemo(s,s.step?240:700);
+ };
+ $('trialUndo').onclick=()=>{
+  if(experiment!==s||s.mode!=='try')return;
+  stopTrial(s);s.error='';s.line.undo();drawTrial(s,true);
+ };
+ $('trialReset').onclick=()=>startTrial(s,s.after);
+ $('trialFlip').onclick=()=>s.board.flip();
+ $('trialAuto').onchange=()=>{
+  if(experiment!==s||s.mode!=='try')return;
+  const waiting=s.busy||!!s.error;
+  stopTrial(s);s.auto=$('trialAuto').checked;s.error='';
+  if(!s.auto&&waiting){const r=s.line.records.at(-1);if(r)r.manual=true;}
+  drawTrial(s,true);
+ };
+ if(mode==='demo')startDemo(s,false);else startTrial(s,false);
+}
+function experimentMode(s,demo){
+ s.mode=demo?'demo':'try';
+ $('trialTools').classList.toggle('hide',demo);
+ $('trialOptions').classList.toggle('hide',demo);
+ $('trialPlayback').classList.toggle('hide',!demo);
+ $('trialSwitch').classList.toggle('hide',!demo);
+ $('trialReview').classList.toggle('hide',demo||!s.lesson);
+ $('trialChoice').classList.toggle('hide',!s.ctx);
+ $('trialBoard').setAttribute('role',demo?'img':'group');
+ $('genT').parentElement?.scrollTo?.(0,0);
+}
+function chooseTrialSide(second){
+ $('trialFirst').setAttribute('aria-pressed',String(!second));
+ $('trialSecond').setAttribute('aria-pressed',String(second));
+}
+function startDemo(s,better){
+ if(experiment!==s||!s.lesson)return;
+ stopTrial(s);stopExample(s);experimentMode(s,true);
+ s.better=better;s.steps=better?s.lesson.better:s.lesson.actual;
+ $('genT').textContent='Comprendre '+C.frenchSan(s.ctx.move.san);
+ $('trialFirst').textContent='Coup joué · '+s.lesson.actual[0].san;
+ $('trialSecond').textContent='Conseil · '+s.lesson.better[0].san;
+ $('trialSecond').disabled=false;chooseTrialSide(better);
+ seekDemo(s,0,true);
+ if(movingPieces()&&!document.hidden)scheduleDemo(s,1050);
+}
+function scheduleDemo(s,delay){
+ if(experiment!==s||s.mode!=='demo'||document.hidden)return;
+ s.playing=true;updatePlayback(s);
+ s.timer=setTimeout(()=>{
+  if(experiment!==s||!s.playing||s.mode!=='demo')return;
+  seekDemo(s,s.step+1);
+  if(s.step<s.steps.length)scheduleDemo(s,2200);
+ },delay);
+}
+function updatePlayback(s){
+ $('trialPrev').disabled=s.step===0;
+ $('trialNext').disabled=s.step===s.steps.length;
+ $('trialPlay').textContent=s.playing?'Pause':s.step===s.steps.length?'Rejouer':'Lire';
+ $('trialPlay').setAttribute('aria-pressed',String(s.playing));
+}
+function seekDemo(s,k,quiet=false){
+ if(experiment!==s||s.mode!=='demo')return;
+ stopExample(s);
+ const n=s.steps.length;
+ s.step=Math.min(n,Math.max(0,k));
+ const j=s.step,step=s.steps[j-1],next=s.steps[j],end=j===n;
+ const title=j===0?'Avant le coup':(j===1?s.better?'Conseil':'Coup joué':s.better&&s.lesson.parade?(j===2?'Même menace':'Parade'):j===2?'Réponse possible':'Suite possible')+' · '+step.san;
+ const target=next?.m;
+ const badge=j===1?s.better?'best':s.ctx.x.k:step?.san.endsWith('#')?'mate':null;
+ const color=s.better?(s.lesson.parade&&j===1?'#af3026':'#006746'):j<=1?'#af3026':'#215788';
+ s.board.setChess(new Chess(step?.after||s.fen),step?.m,badge,quiet);
+ s.board.arrows(target?[{from:target.from,to:target.to,color,w:.135,op:.9}]:
+  step.arrows.map(a=>({...a,color:a.kind==='attack'?'#ae3829':a.kind==='guard'?'#006746':'#215788'})));
+ for(const cell of Object.values(s.board.cells))cell.tabIndex=-1;
+ $('trialBoard').setAttribute('aria-label',title+'. '+(step?.lead||'Position de départ.'));
+ $('trialStep').textContent=title;
+ $('trialTurn').textContent=j+' / '+n;
+ const main=s.better?s.lesson.remedy:s.lesson.why;
+ const trade=s.better?s.lesson.betterTrade:s.lesson.trade;
+ const note=end&&trade?trade:j>1?step.lead:j===1&&step.lead!==main?step.lead:j===1?step.extra:'';
+ const x=s.ctx.x,indices=Number.isFinite(x.before)&&Number.isFinite(x.after)?' · Indice '+Math.round(x.before)+' → '+Math.round(x.after)+'/100':'';
+ const heading=s.better?'Ce que change '+s.steps[0].san:MOVE_BADGES[x.k][2]+indices;
+ $('trialText').innerHTML='<strong>'+esc(heading)+'</strong><p>'+esc(main)+'</p>'+
+  (note&&note!==main?'<p class="trial-detail">'+esc(note)+'</p>':'')+
+  (end?'<p class="trial-habit"><b>À retenir</b> '+esc(s.lesson.habit)+'</p>':'');
+ updatePlayback(s);
+}
+
+function startTrial(s,after=false){
+ if(experiment!==s||after&&!s.ctx)return;
+ const list=s.session.mv.slice(0,s.at+(after?1:0));
+ const line=G.variation(s.session.start,list);
+ if(!line)return toast('Impossible de reprendre cette position.');
+ if(after&&line.c.game_over())return;
+ stopExample(s);stopTrial(s);
+ s.line=line;s.after=after;s.error='';experimentMode(s,false);
+ $('genT').textContent='Et si…';
+ if(s.ctx){
+  const san=C.frenchSan(s.ctx.move.san);
+  $('trialFirst').textContent='Au lieu de '+san;
+  $('trialSecond').textContent='Après '+san;
+  const next=after?line:G.variation(s.session.start,s.session.mv.slice(0,s.at+1));
+  $('trialSecond').disabled=!next||next.c.game_over();
+  chooseTrialSide(after);
+ }
+ Object.values(s.board.cells).forEach((cell,j)=>cell.tabIndex=j===0?0:-1);
+ drawTrial(s,true);
+}
+function trialLabel(s){
+ const item=s.line.records.at(-1),c=s.line.c;
+ if(!item)return s.line.side==='w'?'Aux Blancs de jouer':'Aux Noirs de jouer';
+ const outcome=C.trainingOutcome(c);
+ if(outcome)return VS_REASONS[outcome.reason];
+ return s.busy?'Stockfish réfléchit…':s.error?'Calcul interrompu':c.in_check()?'Échec':c.turn()==='w'?'Trait aux Blancs':'Trait aux Noirs';
+}
+function drawTrial(s,quiet=false){
+ if(experiment!==s||s.mode!=='try')return;
+ const line=s.line,records=line.records,count=records.length,last=records.at(-1),mine=last?.engine?records.at(-2):last;
+ const c=line.c,done=C.trainingOutcome(c),turn=c.turn()==='w'?'Blancs':'Noirs';
+ s.board.setChess(c,last?.m,c.in_checkmate()?'mate':last?.kind,quiet);
+ $('trialStep').textContent=trialLabel(s);
+ $('trialTurn').textContent=count?count+' coup'+(count>1?'s':''):'Essai libre';
+ $('trialUndo').disabled=$('trialReset').disabled=!count;
+ const tip=$('trialHint');
+ tip.classList.add('hide');tip.onclick=null;
+ let html='';
+ if(!last){
+  html='<strong>'+esc(s.ctx&&!s.after?'Remplace '+C.frenchSan(s.ctx.move.san)+' par le coup de ton choix.':'Joue un coup pour tester ton idée.')+'</strong>'+
+   '<p>'+(s.auto?'Stockfish répondra.':'Tu joues les deux camps.')+' Ta partie reste intacte.</p>';
+  const best=s.ctx?.x?.best;
+  if(!s.after&&s.ctx?.x?.k!=='unknown'&&C.validUci(best)){
+   const suggestion=G.describe(line.base,best);
+   if(suggestion&&suggestion.san!==C.frenchSan(s.ctx.move.san)){
+    tip.textContent='Essayer '+suggestion.san;tip.classList.remove('hide');
+    tip.onclick=()=>playTrial(s,uciObj(best));
+   }
+  }
+ }else{
+  const side=mine.m.color==='w'?'Blancs':'Noirs',grade=mine.kind&&MOVE_BADGES[mine.kind];
+  const comparison=mine===records[0]&&!s.after&&s.ctx&&mine.note?
+    G.contrast(G.describe(s.fen,s.ctx.move),mine.note,s.ctx.reply):'';
+  const label=mine.manual?side:'Ton essai';
+  html='<strong>'+label+' · '+esc(C.frenchSan(mine.m.san))+(grade?' · '+esc(grade[2]):'')+'</strong>';
+  const result=done&&done.reason!=='mate'?'Partie nulle. '+VS_REASONS[done.reason]+'.':'';
+  const reason=comparison||mine.note?.lead;
+  if(reason&&(last.engine||!result))html+='<p>'+esc(reason)+'</p>';
+  if(last.engine)html+='<strong>Réponse de Stockfish · '+esc(C.frenchSan(last.m.san))+'</strong>'+
+    (result?'':'<p>'+esc(last.note?.lead||'')+'</p>');
+  if(result)html+='<p>'+esc(result)+'</p>';
+  if(s.error){
+   html+='<p class="trial-habit">'+esc(s.error)+' Réessaie ou désactive la réponse de Stockfish pour jouer les deux camps.</p>';
+   tip.textContent='Réessayer';tip.classList.remove('hide');tip.onclick=()=>replyTrial(s,mine);
+  }
+  if(!s.auto&&!done)html+='<p class="trial-detail">'+turn+' au trait.</p>';
+ }
+ $('trialText').innerHTML=html;
+}
+function playTrial(s,mv){
+ if(experiment!==s||s.mode!=='try'||s.busy||s.error)return;
+ const rec=s.line.play(mv);
+ if(!rec)return;
+ rec.manual=!s.auto;
+ if(!s.auto||s.line.c.game_over())return drawTrial(s);
+ return replyTrial(s,rec);
+}
+async function replyTrial(s,rec){
+ if(experiment!==s||s.busy||!s.auto||s.mode!=='try'||rec!==s.line.records.at(-1)||rec.engine)return;
+ const line=s.line,ticket=++s.ticket;
+ const active=()=>experiment===s&&s.mode==='try'&&s.ticket===ticket&&s.session===ana&&line===s.line&&view==='ana'&&!ana.vs;
+ s.error='';s.busy=true;drawTrial(s);
+ const evaluate=async pos=>{
+  const key=pos.fen+'|'+pos.position;
+  if(s.cache.has(key))return s.cache.get(key);
+  const r=await eng.run(pos.fen,{key:'trial',depth:12,urgent:true,position:pos.position});
+  if(!active()||!C.validUci(r?.best)||!C.legalLine(Chess,pos.fen,[r.best],true))return null;
+  const a=r.lines?.[0],ev=a?.s&&a.pv?.[0]===r.best?{s:a.s,pv:a.pv,depth:a.d,requestedDepth:12}:null;
+  const entry={best:r.best,ev};
+  if(s.cache.size>=32)s.cache.delete(s.cache.keys().next().value);
+  s.cache.set(key,entry);
+  return entry;
+ };
+ try{
+  // Les deux calculs comparent le même camp à profondeur identique.
+  const before=await evaluate(rec.before);
+  if(!active())return;
+  const response=await evaluate(rec.after);
+  if(!active())return;
+  if(!response)throw Error('engine');
+  const grade=C.analyseMoves({fens:[rec.before.fen,rec.after.fen],mvs:[rec.m],ev:[before?.ev,response.ev]})[0];
+  const reply=line.play(response.best,true);
+  if(!reply)throw Error('reply');
+  if(grade.k!=='unknown')rec.kind=C.moveBadgeKind(grade);
+ }catch{
+  if(active())s.error='Stockfish n’a pas pu proposer de réponse.';
+ }finally{
+  if(active()){s.busy=false;drawTrial(s);}
+ }
+}
+function pauseExperiment(){
+ const s=experiment;if(!s)return;
+ if(s.mode==='demo'){stopExample(s);updatePlayback(s);}
+ else if(s.busy){stopTrial(s);s.error='Le calcul a été mis en pause.';drawTrial(s,true);}
+}
+
 /* ---------- Fenêtres ---------- */
 let genReturnFocus=null;
 function showGen(t, html) {
+ if(experiment)disposeExperiment();
  if($('mGen').classList.contains('hide'))genReturnFocus=document.activeElement;
  $('genT').textContent=t;$('genB').innerHTML=html;$('genB').onclick=null;$('mGen').classList.remove('hide');$('genT').focus?.({preventScroll:true});
 }
 function closeGen() {
+ const prev=disposeExperiment();
  $('mGen').classList.add('hide');if(genReturnFocus?.isConnected)genReturnFocus.focus?.({preventScroll:true});genReturnFocus=null;
+ if(prev?.session===ana&&view==='ana'&&!ana.vs&&!ana.comparing&&!document.hidden)anaEval(anaChess());
 }
 document.addEventListener('keydown',e=>{
  const mod=['mPromo','mGen','mOnb'].map($).find(m=>!m.classList.contains('hide'));if(!mod)return;
@@ -3544,7 +3840,7 @@ if ('serviceWorker' in navigator && (location.protocol==='https:'||location.host
 }
 
 addEventListener('storage',e=>{if(e.key===null||e.key==='cc_bundle_v2'||['cc_profile','cc_state','cc_pref','cc_games'].includes(e.key))store.isCurrent();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelLiveAnalysis();if(ana.vs)vsPause(true);}else if(view==='ana')anaRefresh();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelLiveAnalysis();pauseExperiment();if(ana.vs)vsPause(true);}else if(view==='ana'&&!experiment)anaRefresh();});
 
 /* ---------- Académie, leçons interactives hors ligne ---------- */
 const A=CoachAcademy,D=CoachAcademyDeep,AC_LEVELS=['','Débutant','Intermédiaire','Avancé'];

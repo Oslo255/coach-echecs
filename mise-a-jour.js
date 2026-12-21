@@ -5,6 +5,8 @@
 const byId=id=>document.getElementById(id);
 const panel=byId('check'),action=byId('action'),open=byId('open');
 const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href;
+const analysis=location.hash==='#ana';
+if(analysis)open.href='./#ana';
 let checking=false,requested=false;
 
 function show(state,label,title,message,button,handle){
@@ -15,7 +17,7 @@ function show(state,label,title,message,button,handle){
  action.hidden=!button;
  action.textContent=button||'';
  action.onclick=handle||null;
- open.textContent=state==='waiting'?'Plus tard, ouvrir Chess Coach':'Ouvrir mon échiquier';
+ open.textContent=state==='waiting'?'Plus tard, ouvrir Chess Coach':analysis?'Ouvrir l’analyse':'Ouvrir mon échiquier';
 }
 function retry(){
  show('retry','Vérification incomplète','Réessaie dans un instant',
@@ -24,6 +26,7 @@ function retry(){
 }
 function available(){
  show('ready','Disponible ici','Les explications sont prêtes',
+  analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
 }
 
@@ -35,8 +38,8 @@ async function hasGuide(signal){
   return r.text();
  };
  const html=await read('./');
- if(!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
- return (await read('move-guide.js')).includes('CoachMoveGuide');
+ if(!html.includes('id="anaWhatIf"')||!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
+ return (await read('move-guide.js')).includes('function explainMistake(');
 }
 const ours=r=>r?.scope===root&&(!r.active||r.active.scriptURL===workerURL);
 function offer(reg){

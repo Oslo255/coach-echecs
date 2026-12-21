@@ -717,6 +717,10 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <button type="button" class="btn sm sec hide" id="anaCompare" aria-pressed="false" aria-controls="anaBoard anaCompareKey">Comparer</button>
         <div id="anaCompareKey" class="hide" role="status"><span id="anaComparePlayed"></span><span id="anaCompareBest"></span></div>
       </div>
+      <div class="ana-explore hide" id="anaExplore">
+        <button type="button" class="btn sm hide" id="anaCause" aria-haspopup="dialog">Pourquoi ce coup est-il mauvais ?</button>
+        <button type="button" class="btn sm sec" id="anaWhatIf" aria-haspopup="dialog">Et si…</button>
+      </div>
       <div id="anaWhyCard" class="why-box hide"><div id="anaWhyRead" class="why-read" aria-live="polite"></div><button id="anaWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <details class="move-quality-legend small"><summary>Comprendre les symboles</summary>
         <div class="grade-list" id="anaGradeLegend"></div>

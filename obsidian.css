@@ -1086,3 +1086,54 @@ nav.tabs svg { width:22px; height:22px; stroke-width:1.75; }
  .why-view {gap:10px}
  #ogStatus #ogReply {margin:2px 0 6px}
 }
+
+/* Analyse d’une erreur et essais sur une position isolée. */
+.ana-explore{max-width:var(--board-max);margin:10px auto 0;display:flex;align-items:stretch;gap:8px}
+.ana-explore .btn{min-height:44px;white-space:normal;line-height:1.28;padding:9px 14px;font-weight:650}
+#anaCause{flex:1}
+#anaWhatIf{min-width:84px;color:var(--pri);border-color:var(--rule)}
+#anaCause.hide + #anaWhatIf{flex:1}
+#mGen .sheet:has(.experiment){position:relative;max-width:504px;height:min(97svh,910px);max-height:97svh;overscroll-behavior:contain;padding:16px 18px calc(16px + var(--safe-b))}
+#mGen .sheet:has(.experiment) #genT{margin:0 40px 12px 0;font:500 1.65rem/1.2 var(--display)}
+#mGen .sheet:has(.experiment) #genClose{min-height:44px;margin-top:12px!important;font-weight:650}
+#trialClose{position:absolute;top:8px;right:10px;display:grid;place-items:center;width:44px;height:44px;background:transparent;color:var(--mut);border:0;font:400 1.7rem/1 system-ui;cursor:pointer}
+.experiment{display:grid;gap:10px;min-width:0}
+.experiment button{cursor:pointer;min-height:44px;line-height:1.25;white-space:normal}
+.experiment button:disabled{opacity:.42;cursor:default}
+#trialChoice{width:100%;display:flex;gap:4px;padding:3px}
+#trialChoice button{flex:1;min-width:0;min-height:41px;font-size:.94rem;padding:6px;overflow-wrap:anywhere}
+.trial-top,.trial-options{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.trial-top{line-height:1.27}
+#trialStep{font-size:1rem}
+#trialTurn{color:var(--mut);font-size:.875rem}
+.trial-position{width:min(100%,max(212px,39svh));margin:0 auto}
+#trialBoard[role=img] .sq{cursor:default}
+.trial-keys,.trial-tools{display:grid;gap:7px;grid-template-columns:1fr 1.4fr 1fr}
+.trial-keys .btn,.trial-tools .btn{padding:7px 4px;line-height:1.12;font-size:.92rem;font-weight:600;min-height:44px}
+.trial-keys .btn:not(#trialPlay){font:500 1.55rem/1 system-ui}
+#trialPlay{color:var(--pri);border-color:var(--rule)}
+#trialText{font-size:1rem;line-height:1.42;overflow-wrap:anywhere}
+#trialText strong{color:var(--pri);display:block;font-size:.95rem;margin-bottom:3px}
+#trialText strong:not(:first-child){margin-top:8px}
+#trialText p{margin:0}
+#trialText p+p{margin-top:6px}
+#trialText .trial-detail{color:var(--mut)}
+#trialText .trial-habit{border-left:3px solid var(--pri);padding-left:10px;color:var(--ink)}
+.trial-options{border-top:1px solid var(--line);padding-top:8px}
+.trial-options label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.95rem;cursor:pointer}
+.trial-options input{width:20px;height:20px;margin:0}
+#trialHint{color:var(--pri);padding:8px 11px;font-size:.95rem}
+#trialReview{border:0;border-top:1px solid var(--line);background:transparent;color:var(--pri);font-size:.96rem;font-weight:600}
+@media(max-width:365px),(max-height:735px){
+ #mGen .sheet:has(.experiment){padding:12px 12px calc(12px + var(--safe-b))}
+ #mGen .sheet:has(.experiment) #genT{font-size:1.35rem;margin:2px 40px 8px 0}
+ .experiment{gap:7px}
+ #trialChoice button,.trial-tools .btn{font-size:.875rem}
+ .trial-position{width:min(100%,max(194px,36svh))}
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:630px){
+ #mGen .sheet:has(.experiment){max-width:780px}
+ .experiment{grid-template-columns:1fr 1.2fr;align-content:start}
+ .experiment>*{grid-column:2}
+ .experiment .trial-position{grid-column:1;grid-row:1/7;width:min(100%,74svh);align-self:start}
+}
