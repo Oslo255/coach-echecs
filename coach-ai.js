@@ -20,6 +20,8 @@ function install(){
    '<button type="button" class="btn sm sec" data-coach-ai="best">Meilleur coup</button>',
    '<button type="button" class="btn sm sec" data-coach-ai="mistake">Expliquer mon coup</button>',
    '<button type="button" class="btn sm sec" data-coach-ai="opening">Plan d’ouverture</button>',
+   '<button type="button" class="btn sm sec" data-coach-ai="threat">Menaces</button>',
+   '<button type="button" class="btn sm sec" data-coach-ai="plan">Plan de jeu</button>',
   '</div>',
   '<form id="coachAiForm" style="display:grid;gap:8px;margin-top:12px">',
    '<label for="coachAiQuestion" class="small">Pose une question sur la position affichée</label>',
@@ -66,14 +68,17 @@ function intentFor(question,forced){
  const q=String(question||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  if(/ouverture|developp|centre|roque/.test(q))return 'opening';
  if(/meilleur|best|quoi jouer|quel coup|prochain coup|conseil/.test(q))return 'best';
- if(/pourquoi|erreur|gaffe|mauvais|explique|comprendre|coup joue/.test(q))return 'mistake';
+ if(/pourquoi|erreur|gaffe|mauvais|explique|comprendre|coup joue|mon coup/.test(q))return 'mistake';
+ if(/finale|endgame|promotion/.test(q))return 'ending';
+ if(/menace|tactique|attaque|capture|defendre|proteger|piece en prise/.test(q))return 'threat';
+ if(/plan|strategie|pression|ameliorer/.test(q))return 'plan';
  return 'unknown';
 }
 function setAnswer(status,answer){
  if(!$('coachAiStatus'))return;
  $('coachAiStatus').textContent=status||'';
  $('coachAiReply').textContent=answer||'';
- card?.setAttribute('aria-busy',status==='Le coach analyse la position…'?'true':'false');
+ card?.setAttribute('aria-busy',/analyse|comparaison/i.test(status||'')?'true':'false');
 }
 function cancelEngine(){
  if(activeCancel){const cancel=activeCancel;activeCancel=null;cancel();}
@@ -129,7 +134,8 @@ function engineAnalysis(fen,depth=16){
  });
 }
 function noteText(note){
- return note?[note.lead,note.extra].filter(Boolean).join(' '):'';
+ if(!note)return '';
+ return [note.lead,note.extra,note.risk?'À surveiller : '+note.risk:''].filter(Boolean).join(' ');
 }
 function askError(context,id){
  if(!context.previousFen||!context.move){
@@ -138,26 +144,55 @@ function askError(context,id){
    existing?existing.slice(0,900):'');
   return;
  }
- setAnswer('Le coach analyse le coup…','');
- engineAnalysis(context.previousFen,16).then(result=>{
+ setAnswer('Comparaison Stockfish…','Le coach mesure la différence entre le coup joué et la position obtenue.');
+ engineAnalysis(context.previousFen,15).then(async result=>{
   if(id!==requestId)return;
   if(!result){setAnswer('Analyse Stockfish indisponible.','Vérifie que le moteur est prêt, puis réessaie.');return;}
   const played=context.move,playedUci=played.from+played.to+(played.promotion||'');
   const playedNote=G.describe(context.previousFen,played);
   const c=new Chess(context.previousFen),best=c.move(C.uciObj(result.best));
   if(!best){setAnswer('Coup conseillé indisponible.','');return;}
+  const afterResult=await engineAnalysis(context.fen,15);
+  if(id!==requestId)return;
+  const before=Number.isFinite(result.score?.cp)||Number.isFinite(result.score?.mate)?C.evalIndex(result.score,played.color):null;
+  const after=afterResult&&(Number.isFinite(afterResult.score?.cp)||Number.isFinite(afterResult.score?.mate))?C.evalIndex(afterResult.score,played.color):null;
   const bestNote=G.describe(context.previousFen,result.best,C.phaseOf(context.previousFen));
-  let answer;
-  if(playedUci===result.best){
-   answer='Stockfish retrouve '+C.frenchSan(played.san)+' parmi les meilleurs coups à la profondeur '+result.depth+'.';
-   if(noteText(playedNote))answer+='\n\n'+noteText(playedNote);
-  }else{
-   const parts=['Tu as joué '+C.frenchSan(played.san)+'. '+(noteText(playedNote)||'') ,
-    'Stockfish préfère '+C.frenchSan(best.san)+' à la profondeur '+result.depth+'. '+(noteText(bestNote)||'')];
-   answer=parts.filter(Boolean).join('\n\n');
-   const line=result.pv.length>1?pvText(context.previousFen,result.pv,3):'';
-   if(line)answer+='\n\nSuite calculée : '+line;
+  let loss=null,kind='unknown',explanation=null;
+  if(Number.isFinite(before)&&Number.isFinite(after)){
+   loss=Math.max(0,before-after);
+   kind=playedUci===result.best?'best':loss>=25?'blunder':loss>=12?'mistake':loss>=5?'inacc':'ok';
+   if(['blunder','mistake','inacc'].includes(kind)){
+    const p=C.phaseOf(context.previousFen),phase=p==='op'?'opening':p==='end'?'ending':'middlegame';
+    explanation=G.explainMistake({fen:context.previousFen,move:played,x:{k:kind,best:result.best,phase,before,after,loss},
+     pv:result.pv||[],reply:afterResult?.best,replyPv:afterResult?.pv||[]});
+   }
   }
+  const line=result.pv.length>1?pvText(context.previousFen,result.pv,4):'';
+  if(explanation){
+   const answer=[
+    'Pourquoi : '+explanation.why,
+    explanation.remedy?'Meilleur coup : '+C.frenchSan(best.san)+'. '+explanation.remedy:'',
+    loss!==null?'Écart estimé dans cette comparaison : '+Math.round(loss)+' points de position.':'',
+    explanation.habit?'À retenir : '+explanation.habit:'',
+    line?'Suite calculée : '+line:''
+   ].filter(Boolean).join('\n\n');
+   setAnswer('Explication · profondeur '+result.depth+'.',answer);return;
+  }
+  let answer;
+  if(playedUci===result.best||kind==='best'){
+   answer='Stockfish classe '+C.frenchSan(played.san)+' comme meilleur coup dans cette analyse.';
+   if(noteText(playedNote))answer+='\n\n'+noteText(playedNote);
+  }else if(kind==='ok'){
+   answer='Ton coup reste proche du meilleur selon cette comparaison. Stockfish préfère '+C.frenchSan(best.san)+'.';
+   if(loss!==null)answer+=' Écart estimé : '+Math.round(loss)+' points de position.';
+   if(noteText(bestNote))answer+='\n\n'+noteText(bestNote);
+  }else{
+   const parts=['Tu as joué '+C.frenchSan(played.san)+'. '+(noteText(playedNote)||''),
+    'Stockfish préfère '+C.frenchSan(best.san)+'. '+(noteText(bestNote)||'')];
+   answer=parts.filter(Boolean).join('\n\n');
+   if(loss!==null)answer+='\n\nÉcart estimé : '+Math.round(loss)+' points de position.';
+  }
+  if(line&&kind!=='ok')answer+='\n\nSuite calculée : '+line;
   setAnswer('Explication du coup '+C.frenchSan(played.san)+'.',answer);
  });
 }
@@ -176,7 +211,7 @@ async function ask(forced='auto',question=''){
  const fen=currentFen();
  if(!fen){setAnswer('Position indisponible.','Affiche une position dans l’analyse, puis réessaie.');return;}
  const intent=intentFor(question,forced);
- if(intent==='unknown'){setAnswer('','Je peux t’aider sur le meilleur coup, une erreur ou une ouverture. Essaie une de ces questions.');return;}
+ if(intent==='unknown'){setAnswer('','Je peux t’aider sur le meilleur coup, une erreur, une ouverture, une menace ou un plan. Essaie une de ces questions.');return;}
  const context=selectedContext(fen);
  if(intent==='mistake'){askError(context,id);return;}
  const game=new Chess(fen);
@@ -187,16 +222,27 @@ async function ask(forced='auto',question=''){
  if(!result){setAnswer('Analyse Stockfish indisponible.','Vérifie que le moteur est prêt, puis réessaie.');return;}
  const board=new Chess(fen),best=board.move(C.uciObj(result.best));
  if(!best){setAnswer('Coup conseillé indisponible.','');return;}
- const note=G.describe(fen,result.best,C.phaseOf(fen));
+ const phase=C.phaseOf(fen),note=G.describe(fen,result.best,phase);
  const side=fen.split(' ')[1]==='w'?'les Blancs':'les Noirs';
+ const facts=C.coachMoveFacts(Chess,fen,result.best,result.best,result.pv[1]||null,phase);
  const parts=[];
  if(intent==='opening'){
-  if(C.phaseOf(fen)!=='op')parts.push('La position affichée a déjà dépassé l’ouverture.');
+  if(phase!=='op')parts.push('La position affichée a déjà dépassé l’ouverture.');
   if(context.move&&context.previousFen&&C.phaseOf(context.previousFen)==='op'){
    const played=G.describe(context.previousFen,context.move);
    if(played)parts.push('Ton dernier coup, '+C.frenchSan(context.move.san)+' : '+noteText(played));
   }
   parts.push('Pour continuer, Stockfish recommande '+C.frenchSan(best.san)+'.');
+ }else if(intent==='threat'){
+  parts.push('Au trait, '+side+' jouent. Le coup conseillé est '+C.frenchSan(best.san)+'.');
+  const threats=[...(facts?.threats||[]),note?.risk].filter(Boolean);
+  parts.push(threats.length?'Après ce coup, surveille : '+threats.join(' '):
+   'Après ce coup, je ne repère pas de menace tactique immédiate dans la ligne calculée.');
+ }else if(intent==='ending'){
+  parts.push(phase==='end'?'En finale, le coup conseillé est '+C.frenchSan(best.san)+'.':
+   'La position n’est pas encore classée en finale. Le coup conseillé est '+C.frenchSan(best.san)+'.');
+ }else if(intent==='plan'){
+  parts.push('Plan proposé : jouer '+C.frenchSan(best.san)+' puis suivre la suite calculée.');
  }else parts.push('Au trait, '+side+' jouent. Stockfish recommande '+C.frenchSan(best.san)+'.');
  if(noteText(note))parts.push(noteText(note));
  if(result.pv.length>1)parts.push('Suite calculée : '+pvText(fen,result.pv,4));
