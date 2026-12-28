@@ -120,7 +120,11 @@ function engineAnalysis(fen,depth=16){
      }else if(line.startsWith('info')&&line.includes(' pv ')&&line.includes(' depth ')){
       const d=Number(line.match(/\bdepth (\d+)\b/)?.[1]||0);
       const pv=line.split(' pv ')[1]?.trim().split(/\s+/)||[];
-      if(d>=depth&&pv.length&&pv.every(C.validUci))info={best:pv[0],pv,depth:d};
+      const score=line.match(/\bscore (cp|mate) (-?\d+)\b/);
+      if(d>=depth&&score&&!/\b(?:lowerbound|upperbound)\b/.test(line)&&pv.length&&pv.every(C.validUci)){
+       const sign=fen.split(' ')[1]==='w'?1:-1,value=sign*Number(score[2]);
+       info={best:pv[0],pv,depth:d,score:score[1]==='cp'?{cp:value}:{mate:value}};
+      }
      }else if(line.startsWith('bestmove')){
       const best=line.split(/\s+/)[1];
       if(!C.validUci(best)){finish(null);return;}
