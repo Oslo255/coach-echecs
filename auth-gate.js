@@ -16,6 +16,7 @@ function launch(client){
  if(started)return;started=true;root.dataset.coachEntry='ready';
  if(globalThis.CHESS_COACH_PRIVATE_BACKUPS===true)globalThis.privateBackupRpc=args=>client.rpc('backup',args);
  const script=document.createElement('script');script.src='app.js';script.onerror=()=>{started=false;failure("Impossible de charger l’entraînement. Réessaie.");};
+ script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
  document.body.append(script);
 }
 async function check(){
