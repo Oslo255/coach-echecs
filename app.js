@@ -171,6 +171,8 @@ function applyPref() {
   root.classList.toggle('static-board',!PREF.anim);
   if(modeChanged){document.querySelectorAll('details[data-full-open],details.ac-group').forEach(d=>d.open=PREF.uiMode==='full'||d.classList.contains('ac-group')&&$('acSearch').value.trim()!=='');if($('pzGen').disabled)$('pzPersonalTools').open=true;}
   const modeButton=$('homeDisplay');modeButton.textContent=PREF.uiMode==='simple'?'Affichage complet':'Affichage simple';
+  $('displayMode').textContent=PREF.uiMode==='simple'?'Mode simple actif':'Mode complet actif';
+  $('displayHelp').textContent=PREF.uiMode==='simple'?'Les détails sont repliés.':'Les détails sont dépliés.';
   document.documentElement.dataset.pieces=PREF.pieces;
   const sections=$('dashSections');if(sections)for(const id of C.dashboardOrder(PREF.dashboard))if(id!=='weekPanel')sections.appendChild($(id));
   document.documentElement.classList.toggle('nocoords', !PREF.coords);
@@ -780,6 +782,15 @@ const routes = new Set([
 
 // Des pictogrammes identiques dans les menus et le programme de la semaine.
 const sectionIcons = {
+  back:'M15 5l-7 7 7 7',forward:'M9 5l7 7-7 7',
+  board:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18m6-18v18',
+  audio:'M3 8h4l5-4v16l-5-4H3zM16 8q4 4 0 8M19 5q6 7 0 14',
+  mute:'M3 8h4l5-4v16l-5-4H3zM16 9l6 6m-6 0 6-6',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  train:'M12 2v4m0 12v4M2 12h4m12 0h4M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+  play:'M7 4l13 8-13 8Z',
+  settings:'M3 6h4m4 0h10M3 18h10m4 0h4M7 4h4v4H7zM13 16h4v4h-4zM3 12h7m4 0h7M10 10h4v4h-4z',
+  account:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z',
   attack: 'M6 3l14 14m-5-1 4-4M3 3l4 1 11 11-3 3L4 7ZM4 18l3-3m-2-2 6 6m-2-2-4 4-2-2 4-4M14 7l3-3 4-1-1 4-3 3',
   defence: 'M12 2c2 2 5 3 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5c3 0 6-1 8-3Zm-4 9 3 3 5-5',
   pawns: 'M8 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6ZM5 11h6m-5 0c0 4-1 6-3 7v2h10v-2c-2-1-3-3-3-7m8-5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5Zm-3 7h6m-2 0c0 3 1 4 3 5v2h-5',
@@ -831,6 +842,7 @@ function go(route, restore=false) {
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('hide', s.id !== 'v-' + v));
   updateNav(v);
   showPane(route);
+  if (v === 'account') renderProfileCard();
   if (v === 'train') $('portalPlayLabel').textContent = ana.vs ? 'Reprendre la partie' : 'Jouer contre Stockfish';
   window.scrollTo(0, 0);
   // Les panneaux du tableau de bord sont préparés ensemble. Conserver les
@@ -869,18 +881,145 @@ $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');
   if (b) navigate(b.dataset.v);
 });
-document.querySelectorAll('.section-nav').forEach(nav => {
-  const active = nav.closest('.view').id.slice(2);
-  nav.innerHTML = activities.map(([id,label]) =>
-    `<button type="button" data-v="${id}" aria-current="${id===active?'page':'false'}">${label}</button>`
-  ).join('');
-  nav.addEventListener('click', e => {
-    const b = e.target.closest('button[data-v]');
-    if (!b) return;
-    navigate(b.dataset.v);
-    if (e.detail === 0) $('v-'+view).querySelector('.section-nav [aria-current=page]').focus({preventScroll:true});
+/* Recherche locale. L'index ne contient aucune partie ni donnée de compte. */
+function findText(text) {
+  return String(text).toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function findResults(entries, query) {
+  const q = findText(query);
+  if (!q) return query.trim() ? [] : entries.filter(x => x.quick);
+  const words = q.split(' ').map(w => w.length>4?w.replace(/s$/,''):w);
+  return entries.filter(x => words.every(w => x.index.includes(w))).sort((a,b) => {
+    const score = x => x.key===q ? 0 : x.key.startsWith(q) ? 1 : x.key.includes(q) ? 2 : 3;
+    return score(a)-score(b);
   });
+}
+function searchEntries() {
+  const entries = [];
+  function add(label,icon,detail,terms,run,quick=false) {
+    entries.push({label,icon,detail,run,quick,key:findText(label),index:findText([label,detail,terms].join(' '))});
+  }
+  const keywords = {academy:'apprendre leçons académie examens',open:'répertoire apprendre variante noirs blancs',end:'fin de partie classiques',puz:'puzzles problèmes combinaisons exercices',ana:'revoir parties stockfish coups erreur gaffe meilleur coup annalyse'};
+  for (const [id,label] of activities) add(label,id,'Pratique',keywords[id],()=>navigate(id),true);
+  add(ana.vs?'Reprendre la partie':'Jouer contre Stockfish','play','Pratique','ordinateur moteur entraînement',playOrResume,true);
+  for (const [route,label,keywords] of [
+    ['home','Accueil','aujourd hui programme'],['home/week','Semaine','planning objectifs calendrier'],
+    ['home/dashboard','Synthèse','tableau de bord statistiques'],['train','Pratique','tous les exercices activités'],
+    ['coach','Mon coach','séance corriger mes erreurs'],['coach/strategy','Stratégie','attaque défense plans'],
+    ['coach/report','Bilan du coach','diagnostic'],['progress','Ma progression','activité statistiques elo'],
+    ['progress/path','Mon parcours','compétences niveaux'],['progress/games','Mes parties','historique statistiques'],
+    ['progress/goals','Défis','xp missions'],['progress/awards','Trophées','récompenses badges'],
+    ['account','Mon profil','compte amis google connexion déconnexion paramètres']
+  ]) add(label,route,'Navigation',keywords,()=>navigate(route));
+  for (const [title,group,words] of [
+    ['Tous les réglages','','affichage mode simple complet options paramètres'],
+    ['Échiquier et son','board','couleur pièces taille animation déplacements volume sons plateau'],
+    ['Lecture et affichage','reading','texte taille contraste accessibilité'],
+    ['Profil et objectifs','goals','pseudo modifier durée programme'],
+    ['Sauvegarde et installation','backup','exporter importer hors ligne données']
+  ]) add(title,'settings','Réglages',words,()=>openSettings(group));
+  add('Importer mes parties','ana','Chess.com','synchroniser pseudo',()=>$('homeImport').click());
+  if (!ana.vs) add('Coller une partie ou une position','ana','Analyse','importation FEN PGN',()=>{navigate('ana');$('anaPaste').click();});
+  for (const lesson of A.lessons) {
+    const detail='Cours · '+AC_LEVELS[lesson.level]+' · '+A.categories[lesson.category];
+    add(lesson.title,'academy',detail,'leçon',()=>{
+      if (ac && !ac.finished && (ac.mode==='exam' || ac.lesson?.id!==lesson.id) &&
+          !confirm('Ouvrir ce cours mettra fin à l’exercice en cours. Continuer ?')) return;
+      navigate('academy');
+      if(!ac || ac.finished || ac.mode==='exam' || ac.lesson?.id!==lesson.id) acStart(lesson.id);
+      $('acTitle').focus?.({preventScroll:true});
+    });
+  }
+  return entries;
+}
+function openFinder() {
+  const entries=searchEntries();
+  showGen('Rechercher',`<div class="finder">
+    <label class="find-field">${sectionIcon('search')}<input type="search" autocomplete="off" id="findInput" maxlength="90" aria-label="Cours, activité ou réglage" placeholder="Cours, activité ou réglage"></label>
+    <div role="status" id="findCount" class="small mut"></div></div><div id="findResults"></div>`);
+  const input=$('findInput'), list=$('findResults');
+  let results=[];
+  function render() {
+    results=findResults(entries,input.value);
+    const n=results.length;
+    $('findCount').textContent=!input.value.trim()?'Accès rapide':n===0?'Aucun résultat':n===1?'1 résultat':n+' résultats';
+    list.innerHTML=results.map((x,i)=>`<button type="button" class="find-item" data-find="${i}">${sectionIcon(x.icon)}<span><b>${esc(x.label)}</b><small>${esc(x.detail)}</small></span>${sectionIcon('forward')}</button>`).join('')
+      || '<p class="mut">Essaie « roque », « son » ou « finales ».</p><button class="text-action" type="button" data-clear>Effacer la recherche</button>';
+    list.scrollTop=0;
+  }
+  function select(index) {
+    const entry=results[index];
+    if(!entry)return;
+    closeGen();
+    entry.run();
+  }
+  input.oninput=render;
+  input.onkeydown=e=>{
+    if(e.isComposing)return;
+    if(e.key==='Enter' && results.length){e.preventDefault();select(0);}
+    if(e.key==='ArrowDown'){e.preventDefault();list.querySelector('button')?.focus();}
+  };
+  list.onclick=e=>{
+    if(e.target.closest('[data-clear]')){input.value='';render();input.focus();return;}
+    const b=e.target.closest('[data-find]');if(b)select(Number(b.dataset.find));
+  };
+  list.onkeydown=e=>{
+    if(e.key!=='ArrowDown' && e.key!=='ArrowUp')return;
+    const b=e.target.closest('button');if(!b)return;
+    e.preventDefault();
+    (e.key==='ArrowUp'? b.previousElementSibling||input : b.nextElementSibling||b).focus();
+  };
+  render();input.focus();
+}
+$('uiSearch').onclick=openFinder;
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key?.toLowerCase()!=='k'||e.isComposing)return;
+  if(document.querySelector('.modal:not(.hide)')||document.documentElement.classList.contains('board-expanded'))return;
+  e.preventDefault();openFinder();
 });
+
+/* Les cinq activités ont les mêmes commandes de retour et de confort. */
+function updateSoundControls(){
+  document.querySelectorAll('[data-toggle-sound]').forEach(button=>{
+    button.innerHTML=sectionIcon(PREF.sound?'audio':'mute')+'<span>Son</span>';
+    button.setAttribute('aria-pressed',String(PREF.sound));
+    button.title=PREF.sound?'Couper le son des pièces':'Activer le son des pièces';
+  });
+}
+function toggleBoardSound(){
+  const next=C.validPref({...PREF,sound:!PREF.sound});
+  if (!store.set('pref',next)){toast('Réglage non enregistré');return;}
+  PREF=next;quietBoard();updateSoundControls();
+  if(PREF.sound)sfx('mv');
+  toast(PREF.sound?'Son activé':'Son désactivé');
+}
+document.querySelectorAll('.section-nav').forEach(nav=>{
+  const current=nav.closest('.view').id.slice(2);
+  const links=activities.map(([id,label])=>
+    `<button type="button" data-v="${id}" aria-controls="v-${id}" aria-current="${current===id?'page':'false'}">${sectionIcon(id)}${label}</button>`).join('');
+  nav.innerHTML=`<button type="button" data-back-practice aria-controls="v-train">${sectionIcon('back')}Pratique</button>
+    <div class="activity-links">${links}</div>
+    <button type="button" data-toggle-sound></button>
+    <button type="button" aria-haspopup="dialog" aria-controls="mGen" data-settings-board>${sectionIcon('board')}Échiquier</button>`;
+  nav.querySelector('.activity-links').onclick=e=>{
+    const button=e.target.closest('button[data-v]');if(!button)return;
+    navigate(button.dataset.v);
+    if(e.detail===0)$('v-'+view).querySelector('.activity-links [aria-current=page]').focus({preventScroll:true});
+  };
+  nav.querySelector('[data-back-practice]').onclick=()=>navigate('train');
+  nav.querySelector('[data-toggle-sound]').onclick=toggleBoardSound;
+  nav.querySelector('[data-settings-board]').onclick=()=>openSettings('board');
+});
+updateSoundControls();
+$('profileBoard').onclick=()=>openSettings('board');
+$('profileReading').onclick=()=>openSettings('reading');
+$('profileEdit').onclick=()=>openSettings('goals');
+function renderProfileCard(){
+  const user=String(profile?.user||'');
+  $('profileName').textContent=user||'Mon entraînement';
+  $('profileInitial').textContent=Array.from(user||'C')[0].toLocaleUpperCase('fr');
+  $('profileTarget').textContent=(profile?.time||30)+' min par jour';
+}
 document.querySelectorAll('.subnav, .quick-grid').forEach(group => {
   group.addEventListener('click', e => {
     const b = e.target.closest('[data-route]');
@@ -890,7 +1029,7 @@ document.querySelectorAll('.subnav, .quick-grid').forEach(group => {
     else navigate(b.dataset.route);
   });
 });
-document.querySelectorAll('.subnav, .section-nav').forEach(nav => {
+document.querySelectorAll('.subnav').forEach(nav => {
   nav.querySelectorAll('button').forEach(button => {
     const id = button.dataset.route || button.dataset.v;
     button.insertAdjacentHTML('afterbegin',sectionIcon(id));
@@ -906,7 +1045,7 @@ document.querySelectorAll('.subnav, .section-nav').forEach(nav => {
 document.querySelectorAll('.subnav, .section-nav, #weekDays, #tabs').forEach(nav => {
   nav.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const buttons = [...nav.querySelectorAll('button')], i = buttons.indexOf(e.target);
+    const buttons = [...nav.querySelectorAll('button')].filter(b=>b.getClientRects().length), i = buttons.indexOf(e.target);
     if (i < 0) return;
     const target = {ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:buttons.length-1};
     if (nav.id === 'tabs') Object.assign(target, {ArrowUp:i-1, ArrowDown:i+1});
@@ -1038,6 +1177,7 @@ function renderHome() {
   if (dashboardDay !== todayKey()) weekSelection='';
   dashboardDay = todayKey();
   renderRewards();renderTrophies();renderAcademyHome();renderTrainingHome();renderWeeklyCoach();renderPersonalStats();
+  renderProfileCard();
   const d = new Date();
   $('hDate').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('hHello').textContent = 'Bonjour' + (profile?.user ? ' ' + profile.user : '') + ' !';
@@ -2501,15 +2641,27 @@ const EF=globalThis.CoachFinals;
 let eg = {d:null,mode:'legacy',c:null,user:'w',lock:false,over:false,hist:[]},efExam=null;
 const egBoard = new Board($('egBoard'), { color: () => eg.user, canMove: () => view==='end'&&eg.d&&!eg.lock&&!eg.over&&!eg.quizActive&&eg.c.turn()===eg.user, onMove: egMove });
 const GOALTXT = { mate: 'Mater', promote: 'Promouvoir', draw: 'Défendre' };
+let classicFinals=false;
+function selectFinals(classic){
+ classicFinals=classic;
+ $('endChoice').classList.remove('hide');
+ $('endGuided').setAttribute('aria-pressed',String(!classic));
+ $('endClassics').setAttribute('aria-pressed',String(classic));
+ $('efHome').classList.toggle('hide',classic);
+ $('egList').classList.toggle('hide',!classic);
+}
+$('endGuided').onclick=()=>selectFinals(false);
+$('endClassics').onclick=()=>selectFinals(true);
 function efRender(){
  const r=S.finalCourse,level=Number($('efLevel').value)||1,items=EF.lessons.filter(p=>p.level===level);
- $('efSummary').textContent=EF.lessons.filter(p=>r.lessons[p.id]?.clean).length+' / '+EF.lessons.length+' nouvelles finales réussies sans aide · 19 finales classiques conservées.';
+ $('efSummary').textContent=EF.lessons.filter(p=>r.lessons[p.id]?.clean).length+' / '+EF.lessons.length+' finales réussies sans aide.';
  $('efLessons').innerHTML=items.map(p=>{const rec=r.lessons[p.id];return '<button class="btn sec ef-item" data-ef-id="'+p.id+'"><span>'+esc(p.name)+'</span><span class="tiny mut">'+esc(rec?.clean?'🏆 Réussie sans aide':rec?.wins?'🥈 Réussie avec aide':'À travailler')+'</span></button>';}).join('');
  const exam=r.exams[level];$('efExamStatus').textContent=exam?'Meilleur résultat : '+exam.best+' / 4 · '+exam.attempts+' tentative(s)'+(exam.best===4?' · 🏆 Niveau validé':''):'Pas encore d’examen pour ce niveau.';
 }
 function egInit() {
  $('egTot').textContent=EG.length;$('egDone').textContent=EG.filter(e=>S.egDone[e.id]).length;efRender();
  if(eg.d)return;
+ selectFinals(classicFinals);
  $('egList').innerHTML=[...new Set(EG.map(e=>e.g))].map(g=>'<div class="eggrp"><h3>'+esc(g)+'</h3><div class="egl">'+EG.filter(e=>e.g===g).map(e=>'<button class="eg" data-id="'+e.id+'"><span class="ck '+(S.egDone[e.id]?'on':'')+'">'+(S.egDone[e.id]?'✓':'')+'</span><span class="nm">'+esc(e.name)+trophyBadge("final",e.id)+'<span class="sb">'+(e.goal==='draw'?'Tu défends : tenir la nulle':e.goal==='mate'?'Objectif : mater':'Objectif : aller à dame')+'</span></span><svg viewBox="0 0 40 40" width="34" height="34"><use href="#p-'+e.fen.split(' ')[1]+(e.goal==='mate'?'k':e.goal==='draw'?'r':'p')+'"/></svg></button>').join('')+'</div></div>').join('');
 }
 function egClose(){
@@ -2531,6 +2683,7 @@ function egStart(id,mode='legacy',examPosition=null) {
  eng.cancel('eg');eng.cancel('egh');
  if(mode!=='exam')efExam=null;
  eg={d,mode,c:new Chess(d.fen),user:d.fen.split(' ')[1],lock:false,over:false,hist:[],um:0,assisted:false,quizActive:mode==='lesson',quizIndex:0,quizAnswered:false};
+ $('endChoice').classList.add('hide');
  $('egList').classList.add('hide');$('efHome').classList.add('hide');$('egPlay').classList.remove('hide');
  $('egName').textContent=mode==='exam'?'Examen · '+d.g:d.name;$('egTip').textContent=mode==='exam'?'Aucune indication pendant l’examen.':d.tip;
  $('egGoal').textContent=GOALTXT[d.goal];$('egGoal').className='goal'+(d.goal==='draw'?' d':'');
@@ -2864,7 +3017,10 @@ function anaRefresh() {
   if (c.in_checkmate()) s += ' <b>Échec et mat</b>'; else if (c.in_draw()) s += ' <b>Nulle</b>';
   $('anaMoves').innerHTML = s || '<span class="mut">Joue un coup sur l\'échiquier ou charge une partie.</span>';
   if(activeMove)$('anaMoves').querySelector(`[data-i="${activeMove}"]`)?.focus?.({preventScroll:true});
-  $('anaVs').textContent = ana.vs ? 'Arrêter la partie' : 'Jouer contre Stockfish';renderVsPanel();
+  $('anaVs').textContent = ana.vs ? 'Arrêter la partie' : 'Jouer';
+  $('anaVs').setAttribute('aria-label',ana.vs?'Arrêter la partie':'Jouer contre Stockfish');
+  $('anaVs').classList.toggle('stop-playing',!!ana.vs);
+  renderVsPanel();
   if (ana.rev) {anaGraph();renderReviewFocus();}renderCoachLesson();
   if (view === 'ana'&&!ana.vs) anaEval(c);else if(ana.vs){eng.cancel('ana');$('anaDepth').textContent='';$('anaBar').style.width='50%';}
 }
@@ -3501,6 +3657,7 @@ let genReturnFocus=null;
 function showGen(t, html) {
  if(experiment)disposeExperiment();
  if($('mGen').classList.contains('hide'))genReturnFocus=document.activeElement;
+ $('mGen').querySelector?.('.sheet')?.scrollTo?.(0,0);
  $('genT').textContent=t;$('genB').innerHTML=html;$('genB').onclick=null;$('mGen').classList.remove('hide');$('genT').focus?.({preventScroll:true});
 }
 function closeGen() {
@@ -3517,7 +3674,7 @@ document.addEventListener('keydown',e=>{
  const index=items.indexOf(document.activeElement);
  if(index<0||(e.shiftKey&&index===0)||(!e.shiftKey&&index===items.length-1)){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}
 });
-$('genClose').onclick = closeGen;
+$('dialogClose').onclick = $('genClose').onclick = closeGen;
 $('mGen').addEventListener('click', e => { if (e.target.id === 'mGen') closeGen(); });
 
 /* ---------- Accueil : fenêtre de démarrage ---------- */
@@ -3746,15 +3903,15 @@ async function refreshOfflineStatus(){
   msg.textContent=result.total?result.ready?'Ressources disponibles hors connexion.':result.cached+' / '+result.total+' ressources en cache. Télécharge les fichiers manquants.':'État du cache non vérifié.';
  }catch(e){msg.textContent=e.message;}
 }
-function openSettings() {
+function openSettings(group) {
   const opt = (k, list) => `<div class="opts" data-k="${k}">` + list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(PREF[k]) === String(v)}">${esc(l)}</button>`).join('') + '</div>';
   const boardsAvailable=[['bois','Érable'],['noyer','Noyer'],['sauge','Sauge'],['ocean','Océan'],['graphite','Graphite'],['lavande','Lavande']];
   if(!boardsAvailable.some(([key])=>key===PREF.board))boardsAvailable.push([PREF.board,'Palette actuelle']);
   const preview='<div class="settings-preview" aria-hidden="true">'+['wp','bn','','bk','','wn','bp','wk'].map((piece,i)=>'<span class="'+(i===1?'preview-last':i===2?'preview-target':'')+'">'+(piece?pieceSVG(piece):'')+'</span>').join('')+'</div>';
   showGen('Réglages', `
-<div class="field ui-mode-setting"><label>Affichage</label>${opt('uiMode',[['simple','Simple (conseillé)'],['full','Complet']])}<p class="tiny mut">En mode simple, les détails restent accessibles en ouvrant les rubriques.</p></div><details class="settings-group"><summary>Apparence et lisibilité</summary>    <div class="field"><label>Accueil : priorité d’affichage</label>${opt('dashboard',[['balanced','Équilibré'],['learning','Académie et jeu'],['coach','Coach et programme']])}<p class="tiny mut">Les mêmes sections restent accessibles, dans un ordre différent.</p></div><div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div></details>
-<details class="settings-group"><summary>Profil et objectifs</summary>    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>    <div class="field"><label>Programme du coach</label><button class="btn sm sec" id="setGoals">Mes objectifs hebdomadaires</button></div></details>
-<details class="settings-group board-choices"><summary>Échiquier et commandes</summary>
+<div class="field ui-mode-setting"><label>Affichage</label>${opt('uiMode',[['simple','Simple (conseillé)'],['full','Complet']])}<p class="tiny mut">En mode simple, les détails restent accessibles en ouvrant les rubriques.</p></div><details class="settings-group"><summary id="pref-reading">Apparence et lisibilité</summary>    <div class="field"><label>Accueil : priorité d’affichage</label>${opt('dashboard',[['balanced','Équilibré'],['learning','Académie et jeu'],['coach','Coach et programme']])}<p class="tiny mut">Les mêmes sections restent accessibles, dans un ordre différent.</p></div><div class="field"><label>Accessibilité</label>${opt('contrast',[[false,'Contraste standard'],[true,'Contraste renforcé']])}${opt('largeText',[[false,'Texte standard'],[true,'Texte agrandi']])}</div></details>
+<details class="settings-group"><summary id="pref-goals">Profil et objectifs</summary>    <div class="field"><label>Profil</label><div class="small mut">${esc(profile?.user || 'Aucun pseudo')} · ${esc(profile?.time || 30)} min par jour</div><div class="row"><button class="btn sm sec" id="setProf">Modifier mon profil</button><button class="btn sm" id="setProfiles">Gérer les profils</button></div></div>    <div class="field"><label>Programme du coach</label><button class="btn sm sec" id="setGoals">Mes objectifs hebdomadaires</button></div></details>
+<details class="settings-group board-choices"><summary id="pref-board">Échiquier et commandes</summary>
  <div class="field"><label>Couleur de l’échiquier</label>
  <div class="board-settings-preview">${preview}<div class="small mut">Touche une pièce puis sa destination, ou fais-la glisser. Les cercles indiquent les prises possibles.</div></div>
  ${opt('board',boardsAvailable)}</div>
@@ -3770,12 +3927,20 @@ function openSettings() {
  <div class="board-samples">${[['mv','Déplacement'],['cap','Prise'],['castle','Roque'],['chk','Échec'],['promo','Promotion'],['mate','Mat']].map(([key,title])=>'<button type="button" class="btn sec sm" data-sound-test="'+key+'">'+title+'</button>').join('')}</div>
  </div></div>
 </details>
-<details class="settings-group"><summary>Sauvegarde et installation</summary>    <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
+<details class="settings-group"><summary id="pref-backup">Sauvegarde et installation</summary>    <div class="field"><label>Sauvegarde</label><div class="small mut">Ta progression est enregistrée sur cet appareil. Exporte-la pour la garder ou la transférer sur un autre téléphone.</div>
       <button class="btn sm sec" id="setPersist">Protéger le stockage local</button><div class="small mut" id="persistMsg" role="status"></div><div class="row"><button class="btn sm" id="setExp">Exporter ma progression</button><button class="btn sm sec" id="setImp">Importer une sauvegarde</button><button class="btn sm ghost" id="setExpAll">Exporter tous les profils</button></div>
       <input type="file" id="setFile" accept=".json,application/json" class="hide"><div class="small" id="setMsg" role="status"></div><button class="btn sm ghost hide" id="setRecover">Annuler la dernière restauration</button></div>    <div class="field"><label>Installation</label><button class="btn hide" id="setInstall">Installer Chess Coach</button><div id="installMsg" class="small mut" role="status"></div></div>    <div class="field"><label>Hors connexion</label><div class="small mut" id="cacheStatus" role="status">Vérification des ressources…</div><button class="btn sm sec" id="setOffline">Télécharger les ressources hors ligne</button><div class="small mut" id="offlineMsg" role="status"></div></div></details>
 <details class="settings-group"><summary>Réinitialisation</summary>    <div class="field"><label>Réinitialiser</label><button class="btn sm ghost" id="setReset" style="justify-self:start;color:var(--acc)">Tout effacer sur cet appareil</button></div>
 </details>
     <p class="tiny mut" style="margin-top:16px">Moteur : ${esc(eng.name || '—')} · Problèmes : Lichess et parties de maîtres · Pièces classiques : Cburnett (CC BY-SA 3.0) ; diagrammes alternatifs originaux. Application indépendante, non affiliée à Chess.com. · Version 8.2 · <a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité</a></p>`);
+  if(typeof group==='string' && group){
+    const summary=$('pref-'+group);
+    if(summary?.parentElement){
+      summary.parentElement.open=true;
+      summary.focus?.({preventScroll:true});
+      summary.scrollIntoView?.({block:'start'});
+    }
+  }
   $('genB').onclick = e => {
     const sample=e.target.closest('[data-sound-test]');
     if(sample){
@@ -3789,7 +3954,7 @@ function openSettings() {
     if(!store.set('pref',next)){toast('Réglage non enregistré');return;}PREF=next;applyPref();
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
     if(['sound','soundStyle','volume'].includes(k)){
-      quietBoard();$('boardSoundOptions').classList.toggle('hide',!PREF.sound);
+      quietBoard();updateSoundControls();$('boardSoundOptions').classList.toggle('hide',!PREF.sound);
       if(PREF.sound)sfx('mv');
     }
     if(k==='anim'){
@@ -3869,17 +4034,18 @@ function renderAcademy(){
  $('acExamList').innerHTML=[1,2,3].map(lv=>{const courses=A.lessons.filter(l=>l.level===lv),n=courses.filter(l=>acProgress()[l.id]?.best===3).length,e=S.academyExams[lv];return `<button class="ac-card ${e?.best>=8?'passed':''}" data-exam="${lv}"><b>${AC_LEVELS[lv]} · ${e?.best>=8?'✓ Réussi':'Examen'}</b><span class="ac-state">${n}/${courses.length} cours validés · ${e?'Meilleur score : '+e.best+'/10':'Non passé'} · ${n===courses.length?'Prêt à réviser':'Accessible à tout moment'}</span></button>`;}).join('');
  $('acLevel').textContent=(rec?AC_LEVELS[rec.level]+' · '+A.categories[rec.category]+' · 12 étapes':AC_LEVELS[level]);
  $('acRecTitle').textContent=rec?rec.title:'Parcours terminé ou aucun cours correspondant';
- $('acRecText').textContent=rec?rec.theory:'Modifie ton parcours ou rejoue un cours à tout moment. Les niveaux sont indicatifs.';
+ $('acRecText').textContent=rec?rec.theory.split(/(?<=[.!?])\s/)[0]:'Modifie ton parcours ou rejoue un cours à tout moment. Les niveaux sont indicatifs.';
  $('acRecGo').textContent=rec?(acDeep()[rec.id]?'Revoir le cours':'Commencer le cours'):'Parcours terminé';
  $('acRecGo').disabled=!rec;$('acRecGo').onclick=()=>{if(rec)acStart(rec.id);};
  $('acProgress').textContent=acDeepPassed()+' / '+A.lessons.length;$('acProgressBar').style.width=(100*acDeepPassed()/A.lessons.length)+'%';$('acProgressTrack').setAttribute('aria-valuenow',acDeepPassed());$('acProgressTrack').setAttribute('aria-valuemax',A.lessons.length);
  $('acFilters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===acFilter)));
  const groups=A.catalog(acDeepProgress(),{level:acFilter,category:$('acCategory').value,status:$('acStatus').value,query:$('acSearch').value});
  const count=groups.reduce((n,g)=>n+g.groups.reduce((m,c)=>m+c.lessons.length,0),0);
- $('acCount').textContent=count+' leçon'+(count!==1?'s':'')+' affichée'+(count!==1?'s':'')+' sur '+A.lessons.length;
  const expanded=new Set(Array.from($('acList').querySelectorAll('details.ac-group[open]'),el=>el.dataset.level));
  const filtered=acFilter!=='all'||$('acCategory').value!=='all'||$('acStatus').value!=='all'||!!$('acSearch').value.trim();
- $('acList').innerHTML=groups.map(g=>`<details class="card ui-disclosure ac-group" data-level="${g.level}"${PREF.uiMode==='full'||filtered||expanded.has(String(g.level))?' open':''}><summary>${AC_LEVELS[g.level]} · ${g.groups.reduce((n,c)=>n+c.lessons.length,0)} leçons</summary>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acDeep()[l.id],legacy=acProgress()[l.id];return `<button class="ac-card ${p?.best===D.TOTAL?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===D.TOTAL?'✓ Approfondi · 12/12':p?'À revoir · '+p.best+'/12':legacy?.best===3?'✓ Déjà validé · parcours approfondi à faire':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</details>`).join('')||'<p class="small mut">Aucune leçon ne correspond aux filtres.</p>';
+ $('acReset').classList.toggle('hide',!filtered);
+ $('acCount').textContent=count?count+' leçon'+(count!==1?'s':'')+' sur '+A.lessons.length:'Aucun cours trouvé.';
+ $('acList').innerHTML=groups.map(g=>`<details class="card ui-disclosure ac-group" data-level="${g.level}"${PREF.uiMode==='full'||filtered||expanded.has(String(g.level))?' open':''}><summary>${AC_LEVELS[g.level]} · ${g.groups.reduce((n,c)=>n+c.lessons.length,0)} leçons</summary>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acDeep()[l.id],legacy=acProgress()[l.id];return `<button class="ac-card ${p?.best===D.TOTAL?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===D.TOTAL?'✓ Approfondi · 12/12':p?'À revoir · '+p.best+'/12':legacy?.best===3?'✓ Déjà validé · parcours approfondi à faire':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</details>`).join('')||'<p class="small mut">Essaie un autre mot ou efface les filtres.</p>';
 
 }
 // Une démonstration a son propre échiquier et ne modifie ni la position jouée, ni la note.
@@ -4117,6 +4283,7 @@ function acHelp(){
 
 $('acFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b){acFilter=b.dataset.level;renderAcademy();}});
 $('acCategory').onchange=$('acStatus').onchange=$('acSearch').oninput=renderAcademy;
+$('acReset').onclick=()=>{$('acClear').click();$('acSearch').focus?.();};
 $('acClear').onclick=()=>{acFilter='all';$('acCategory').value='all';$('acStatus').value='all';$('acSearch').value='';if(PREF.uiMode==='simple')$('acList').querySelectorAll('details.ac-group').forEach(d=>d.open=false);renderAcademy();};
 $('acList').addEventListener('click',e=>{const b=e.target.closest('[data-lesson]');if(b)acStart(b.dataset.lesson);});
 $('acQuiz').addEventListener('click',e=>{const b=e.target.closest('[data-answer]');if(b)acAnswer(+b.dataset.answer);});
@@ -4611,7 +4778,7 @@ function ciSessionRender(){
  $('ciSessionOptions').classList.toggle('hide',!!ses);$('ciSessionProgress').classList.toggle('hide',!ses);
  $('ciSessionStart').classList.toggle('hide',!!ses);$('ciSessionResume').classList.toggle('hide',!pending);$('ciSessionSkip').classList.toggle('hide',!pending);$('ciSessionReset').classList.toggle('hide',!ses);
  $('ciSessionResume').textContent=r.finished?'Position suivante':'Reprendre la séance';
- $('ciSessionIntro').textContent=ses?(pending?'Ta séance est sauvegardée. Tu peux reprendre quand tu veux.':'Séance terminée. Voici tes résultats.'):'Enchaîne plusieurs positions : révisions, erreurs personnelles et exercices adaptés.';
+ $('ciSessionIntro').textContent=ses?(pending?'Ta séance est sauvegardée. Tu peux reprendre quand tu veux.':'Séance terminée. Voici tes résultats.'):'Choisis un thème ou suis le conseil du coach.';
  if(!ses)return;
  $('ciSessionCount').textContent=r.finished+' / '+r.total+' positions traitées';
  const pc=Math.round(r.finished/r.total*100);$('ciSessionBar').setAttribute('aria-valuenow',String(pc));$('ciSessionBar').firstChild.style.width=pc+'%';

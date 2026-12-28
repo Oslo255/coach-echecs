@@ -7,8 +7,10 @@
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
 <meta name="description" content="Chess Coach personnalisé : ouvertures, problèmes tactiques, finales et analyse de parties avec Stockfish.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.chess.com https://nvsibpamvqzqmrlfonsy.supabase.co; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
-<meta name="theme-color" content="#191918">
+<meta name="theme-color" content="#131515">
 <link rel="preload" href="interface.css" as="style">
+<link rel="preload" href="obsidian.css" as="style">
+<link rel="preload" href="navigation.css" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -57,7 +59,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 <a class="skip-link" id="skipContent" href="#mainContent">Aller au contenu</a>
 <header class="top">
   <h1><img src="knights.svg" alt="" width="31" height="31">Chess Coach</h1>
-  <button class="chip" id="engChip" title="État du moteur" aria-label="État du moteur"><span class="dot" id="engDot"></span><span id="engTxt">Stockfish…</span></button>
+  <button class="chip" type="button" id="uiSearch" aria-label="Rechercher" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><span>Rechercher</span><kbd>Ctrl K</kbd></button>
+  <button class="chip" id="engChip" title="État du moteur" aria-label="État du moteur"><svg class="engine-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span class="dot" id="engDot"></span><span id="engTxt">Stockfish…</span></button>
   <button class="chip" id="profChip" aria-label="Profil et réglages"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
 </header>
 <div id="updateBanner" class="connection-status hide" role="status">Une mise à jour est disponible. <button class="btn sm" id="updateApply">Installer</button> <button class="btn sm sec" id="updateLater">Plus tard</button></div>
@@ -128,7 +131,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button type="button" data-route="home/week">Semaine</button>
     <button type="button" data-route="home/dashboard">Synthèse</button>
   </nav>
-  <div data-pane="home">
+  <div data-pane="home" class="home-today">
     <div class="daily-card" aria-labelledby="dailyTitle">
       <div class="daily-feature">
         <span id="dailyKicker"></span>
@@ -139,14 +142,18 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       </div>
       <details class="daily-detail ui-disclosure" id="dailyDetail"><summary><span id="dailySummary">Programme du jour</span><span id="dailyCount"></span></summary><div id="dailyTasks" class="daily-tasks"></div></details>
     </div>
+    <div class="quick-block">
     <div class="quick-header"><h3>Accès rapide</h3>
-      <button id="homeTrain" class="text-action">Toutes les activités <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
+      <button id="homeTrain" class="text-action">Tout voir <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
     </div>
     <div class="quick-grid">
-    <button type="button" data-route="puz"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h6a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v5h-6a3 3 0 1 0-6 0H3v-6a3 3 0 1 0 0-6z"/></svg><span>Tactique</span></button>
-    <button type="button" data-route="academy"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6C8 3 5 4 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3 0-6-1-10 2v14"/></svg><span>Cours</span></button>
-    <button type="button" id="quickPlay"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l13 8-13 8z"/></svg><span>Jouer</span></button>
-    <button type="button" data-route="ana"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 12l3-3 2 2 2-3"/></svg><span>Analyse</span></button>
+      <button type="button" data-route="academy"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6m4-2v7"/></svg><span>Cours</span></button>
+      <button type="button" data-route="open"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/></svg><span>Ouvertures</span></button>
+      <button type="button" data-route="puz"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h6a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v5h-6a3 3 0 1 0-6 0H3v-6a3 3 0 1 0 0-6z"/></svg><span>Tactique</span></button>
+      <button type="button" id="quickPlay"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l13 8-13 8z"/></svg><span>Jouer</span></button>
+      <button type="button" data-route="ana"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 12l3-3 2 2 2-3"/></svg><span>Analyse</span></button>
+      <button type="button" data-route="end"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h3v3h3V3h2v3h3V3h3v6l-3 3v5l3 2v2H5v-2l3-2v-5L5 9ZM8 12h8m-8 5h8"/></svg><span>Finales</span></button>
+    </div>
     </div>
     <button type="button" class="coach-tip hide" id="coachTip">
       <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 18l-2 3 6-1h5a8.5 8.5 0 1 0-9-2Z"/><path d="M8 9h8m-8 4h5"/></svg>
@@ -303,29 +310,34 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 </section>
 
 <section id="v-train" class="view hide portal-view" aria-label="Entraînement">
-  <div class="sect-h"><h2>Entraînement libre</h2></div>
+  <div class="sect-h"><h2>Pratique</h2></div>
   <h3 class="portal-heading">Apprendre</h3><div class="portal-links">
-<button type="button" class="portal-link" data-v="open" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg></span><span><b>Ouvertures</b><small>Apprendre une ouverture coup par coup</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="academy" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg></span><span><b>Cours</b><small>Académie et examens</small></span><span aria-hidden="true">›</span></button></div>
+<button type="button" class="portal-link" data-v="open" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg></span><span><b>Ouvertures</b><small>Une ligne guidée, coup par coup</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="academy" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg></span><span><b>Cours</b><small>Leçons et examens par niveau</small></span><span aria-hidden="true">›</span></button></div>
   <h3 class="portal-heading">Pratiquer</h3><div class="portal-links">
-<button type="button" class="portal-link" data-v="puz" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span><span><b>Tactique</b><small>Résoudre des problèmes à ton niveau</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="end" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg></span><span><b>Finales</b><small>Jouer les positions essentielles</small></span><span aria-hidden="true">›</span></button></div>
+<button type="button" class="portal-link" data-v="puz" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span><span><b>Tactique</b><small>Problèmes adaptés à ton niveau</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="end" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 21h14M7 21l1-4h8l1 4M9 17l-1-6h8l-1 6M8 11 6 4l4 2 2-3 2 3 4-2-2 7"/></svg></span><span><b>Finales</b><small>Techniques et positions clés</small></span><span aria-hidden="true">›</span></button></div>
   <h3 class="portal-heading">Jouer et analyser</h3><div class="portal-links">
-    <button type="button" class="portal-link" id="portalPlay" ><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16l-1-3H5zM6 18c0-4 6-5 6-10l-6 5-3-3 6-6 1-2c7 1 9 7 8 16M10 6h.1"/></svg></span><span><b id="portalPlayLabel">Jouer contre Stockfish</b><small>Partie d’entraînement avec le moteur</small></span><span aria-hidden="true">›</span></button>
-<button type="button" class="portal-link" data-v="ana" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span><span><b>Analyse de parties</b><small>Comprendre et corriger tes coups</small></span><span aria-hidden="true">›</span></button></div>
+    <button type="button" class="portal-link" id="portalPlay" ><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16l-1-3H5zM6 18c0-4 6-5 6-10l-6 5-3-3 6-6 1-2c7 1 9 7 8 16M10 6h.1"/></svg></span><span><b id="portalPlayLabel">Jouer contre Stockfish</b><small>Partie libre ou avec conseils</small></span><span aria-hidden="true">›</span></button>
+<button type="button" class="portal-link" data-v="ana" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span><span><b>Analyse de parties</b><small>Comprends tes erreurs</small></span><span aria-hidden="true">›</span></button></div>
 </section>
 <section id="v-account" class="view hide portal-view" aria-label="Profil">
   <div class="sect-h"><h2>Mon profil</h2></div>
+  <button type="button" class="profile-summary" id="profileEdit" aria-haspopup="dialog"><span aria-hidden="true" id="profileInitial"></span><span><b id="profileName"></b><small id="profileTarget"></small></span><span>Modifier</span></button>
   <h3 class="portal-heading">Compte et amis</h3>
   <div class="portal-links">
-    <a class="portal-link" href="amis.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg></span><span><b>Mes amis et mon compte Google</b><small>Invitations, partage et déconnexion</small></span><span aria-hidden="true">›</span></a>
-    <button class="portal-link" id="homeImport"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5m5 5a8 8 0 0 1-14 4l-2-3m0 5v-5h5"/></svg></span><span><b id="accountImportLabel">Mes parties Chess.com</b><small>Importer tes parties pour personnaliser ton coach</small></span><span aria-hidden="true">›</span></button>
+    <a class="portal-link" href="amis.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg></span><span><b>Compte Google et amis</b><small>Invitations, partage et déconnexion</small></span><span aria-hidden="true">›</span></a>
+    <button class="portal-link" id="homeImport"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5m5 5a8 8 0 0 1-14 4l-2-3m0 5v-5h5"/></svg></span><span><b id="accountImportLabel">Mes parties Chess.com</b><small>Importer tes parties pour le coach</small></span><span aria-hidden="true">›</span></button>
   </div>
   <h3 class="portal-heading">Préférences</h3><div class="portal-links">
-    <button class="portal-link" id="accountSettings"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 3 .5 2 3-1 3 1 4-2 3-3 .5-1 3h-4l-1-3-3-.5-2-3 1-4-1-3 2-3L9 5z"/></svg></span><span><b>Réglages et sauvegardes</b><small>Objectifs, échiquier, accessibilité et données</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" class="portal-link" id="profileBoard"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM3 9h18M3 15h18M9 3v18m6-18v18"/></svg></span><span><b>Échiquier et son</b><small>Pièces, couleurs et déplacements</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" class="portal-link" id="profileReading"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M7 4h4v4H7zM13 16h4v4h-4zM3 12h7m4 0h7M10 10h4v4h-4z"/></svg></span><span><b>Lecture et affichage</b><small>Taille du texte et contraste</small></span><span aria-hidden="true">›</span></button>
+    <button class="portal-link" id="accountSettings"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 3 .5 2 3-1 3 1 4-2 3-3 .5-1 3h-4l-1-3-3-.5-2-3 1-4-1-3 2-3L9 5z"/></svg></span><span><b>Tous les réglages</b><small>Objectifs, sauvegardes et installation</small></span><span aria-hidden="true">›</span></button>
+    <div class="display-pick"><span><b id="displayMode">Affichage simple</b><small id="displayHelp"></small></span><button class="btn sec" id="homeDisplay">Affichage complet</button></div>
+  </div>
+  <h3 class="portal-heading">Mes données</h3><div class="portal-links">
     <button type="button" class="portal-link" id="deviceTransfer">
       <span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-5-5M20 16H4l5 5"/></svg></span>
       <span><b>Changer d’appareil</b><small id="deviceStatus">Exporter ou restaurer ma progression</small></span><span aria-hidden="true">›</span>
     </button>
-    <button class="btn sec" id="homeDisplay">Affichage complet</button>
     <a class="portal-link" href="confidentialite.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg></span><span><b>Confidentialité</b><small>Utilisation et partage de tes données</small></span><span aria-hidden="true">›</span></a>
   </div>
   <p class="small mut">La progression d’entraînement est enregistrée sur cet appareil. Le partage avec tes amis est facultatif.</p>
@@ -411,7 +423,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .op-details{margin-top:14px}.op-details summary{cursor:pointer;font-weight:600;min-height:42px;padding:8px 0}
 </style>
 <section id="v-open" class="view hide">
-  <nav class="section-nav" aria-label="Activités"></nav>
+  <nav class="section-nav" aria-label="Pratique et réglages"></nav>
   <div id="ogPanel">
     <div class="sect-h og-head">
       <h2 id="ogTitle" tabindex="-1">Mon ouverture</h2>
@@ -569,9 +581,9 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 
 <!-- ======== PROBLÈMES ======== -->
 <section id="v-puz" class="view hide">
-  <nav class="section-nav" aria-label="Activités"></nav>
-  <div class="sect-h"><h2>Tactique</h2><span class="small mut">Elo tactique : <b id="pzElo">1200</b></span></div>
-  <details class="card ui-disclosure" id="tcMenu" data-full-open><summary>Séance tactique personnalisée</summary><section class="tc-panel" aria-label="Entraînement tactique personnalisé">
+  <nav class="section-nav" aria-label="Pratique et réglages"></nav>
+  <div class="sect-h"><h2>Tactique</h2><span class="small mut">Elo <b id="pzElo">1200</b></span></div>
+  <details class="card ui-disclosure" id="tcMenu" data-full-open><summary>Personnaliser ma séance</summary><section class="tc-panel" aria-label="Entraînement tactique personnalisé">
     <div id="tcSetup"><h3 class="panel-title">Séance tactique</h3><p id="tcAdvice" class="small mut"></p>
       <div class="tc-options"><label>Objectif<select id="tcMode"><option value="mix">Adaptatif · 5 problèmes</option><option value="combo">Combinaisons · 3 coups ou plus</option><option value="review">Réviser mes erreurs et acquis</option></select></label>
       <label class="row small"><input type="checkbox" id="tcTimed"> Défi : 90 secondes par position, sans aide</label></div>
@@ -644,16 +656,20 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 .goal.d{background:var(--pri)}
 </style>
 <section id="v-end" class="view hide">
-  <nav class="section-nav" aria-label="Activités"></nav>
-  <div class="sect-h"><h2>Finales</h2><span class="small mut"><b id="egDone">0</b> / <span id="egTot"></span> classiques réussies</span></div>
+  <nav class="section-nav" aria-label="Pratique et réglages"></nav>
+  <div class="sect-h"><h2>Finales</h2><span class="small mut"><b id="egDone">0</b> / <span id="egTot"></span> classiques</span></div>
+  <div id="endChoice" class="seg" role="group" aria-label="Exercices de finales">
+    <button id="endGuided" type="button" aria-controls="efHome" aria-pressed="true">Parcours guidé</button>
+    <button id="endClassics" type="button" aria-controls="egList" aria-pressed="false">Classiques</button>
+  </div>
   <div id="efHome" class="card">
-    <h3>Parcours de maîtrise des finales</h3>
+    <h3>Finales par niveau</h3>
     <p id="efSummary" class="small mut"></p>
     <label class="field">Niveau<select id="efLevel"><option value="1">1 · Fondations</option><option value="2">2 · Technique de club</option><option value="3">3 · Finales avancées</option></select></label>
     <div id="efLessons" class="ci-list"></div>
     <button id="efExamStart" class="btn sec">Passer l’examen sans aide</button>
     <p id="efExamStatus" class="small mut"></p>
-    <p class="tiny mut">L’examen comporte quatre positions symétriques du cours, jouées contre Stockfish sans conseil, annulation ni reprise. Quatre objectifs atteints valident le niveau. Quitter interrompt l’examen.</p>
+    <details class="ui-disclosure"><summary>Comment se passe l’examen ?</summary><p class="small mut">Réussis quatre positions symétriques du cours contre Stockfish sans conseil, annulation ni reprise. Quitter interrompt l’examen.</p></details>
   </div>
   <div id="egList"></div>
   <div id="egPlay" class="hide">
@@ -701,13 +717,25 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 textarea,input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:16px}
 </style>
 <section id="v-ana" class="view hide">
-  <nav class="section-nav" aria-label="Activités"></nav>
+  <nav class="section-nav" aria-label="Pratique et réglages"></nav>
   <div class="sect-h"><h2>Analyse</h2><span class="small mut" id="anaDepth"></span></div>
-  <div class="analysis-start"><button class="btn sec" id="anaGames">Mes parties</button><button class="btn" id="anaVs">Jouer contre Stockfish</button><button class="btn sec" id="anaCoachOpen">Coach interactif</button></div>
+  <div class="analysis-start" role="group" aria-label="Actions d’analyse">
+    <button class="btn sec" id="anaGames">Mes parties</button>
+    <button class="btn sec" id="anaPaste" aria-label="Importer une position FEN ou une partie PGN">Importer</button>
+    <button class="btn sec" id="anaCoachOpen" aria-label="Coach interactif">Coach</button>
+    <button class="btn" id="anaVs" aria-label="Jouer contre Stockfish">Jouer</button>
+  </div>
   <div class="play">
     <div>
       <div class="evalbar"><i id="anaBar"></i></div>
       <div class="board-toolbar"><span class="board-turn" id="anaBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ana" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="anaBoard"></div></div>
+      <div class="ctl">
+        <button class="btn sec sm" id="anaFirst" aria-label="Début"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="btn sec sm" id="anaPrev" aria-label="Coup précédent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5v14L6 12z"/></svg></button>
+        <button class="btn sec sm" id="anaNext" aria-label="Coup suivant"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l11-7z"/></svg></button>
+        <button class="btn sec sm" id="anaLast" aria-label="Fin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        <button class="btn sec sm" id="anaFlip" aria-label="Retourner l'échiquier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg></button>
+      </div>
       <div id="anaGrade" class="board-grade hide">
         <span class="grade-icon" id="anaGradeIcon" aria-hidden="true"></span>
         <div class="grade-copy">
@@ -729,13 +757,6 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <p>Une baisse de 5, 12 ou 25 points correspond respectivement à une imprécision, une erreur ou une gaffe. Un coup qui permet un nouveau mat forcé est classé au minimum comme une erreur.</p>
         <p>L’analyse en direct évalue la position affichée. Pour vérifier toute la partie, utilise « Revue complète ». En entraînement sans aide, les indications restent masquées pendant la partie.</p>
       </details>
-      <div class="ctl">
-        <button class="btn sec sm" id="anaFirst" aria-label="Début"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-        <button class="btn sec sm" id="anaPrev" aria-label="Coup précédent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5v14L6 12z"/></svg></button>
-        <button class="btn sec sm" id="anaNext" aria-label="Coup suivant"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l11-7z"/></svg></button>
-        <button class="btn sec sm" id="anaLast" aria-label="Fin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-        <button class="btn sec sm" id="anaFlip" aria-label="Retourner l'échiquier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg></button>
-      </div>
     </div>
     <div style="display:grid;gap:12px">
       <div id="vsPanel" class="card hide vs-panel">
@@ -772,7 +793,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <button class="btn sm sec" id="vsHistory">Historique entraînements</button>
         <div class="row" style="margin-top:8px">
           <button class="btn sm ghost" id="anaNew">Position initiale</button>
-          <button class="btn sm ghost" id="anaPaste">Coller FEN / PGN</button>
+          
           <button class="btn sm ghost" id="anaCopyFen">Copier FEN</button>
           <button class="btn sm ghost" id="anaCopyPgn">Copier PGN</button>
         </div>
@@ -787,12 +808,13 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
 @media(max-width:370px){nav.tabs button{font-size:10px;overflow-wrap:anywhere}}
 </style>
 <section id="v-academy" class="view hide">
-  <nav class="section-nav" aria-label="Activités"></nav>
+  <nav class="section-nav" aria-label="Pratique et réglages"></nav>
   <div class="sect-h"><h2>Cours</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
     <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Cours réussis sans aide</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Cours réussis sans aide" aria-valuemin="0" aria-valuemax="103" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
+    <div class="catalog-extras">
     <details class="card ac-path-card ui-disclosure" data-full-open>
-      <summary>Mon parcours et mes réglages</summary>
+      <summary>Mon parcours</summary>
       <div class="ac-control-grid">
         <label>Niveau du parcours<select id="acPathLevel"><option value="auto">Conseillé automatiquement</option><option value="1">Débutant</option><option value="2">Intermédiaire</option><option value="3">Avancé</option></select></label>
         <label>Objectif<select id="acPathCategory"><option value="auto">Selon mes besoins</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
@@ -800,17 +822,19 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div id="acPathList" class="ac-path-list"></div>
     </details>
     <details class="card ac-path-card">
-      <summary>Examens de fin de niveau</summary>
+      <summary>Examens</summary>
       <p class="small mut">10 questions (5 coups et 5 QCM), 8/10 pour réussir. Aucun indice, aucune pénalité en cas d’échec. Résultat distinct des leçons.</p>
       <div id="acExamList" class="ac-exam-list"></div>
     </details>
+    </div>
+    <h3 class="list-heading">Tous les cours</h3>
+    <label class="ac-search"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><input id="acSearch" type="search" aria-label="Rechercher un cours" placeholder="Rechercher un cours"></label>
     <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Débutant</button><button data-level="2" aria-pressed="false">Intermédiaire</button><button data-level="3" aria-pressed="false">Avancé</button></div>
-    <label class="ac-search">Rechercher un cours<input id="acSearch" type="search" placeholder="Ex. roque, pion, mat"></label>
-    <details class="card ui-disclosure" data-full-open><summary>Filtrer les leçons</summary><div class="ac-control-grid">
+    <details class="card ui-disclosure" id="acMore" data-full-open><summary>Thème et progression</summary><div class="ac-control-grid">
       <label>Thème<select id="acCategory"><option value="all">Tous les thèmes</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
       <label>Progression<select id="acStatus"><option value="all">Toutes</option><option value="new">À découvrir</option><option value="review">À revoir</option><option value="done">Validées</option></select></label>
       <button id="acClear" class="btn sec">Effacer les filtres</button>
-    </div></details><p id="acCount" class="small mut" role="status"></p>
+    </div></details><div class="result-row"><p id="acCount" class="small mut" role="status"></p><button class="text-action hide" id="acReset" type="button">Tout afficher</button></div>
     <div id="acList" class="ac-list"></div>
   </div>
   <div id="acLesson" class="hide">
@@ -868,11 +892,11 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   </nav>
   <div data-pane="coach" class="coach-work">
   <div class="card ci-session" id="ciSessionCard">
-    <h3>Ma séance personnalisée</h3>
+    <h3>Ma séance</h3>
     <p class="small mut" id="ciSessionIntro">Enchaîne plusieurs positions : révisions, erreurs personnelles et exercices adaptés.</p>
     <div id="ciSessionOptions" class="ci-actions">
       <label class="field">Thème<select id="ciSessionFocus"><option value="auto">Sur conseil du coach</option><option value="opening">Ouvertures</option><option value="material">Pièces en prise</option><option value="mate">Menaces de mat</option><option value="check">Sécurité du roi</option><option value="ending">Finales</option><option value="calculation">Calcul des variantes</option></select></label>
-      <label class="field">Nombre de positions<select id="ciSessionSize"><option value="3">3 · courte</option><option value="5" selected>5 · standard</option><option value="8">8 · approfondie</option></select></label>
+      <label class="field">Positions<select id="ciSessionSize"><option value="3">3 · courte</option><option value="5" selected>5 · standard</option><option value="8">8 · approfondie</option></select></label>
     </div>
     <div id="ciSessionProgress" class="hide" aria-live="polite">
       <p class="small" id="ciSessionCount"></p>
@@ -881,7 +905,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <p id="ciSessionGoal" class="small"></p><p id="ciSessionSummary" class="small mut"></p>
     </div>
     <div class="ci-actions"><button class="btn" id="ciSessionStart">Démarrer la séance</button><button class="btn sec hide" id="ciSessionResume">Reprendre la séance</button><button class="btn sec hide" id="ciSessionSkip">Passer cette position</button><button class="btn sec hide" id="ciSessionReset">Nouvelle séance</button></div>
-    <p class="tiny mut">Les séances sont enregistrées sur cet appareil. Les positions non terminées ne comptent pas comme réussies.</p>
+    <p class="tiny mut">Ta séance est sauvegardée sur cet appareil.</p>
   </div>
   <div class="card ci-intro">
     <h3 id="ciGreeting">Exercice individuel</h3>
@@ -1077,7 +1101,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <div class="modal hide" id="mGen" role="dialog" aria-modal="true" aria-labelledby="genT">
   <div class="sheet">
-    <h2 id="genT" tabindex="-1"></h2>
+    <div class="dialog-head"><h2 id="genT" tabindex="-1"></h2><button type="button" id="dialogClose" aria-label="Fermer la fenêtre"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
     <div id="genB"></div>
     <button class="btn sec" id="genClose" style="width:100%;margin-top:16px">Fermer</button>
   </div>
@@ -1092,6 +1116,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
+<link rel="stylesheet" href="navigation.css">
 <script src="chess.js"></script>
 <script src="data.js"></script>
 <script src="core.js"></script>

@@ -47,7 +47,9 @@ with sync_playwright() as p:
         if page.locator(section+' .section-nav').count():
             selected = page.locator(section+' .section-nav [aria-current=page]')
             expect(selected).to_have_attribute('data-v', route)
-            assert page.locator(section+' .section-nav button').count() == 5
+            assert page.locator(section+' .activity-links button').count() == 5
+            expect(page.locator(section+' [data-toggle-sound]')).to_be_visible()
+            expect(page.locator(section+' [data-settings-board]')).to_be_visible()
     check_route('home/week')
     page.go_back()
     check_route('progress')
@@ -59,11 +61,35 @@ with sync_playwright() as p:
     check_route('home/dashboard')
     assert page.locator('#dashSections').is_visible()
     page.locator('button[data-route=home]').click()
-    for dest in ['puz','academy','ana']:
+    for dest in ['open','puz','academy','ana','end']:
         page.locator('.quick-grid [data-route='+dest+']').click()
         check_route(dest)
         page.go_back()
         check_route('home')
+
+    page.locator('#uiSearch').click()
+    expect(page.locator('#findInput')).to_be_focused()
+    page.locator('#findInput').fill('roque')
+    expect(page.locator('#findResults button').first).to_contain_text('roque')
+    page.locator('#findInput').press('Enter')
+    check_route('academy')
+    expect(page.locator('#acTitle')).to_contain_text('roque')
+    page.locator('#acBack').click()
+    page.locator('#v-academy [data-back-practice]').click()
+    check_route('train')
+    page.locator('#v-train [data-v=end]').click()
+    page.locator('#endClassics').click()
+    expect(page.locator('#egList')).to_be_visible()
+    expect(page.locator('#efHome')).to_be_hidden()
+    page.locator('#endGuided').click()
+    expect(page.locator('#efHome')).to_be_visible()
+    page.locator('#v-end [data-toggle-sound]').click()
+    expect(page.locator('#v-end [data-toggle-sound]')).to_have_attribute('aria-pressed','false')
+    page.locator('#v-end [data-toggle-sound]').click()
+    page.locator('#v-end [data-settings-board]').click()
+    expect(page.locator('#pref-board')).to_be_visible()
+    page.locator('#dialogClose').click()
+    page.locator('#tabs [data-v=home]').click()
 
     # Le raccourci de jeu doit reprendre la partie, sans ouvrir "Arrêter".
     page.locator('#engDot.on').wait_for()
@@ -135,11 +161,15 @@ with sync_playwright() as p:
     page.locator('[data-week-task=academy]').click()
     check_route('academy')
     assert page.locator('#acLesson').is_visible()
+    page.locator('#v-academy [data-back-practice]').press('ArrowRight')
+    expect(page.locator('#v-academy [data-toggle-sound]')).to_be_focused()
+    page.set_viewport_size({'width':1280,'height':844})
     page.locator('#v-academy .section-nav [data-v=academy]').press('ArrowRight')
     page.keyboard.press('Enter')
     check_route('puz')
     expect(page.locator('#v-puz .section-nav [data-v=puz]')).to_be_focused()
 
+    page.set_viewport_size({'width':390,'height':844})
     # Les sous-onglets restent lisibles en défilement et contrôlent les bons panneaux.
     page.locator('#tabs [data-v=progress]').click()
     page.evaluate('window.scrollTo(0,600)')
@@ -160,7 +190,8 @@ with sync_playwright() as p:
     assert page.locator('#tcMenu').evaluate('el => el.open')
     assert page.locator('.subnav button, .section-nav button').evaluate_all('''buttons=>buttons.every(b=>
         b.querySelector('svg[aria-hidden=true]') && b.innerText.trim() &&
-        b.getAttribute('aria-controls').split(' ').every(id=>document.getElementById(id))
+        (b.hasAttribute('data-toggle-sound') ? ['false','true'].includes(b.getAttribute('aria-pressed')) :
+         b.getAttribute('aria-controls').split(' ').every(id=>document.getElementById(id)))
     )''')
     routes = ['home','home/week','home/dashboard','train','coach','coach/strategy','coach/report',
               'progress','progress/path','progress/games','progress/goals','progress/awards','account','open','puz','end','ana','academy']

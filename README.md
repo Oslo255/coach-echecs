@@ -2,9 +2,13 @@
 
 **Historique** — [navigation simplifiée en V5.4](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
-## Se repérer dans Chess Coach
+## Se repérer dans Chess Coach 9.0
 
-Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Depuis l’accueil, tu peux commencer ta séance du jour ou ouvrir directement la tactique, les cours, le jeu et l’analyse.
+Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Depuis l’accueil, tu peux commencer ta séance du jour ou ouvrir directement les cours, les ouvertures, la tactique, le jeu, l’analyse et les finales.
+
+La loupe en haut de la page ou **Ctrl + K** sur ordinateur (**⌘ + K** sur Mac) permet de retrouver une activité, un des 103 cours ou un réglage. Tu peux écrire sans accents. La recherche se fait sur ton appareil et ne consulte aucune partie privée.
+
+Pendant les exercices, **Son** coupe ou réactive le son des pièces et **Échiquier** ouvre les réglages du plateau. Sur mobile, **Pratique** ramène à la liste des activités. Sur un grand écran, tu peux aussi passer directement de l’une à l’autre. Dans **Finales**, choisis **Parcours guidé** ou **Classiques**. Dans **Analyse**, touche **Importer** pour coller une position FEN ou une partie PGN.
 
 | Onglet | Rubriques et actions |
 | --- | --- |
@@ -18,7 +22,7 @@ Chaque rubrique a une adresse que tu peux garder en favori, par exemple `#home/w
 
 Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Pratique** ou **Progrès → Parties** pour continuer dans la même page. Les parties enregistrées sont accessibles depuis **Progrès → Parties**.
 
-Les sous-onglets associent une icône et un libellé. Sur les écrans assez hauts, ils restent accessibles pendant le défilement en taille de texte standard. Tu peux te déplacer avec les flèches gauche et droite, puis ouvrir une rubrique avec Entrée. Un second appui sur la rubrique active remonte en haut de la page.
+Les sous-onglets indiquent la rubrique en cours. Sur les écrans assez hauts, ils restent accessibles pendant le défilement en taille de texte standard. Tu peux te déplacer avec les flèches gauche et droite, puis ouvrir une rubrique avec Entrée. Un second appui sur la rubrique active remonte en haut de la page.
 
 Dans **Accueil → Semaine**, sélectionne un jour pour consulter son programme ou déplie **Planning des 7 jours** pour comparer les séances. Les exercices lancés depuis ce planning comptent le jour où tu les réalises. Dans **Coach → Stratégie**, tu peux commencer le plan illustré ou choisir directement un thème.
 

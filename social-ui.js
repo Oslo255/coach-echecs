@@ -14,7 +14,7 @@ try{if(new URL(location.href).searchParams.get('entry')==='1')storage?.setItem(e
 if(entryMode){
  $('socialTitle').textContent="Chess Coach";
  $('loginTitle').textContent="Bienvenue !";
- $('loginDescription').textContent="Connecte-toi avec Google pour accéder à ton entraînement.";
+ $('loginDescription').textContent="Retrouve tes cours, tes parties et ta séance du jour.";
  show('backHome',false);document.body.classList.add('entry-mode');
 }
 function enterCoach(){

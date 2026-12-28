@@ -94,7 +94,8 @@ with sync_playwright() as p:
     expect(loc('#opLineName')).to_contain_text('Deux cavaliers')
     click('#treeShortcut')
     expect(loc('#opTree')).to_be_visible()
-    click('#v-open .section-nav [data-v=ana]')
+    click('#v-open [data-back-practice]')
+    click('#v-train [data-v=ana]')
     loc('#anaOn').uncheck()
     for square in ['f2','f3','e7','e5','g2','g4','d8','h4']:
         click('#anaBoard [data-sq='+square+']')

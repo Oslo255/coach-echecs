@@ -2,9 +2,9 @@
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#191918">
+<meta name="theme-color" content="#131515">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://nvsibpamvqzqmrlfonsy.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Mes amis — Chess Coach</title><link rel="stylesheet" href="social.css">
+<link rel="icon" href="icon-192.png"><title>Mes amis — Chess Coach</title><link rel="stylesheet" href="social.css">
 </head><body>
 <header><a id="backHome" href="./#account">← Profil</a><h1 id="socialTitle">Mes amis</h1></header>
 <main>
@@ -25,7 +25,7 @@
  <p class="muted">Partage ce code uniquement avec les personnes que tu souhaites ajouter.</p></section>
  <section class="card"><h2>Ma progression</h2><p id="localProfile" class="muted"></p><div id="localStats" class="stats"></div><p id="sharingState" class="muted"></p>
  <label class="check"><input type="checkbox" id="shareConsent"> Je souhaite partager ces statistiques avec mes amis acceptés.</label>
- <div class="row"><button id="publishStats">Partager / actualiser</button><button id="stopSharing" class="secondary">Arrêter le partage</button></div>
+ <div class="row"><button id="publishStats">Partager mon bilan</button><button id="stopSharing" class="secondary">Arrêter le partage</button></div>
  <p class="muted">Les chiffres viennent de l’appareil actuel : ils ne constituent pas un classement vérifié. Tes amis ne voient ni tes parties, ni tes erreurs, ni ton adresse e-mail. Le partage du bilan ne synchronise pas ta progression.</p></section>
  <section class="card"><h2>Ajouter un ami</h2><form id="friendForm"><label for="friendCode">Son code d’invitation</label><input id="friendCode" type="text" minlength="32" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" required><button type="submit">Envoyer la demande d’ami</button></form></section>
  <section class="card"><h2>Demandes d’amis</h2><div id="requests"></div></section>
