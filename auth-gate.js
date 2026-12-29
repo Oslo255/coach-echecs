@@ -59,7 +59,7 @@ function showAuth(client,message=''){
  signUp.onclick=()=>authenticate('signup');
  google.onclick=async()=>{
   if(busy)return;setBusy(true);setAuthStatus('Ouverture de Google…');
-  try{const hash=location.hash,allowed=/^#(home(?:\\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\\/(?:strategy|report))?|progress(?:\\/(?:games|goals|awards|path))?|account)$/.test(hash)?hash:'#home';flowStorage?.setItem('coach_login_entry_v1','1');flowStorage?.setItem('coach_login_return_v1',allowed);const target=await client.startGoogle(new URL('amis.html',location.href).href);location.assign(target);}
+  try{const hash=location.hash,allowed=/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(hash)?hash:'#home';flowStorage?.setItem('coach_login_entry_v1','1');flowStorage?.setItem('coach_login_return_v1',allowed);const target=await client.startGoogle(new URL('amis.html',location.href).href);location.assign(target);}
   catch(e){setAuthStatus(authMessage(e,'signin'),true);setBusy(false);}
  };
  gate.append(style,img,title,intro,form,status,google,privacy);
