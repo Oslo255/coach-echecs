@@ -13,6 +13,7 @@ function failure(message){
  delete root.dataset.coachEntry;
  const gate=$('entryGate');if(!gate)return;
  gate.replaceChildren();
+ const style=el('style', '#entryGate .entry-auth{display:grid;gap:8px;margin:18px 0;text-align:left}#entryGate .entry-auth label{font-weight:600}#entryGate .entry-auth input{width:100%;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}#entryGate .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#entryGate .entry-actions button{margin:0;padding:10px 8px}#entryGate #entryAuthStatus[data-error=true]{color:#b42318}#entryGate #entryGoogle{margin-top:10px}');
  const img=el('img');img.src='knights.svg';img.alt='';img.width=54;img.height=54;
  const title=el('h1','Chess Coach'),copy=el('p',message),retry=el('button','Réessayer');
  retry.type='button';retry.onclick=check;
@@ -47,7 +48,7 @@ function showAuth(client,message=''){
  const passLabel=el('label','Mot de passe');passLabel.htmlFor='entryPassword';
  const password=document.createElement('input');password.id='entryPassword';password.type='password';password.autocomplete='current-password';password.required=true;password.maxLength=1024;password.placeholder='8 caractères minimum pour un compte';
  const actions=el('div',undefined,'entry-actions');
- const signIn=el('button','Me connecter');signIn.id='entrySignIn';signIn.type='button';
+ const signIn=el('button','Me connecter');signIn.id='entrySignIn';signIn.type='submit';
  const signUp=el('button','Créer mon compte');signUp.id='entrySignUp';signUp.type='button';
  actions.append(signIn,signUp);
  const status=el('p',message);status.id='entryAuthStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
@@ -55,13 +56,13 @@ function showAuth(client,message=''){
  const privacy=el('a','Confidentialité');privacy.href='confidentialite.html';
  form.append(emailLabel,email,passLabel,password,actions);
  form.addEventListener('submit',e=>{e.preventDefault();authenticate('signin');});
- signIn.onclick=()=>authenticate('signin');signUp.onclick=()=>authenticate('signup');
+ signUp.onclick=()=>authenticate('signup');
  google.onclick=async()=>{
   if(busy)return;setBusy(true);setAuthStatus('Ouverture de Google…');
   try{const target=await client.startGoogle(new URL('amis.html',location.href).href);location.assign(target);}
   catch(e){setAuthStatus(authMessage(e,'signin'),true);setBusy(false);}
  };
- gate.append(img,title,intro,form,status,google,privacy);
+ gate.append(style,img,title,intro,form,status,google,privacy);
 }
 async function authenticate(mode){
  if(busy||!authClient)return;
