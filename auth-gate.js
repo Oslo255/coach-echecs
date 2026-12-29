@@ -13,7 +13,6 @@ function failure(message){
  delete root.dataset.coachEntry;
  const gate=$('entryGate');if(!gate)return;
  gate.replaceChildren();
- const style=el('style', '#entryGate .entry-auth{display:grid;gap:8px;margin:18px 0;text-align:left}#entryGate .entry-auth label{font-weight:600}#entryGate .entry-auth input{width:100%;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}#entryGate .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#entryGate .entry-actions button{margin:0;padding:10px 8px}#entryGate #entryAuthStatus[data-error=true]{color:#b42318}#entryGate #entryGoogle{margin-top:10px}');
  const img=el('img');img.src='knights.svg';img.alt='';img.width=54;img.height=54;
  const title=el('h1','Chess Coach'),copy=el('p',message),retry=el('button','Réessayer');
  retry.type='button';retry.onclick=check;
