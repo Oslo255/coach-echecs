@@ -187,7 +187,7 @@ $('homeDisplay').onclick=()=>{
  if(!store.set('pref',next)){toast('Réglage non enregistré');return;}
  PREF=next;applyPref();
 };
-$('homeImport').onclick=()=>profile?.user?homeSync(false):openOnb(1);
+$('homeImport').onclick=()=>profile?.user?homeSync(false):openOnb(2);
 /* Sons hors ligne. Une impulsion brève suivie de résonances amorties évoque
    le contact d'une pièce avec le plateau. Aucun échantillon à télécharger. */
 let actx=null;
@@ -847,6 +847,7 @@ function go(route, restore=false) {
   updateNav(v);
   showPane(route);
   if (v === 'account') renderProfileCard();
+  if (v === 'train') renderResumable();
   if (v === 'train') $('portalPlayLabel').textContent = ana.vs ? 'Reprendre la partie' : 'Jouer contre Stockfish';
   window.scrollTo(0, 0);
   // Les panneaux du tableau de bord sont préparés ensemble. Conserver les
@@ -984,10 +985,60 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Les cinq activités ont les mêmes commandes de retour et de confort. */
+// Même menu dans les cinq ateliers. Le retour et les préférences restent accessibles.
+const workshopCopy={
+ open:'Apprendre une ouverture',academy:'Suivre une leçon',puz:'Résoudre un problème',
+ end:'Travailler une finale',ana:'Revoir une partie ou une position'
+};
+function showActivities(){
+ const rows=activities.map(([id,label])=>{
+  const selected=view===id;
+  return '<button type="button" class="workshop-row" data-workshop="'+id+'"'+(selected?' aria-current="page"':'')+'>'+
+   sectionIcon(id)+'<span><b>'+label+'</b><small>'+(selected?'Activité en cours':workshopCopy[id])+'</small></span>'+
+   (selected?'<span class="current-tick" aria-hidden="true">✓</span>':sectionIcon('forward'))+'</button>';
+ });
+ showGen('Changer d’activité','<div class="workshop-picker">'+rows.join('')+
+  '<button class="workshop-row" type="button" data-workshop="train">'+sectionIcon('train')+
+  '<span><b>Tous les entraînements</b><small>Reprendre, choisir ou jouer</small></span>'+sectionIcon('forward')+'</button></div>');
+ $('genB').onclick=e=>{
+  const id=e.target.closest('button[data-workshop]')?.dataset.workshop;
+  if(!id||!routes.has(id))return;
+  closeGen();if(id!==view)navigate(id);
+ };
+}
+function activeExercises(){
+ const entries=[];
+ const add=(icon,title,detail,run)=>entries.push({icon,title,detail,run});
+ if(ac&&!ac.finished){
+  const n=ac.mode==='exam'?ac.questions.length:ac.steps.length;
+  const what=ac.mode==='exam'?'Examen · '+AC_LEVELS[ac.level]:ac.lesson.title;
+  add('academy',what,ac.reflecting?'Question de départ':'Étape '+(ac.step+1)+' sur '+n,()=>navigate('academy'));
+ }
+ const session=ciSessionCurrent();
+ if(session?.items.some(x=>x.result===null)){
+  const r=C.coachSessionSummary(session);
+  add('coach','Séance du coach','Position '+(r.finished+1)+' sur '+r.total,()=>dailyLaunch('coach'));
+ }
+ if(ana.vs)add('play','Partie contre Stockfish','Revenir à l’échiquier',playOrResume);
+ return entries;
+}
+function renderResumable(){
+ const box=$('trainResume'),list=activeExercises();
+ box.classList.toggle('hide',!list.length);
+ box.innerHTML=list.map((r,i)=>'<button type="button" data-resume="'+i+'">'+sectionIcon(r.icon)+
+  '<span><b>'+esc(r.title)+'</b><small>'+esc(r.detail)+'</small></span><strong>Reprendre</strong></button>').join('');
+ box.onclick=e=>{
+  const i=e.target.closest('[data-resume]')?.dataset.resume;
+  if(i!==undefined)list[Number(i)]?.run();
+ };
+}
+$('trainSearch').onclick=()=>openFinder();
+
 function updateSoundControls(){
   document.querySelectorAll('[data-toggle-sound]').forEach(button=>{
     button.innerHTML=sectionIcon(PREF.sound?'audio':'mute')+'<span>Son</span>';
     button.setAttribute('aria-pressed',String(PREF.sound));
+    button.setAttribute('aria-label','Son des pièces');
     button.title=PREF.sound?'Couper le son des pièces':'Activer le son des pièces';
   });
 }
@@ -1002,15 +1053,17 @@ document.querySelectorAll('.section-nav').forEach(nav=>{
   const current=nav.closest('.view').id.slice(2);
   const links=activities.map(([id,label])=>
     `<button type="button" data-v="${id}" aria-controls="v-${id}" aria-current="${current===id?'page':'false'}">${sectionIcon(id)}${label}</button>`).join('');
-  nav.innerHTML=`<button type="button" data-back-practice aria-controls="v-train">${sectionIcon('back')}Entraînement</button>
+  nav.innerHTML=`<button type="button" data-back-practice aria-controls="v-train" aria-label="Retour aux entraînements">${sectionIcon('back')}</button>
+    <button type="button" data-workshops aria-label="Changer d’activité" aria-haspopup="dialog" aria-controls="mGen">Activités <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="activity-links">${links}</div>
     <button type="button" data-toggle-sound></button>
-    <button type="button" aria-haspopup="dialog" aria-controls="mGen" data-settings-board>${sectionIcon('board')}Échiquier</button>`;
+    <button type="button" aria-haspopup="dialog" aria-controls="mGen" data-settings-board aria-label="Réglages de l’échiquier">${sectionIcon('board')}<span>Échiquier</span></button>`;
   nav.querySelector('.activity-links').onclick=e=>{
     const button=e.target.closest('button[data-v]');if(!button)return;
     navigate(button.dataset.v);
     if(e.detail===0)$('v-'+view).querySelector('.activity-links [aria-current=page]').focus({preventScroll:true});
   };
+  nav.querySelector('[data-workshops]').onclick=showActivities;
   nav.querySelector('[data-back-practice]').onclick=()=>navigate('train');
   nav.querySelector('[data-toggle-sound]').onclick=toggleBoardSound;
   nav.querySelector('[data-settings-board]').onclick=()=>openSettings('board');
@@ -1023,7 +1076,7 @@ function renderProfileCard(){
   const user=String(profile?.user||'');
   $('profileName').textContent=user||'Mon entraînement';
   $('profileInitial').textContent=Array.from(user||'C')[0].toLocaleUpperCase('fr');
-  $('profileTarget').textContent=(profile?.time||30)+' min par jour';
+  $('profileTarget').textContent=(profile?.time||30)+' min par jour'+(profile?.target?' · Objectif '+profile.target+' Elo':'');
 }
 document.querySelectorAll('.subnav, .quick-grid').forEach(group => {
   group.addEventListener('click', e => {
@@ -1073,7 +1126,8 @@ $('homePlay').onclick=playOrResume;
 $('homeAnalyse').onclick=()=>{
  navigate('ana');
  if(ana.vs){toast('Une partie est en cours. Termine-la pour analyser une autre partie.');return;}
- $('anaGames').click();
+ if(myGames(true).length)$('anaGames').click();
+ else chooseAnalysisSource();
 };
 $('accountSettings').onclick=()=>openSettings();
 $('progressPlan').onclick=()=>navigate('home/week');
@@ -1355,7 +1409,7 @@ function renderHome() {
       <div class="kv"><span>Parties analysées par Stockfish</span><b>${rv}</b></div>
       <div class="game-actions">${ana.vs?'':'<button class="btn sm" id="reviewImported">Revoir mes parties</button>'}<button class="btn sm sec" id="impBtn">Actualiser</button></div>`;
   }
-  $('impBtn').onclick = () => profile?.user ? homeSync(false) : openOnb(1);
+  $('impBtn').onclick = () => profile?.user ? homeSync(false) : openOnb(2);
   if (mg.length && !ana.vs) $('reviewImported').onclick = () => { navigate('ana'); $('anaGames').click(); };
   $('accountImportLabel').textContent=profile?.user?'Actualiser mes parties Chess.com':'Connecter Chess.com';
   // Ouvertures jouées
@@ -2416,7 +2470,8 @@ function openPersonal(phase='all'){
 function renderPersonal(){
   const panel=$('pzPersonal'),replay=pz.p?.replay||pz.src==='mine'&&pz.mineMode==='replay';panel.classList.toggle('hide',pz.src!=='mine');
   $('pzDesk').classList.toggle('hide',!!tcSession?.timed||!tcSession&&!replay&&pzMode==='exam');
-  const effective=tcSession||replay?'practice':pzMode;$('pzFilterLabel').textContent=' · '+(pz.src==='mine'?'Mes parties':thName(pz.th))+' · '+({ranked:'Classé',practice:'Libre',exam:'Examen'}[effective]||'Classé');$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
+  const effective=tcSession||replay?'practice':pzMode;const theme=pz.src==='mine'?'Mes parties':pz.th==='all'?'':thName(pz.th);
+  $('pzFilterLabel').textContent=(theme?' · '+theme:'')+' · '+({ranked:'Classé',practice:'Libre',exam:'Examen'}[effective]||'Classé');$('pzMode').value=effective;$('pzMode').disabled=replay;$('pzHint').disabled=effective==='exam';$('pzSol').disabled=effective==='exam';
   if(tcSession){$('pzHint').disabled=tcSession.timed||pz.done;$('pzSol').disabled=tcSession.timed||pz.done;$('pzAna').disabled=true;return;}
   $('pzAna').disabled=false;if(pz.src!=='mine')return;
   $('pzPhase').value=pz.minePhase||'all';$('pzPersonalMode').value=pz.mineMode||'ready';
@@ -2737,7 +2792,7 @@ $('pzGen').onclick = async () => {
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
   const knownDetails=new Set((S.coachReviews||[]).filter(r=>r.diagnostic&&r.skills).map(r=>r.id));
   const mg = refreshDetails?C.recentPersonal(myGames()).filter(g=>!knownDetails.has(g.id)):myGames().filter(g=>!S.reviewed[g.id]).slice(-10).reverse();
-  if (!mg.length) { $('pzGenTxt').textContent = games.length ? 'Toutes tes parties récentes sont déjà analysées.' : 'Récupère d\'abord tes parties (Accueil).'; if (!games.length) openOnb(profile?.user?2:1); return; }
+  if (!mg.length) { $('pzGenTxt').textContent = games.length ? 'Toutes tes parties récentes sont déjà analysées.' : 'Importe tes parties depuis Profil pour analyser tes erreurs.'; if (!games.length) openOnb(2); return; }
   genStop = false; reviewBusy=true; $('pzGen').disabled = true; $('pzGenStop').classList.remove('hide'); $('pzGenBar').classList.remove('hide');
   let made = 0,interrupted=false;
   try { for (let k = 0; k < mg.length && !genStop; k++) {
@@ -3356,9 +3411,18 @@ function anaLoadGame(g) {
   anaBoard.flip(g.w.toLowerCase() === userName() || !userName() ? 'w' : myColor(g));
   $('anaRev').classList.add('hide'); anaRefresh();
 }
+function chooseAnalysisSource(){
+ showGen('Analyser une partie','<div class="workshop-picker">'+
+  '<button type="button" class="workshop-row" id="startGameImport">'+sectionIcon('board')+'<span><b>Mes parties Chess.com</b><small>Utiliser mon pseudo ou un fichier PGN</small></span>'+sectionIcon('forward')+'</button>'+
+  '<button type="button" class="workshop-row" id="startPositionImport">'+sectionIcon('ana')+'<span><b>Coller une partie ou une position</b><small>Texte PGN ou code FEN</small></span>'+sectionIcon('forward')+'</button>'+
+  '<button type="button" class="workshop-row" id="startFreeAnalysis">'+sectionIcon('play')+'<span><b>Jouer les coups moi-même</b><small>Continuer sur l’échiquier affiché</small></span>'+sectionIcon('forward')+'</button></div>');
+ $('startGameImport').onclick=()=>{closeGen();openOnb(2);};
+ $('startPositionImport').onclick=()=>{closeGen();$('anaPaste').click();};
+ $('startFreeAnalysis').onclick=()=>{closeGen();$('anaBoard').scrollIntoView?.({block:'center'});};
+}
 $('anaGames').onclick = () => {
   const mg = myGames(true).slice().reverse();
-  if (!mg.length) { openOnb(2); return; }
+  if (!mg.length) { chooseAnalysisSource(); return; }
   showGen('Mes parties', `<div class="glist">` + mg.slice(0, 120).map((g, i) => { const r = myRes(g), me = myColor(g); return `<button class="gi" data-i="${i}"><span class="res ${r}">${!C.result(g.r) ? '—' : r === 'W' ? 'G' : r === 'L' ? 'P' : 'N'}</span><span style="flex:1"><b>${esc(me === 'w' ? g.b : g.w)}</b> <span class="mut">(${esc(me === 'w' ? g.be : g.we)})</span><br><span class="tiny mut">${esc(g.d)} · ${CAT[tcCat(g.tc)]} · ${me === 'w' ? 'Blancs' : 'Noirs'} · ${esc((g.on || g.eco).slice(0, 40))}</span></span>${S.reviewed[g.id] ? '<span class="tiny mut">analysée</span>' : ''}</button>`; }).join('') + '</div>');
   $('genB').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; closeGen(); anaLoadGame(mg[+b.dataset.i]); };
 };
@@ -4078,18 +4142,41 @@ function opts(el, list, val, key) {
   el.innerHTML = list.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(val)}">${esc(l)}</button>`).join('');
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; onb[key] = key === 'time' ? +b.dataset.v : b.dataset.v; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
 }
-function openOnb(step) {
-  onb = { time: profile?.time || 30, goal: profile?.goal || 'elo' };
+function openOnb(step,creating=false) {
+  onb = { creating,importing:step===2,time: profile?.time || 30, goal: profile?.goal || 'elo' };
   $('fUser').value = profile?.user || ''; $('fTarget').value = profile?.target || '';
   opts($('fTime'), TIMES.map(t => [t, t < 60 ? t + ' min' : Math.floor(t / 60) + ' h' + (t % 60 ? ' ' + (t % 60) : '')]), onb.time, 'time');
   opts($('fGoal'), GOALS, onb.goal, 'goal');
   $('onbMsg').textContent = ''; $('fPaste').value = ''; $('fPgn').value = '';
-  onbStep(step || 1); $('mOnb').classList.remove('hide');$('onbT').focus?.();
+  $('onbExtras').open=!!(profile?.user||onb.importing||creating);
+  if(creating)$('fUser').value='';
+  $('onbCancel').classList.toggle('hide',!profile);
+  $('mOnb').classList.remove('hide');
+  onbStep(step===2&&profile?.user?2:1);
 }
 let syncOk = 0;
+function refreshOnboarding(){
+ const user=$('fUser').value.trim(),required=!!(onb.importing||onb.creating||profile?.user);
+ $('onbT').textContent=onb.creating?'Nouveau joueur':onb.importing?'Mes parties Chess.com':profile?'Mon programme':'Ton entraînement';
+ $('onbIntro').textContent=onb.creating?'Choisis un pseudo pour séparer les progressions sur cet appareil.':
+  onb.importing?'Indique ton pseudo pour retrouver tes parties et tes erreurs.':'Choisis ton rythme et ton objectif. Tu pourras les modifier dans Profil.';
+ $('onbNotice').textContent='';
+ $('onbNext').textContent=user||required?'Continuer':profile?'Enregistrer':'Commencer';
+ $('onbOptional').classList.toggle('hide',required);
+ $('onbUsernameHint').textContent=required?'Utilise le pseudo qui apparaît dans tes parties.':'Renseigne ton pseudo pour importer tes parties. Tu peux aussi le faire plus tard.';
+ $('fUser').required=required;
+ $('onb1').classList.toggle('just-import',onb.importing);
+}
+$('fUser').addEventListener('input',refreshOnboarding);
+$('onbCancel').onclick=()=>{if(!manualImportBusy&&profile)$('mOnb').classList.add('hide');};
 function onbStep(n) {
+  $('onbStage').textContent=n===2?'Mes parties':onb.importing?'Mon pseudo':'Mon programme';
+  $('mOnb').setAttribute('aria-labelledby',n===1?'onbT':'onbImportTitle');
+  if(n===1)refreshOnboarding();
   $('onb1').classList.toggle('hide', n !== 1); $('onb2').classList.toggle('hide', n !== 2);
   $('st2').classList.toggle('on', n === 2);
+  $('mOnb').querySelector?.('.sheet')?.scrollTo?.(0,0);
+  $(n===1?'onbT':'onbImportTitle').focus?.({preventScroll:true});
   if (n === 2) {
     const u = ($('fUser').value || profile?.user || '').trim();
     if (!u) { $('onbLinks').innerHTML = '<p class="small mut">Indique ton pseudo à l\'étape précédente pour voir tes liens.</p>'; return; }
@@ -4128,9 +4215,11 @@ function canChangeProfile(){
 function reloadProfile(){location.hash='home';location.reload();}
 function saveProfile() {
   const t=+$('fTarget').value,user=$('fUser').value.trim();
-  if(!user||user.length>100){toast('Indique un pseudo de 1 à 100 caractères.');return false;}
+  if(user.length>100||(!user&&(onb.creating||onb.importing||profile?.user))){
+   $('onbExtras').open=true;$('onbNotice').textContent='Indique ton pseudo Chess.com pour continuer.';$('fUser').focus?.();return false;
+  }
   const next={user,time:onb.time,goal:onb.goal,target:t>=400&&t<=3000?t:null};
-  if((profile&&C.userKey(profile.user)!==C.userKey(user))||(!profile&&store.hasArchive(user))){
+  if((profile?.user&&C.userKey(profile.user)!==C.userKey(user))||(!profile?.user&&user&&(onb.creating||store.hasArchive(user)))){
     if(!canChangeProfile())return false;
     if(!confirm('Changer de joueur ? La progression actuelle sera conservée séparément sur cet appareil.'))return false;
     try{
@@ -4144,7 +4233,11 @@ function saveProfile() {
   if(!store.set('profile',next))return false;
   profile=next;return true;
 }
-$('onbNext').onclick = () => { if (!$('fUser').value.trim()) { $('fUser').focus(); $('fUser').placeholder = 'Ton pseudo est nécessaire'; return; } if(saveProfile())onbStep(2); };
+$('onbNext').onclick = () => {
+ if(!saveProfile())return;
+ if(!profile.user){finishOnb(0);return;}
+ onbStep(2);
+};
 $('onbBack').onclick = () => onbStep(1);
 $('onbSkip').onclick = () => { if (!profile&&!saveProfile())return; finishOnb(0); };
 $('onbDone').onclick=async()=>{
@@ -4172,6 +4265,9 @@ function finishOnb(n) {
   $('mOnb').classList.add('hide');
   if (n) toast(n + ' partie' + (n > 1 ? 's' : '') + ' importée' + (n > 1 ? 's' : '') + ' · répertoire mis à jour');
   op.line = null; renderHome();
+  if(view==='account')renderProfileCard();
+  if(view==='ana'&&onb.importing&&n&&!ana.vs&&myGames(true).length)$('anaGames').click();
+  if(currentRoute==='coach/report')ciDiagnosisRender();
 }
 $('engChip').onclick=async()=>{if(eng.ok){toast(eng.name+' tourne dans ton navigateur.');return;}if(!eng.booting)eng.ready=eng.boot();toast('Chargement du moteur…');if(await eng.ready){toast(eng.name+' prêt');if(view==='ana')anaRefresh();}else toast('Moteur indisponible : vérifie la connexion ou le cache.');};
 
@@ -4261,7 +4357,7 @@ function openProfiles(){
  <h3 style="margin-top:16px;font-size:20px">Profils sauvegardés</h3><div id="profilesList">`+
  (archived.length?archived.map((x,i)=>`<div class="card" style="margin-top:8px"><b>${esc(x.value?.profile?.user||x.user||'Sans pseudo')}</b><div class="small mut">${x.error?esc(x.error):esc((x.value?.games?.length||0)+' parties')}</div>${x.error?'':`<div class="row" style="margin-top:8px"><button class="btn sm" data-local="switch" data-i="${i}">Activer</button><button class="btn sm sec" data-local="export" data-i="${i}">Exporter</button></div>`}</div>`).join(''):'<p class="small mut">Aucun autre profil sauvegardé.</p>')+'</div><div class="small" id="profilesMsg" role="status"></div>');
  $('profilesBack').onclick=openSettings;
- $('profileNew').onclick=()=>{if(!canChangeProfile())return;closeGen();openOnb(1);$('fUser').value='';$('fUser').focus();};
+ $('profileNew').onclick=()=>{if(!canChangeProfile())return;closeGen();openOnb(1,true);$('fUser').focus();};
  $('genB').onclick=e=>{
   const b=e.target.closest('[data-local]');if(!b)return;
   const x=archived[+b.dataset.i],msg=$('profilesMsg');if(!x?.value)return;
@@ -4496,10 +4592,10 @@ function acScroll(id){
 }
 function acReflectRender(){
  const q=ac.lesson.observation;
- $('acTheory').textContent='Observe d’abord la position. Tu découvriras ensuite la méthode et les coups à jouer.';
+ $('acTheory').textContent='';
  $('acStudy').classList.add('hide');$('acModel').classList.add('hide');
- $('acStepLabel').textContent='Avant de jouer';$('acStepBar').innerHTML='';$('acScore').textContent='Sans note';
- $('acScene').textContent='Lis la position';$('acSituation').textContent='';
+ $('acStepLabel').textContent='Question de départ';$('acStepBar').innerHTML='';$('acScore').textContent='Sans note';
+ $('acScene').textContent='Observe l’échiquier';$('acSituation').textContent='';
  $('acQuestion').textContent=q.prompt;
  $('acBoardWrap').classList.remove('hide');$('acQuiz').classList.remove('hide');
  acBoard.flip(ac.c.turn());acBoard.setChess(ac.c,null,null,true);
@@ -4638,14 +4734,17 @@ function renderAcStep(){
  $('acReview').classList.add('hide');
  $('acDemo').classList.toggle('hide',!ac.example);
  $('acTopic').textContent=exam?'Évaluation sans aide':A.categories[ac.lesson.category]+' · '+AC_LEVELS[ac.lesson.level]+(ac.review?' · Révision ciblée':'');
- if(exam)return renderAcExam();
+ if(exam){$('acLesson').dataset.mode='exam';return renderAcExam();}
  $('acExamCorrections').classList.add('hide');$('acResultAgain').textContent='Refaire le cours';
  const l=ac.lesson,step=ac.steps[ac.step],total=ac.steps.length,seq=step.kind==='sequence',board=step.kind!=='quiz',q=step.quiz;
- $('acTitle').textContent=l.title;$('acTheory').textContent=l.theory;
+ $('acTitle').textContent=l.title;
+ $('acLessonIdea').textContent=l.theory;
+ $('acTheory').textContent=ac.finished?'':l.theory;
+ $('acLesson').dataset.mode=ac.mode==='memory'?'memory':'lesson';
  $('acModel').textContent=l.study.kind+' · '+l.study.ref;
  $('acMethod').textContent=l.method;$('acTrap').textContent=l.trap;
  $('acSee').disabled=!!ac.replying;$('acDesk').disabled=!!ac.replying;
- $('acSee').textContent=ac.example?'Fermer la leçon':'Voir la leçon';
+ $('acSee').textContent=ac.example?'Retour à l’exercice':'Voir la leçon';
  $('acSee').setAttribute('aria-expanded',String(!!ac.example));
  $('acPractice').classList.toggle('hide',ac.finished||ac.example);$('acResult').classList.toggle('hide',!ac.finished);
  if(ac.finished)return acResult();
@@ -5029,13 +5128,18 @@ function dailySuggestion(task){
 }
 function renderDailyProgram(plan,now){
  const week=C.dailyWeekSummary(S,now),task=C.nextActivity(S,plan,ac);
- const [title,subtitle,,action]=dailySuggestion(task);
+ const [title,subtitle,label,action]=dailySuggestion(task);
  const resume=task.kind==='session'||task.kind==='lesson';
  $('dailyKicker').textContent=resume?(task.kind==='session'?'Position ':'Étape ')+(task.done+1)+' sur '+task.total:
   task.minutes?'Aujourd’hui · '+task.minutes+' min':plan.scheduled?'Aujourd’hui · '+plan.minutes+' min':'Aujourd’hui';
  $('dailyTitle').textContent=title;
  $('dailyStatus').textContent=subtitle;
- $('dailyStart').textContent='Continuer mon entraînement';
+ $('dailyStart').textContent=resume?(task.kind==='session'?'Reprendre ma séance':ac.mode==='exam'?'Reprendre l’examen':ac.mode==='memory'?'Reprendre la révision':'Reprendre le cours'):
+  ['complete','rest'].includes(task.kind)?'Choisir une activité':label==='Réviser'?'Réviser maintenant':
+  label==='Commencer'?'Commencer ma séance':label==='Continuer'?'Continuer ma séance':label;
+ $('homePlayTitle').textContent=ana.vs?'Reprendre ma partie':'Jouer une partie';
+ $('homePlayHint').textContent=ana.vs?'Partie en pause':'Contre Stockfish';
+ $('homeAnalyseHint').textContent=myGames(true).length?'Revoir mes coups':'Chess.com, fichier ou texte PGN';
  $('dailyStart').onclick=action;
  const done=resume?task.done:plan.completed,count=resume?task.total:plan.tasks.length;
  $('dailyMeter').innerHTML=Array.from({length:count},(_,i)=>'<i class="'+((resume?i<done:plan.tasks[i].complete)?'complete':'')+'"></i>').join('');
@@ -5311,7 +5415,7 @@ function ciFocusTheme(topic){
  if(!Object.hasOwn(C.COACH_LABELS,topic))return;
  if(currentRoute!=='coach')go('coach');
  if(ciSessionCurrent()){toast('Termine ou clôture ta séance actuelle avant de choisir un autre thème.');$('ciSessionCard').scrollIntoView?.({block:'start'});return;}
- $('ciSessionFocus').value=topic;$('sessionSettings').open=true;mentor?.onSession(null);$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
+ $('ciSessionFocus').value=topic;renderSessionChoice();$('sessionSettings').open=true;mentor?.onSession(null);$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
 }
 function ciProfile(){
  const stat=C.coachPracticeProfile(S);$('ciStats').innerHTML=stat.map(x=>'<div class="ci-row"><div class="row"><b>'+esc(x.label)+'</b><span>'+ (x.rate===null?'—':x.rate+' %')+'</span></div><div class="small mut">'+(x.n?x.clean+' / '+x.n+' positions réussies sans aide lors de la dernière séance · '+x.mastered+' consolidées · '+x.due+' à revoir'+(x.next?' · Prochaine révision : '+esc(new Date(x.next).toLocaleDateString('fr-FR')):''):'Pas encore de position évaluée')+'</div>'+(x.rate===null?'':'<div class="bar" role="progressbar" aria-label="'+esc(x.label)+'" aria-valuenow="'+x.rate+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+x.rate+'%"></i></div>')+'</div>').join('');
@@ -5328,7 +5432,7 @@ function ciQueueRender(){
  if(($('ciFilter').value==='all'?rows:ready).length>24)$('ciQueueSummary').textContent+=' · 24 affichées en priorité';
 }
 function ciEnter(){
- $('ciGreeting').textContent='Travailler une position';
+ $('ciGreeting').textContent='À la carte';
  const due=C.coachPracticeQueue(S).filter(x=>x.status!=='later').length,level=ciLevel();
  $('ciRecommendation').textContent='Priorité conseillée : '+C.COACH_LABELS[ciPriority()]+(due?' · '+due+' correction(s) disponible(s)':' · exercices guidés disponibles')+' · '+({beginner:'débutant',intermediate:'intermédiaire',advanced:'avancé'}[level]);
  $('ciLevel').value=PREF.coachLevel;$('ciVoice').checked=PREF.coachVoice&&ciVoiceAvailable();$('ciVoice').disabled=!ciVoiceAvailable();
@@ -5356,12 +5460,23 @@ function ciPickTraining(){
  const now=Date.now();choices.sort((a,b)=>Number(C.coachPositionId(a.p)===C.coachPositionId(ci?.p))-Number(C.coachPositionId(b.p)===C.coachPositionId(ci?.p))||Number(a.due>now)-Number(b.due>now)||Number(!a.rec)-Number(!b.rec)||a.dist-b.dist||a.due-b.due);return choices[0]?.p;
 }
 function ciSessionCurrent(){return C.validCoachSession(S.coachSession)?S.coachSession:null;}
+function renderSessionChoice(){
+ const s=ciSessionCurrent(),key=$('ciSessionFocus').value||'auto';
+ $('sessionChoice').textContent=s?'':($('ciSessionSize').value||5)+' positions · '+(C.COACH_LABELS[key]||'Choix du coach');
+}
+$('ciSessionSize').addEventListener('change',renderSessionChoice);
+$('ciSessionFocus').addEventListener('change',renderSessionChoice);
+$('ciBackToPlan').onclick=()=>{
+ $('ciSessionCard').scrollIntoView?.({block:'start'});
+ $('ciSessionCard').focus?.({preventScroll:true});
+};
 function ciSessionRender(){
  const ses=ciSessionCurrent(),r=C.coachSessionSummary(ses),pending=ses?.items.find(x=>x.result===null);
  $('sessionSettings').classList.toggle('hide',!!ses);
  $('ciSessionOptions').classList.toggle('hide',!!ses);$('ciSessionProgress').classList.toggle('hide',!ses);
  $('ciSessionStart').classList.toggle('hide',!!ses);$('ciSessionResume').classList.toggle('hide',!pending);$('ciSessionSkip').classList.toggle('hide',!pending);$('ciSessionReset').classList.toggle('hide',!ses);
  $('ciSessionResume').textContent=r.finished?'Position suivante':'Reprendre la séance';
+ renderSessionChoice();
  $('ciSessionIntro').textContent=ses?(pending?'Ta séance est sauvegardée. Tu peux reprendre quand tu veux.':'Séance terminée. Voici tes résultats.'):'Choisis un thème ou suis le conseil du coach.';
  mentor?.onSession(ses);
  if(!ses)return;
@@ -5419,7 +5534,7 @@ function ciRenderPractice(){
  $('ciLine').textContent=ci.history.length?'Coups joués : '+ci.history.map(C.frenchSan).join(' '):'';
  $('ciHint').classList.toggle('hide',ci.mode!=='practice');$('ciHint').disabled=ci.lock||ci.done||!ci.ref;$('ciHint').textContent=ci.hint>=4?'Solution affichée':'Indice '+(ci.hint+1)+'/4';if(ci.hint>=4)$('ciHint').disabled=true;
  $('ciRetry').classList.toggle('hide',ci.mode!=='practice');$('ciRetry').disabled=false;$('ciNext').classList.toggle('hide',ci.mode!=='practice'||!ci.done);$('ciNext').textContent=ci.sessionKey?'Continuer la séance':'Autre position';
- ciBoard.flip(ci.side);ciBoard.setChess(ci.c,ci.lastMove,ci.lastMove?.color===ci.side?(ci.c.in_checkmate()?'mate':'solution'):null);$('ciAskShow').disabled=ci.lock;const lesson=A.lessons.find(l=>l.id===(ci.p.lessonId||CI_TOPICS[ci.topic]?.[0]));$('ciRelatedLesson').classList.toggle('hide',!lesson);if(lesson)$('ciRelatedLesson').textContent='Leçon : '+lesson.title;
+ ciBoard.flip(ci.side);ciBoard.setChess(ci.c,ci.lastMove,ci.lastMove?.color===ci.side?(ci.c.in_checkmate()?'mate':'solution'):null);$('ciAskShow').setAttribute('aria-expanded',String(!$('ciDialog').classList.contains('hide')));$('ciAskShow').disabled=ci.lock;const lesson=A.lessons.find(l=>l.id===(ci.p.lessonId||CI_TOPICS[ci.topic]?.[0]));$('ciRelatedLesson').classList.toggle('hide',!lesson);if(lesson)$('ciRelatedLesson').textContent='Leçon : '+lesson.title;
 }
 function ciStoredLine(fen,line){return Array.isArray(line)&&line.length&&C.legalLine(Chess,fen,line,true)?line.slice(0,5):null;}
 async function ciStart(p,session=null){
@@ -5691,7 +5806,12 @@ $('ciVoice').onchange=()=>{if(ciPref('coachVoice',$('ciVoice').checked)){if(PREF
 $('ciHint').onclick=ciHint;
 $('ciRetry').onclick=()=>{if(ci){const ses=ciSessionCurrent(),pending=ses?.items.find(x=>x.key===ci.sessionKey&&x.result===null);ciStart(ci.p,pending&&ses.started===ci.sessionStarted?{key:pending.key,started:ses.started}:null);}};
 $('ciRelatedLesson').onclick=()=>{const l=ci&&A.lessons.find(x=>x.id===(ci.p.lessonId||CI_TOPICS[ci.topic]?.[0]));if(l){go('academy');acStart(l.id);}};
-$('ciAskShow').onclick=()=>{$('ciDialog').classList.toggle('hide');};
+$('ciAskShow').onclick=()=>{
+ $('ciDialog').classList.toggle('hide');
+ const expanded=!$('ciDialog').classList.contains('hide');
+ $('ciAskShow').setAttribute('aria-expanded',String(expanded));
+ if(expanded)$('ciDialog').scrollIntoView?.({block:'nearest'});
+};
 $('ciQuestions').innerHTML=CI_QUESTIONS.map(([id,label])=>'<button class="btn sec sm" data-ci-q="'+id+'">'+esc(label)+'</button>').join('');
 $('ciQuestions').addEventListener('click',e=>{const b=e.target.closest('[data-ci-q]');if(b)ciAsk(b.dataset.ciQ);});
 

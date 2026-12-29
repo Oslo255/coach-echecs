@@ -2,9 +2,15 @@
 
 **Historique** — [navigation simplifiée en V5.4](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
-## Se repérer dans Chess Coach 12.0
+## Se repérer dans Chess Coach 13.0
 
-Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=12.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le jeu utilise le même adversaire Stockfish. Le menu **Autres activités et progression** donne accès aux raccourcis et à tes résultats.
+Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=13.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le menu **Tous les exercices et mes progrès** donne accès aux raccourcis et à tes résultats.
+
+Pour commencer, connecte-toi à Chess Coach ou choisis **Créer un compte**. Le pseudo Chess.com est facultatif pour le premier programme. Si tu veux importer tes parties, tu pourras le renseigner plus tard depuis **Profil**.
+
+Dans **Pratique**, le bouton **Reprendre** apparaît pendant un cours, une séance ou une partie contre Stockfish. La séance du coach est sauvegardée sur cet appareil. Pour garder une partie ou un cours en cours, laisse la page ouverte. Sur téléphone, touche **Activités** au-dessus de l’échiquier pour changer d’exercice. Sur ordinateur, les activités sont directement visibles dans la barre de navigation.
+
+En mode simple, ouvre **L’idée du cours** pour relire la méthode et le piège à éviter. Pendant une séance, **Poser une question** ouvre le dialogue du coach. **Tester un coup sur une copie** permet d’explorer une autre suite sans modifier la position de l’exercice.
 
 ### Questions au coach
 
@@ -12,7 +18,7 @@ Dans une analyse, un cours, une ouverture guidée, un problème, une finale ou u
 
 ### Bilan personnel
 
-Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=12.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
+Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=13.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
 
 Chaque ligne indique la part de tes coups évalués sans erreur ni gaffe. Un même coup peut relever de plusieurs catégories. Les prises, échecs et promotions signalent la tactique, les coups calmes de milieu de partie la stratégie et les mouvements du roi ou échecs subis ou permis la sécurité du roi. Ces indicateurs tiennent aussi compte du coup conseillé et de la réponse calculée. Le coach ne privilégie un thème que si au moins huit coups ont été évalués et si des erreurs apparaissent dans deux parties différentes. Les choix explicites de parcours, les séances en cours et les révisions échues restent prioritaires.
 
@@ -22,39 +28,39 @@ Pendant les exercices, **Son** coupe ou réactive le son des pièces et **Échiq
 
 | Onglet | Rubriques et actions |
 | --- | --- |
-| Accueil | Aujourd’hui, Semaine, Synthèse |
-| Entraînement | Ouvertures, Cours, Tactique, Finales et Analyse. Tu peux aussi jouer contre Stockfish. |
-| Coach IA | Séance personnalisée, Stratégie et Bilan |
-| Progression | Activité, Parcours, Parties, Défis et Trophées |
+| Accueil | Aujourd’hui, Planning, Détails |
+| Pratique | Ouvertures, Cours, Tactique, Finales et Analyse. Tu peux aussi jouer contre Stockfish. |
+| Coach | Séance personnalisée, Stratégie et Bilan |
+| Progrès | Activité, Parcours, Parties, Défis et Trophées |
 | Profil | Compte, amis, import Chess.com, réglages et sauvegardes |
 
 Chaque rubrique a une adresse que tu peux garder en favori, par exemple `#home/week` pour ton planning. Les boutons Précédent et Suivant du navigateur permettent de retrouver les rubriques visitées. Au clavier, utilise les flèches dans une barre de navigation puis Entrée pour ouvrir la rubrique choisie.
 
-Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Entraînement** ou **Progression → Parties** pour continuer dans la même page. Les parties enregistrées sont accessibles depuis **Progression → Parties**.
+Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Pratique** ou **Progrès → Parties** pour continuer dans la même page. Les parties enregistrées sont accessibles depuis **Progrès → Parties**.
 
 Les sous-onglets indiquent la rubrique en cours. Sur les écrans assez hauts, ils restent accessibles pendant le défilement en taille de texte standard. Tu peux te déplacer avec les flèches gauche et droite, puis ouvrir une rubrique avec Entrée. Un second appui sur la rubrique active remonte en haut de la page.
 
-Dans **Accueil → Semaine**, sélectionne un jour pour consulter son programme ou déplie **Planning des 7 jours** pour comparer les séances. Les exercices lancés depuis ce planning comptent le jour où tu les réalises. Dans **Coach IA → Stratégie**, tu peux commencer le plan illustré ou choisir directement un thème.
+Dans **Accueil → Planning**, sélectionne un jour pour consulter son programme ou déplie **Planning des 7 jours** pour comparer les séances. Les exercices lancés depuis ce planning comptent le jour où tu les réalises. Dans **Coach IA → Stratégie**, tu peux commencer le plan illustré ou choisir directement un thème.
 
 ## Ta séance
 
-Dans **Accueil → Semaine → Modifier**, indique ton temps disponible, ton objectif Elo et tes jours de repos. À partir de cinq positions distinctes travaillées avec le coach la semaine précédente, ton taux de réussite au premier essai adapte le rythme du programme. Sous 60 %, le coach renforce les révisions. À partir de 80 %, il laisse davantage de temps pour calculer chaque suite.
+Dans **Accueil → Planning → Modifier**, indique ton temps disponible, ton objectif Elo et tes jours de repos. À partir de cinq positions distinctes travaillées avec le coach la semaine précédente, ton taux de réussite au premier essai adapte le rythme du programme. Sous 60 %, le coach renforce les révisions. À partir de 80 %, il laisse davantage de temps pour calculer chaque suite.
 
-Dans **Entraînement → Analyse**, sélectionne un coup puis **Prévoir la réponse** quand le moteur a calculé une suite. Joue pour l’adversaire sur le plateau d’exercice. Après la revue complète, choisis ton camp si besoin et retrouve jusqu’à trois moments à retravailler.
+Dans **Pratique → Analyse**, sélectionne un coup puis **Prévoir la réponse** quand le moteur a calculé une suite. Joue pour l’adversaire sur le plateau d’exercice. Après la revue complète, choisis ton camp si besoin et retrouve jusqu’à trois moments à retravailler.
 
-Dans **Progression → Défis**, tout le monde reçoit le même problème jusqu’à minuit, heure de Paris. Tu peux copier une invitation ou ton résultat pour l’envoyer toi-même. Le premier résultat est conservé. Un indice ou une nouvelle tentative compte comme une aide. Les défis débloquent trois badges et ne modifient pas ton Elo. Dans **Mes amis**, chacun peut participer à l’objectif de trois jours actifs en partageant volontairement son bilan de la semaine.
+Dans **Progrès → Défis**, tout le monde reçoit le même problème jusqu’à minuit, heure de Paris. Tu peux copier une invitation ou ton résultat pour l’envoyer toi-même. Le premier résultat est conservé. Un indice ou une nouvelle tentative compte comme une aide. Les défis débloquent trois badges et ne modifient pas ton Elo. Dans **Mes amis**, chacun peut participer à l’objectif de trois jours actifs en partageant volontairement son bilan de la semaine.
 
 **Accueil** propose en priorité une séance du coach à reprendre, puis un cours ou un examen en cours dans la page, puis la prochaine activité prévue. La séance du coach peut être reprise après rechargement. L’objectif Elo se compare à ta cadence Chess.com principale. Le score tactique est propre à Chess Coach.
 
 **Entraînement** te permet de réviser les variantes déjà jouées dont l’échéance est passée. Sur un échiquier, choisis **Concentration** pour masquer les menus, puis **Quitter** pour les retrouver. Après une revue complète, tu peux rejouer jusqu’à trois erreurs dans le coach et consulter le meilleur coup à la demande.
 
-**Progression → Parcours** (`#progress/path`) propose cinq paliers libres. Le radar indique le taux de réussite sans aide du dernier essai sur chaque position, dès trois positions distinctes par thème. Sélectionne un thème pour le travailler. Dans **Activité**, choisis une période de 7, 30 ou 90 jours, puis une date du calendrier pour examiner les activités du jour.
+**Progrès → Parcours** (`#progress/path`) propose cinq paliers libres. Le radar indique le taux de réussite sans aide du dernier essai sur chaque position, dès trois positions distinctes par thème. Sélectionne un thème pour le travailler. Dans **Activité**, choisis une période de 7, 30 ou 90 jours, puis une date du calendrier pour examiner les activités du jour.
 
 **Profil → Changer d’appareil** permet d’exporter le profil actif et de prévisualiser une sauvegarde avant de la restaurer. La [copie en ligne facultative](supabase/README.md#sauvegarde-privée-facultative) est disponible après avoir choisi un pseudo dans **Mes amis**. Appuie sur **Vérifier mon compte**, puis **Activer pour cette session**. Fermer ou recharger la page arrête les envois. Sur un autre appareil, connecte-toi au même compte et choisis **Récupérer** pour prévisualiser la copie. Dans **Amis**, le classement s’appuie sur les bilans que les amis acceptés choisissent de partager.
 
 ## Apprendre avec les cours
 
-Les [103 cours](https://oslo255.github.io/coach-echecs/?v=12.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
+Les [103 cours](https://oslo255.github.io/coach-echecs/?v=13.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
 
 Une question d’observation précède les 12 étapes notées. Le cours te demande ensuite d’expliquer des coups et d’appliquer le plan sur une position différente. **Passer à l’exercice** permet d’aller directement à la pratique.
 
@@ -74,7 +80,7 @@ Touche la pièce puis sa destination, ou fais-la glisser. Un point marque une ca
 
 Dans **Réglages → Échiquier et commandes**, choisis une palette, la vitesse de déplacement et le son des pièces. Les boutons d’écoute permettent de tester le déplacement, la prise, le roque, l’échec, la promotion et le mat. Le mode silencieux coupe tous ces sons. Les animations respectent la préférence de réduction des mouvements de l’appareil.
 
-Dans **Entraînement → Analyse**, le symbole de la case d’arrivée est expliqué sous l’échiquier. **Comparer** revient à la position précédente et superpose le coup joué en rouge pointillé et le conseil de Stockfish en vert. **Retour** rétablit la position jouée. Les coups et l’historique sont conservés. Les lettres des pièces sont françaises à l’écran et les PGN conservent la notation internationale.
+Dans **Pratique → Analyse**, le symbole de la case d’arrivée est expliqué sous l’échiquier. **Comparer** revient à la position précédente et superpose le coup joué en rouge pointillé et le conseil de Stockfish en vert. **Retour** rétablit la position jouée. Les coups et l’historique sont conservés. Les lettres des pièces sont françaises à l’écran et les PGN conservent la notation internationale.
 
 | Symbole | Indication | Signification |
 | --- | --- | --- |
@@ -109,7 +115,7 @@ Avec **Et si…**, remplace le coup sélectionné ou pars de la position juste a
 
 ## Mon ouverture
 
-Dans **Entraînement → Ouvertures**, commence directement sur l’échiquier. Le coach montre un coup à la fois. Sélectionne la pièce, puis la case indiquée. Après un premier passage, **Rejouer sans aide** permet de retrouver la même suite de mémoire. Si tu bloques, **Voir le coup** révèle la réponse.
+Dans **Pratique → Ouvertures**, commence directement sur l’échiquier. Le coach montre un coup à la fois. Sélectionne la pièce, puis la case indiquée. Après un premier passage, **Rejouer sans aide** permet de retrouver la même suite de mémoire. Si tu bloques, **Voir le coup** révèle la réponse.
 
 Pour reproduire une partie passée, appuie sur **Les Noirs ont joué autrement** et joue leur dernier coup à leur place. Le coach adapte son conseil. La même action existe avec les couleurs inversées. **Annuler** remet le coup précédent. En dehors du répertoire, Stockfish propose une courte suite si le moteur est disponible.
 
@@ -119,7 +125,7 @@ Voir [le fonctionnement du parcours guidé](OUVERTURE-GUIDEE.md) pour le choix d
 
 ## Régler la profondeur des ouvertures
 
-Dans **Entraînement → Ouvertures → Options → Bibliothèque et outils avancés**, choisis **Entraînement** ou **Explorer**, règle **Profondeur d’apprentissage**, puis ouvre une variante. Seuls tes coups comptent. Par exemple, pour travailler 30 coups avec les Blancs, tu joues 30 fois et les Noirs répondent 29 fois. Avec les Noirs, tu joues aussi la réponse au 30ᵉ coup des Blancs.
+Dans **Pratique → Ouvertures → Options → Bibliothèque et outils avancés**, choisis **Entraînement** ou **Explorer**, règle **Profondeur d’apprentissage**, puis ouvre une variante. Seuls tes coups comptent. Par exemple, pour travailler 30 coups avec les Blancs, tu joues 30 fois et les Noirs répondent 29 fois. Avec les Noirs, tu joues aussi la réponse au 30ᵉ coup des Blancs.
 
 Le réglage automatique propose entre 8 et 35 coups selon ton Elo, ou 12 si ton Elo est inconnu. Tu peux choisir de 5 à 50 coups. Modifier la profondeur relance l’entraînement. Dans l’arbre, tu gardes ta position si elle se trouve encore dans la suite choisie.
 

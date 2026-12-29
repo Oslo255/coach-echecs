@@ -8,7 +8,7 @@ const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='12.0.0',entry='./?v='+release;
+const release='13.0.0',entry='./?v='+release;
 open.href=entry+(academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
@@ -29,7 +29,7 @@ function retry(){
 }
 function available(){
  if(home)return show('ready','À jour','Chess Coach '+release+' est prêt',
-  'Les questions au coach, les 103 cours et tes révisions sont prêts. Retrouve ton bilan dans Coach › Bilan.');
+  'Sur l’accueil, commence ou reprends ta séance. Dans Pratique, retrouve les cours, les exercices et tes parties en cours. Sur téléphone, touche Activités pour changer d’exercice.');
  show('ready','Disponible ici','Les explications sont prêtes',
   analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
@@ -44,11 +44,11 @@ async function hasGuide(signal){
  };
  const html=await read(entry);
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
- if(!html.includes('id="homeAnalyse"')||!html.includes('id="acScene"')||!html.includes('src="academy-deep.js?v='+release+'"'))return false;
+ if(!html.includes('id="trainResume"')||!html.includes('id="homeAnalyse"')||!html.includes('id="acScene"')||!html.includes('src="academy-deep.js?v='+release+'"'))return false;
  if(!html.includes('id="uiSearch"')||!html.includes('href="navigation.css?v='+release+'"'))return false;
  if(!html.includes('id="anaWhatIf"')||!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
  const [guide,auth]=await Promise.all([read('move-guide.js'),read('auth-gate.js?v='+release)]);
- return guide.includes('function explainMistake(')&&auth.includes('entryRecover')&&auth.includes('entryResend');
+ return guide.includes('function explainMistake(')&&auth.includes('entryModeNew')&&auth.includes('entryRecover')&&auth.includes('entryResend');
 }
 const ours=r=>r?.scope===root&&(!r.active||r.active.scriptURL===workerURL);
 function offer(reg){

@@ -4,7 +4,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#131515">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://nvsibpamvqzqmrlfonsy.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="icon-192.png"><title>Mes amis — Chess Coach</title><link rel="stylesheet" href="social.css">
+<link rel="icon" href="icon-192.png"><title>Mes amis — Chess Coach</title><link rel="stylesheet" href="social.css?v=13.0.0">
 </head><body>
 <header><a id="backHome" href="./#account">← Profil</a><h1 id="socialTitle">Mes amis</h1></header>
 <main>
@@ -27,21 +27,23 @@
  <form id="nicknameForm"><label for="nickname">Pseudo (2 à 32 caractères)</label><input id="nickname" minlength="2" maxlength="32" required autocomplete="nickname"><button type="submit">Enregistrer mon profil</button></form>
 </section>
 <div id="socialDashboard" class="hidden">
+ <nav class="friend-links" aria-label="Mes amis"><a href="#addFriend">Ajouter</a><a href="#friendRequests">Demandes</a><a href="#friendList">Amis</a><a href="#mySharing">Partage</a></nav>
  <section class="card"><div class="row"><div><h2 id="myNickname">Mon compte</h2><p class="muted">Ton code d’invitation</p></div><button id="refresh" class="secondary">Actualiser</button></div>
  <output id="inviteCode"></output><div class="row"><button id="copyCode">Copier mon code</button><button id="rotateCode" class="secondary">Changer le code</button></div>
  <p class="muted">Partage ce code uniquement avec les personnes que tu souhaites ajouter.</p></section>
+ <section class="card" id="addFriend"><h2>Ajouter un ami</h2><form id="friendForm"><label for="friendCode">Son code d’invitation</label><input id="friendCode" type="text" minlength="32" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" required><button type="submit">Envoyer la demande d’ami</button></form></section>
+ <section class="card" id="friendRequests"><h2>Demandes d’amis</h2><div id="requests"></div></section>
+ <section class="card" id="friendList"><h2>Progression de mes amis</h2><div id="friends"></div></section>
  <section class="card" id="defi">
   <h2>Trois jours entre amis</h2>
   <strong id="duelGroup" role="status"></strong>
   <p class="muted" id="duelContribution"></p>
   <a href="./#progress/goals">Jouer le défi du jour →</a>
  </section>
- <section class="card"><h2>Ma progression</h2><p id="localProfile" class="muted"></p><div id="localStats" class="stats"></div><p id="sharingState" class="muted"></p>
+ <section class="card" id="mySharing"><h2>Ma progression</h2><p id="localProfile" class="muted"></p><div id="localStats" class="stats"></div><p id="sharingState" class="muted"></p>
  <label class="check"><input type="checkbox" id="shareConsent"> Je souhaite partager ces statistiques avec mes amis acceptés.</label>
  <div class="row"><button id="publishStats">Partager mon bilan</button><button id="stopSharing" class="secondary">Arrêter le partage</button></div>
  <p class="muted">Les chiffres viennent de l’appareil actuel : ils ne constituent pas un classement vérifié. Tes amis ne voient ni tes parties, ni tes erreurs, ni ton adresse e-mail. Le partage du bilan ne synchronise pas ta progression.</p></section>
- <section class="card"><h2>Ajouter un ami</h2><form id="friendForm"><label for="friendCode">Son code d’invitation</label><input id="friendCode" type="text" minlength="32" maxlength="32" autocapitalize="off" autocomplete="off" spellcheck="false" required><button type="submit">Envoyer la demande d’ami</button></form></section>
- <section class="card"><h2>Demandes d’amis</h2><div id="requests"></div></section>
  <section class="card hidden" id="friendRanking">
   <h2>Classement entre amis</h2>
   <label for="rankingMetric">Comparer</label>
@@ -50,7 +52,6 @@
   <ol id="rankingList" aria-live="polite"></ol>
   <p class="muted">Pour apparaître dans ce classement, partage ton bilan dans « Ma progression ». Le partage reste facultatif.</p>
  </section>
- <section class="card"><h2>Progression de mes amis</h2><div id="friends"></div></section>
 </div>
 <section id="accountActions" class="card hidden"><h2>Mon compte</h2><button id="sessionRetry" class="secondary hidden">Vérifier à nouveau</button><div class="row"><button id="logout" class="secondary">Me déconnecter</button><button id="deleteAccount" class="danger">Supprimer mon compte</button></div><p class="muted">Supprimer ton compte efface ton profil en ligne, les demandes, les amis, les statistiques partagées et toute sauvegarde privée en ligne. Les données d’entraînement de cet appareil restent séparées.</p></section>
-</main><script src="core.js?v=12.0.0"></script><script src="academy.js?v=12.0.0"></script><script src="social-config.js?v=12.0.0"></script><script src="social-api.js?v=12.0.0"></script><script src="social-ui.js?v=12.0.0"></script></body></html>
+</main><script src="core.js?v=13.0.0"></script><script src="academy.js?v=13.0.0"></script><script src="social-config.js?v=13.0.0"></script><script src="social-api.js?v=13.0.0"></script><script src="social-ui.js?v=13.0.0"></script></body></html>

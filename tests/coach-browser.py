@@ -89,7 +89,11 @@ with sync_playwright() as p:
     page.locator('#stClose').click()
     page.locator('#tabs [data-v=train]').click()
     page.locator('#v-train [data-v=puz]').click()
-    page.locator('#v-puz button[data-v=end]').click()
+    assert page.locator('#v-puz .activity-links [data-v=end]').is_visible()
+    page.set_viewport_size({'width':390,'height':844})
+    page.locator('#v-puz [data-workshops]').click()
+    assert page.locator('#genB [data-workshop=puz]').get_attribute('aria-current')=='page'
+    page.locator('#genB [data-workshop=end]').click()
     page.locator('#efLevel').select_option('1')
     page.locator('[data-ef-id=fin-1-mate]').click()
     assert page.locator('#egBoard .sq').count()==64

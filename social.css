@@ -91,3 +91,30 @@ button.danger {border-color:#994c45;color:#ffaba2}
 @media(max-width:365px) {
   .entry-mode #loginPanel {padding-inline:16px}
 }
+/* Mes amis */
+:root{--bg:#101615;--surface:#19211f;--ink:#f5f4ed;--muted:#b2c2bb;--line:#33423c;--green:#f1ca85;--button:#261e0f;scroll-padding-top:14px}
+body{background:var(--bg);font:16px/1.5 system-ui,sans-serif}
+body:not(.entry-mode) header {gap:14px;padding-block:16px;justify-content:space-between}
+#backHome {display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+#socialStatus:empty {display:none}
+.friend-links {display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);padding:4px;border-radius:15px;margin-bottom:16px;border:1px solid var(--line)}
+.friend-links a {display:grid;place-items:center;min-height:44px;flex:1 1 auto;padding:6px;color:var(--ink);font-size:.93rem;font-weight:580;text-decoration:none;border-radius:11px}
+.friend-links a:hover,.friend-links a:focus-visible {background:#302c22;color:var(--green)}
+#socialDashboard section:target {border-color:var(--green)}
+#socialDashboard :is(button,input,select),#accountActions button {min-height:46px;line-height:1.35;white-space:normal}
+#socialDashboard .card,#accountActions {border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,22px)}
+#socialDashboard :is(p,h2,.row,button,.row>*) {min-width:0;overflow-wrap:anywhere}
+#socialDashboard .row {gap:8px;flex-wrap:wrap}
+#inviteCode {display:block;width:100%;user-select:all;overflow-wrap:anywhere;padding:12px;font:550 1rem/1.5 ui-monospace,monospace}
+#socialDashboard .row>button {flex:1 1 auto}
+#friendForm button {width:100%}
+#socialDashboard .muted,#accountActions .muted {font-size:.94rem;line-height:1.5}
+#accountActions {margin-bottom:max(30px,env(safe-area-inset-bottom))}
+a:focus-visible,button:focus-visible,input:focus-visible {outline:3px solid var(--green);outline-offset:3px}
+@media(max-width:420px) {
+ .friend-links a {font-size:.86rem;padding-inline:4px}
+ #socialDashboard .card .row>button {font-size:.93rem}
+ #socialDashboard :is(#inviteCode,input) {font-size:1rem}
+ #socialDashboard .stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:355px) {.friend-links a {flex-basis:42%}}

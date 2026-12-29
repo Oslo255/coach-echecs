@@ -137,7 +137,7 @@ globalThis.attachChessMentor(function(api){
   button('Mes progrès',()=>coachAdvice('Mes progrès')),
   button('Une position',openAnalysis));
  journal.append(prompt,prompts,progressForm.form,journalAnswer,journalActions);
- $('ciSessionCard').before(journal);
+ $('ciIntroCard').after(journal);
  function coachAdvice(q){
   const words=normal(q),stats=api.stats();
   const next=api.session()?.items.find(x=>x.result===null);
@@ -575,7 +575,7 @@ globalThis.attachChessMentor(function(api){
 
  // Une seule discussion par position. Aucun texte saisi n'est persisté.
  const css=document.createElement('link');
- css.rel='stylesheet';css.href='coach-ai.css?v=12.0.0';document.head.append(css);
+ css.rel='stylesheet';css.href='coach-ai.css?v=13.0.0';document.head.append(css);
  const card=node('section','card mc-panel hide');card.id='coachAiCard';
  const header=node('div','mc-head'),title=node('h3','panel-title','Coach IA'),badge=node('span','mc-tag');
  title.id='coachAiTitle';card.setAttribute('aria-labelledby',title.id);

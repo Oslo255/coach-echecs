@@ -22,6 +22,7 @@ function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefine
 function setAuthStatus(message='',error=false){const n=$('entryAuthStatus');if(n){n.textContent=message;n.dataset.error=String(error);}}
 function failure(message){
  delete root.dataset.coachEntry;
+ $('entryGate')?.classList.remove('access-screen');
  const gate=$('entryGate');if(!gate)return;
  gate.replaceChildren();
  const img=el('img');img.src='knights.svg';img.alt='';img.width=54;img.height=54;
@@ -46,7 +47,7 @@ function authMessage(e,mode){
 }
 function setBusy(on){
  busy=on;
- for(const id of ['entryEmail','entryPassword','entrySignIn','entrySignUp','entryGoogle','entryRecover','entryResend','entryNew','entryRepeat','entrySave']){
+ for(const id of ['entryEmail','entryPassword','entryShow','entryModeLogin','entryModeNew','entrySignIn','entrySignUp','entryGoogle','entryRecover','entryResend','entryNew','entryRepeat','entrySave']){
   const n=$(id);if(n)n.disabled=on;
  }
 }
@@ -67,6 +68,7 @@ function entryStyle(){
 }
 function recoveryForm(client){
  root.dataset.coachEntry='login';
+ $('entryGate')?.classList.remove('access-screen');
  const gate=$('entryGate'),form=el('form'),title=el('h1','Nouveau mot de passe');
  form.className='entry-auth';
  const fields=['Nouveau mot de passe','Confirmer le mot de passe'].map((prompt,i)=>{
@@ -93,12 +95,29 @@ function showAuth(client,message=''){
  gate.replaceChildren();
  const style=entryStyle();
  const img=el('img');img.src='knights.svg';img.alt='';img.width=54;img.height=54;
- const title=el('h1','Chess Coach'),intro=el('p','Crée ton compte ou connecte-toi pour retrouver ton entraînement.');
+ const title=el('h1','Chess Coach'),intro=el('p','Retrouve tes cours et tes parties.');
+ const brand=el('div',undefined,'entry-brand'),copy=el('div');
+ copy.append(title,intro);brand.append(img,copy);
+ const modes=el('div',undefined,'entry-modes');
+ modes.setAttribute('role','group');modes.setAttribute('aria-label','Accès à Chess Coach');
+ const login=el('button','Connexion'),create=el('button','Créer un compte');
+ login.id='entryModeLogin';create.id='entryModeNew';login.type=create.type='button';
+ modes.append(login,create);
+ const panel=el('div',undefined,'entry-panel');
  const form=document.createElement('form');form.className='entry-auth';
  const emailLabel=el('label','Adresse e-mail');emailLabel.htmlFor='entryEmail';
  const email=document.createElement('input');email.id='entryEmail';email.type='email';email.autocomplete='username';email.inputMode='email';email.required=true;email.maxLength=320;email.placeholder='ton@email.fr';
  const passLabel=el('label','Mot de passe');passLabel.htmlFor='entryPassword';
  const password=document.createElement('input');password.id='entryPassword';password.type='password';password.autocomplete='current-password';password.required=true;password.maxLength=1024;password.placeholder='8 caractères minimum pour un compte';
+ const field=el('div',undefined,'entry-secret'),eye=el('button','Voir');
+ eye.id='entryShow';eye.type='button';eye.setAttribute('aria-controls',password.id);
+ eye.setAttribute('aria-label','Afficher le mot de passe');eye.setAttribute('aria-pressed','false');
+ eye.onclick=()=>{
+  const visible=password.type==='password';password.type=visible?'text':'password';
+  eye.textContent=visible?'Masquer':'Voir';eye.setAttribute('aria-pressed',String(visible));
+  eye.setAttribute('aria-label',visible?'Masquer le mot de passe':'Afficher le mot de passe');
+ };
+ field.append(password,eye);
  const actions=el('div',undefined,'entry-actions');
  const signIn=el('button','Me connecter');signIn.id='entrySignIn';signIn.type='submit';
  const signUp=el('button','Créer mon compte');signUp.id='entrySignUp';signUp.type='button';
@@ -106,10 +125,24 @@ function showAuth(client,message=''){
  const status=el('p',message);status.id='entryAuthStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const google=el('button','Continuer avec Google');google.id='entryGoogle';google.type='button';
  const privacy=el('a','Confidentialité');privacy.href='confidentialite.html';
- const update=el('a','Vérifier la mise à jour');update.href='mise-a-jour.html?v=12.0.0';
- form.append(emailLabel,email,passLabel,password,actions);
- form.addEventListener('submit',e=>{e.preventDefault();authenticate('signin');});
- signUp.onclick=()=>authenticate('signup');
+ const update=el('a','Vérifier la mise à jour');update.href='mise-a-jour.html?v=13.0.0';
+ let mode='signin';
+ function selectMode(next){
+  const signup=next==='signup';mode=next;
+  login.setAttribute('aria-pressed',String(!signup));create.setAttribute('aria-pressed',String(signup));
+  password.autocomplete=signup?'new-password':'current-password';
+  password.placeholder=signup?'8 caractères minimum':'Ton mot de passe';
+  password.minLength=signup?8:1;
+  if(password.type==='text')eye.onclick();
+  signUp.hidden=!signup;signIn.hidden=signup;
+  signUp.type=signup?'submit':'button';signIn.type=signup?'button':'submit';
+  intro.textContent=signup?'Crée ton espace d’entraînement.':'Retrouve tes cours et tes parties.';
+  forgot.hidden=signup;
+ }
+ login.onclick=()=>{if(mode!=='signin'&&!busy){selectMode('signin');setAuthStatus('');}};
+ create.onclick=()=>{if(mode!=='signup'&&!busy){selectMode('signup');setAuthStatus('');}};
+ form.append(emailLabel,email,passLabel,field,actions);
+ form.addEventListener('submit',e=>{e.preventDefault();authenticate(mode,()=>selectMode('signin'));});
  google.onclick=async()=>{
   if(busy)return;setBusy(true);setAuthStatus('Ouverture de Google…');
   try{const hash=location.hash,allowed=/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(hash)?hash:'#home';flowStorage?.setItem('coach_login_entry_v1','1');flowStorage?.setItem('coach_login_return_v1',allowed);const target=await client.startGoogle(new URL('amis.html',location.href).href);location.assign(target);}
@@ -118,9 +151,15 @@ function showAuth(client,message=''){
  const help=el('div',undefined,'entry-help'),forgot=el('button','Mot de passe oublié ?'),again=el('button','Renvoyer la confirmation');
  forgot.id='entryRecover';again.id='entryResend';forgot.type=again.type='button';
  forgot.onclick=()=>helpEmail('recover');again.onclick=()=>helpEmail('resend');help.append(forgot,again);
- gate.append(style,img,title,intro,form,help,status,google,privacy,update);
+ const divider=el('p','ou par e-mail','entry-divider'),links=el('div',undefined,'entry-links');
+ links.append(privacy,update);
+ // Les deux modes utilisent le même formulaire et les mêmes contrôles de validation.
+ selectMode('signin');
+ panel.append(modes,google,divider,form,status,help,links);
+ gate.classList.add('access-screen');
+ gate.append(style,brand,panel);
 }
-async function authenticate(mode){
+async function authenticate(mode,afterSignup){
  if(busy||!authClient)return;
  const email=$('entryEmail'),password=$('entryPassword');
  if(!email.reportValidity()||!password.reportValidity())return;
@@ -128,7 +167,7 @@ async function authenticate(mode){
  try{
   if(mode==='signup'){
    const result=await authClient.signUp(email.value,password.value);
-   if(result.confirmationRequired){setAuthStatus('Compte créé. Confirme ton adresse e-mail depuis le message reçu, puis connecte-toi ici.');password.value='';password.autocomplete='current-password';return;}
+   if(result.confirmationRequired){afterSignup?.();setAuthStatus('Compte créé. Confirme ton adresse e-mail depuis le message reçu, puis connecte-toi ici.');password.value='';password.autocomplete='current-password';return;}
   }else await authClient.signIn(email.value,password.value);
   setAuthStatus('Vérification du compte…');
   await authClient.rpc('snapshot');
@@ -141,8 +180,8 @@ function launch(client){
  if(started)return;started=true;root.dataset.coachEntry='ready';
  window.addEventListener('storage',e=>{if(e.key===client.sessionKey&&!client.sameLogin(e.newValue))location.reload();});
  if(globalThis.CHESS_COACH_PRIVATE_BACKUPS===true)globalThis.privateBackupRpc=args=>client.rpc('backup',args);
- const script=document.createElement('script');script.src='app.js?v=12.0.0';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
- script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js?v=12.0.0';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
+ const script=document.createElement('script');script.src='app.js?v=13.0.0';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
+ script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js?v=13.0.0';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
  document.body.append(script);
 }
 async function check(){
