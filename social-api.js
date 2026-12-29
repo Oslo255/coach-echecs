@@ -1,4 +1,4 @@
-/* Session-scoped Supabase Auth REST and a narrow RPC allow-list. No passwords or admin keys. */
+/* Persistent Supabase Auth REST and a narrow RPC allow-list. No passwords or admin keys. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CoachSocial=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const RPC=new Set(['profile','snapshot','request','friend','share','rotate_code','delete_account','backup']);
