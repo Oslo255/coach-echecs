@@ -6,8 +6,8 @@ const show=(id,on)=>$(id).classList.toggle('hidden',!on);
 function status(message='',error=false){$('socialStatus').textContent=message;$('socialStatus').dataset.error=String(error);}
 $('retryConfig').onclick=()=>location.reload();
 const conf=api.config(globalThis.COACH_SOCIAL_CONFIG);if(!conf){show('notConfigured',true);return;}
-let storage;try{storage=sessionStorage;}catch{}
-const client=api.createClient(globalThis.COACH_SOCIAL_CONFIG,{storage});
+let storage=null,flowStorage=null;try{storage=localStorage;}catch{}try{flowStorage=sessionStorage;}catch{}if(!storage)storage=flowStorage;
+const client=api.createClient(globalThis.COACH_SOCIAL_CONFIG,{storage,flowStorage});
 const entryKey='coach_login_entry_v1',returnKey='coach_login_return_v1';
 let entryMode=false;
 try{if(new URL(location.href).searchParams.get('entry')==='1')storage?.setItem(entryKey,'1');entryMode=storage?.getItem(entryKey)==='1';}catch{}
@@ -86,7 +86,11 @@ function render(){
 }
 async function refresh(){snapshot=await client.rpc('snapshot');if(snapshot?.profile){client.markVerified();if(entryMode){enterCoach();return;}}render();}
 async function run(action){if(busy)return;locked(true);status('');try{await action();}catch(e){if(!client.hasSession()){snapshot=null;render();}status(e?.status===429?'Trop de tentatives. Réessaie plus tard.':!navigator.onLine?'Connexion internet indisponible.':'Impossible de terminer cette action. Vérifie la connexion ou réessaie.',true);}finally{locked(false);}}
+function authError(e,mode){const code=String(e?.code||'').toLowerCase();if(e?.status===429)return'Trop de tentatives. Réessaie plus tard.';if(/email_not_confirmed|email not confirmed|not confirmed/.test(code))return'Confirme ton adresse e-mail depuis le message reçu, puis connecte-toi.';if(/invalid login|invalid credentials|invalid_credentials/.test(code))return'E-mail ou mot de passe incorrect.';if(/already registered|already exists|user_already_exists/.test(code))return'Cette adresse a déjà un compte. Choisis « Me connecter ». ';if(/password/.test(code)||e?.status===400&&mode==='signup')return'Vérifie ton adresse e-mail et utilise un mot de passe d’au moins 8 caractères.';return!navigator.onLine?'Connexion internet indisponible.':'Impossible de terminer cette action. Vérifie ta connexion ou réessaie.';}
+async function authenticate(mode){const form=$('accountAuthForm');if(busy||!form.reportValidity())return;const email=$('accountEmail').value,password=$('accountPassword').value;locked(true);status(mode==='signup'?'Création du compte…':'Connexion…');try{if(mode==='signup'){const result=await client.signUp(email,password);if(result.confirmationRequired){$('accountPassword').value='';status('Compte créé. Confirme ton adresse e-mail depuis le message reçu, puis connecte-toi ici.');return;}}else await client.signIn(email,password);await refresh();if(snapshot?.profile)status(mode==='signup'?'Compte créé et connecté.':'Connexion réussie.');}catch(e){if(!client.hasSession()){snapshot=null;render();}status(authError(e,mode),true);}finally{locked(false);}}
 $('googleLogin').onclick=()=>run(async()=>{const redirect=new URL(location.pathname,location.origin).href;const target=await client.startGoogle(redirect);location.assign(target);});
+$('accountAuthForm').onsubmit=e=>{e.preventDefault();authenticate('signin');};
+$('emailSignIn').onclick=()=>authenticate('signin');$('emailSignUp').onclick=()=>authenticate('signup');
 $('nicknameForm').onsubmit=e=>{e.preventDefault();run(async()=>{await client.rpc('profile',{p_nickname:$('nickname').value.trim()});$('nickname').value='';await refresh();});};
 $('sessionRetry').onclick=()=>run(refresh);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
