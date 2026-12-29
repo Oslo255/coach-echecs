@@ -11,6 +11,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /* ---------- Stockage local ---------- */
 const C = CoachCore;
 const G = CoachMoveGuide(Chess,C,CoachAcademyDeep);
+let mentor=null;
 let storageWarning = false, privateBackup=null;
 let local;try{local=localStorage;}catch(e){local={getItem(){throw Error('Stockage local indisponible');},setItem(){throw Error('Stockage local indisponible');}};}
 const store = C.createStore(local, (err) => {
@@ -134,7 +135,8 @@ class Engine {
     if(l.startsWith('info')&&l.includes(' pv ')&&l.includes(' score ')){
       const sc=l.match(/score (cp|mate) (-?\d+)/);if(!sc||/\b(?:lowerbound|upperbound)\b/.test(l))return;
       const d=+(l.match(/ depth (\d+)/)?.[1]||0),mp=+(l.match(/ multipv (\d+)/)?.[1]||1);
-      const pv=l.split(' pv ')[1].trim().split(' ');if(!Number.isInteger(mp)||mp<1||mp>(j.opt.multipv||1)||!Number.isFinite(d)||d<0||d>100||!Number.isFinite(+sc[2])||pv.length>256||!pv.length||!pv.every(C.validUci))return;
+      // Le moteur de secours ajoute parfois la métrique « bmc » après sa variante.
+      const pv=l.split(' pv ')[1].trim().replace(/\s+bmc\s+[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i,'').split(/\s+/);if(!Number.isInteger(mp)||mp<1||mp>(j.opt.multipv||1)||!Number.isFinite(d)||d<0||d>100||!Number.isFinite(+sc[2])||pv.length>256||!pv.length||!pv.every(C.validUci))return;
       const sign=j.turn==='w'?1:-1;const score=sc[1]==='cp'?{cp:sign*+sc[2]}:{mate:sign*+sc[2]};
       if(j.lines[mp-1]?.d>d)return;j.lines[mp-1]={s:score,pv,d};j.depth=Math.max(j.depth||0,d);
       if(j.onInfo&&!j.stale&&j.lines[0]){try{j.onInfo(j.lines,d);}catch(e){console.warn('Affichage analyse',e);}}
@@ -834,7 +836,7 @@ function go(route, restore=false) {
   if(view==='puz'&&v!=='puz'&&tcSession)tcStop(false);
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
-  if(view==='ana'&&v!=='ana'){if(experiment)closeGen();cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
+  if(view==='ana'&&v!=='ana'){mentor?.leave();if(experiment)closeGen();cancelLiveAnalysis();ciSilence();if(ana.vs)vsPause(true);}
   if(view==='open'&&v!=='open'){ogStop();if(om)omClose(false);if(op.loading||(['exam','depth'].includes(opMode)&&!op.finished))resetOpening();}
   if(view!==v){releaseBoards();resetBoardSize();}
   view = v;
@@ -2974,7 +2976,7 @@ $('anaCompare').onclick=()=>{
  const ctx=coachContext(ana.idx-1);if(!ctx?.x?.best||ctx.x.k==='unknown')return;
  const before=new Chess(ctx.fen),best=new Chess(ctx.fen).move(uciObj(ctx.x.best)),played=ctx.move;
  if(!best||best.san===played.san)return;
- cancelLiveAnalysis();ana.comparing=true;
+ cancelLiveAnalysis();ana.comparing=true;mentor?.onBoard();
  anaBoard.setChess(before,null,null,true);
  anaBoard.arrows([{from:played.from,to:played.to,color:'#ae392b',w:.135,op:.9,dash:true},{from:best.from,to:best.to,color:'#006844',w:.145,op:.94}]);
  $('anaBoardTurn').textContent='Avant le coup · '+(played.color==='w'?'Blancs':'Noirs');
@@ -3022,6 +3024,7 @@ function anaRefresh() {
   $('anaVs').classList.toggle('stop-playing',!!ana.vs);
   renderVsPanel();
   if (ana.rev) {anaGraph();renderReviewFocus();}renderCoachLesson();
+  if(view==='ana')mentor?.onBoard(c);
   if (view === 'ana'&&!ana.vs) anaEval(c);else if(ana.vs){eng.cancel('ana');$('anaDepth').textContent='';$('anaBar').style.width='50%';}
 }
 const COACH_MOVE_NAMES={blunder:'Gaffe',mistake:'Erreur',inacc:'Imprécision',best:'Meilleur coup proposé',ok:'Bon coup',unknown:'Non évalué'};
@@ -3177,8 +3180,16 @@ function anaEval(c) {
     const v=scoreNum(lines[0].s),p=50+50*(2/(1+Math.exp(-0.004*v))-1);$('anaBar').style.width=p+'%';
     const b=lines[0].pv?.[0];if(C.validUci(b))anaBoard.arrows([{from:b.slice(0,2),to:b.slice(2,4),color:'#285f9a',op:.78}]);
    }
-   const result=await eng.run(fen,{depth:20,multipv:3,key:'ana',position},render);
-   if(result?.lines[0])render(result.lines,result.depth,true);else if(current())$('anaPv').textContent='Analyse interrompue.';
+   // Laisse passer une question du joueur avant de poursuivre les trois variantes de fond.
+   const live={depth:20,multipv:3,key:'ana',position};
+   do{
+    live.deferred=false;
+    const result=await eng.run(fen,live,render);
+    if(!current())return;
+    if(result?.lines[0]){render(result.lines,result.depth,true);return;}
+    if(!live.deferred){$('anaPv').textContent='Analyse interrompue.';return;}
+    await sleep(180);
+   }while(current()&&!reviewBusy);
   },160);
 }
 function anaGraph() {
@@ -3235,7 +3246,7 @@ $('anaReview').onclick = async () => {
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!ana.mv.length) return toast('Charge d\'abord une partie ou joue des coups.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
-  eng.cancel('ana'); $('anaReview').disabled = true; $('anaReviewDepth').disabled=true;$('anaReviewStop').classList.remove('hide');genStop = false;reviewBusy=true;
+  eng.cancel('ana'); $('anaReview').disabled = true; $('anaReviewDepth').disabled=true;$('anaReviewStop').classList.remove('hide');genStop = false;reviewBusy=true;mentor?.onBoard();
   const session=ana; const g = { start:ana.start,m:ana.mv.map(m=>m.san) };const stamp=JSON.stringify(g.m);
   const btn = $('anaReview'),depth=[12,15,18].includes(+$('anaReviewDepth').value)?+$('anaReviewDepth').value:12;
   let R;try{R=await reviewGame(g,depth,(i,n)=>{btn.textContent=`Revue… ${Math.round(i/n*100)} %`;});}catch(e){console.warn(e);}finally{reviewBusy=false;btn.disabled=false;btn.textContent='Revue complète';$('anaReviewDepth').disabled=false;$('anaReviewStop').classList.add('hide');}
@@ -3404,7 +3415,7 @@ function openExperiment(mode,i=ana.idx-1){
  if(mode==='demo'&&!lesson)return;
  const at=ctx?i:0,fen=ctx?.fen||ana.start;
  if(!ctx&&new Chess(fen).game_over())return;
- cancelLiveAnalysis();
+ mentor?.leave();cancelLiveAnalysis();
  showGen('Et si…',`
   <div class="experiment">
    <button id="trialClose" type="button" aria-label="Retour à la partie">×</button>
@@ -3663,7 +3674,7 @@ function showGen(t, html) {
 function closeGen() {
  const prev=disposeExperiment();
  $('mGen').classList.add('hide');if(genReturnFocus?.isConnected)genReturnFocus.focus?.({preventScroll:true});genReturnFocus=null;
- if(prev?.session===ana&&view==='ana'&&!ana.vs&&!ana.comparing&&!document.hidden)anaEval(anaChess());
+ if(prev?.session===ana&&view==='ana'&&!ana.vs&&!ana.comparing&&!document.hidden){mentor?.onBoard();anaEval(anaChess());}
 }
 document.addEventListener('keydown',e=>{
  const mod=['mPromo','mGen','mOnb'].map($).find(m=>!m.classList.contains('hide'));if(!mod)return;
@@ -4005,7 +4016,7 @@ if ('serviceWorker' in navigator && (location.protocol==='https:'||location.host
 }
 
 addEventListener('storage',e=>{if(e.key===null||e.key==='cc_bundle_v2'||['cc_profile','cc_state','cc_pref','cc_games'].includes(e.key))store.isCurrent();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelLiveAnalysis();pauseExperiment();if(ana.vs)vsPause(true);}else if(view==='ana'&&!experiment)anaRefresh();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){mentor?.pause();cancelLiveAnalysis();pauseExperiment();if(ana.vs)vsPause(true);}else if(view==='ana'&&!experiment)anaRefresh();});
 
 /* ---------- Académie, leçons interactives hors ligne ---------- */
 const A=CoachAcademy,D=CoachAcademyDeep,AC_LEVELS=['','Débutant','Intermédiaire','Avancé'];
@@ -4728,7 +4739,7 @@ function ciFocusTheme(topic){
  if(!Object.hasOwn(C.COACH_LABELS,topic))return;
  if(currentRoute!=='coach')go('coach');
  if(ciSessionCurrent()){toast('Termine ou clôture ta séance actuelle avant de choisir un autre thème.');$('ciSessionCard').scrollIntoView?.({block:'start'});return;}
- $('ciSessionFocus').value=topic;$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
+ $('ciSessionFocus').value=topic;mentor?.onSession(null);$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
 }
 function ciProfile(){
  const stat=C.coachPracticeProfile(S);$('ciStats').innerHTML=stat.map(x=>'<div class="ci-row"><div class="row"><b>'+esc(x.label)+'</b><span>'+ (x.rate===null?'—':x.rate+' %')+'</span></div><div class="small mut">'+(x.n?x.clean+' / '+x.n+' positions réussies sans aide lors de la dernière séance · '+x.mastered+' consolidées · '+x.due+' à revoir'+(x.next?' · Prochaine révision : '+esc(new Date(x.next).toLocaleDateString('fr-FR')):''):'Pas encore de position évaluée')+'</div>'+(x.rate===null?'':'<div class="bar" role="progressbar" aria-label="'+esc(x.label)+'" aria-valuenow="'+x.rate+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+x.rate+'%"></i></div>')+'</div>').join('');
@@ -4779,6 +4790,7 @@ function ciSessionRender(){
  $('ciSessionStart').classList.toggle('hide',!!ses);$('ciSessionResume').classList.toggle('hide',!pending);$('ciSessionSkip').classList.toggle('hide',!pending);$('ciSessionReset').classList.toggle('hide',!ses);
  $('ciSessionResume').textContent=r.finished?'Position suivante':'Reprendre la séance';
  $('ciSessionIntro').textContent=ses?(pending?'Ta séance est sauvegardée. Tu peux reprendre quand tu veux.':'Séance terminée. Voici tes résultats.'):'Choisis un thème ou suis le conseil du coach.';
+ mentor?.onSession(ses);
  if(!ses)return;
  $('ciSessionCount').textContent=r.finished+' / '+r.total+' positions traitées';
  const pc=Math.round(r.finished/r.total*100);$('ciSessionBar').setAttribute('aria-valuenow',String(pc));$('ciSessionBar').firstChild.style.width=pc+'%';
@@ -4822,6 +4834,7 @@ function ciRunTraining(){
 }
 function ciRenderPractice(){
  if(!ci)return;
+ mentor?.onTraining(ci);
  if(ci.mode==='practice'){
   const steps=G.series(ci.p.fen,ci.history,ci.done?'exercise':'practice');
   whyPanel('ci',steps,{side:ci.side,pair:true});
@@ -4860,19 +4873,18 @@ async function ciPrepare(s){
 function ciHint(){
  const s=ci;if(!s||s.mode!=='practice'||s.done||s.lock||!s.ref||s.hint>=4)return;
  s.assisted=true;s.hint++;const u=s.ref.pv[0],m=new Chess(s.c.fen()).move(uciObj(u)),piece=CI_PIECES[m.piece];
- if(s.hint===1)ciMsg('info',ciPlan(s.topic));
- else if(s.hint===2){ciBoard.sel=m.from;ciBoard.render();ciMsg('info','Cherche un coup avec le '+piece+' en '+m.from+'.');}
+ if(s.hint===1)ciMsg('info',mentor?.hint(s)||ciPlan(s.topic));
+ else if(s.hint===2){ciBoard.sel=m.from;ciBoard.render();ciMsg('info','Cherche un coup avec '+(['q','r'].includes(m.piece)?'la ':'le ')+piece+' en '+m.from+'.');}
  else if(s.hint===3){ciBoard.arrows([{from:m.from,to:m.to,color:'#27884e'}]);ciMsg('info','La flèche verte montre la destination du coup de référence.');}
- else{const detail=C.coachMoveFacts(Chess,s.c.fen(),u,u,null,s.p.coachPhase);ciBoard.arrows([{from:m.from,to:m.to,color:'#27884e'}]);ciMsg('info','Solution : '+m.san+'. '+(detail?.facts.join(' ')||'Rejoue ce coup et observe la réponse adverse.'));}
+ else{const detail=C.coachMoveFacts(Chess,s.c.fen(),u,u,null,s.p.coachPhase);ciBoard.arrows([{from:m.from,to:m.to,color:'#27884e'}]);ciMsg('info','Solution : '+C.frenchSan(m.san)+'. '+(G.describe(s.c.fen(),u)?.lead||detail?.facts.join(' ')||'Rejoue ce coup et observe la réponse adverse.'));}
  $('ciHint').textContent=s.hint>=4?'Solution affichée':'Indice '+(s.hint+1)+'/4';$('ciHint').disabled=s.hint>=4;
 }
 async function ciMove(mv){
  const s=ci;if(!s||!ciCurrent(s)||s.mode!=='practice'||s.done||s.lock||!s.ref||s.c.turn()!==s.side)return;
  const fen=s.c.fen(),test=new Chess(fen),m=test.move(mv);if(!m)return;
- const u=m.from+m.to+(m.promotion||''),exp=s.ref.pv[0];let chosen=s.ref,accepted=u===exp||test.in_checkmate(),alternative=u!==exp,alt=null;
+ const u=m.from+m.to+(m.promotion||''),exp=s.ref.pv[0];let chosen=s.ref,accepted=u===exp||test.in_checkmate(),alternative=u!==exp,alt=null,base=s.ref.d>=15?s.ref:null;
  if(!accepted&&eng.ok){
   s.lock=true;ciRenderPractice();ciMsg('info','Stockfish compare les deux coups à profondeur 15…',false);
-  let base=s.ref.d>=15?s.ref:null;
   try{if(!base)base=C.coachEngineLine(Chess,fen,await eng.run(fen,{depth:15,key:'ci',searchmoves:[exp],urgent:true}),15,exp);if(!ciCurrent(s))return;
    alt=C.coachEngineLine(Chess,fen,await eng.run(fen,{depth:15,key:'ci',searchmoves:[u],urgent:true}),15,u);}catch{}
   if(!ciCurrent(s))return;s.lock=false;
@@ -4881,9 +4893,10 @@ async function ciMove(mv){
   if(comparable===true){accepted=true;chosen=alt;}
  }else if(!accepted){ciRenderPractice();ciMsg('info','Autre variante non vérifiable sans Stockfish. Aucune pénalité ; tu peux suivre le coup de référence.');return;}
  if(!accepted){
-  s.assisted=true;s.lastRejected={fen,played:u,best:exp,reply:alt?.pv[1],before:s.ref.s,after:alt?.s};ciRenderPractice();
+  s.assisted=true;s.lastRejected={fen,played:u,best:exp,reply:alt?.pv[1],before:base?.s,after:alt?.s,pv:base?.pv||s.ref.pv,replyPv:alt?.pv.slice(1)||[]};
+   $('ciAnswer').textContent='Tu peux me demander pourquoi ce coup pose problème.';ciRenderPractice();
   const facts=C.coachMoveFacts(Chess,fen,u,exp,alt?.pv[1],s.p.coachPhase);
-  ciMsg('bad','Ce coup est moins favorable dans la comparaison moteur. '+(facts?.threats[0]||ciPlan(s.topic))+' Essaie une autre solution.');return;
+  ciMsg('bad',mentor?.retryTip(s)||('Ce coup est moins favorable dans la comparaison moteur. '+(facts?.threats[0]||ciPlan(s.topic))+' Essaie une autre solution.'));return;
  }
  s.lastRejected=null;$('ciAnswer').textContent='Choisis une question sur la position actuelle.';
  $('ciMoveExplain').textContent='';
@@ -4909,6 +4922,7 @@ function ciFinish(s,complete,msg){
  const saved=!!result&&saveDaily(complete?'coach':null);if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;S.coachSession=old.session;S.coachPracticeLog=old.log;}ciSessionRender();ciDiagnosisRender();
  ciRenderPractice();ciProfile();if(ciQueueOpen)ciQueueRender();
  ciMsg(complete?'ok':'info',msg+(complete?(s.assisted?' Réussite avec accompagnement.':' Réussite sans aide.'):'')+(saved?' Révision planifiée selon ton résultat.':' Résultat non enregistré.')+(saved&&result.earned?' 🏆 Trophée du coach gagné !':''));
+ mentor?.onFinish(s,saved?result.entry:null,complete);
  if(saved&&result.earned)celebrate(['Trophée du coach : '+C.COACH_LABELS[s.topic]]);
 }
 function ciPlan(topic){
@@ -4960,14 +4974,18 @@ function ciAsk(key){
   msg=ref?'Coup de référence · '+ref.san+'. '+[ref.lead,ref.extra,ref.risk].filter(Boolean).join(' '):'Aucun coup de référence disponible dans cette position.';
  }
  if(s.mode==='understand'&&key==='engine'&&m)ciBoard.arrows([{from:m.from,to:m.to,color:'#27884e'},...(played&&played!==best?[{from:played.slice(0,2),to:played.slice(2,4),color:'#b93842'}]:[])]);
- if(s.mode==='practice'&&key==='engine'&&m&&fen===s.c.fen())ciBoard.arrows([{from:m.from,to:m.to,color:'#27884e'}]);
+ if(s.mode==='practice'&&!s.done&&key==='engine'&&m&&fen===s.c.fen())ciBoard.arrows([{from:m.from,to:m.to,color:'#27884e'}]);
+ msg=mentor?.practiceAnswer(s,key)||msg;
  $('ciAnswer').textContent=msg;ciSay(msg);
 }
 function ciOpenFromAnalysis(ctx,i){
  const p=ensureCoachCorrection(ctx,i);if(p)ciStart(p);
 }
 $('coachHomeOpen').onclick=()=>navigate('coach');
-$('anaCoachOpen').onclick=()=>{if(ana.idx&&!ana.vs)ciUnderstand();else navigate('coach');};
+$('anaCoachOpen').onclick=()=>{
+ if(mentor&&view==='ana'&&!ana.vs&&!ana.comparing&&!experiment)return mentor.focusAnalysis();
+ if(ana.idx&&!ana.vs)ciUnderstand();else navigate('coach');
+};
 $('ciAnalysis').onclick=()=>navigate('ana');
 $('ciUnderstand').onclick=()=>ciUnderstand();
 // V4.6 — choix d'un plan puis application sur l'échiquier.
@@ -5113,6 +5131,71 @@ if(globalThis.privateBackupRpc&&globalThis.ChessCoachBackup){
  });
  window.addEventListener('pagehide',()=>privateBackup.stop());
 }
+// Le module facultatif reçoit les coups légaux et les bilans du profil actif.
+// Les calculs passent par la file existante. Aucune deuxième instance de Stockfish.
+globalThis.attachChessMentor = create => {
+ delete globalThis.attachChessMentor;
+ const api={
+  Chess,C,G,level:ciLevel,speak:ciSay,quiet:ciSilence,diagram:openMoveGuide,
+  orientation:()=>anaBoard.orient,
+  position(current){
+   if(view!=='ana'||ana.vs||ana.comparing||experiment)return null;
+   const board=current||anaChess();
+   return {fen:board.fen(),position:vsPosition(),over:board.game_over(),idx:ana.idx,
+    fromStart:ana.start===START,history:ana.mv.slice(0,ana.idx).map(m=>m.san),
+    side:analysisSide(),busy:reviewBusy,review:ana.rev,engine:$('anaOn').checked};
+  },
+  context:i=>coachContext(i),history:vsPosition,
+  opening:side=>ogProfile(side).routes,
+  async search(fen,position,depth,candidate){
+   if(view!=='ana'||ana.vs||ana.comparing||experiment||reviewBusy||!$('anaOn').checked)return null;
+   const opt={depth,position,key:'mentor'};
+   const live=eng.cur?.opt;
+   if(live?.key==='ana'&&live.multipv===3&&!eng.cur.stale&&!eng.booting){
+    live.deferred=true;opt.urgent=true;
+   }
+   if(candidate)opt.searchmoves=[candidate];
+   return C.coachEngineLine(Chess,fen,await eng.run(fen,opt),depth,candidate);
+  },
+  cancel:()=>eng.cancel('mentor'),
+  replay(ctx,i){
+   if(view!=='ana'||ana.vs||reviewBusy||experiment||ana.comparing)return;
+   const current=coachContext(i);
+   if(current&&current.fen===ctx.fen&&current.move.san===ctx.move.san)ciOpenFromAnalysis(ctx,i);
+  },
+  inspect(i){
+   if(view!=='ana'||ana.vs||reviewBusy||experiment||!ana.mv[i])return;
+   ana.idx=i+1;anaRefresh();$('anaBoard').scrollIntoView?.({block:'center'});
+  },
+  practice:()=>view==='coach'&&currentRoute==='coach'?ci:null,
+  ask:ciAsk,topic:ciPriority,
+  stats(){
+   const diagnostic=C.coachPersonalDiagnosis(S);
+   const practice=C.coachPracticeProfile(S);
+   const queue=C.coachPracticeQueue(S).filter(row=>row.status!=='later');
+   return {diagnostic,practice,ready:queue.length,due:queue.filter(row=>row.status==='due').length};
+  },
+  train(topic){
+   if(!Object.hasOwn(C.COACH_LABELS,topic))return;
+   if(view!=='coach'||currentRoute!=='coach')navigate('coach');
+   const session=ciSessionCurrent();
+   if(session?.items.some(x=>x.result===null))return ciSessionResume();
+   if(ci?.mode==='practice'&&!ci.done){$('ciPractice').scrollIntoView?.({block:'start'});return;}
+   const pool=ciPool(),level={beginner:1,intermediate:2,advanced:3}[ciLevel()];
+   const first=C.coachSessionPlan(S,pool,topic,topic,level,3)?.items[0];
+   const p=first&&pool.find(x=>x.id===first.sourceId&&C.coachPracticeKey(C.coachPositionId(x))===first.key);
+   if(p)return ciStart(p);
+   const example=ciTrainingCatalog().filter(x=>x.topic===topic).sort((a,b)=>Math.abs(a.level-level)-Math.abs(b.level-level))[0];
+   if(example)return ciStart(example);
+   ciRunTraining();
+  },
+  session:ciSessionCurrent,week:()=>C.coachWeeklyPractice(S),
+  startAnalysis:()=>{navigate('ana');}
+ };
+ mentor=create(api);
+ if(view==='ana')mentor.onBoard();
+ if(view==='coach'){mentor.onSession(ciSessionCurrent());mentor.onTraining(ci);}
+};
 function start(snap) {
   mergeMyRep();migrateTrophies();if(C.advanceAchievements(S).events.length)saveAchievements(false);
   const v = (snap && snap.view) || location.hash.slice(1);
