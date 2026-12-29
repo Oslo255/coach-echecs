@@ -19,6 +19,7 @@
    <label for="accountPassword">Mot de passe</label><input id="accountPassword" type="password" autocomplete="current-password" maxlength="1024" placeholder="8 caractères minimum pour un compte" required>
    <div class="row"><button id="emailSignIn" type="submit">Me connecter</button><button id="emailSignUp" type="button" class="secondary">Créer mon compte</button></div>
   </form>
+  <p><a href="./#account">Mot de passe oublié ou confirmation manquante ?</a></p>
   <p class="muted">Ton adresse e-mail n’est pas affichée à tes amis. <a href="confidentialite.html">Confidentialité</a></p>
 </section>
 <section id="profileSetup" class="card hidden">
@@ -29,6 +30,12 @@
  <section class="card"><div class="row"><div><h2 id="myNickname">Mon compte</h2><p class="muted">Ton code d’invitation</p></div><button id="refresh" class="secondary">Actualiser</button></div>
  <output id="inviteCode"></output><div class="row"><button id="copyCode">Copier mon code</button><button id="rotateCode" class="secondary">Changer le code</button></div>
  <p class="muted">Partage ce code uniquement avec les personnes que tu souhaites ajouter.</p></section>
+ <section class="card" id="defi">
+  <h2>Trois jours entre amis</h2>
+  <strong id="duelGroup" role="status"></strong>
+  <p class="muted" id="duelContribution"></p>
+  <a href="./#progress/goals">Jouer le défi du jour →</a>
+ </section>
  <section class="card"><h2>Ma progression</h2><p id="localProfile" class="muted"></p><div id="localStats" class="stats"></div><p id="sharingState" class="muted"></p>
  <label class="check"><input type="checkbox" id="shareConsent"> Je souhaite partager ces statistiques avec mes amis acceptés.</label>
  <div class="row"><button id="publishStats">Partager mon bilan</button><button id="stopSharing" class="secondary">Arrêter le partage</button></div>

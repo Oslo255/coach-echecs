@@ -59,3 +59,15 @@
 @media(max-width:480px) {
  .mc-form { grid-template-columns:minmax(0,1fr); }
 }
+
+#coachAiCard .mc-head .btn {font-size:.875rem;flex:0 1 auto}
+#coachAiCard .mc-head .mc-tag {margin-inline-end:auto}
+#coachAiCard .mc-brief button[aria-pressed=true] {border:1px solid var(--pri)}
+#coachAiCard .mc-menu>:last-child {flex-basis:100%}
+.mc-brief .mc-actions>.btn {flex:1}
+.mc-brief>.btn {justify-self:start}
+#anticipateCopy {min-height:3em;line-height:1.5}
+@media(max-width:520px){
+ .mc-brief .mc-actions>.btn {flex:1 1 4.5em;padding-inline:8px}
+ .mc-brief .mc-actions>.btn:first-child:nth-last-child(2) {flex-basis:8.2em}
+}

@@ -48,7 +48,9 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('homeSummary').open,false);assert.equal(get('weekPanel').open,false);
  get('homeDisplay').onclick();assert.equal(doc.documentElement.dataset.uiMode,'full');assert.equal(get('weekPanel').open,true);assert.equal(JSON.parse(ls.getItem('cc_bundle_v2')).pref.uiMode,'full');
  get('homeDisplay').onclick();assert.equal(doc.documentElement.dataset.uiMode,'simple');assert.equal(get('weekPanel').open,false);assert.equal(get('homeDisplay').textContent,'Affichage complet');
- assert.equal(get('quickLessons').textContent,'0 / 103');assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.equal(get('rankName').textContent,'Apprenti');assert.equal(get('badgeCount').textContent,'0 / 28');assert.match(get('rewardMission').innerHTML,/Mission du jour/);assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
+ assert.equal(get('quickLessons').textContent,'0 / 103');assert.equal(get('rewardLevel').textContent,'Niveau 1');assert.equal(get('rankName').textContent,'Apprenti');assert.equal(get('badgeCount').textContent,'0 / 31');assert.match(get('rewardMission').innerHTML,/Mission du jour/);assert.match(get('rewardQuests').innerHTML,/0 \/ 3/);get('rewardWeek').onclick();assert.match(get('rewardQuests').innerHTML,/0 \/ 12/);get('rewardDay').onclick();assert.match(get('coachReason').textContent,/Plan selon/);
+ get('homeDuel').onclick();assert.equal(loc.hash,'#progress/goals');assert.equal(get('duelPlay').textContent,'Jouer le défi');
+ app.go('home');
  for(const key of ['train','account','open','puz','end','ana','academy','coach','progress','home']){app.go(key);assert.equal(loc.hash,'#'+key);}assert.equal(puzzleFetches,1);
  const coachBefore=app.state().pzElo,coachXP=app.state().rewards.total;
  const cp={id:'ci-test',fen:C.START,moves:['e2e4','e7e5','g1f3','b8c6','f1c4'],topic:'opening',src:'Test'};
@@ -80,7 +82,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  get('homeStart').onclick();assert.equal(loc.hash,'#open');get('homeProgress').onclick();assert.equal(loc.hash,'#progress');get('progressPlan').onclick();assert.equal(loc.hash,'#home/week');assert.equal(get('weekPanel').open,true);app.go('home/dashboard');assert.equal(get('homeDetails').open,true);get('homeTrain').onclick();assert.equal(loc.hash,'#train');app.go('home');
  await app.pzNext(); assert.ok(get('pzRating').textContent);
  const puzzle=app.puzzleState();while(!puzzle.done){const u=puzzle.p.moves[puzzle.ply];assert.ok(C.validUci(u));await app.pzMove(C.uciObj(u));}
- assert.equal(get('rewardXP').textContent,'5 XP au total');assert.ok(Object.hasOwn(app.state().achievements.earned,'pz1'));assert.match(get('achievementNotice').textContent,/Premiers calculs/);assert.equal(get('badgeCount').textContent,'1 / 28');get('badgeFilter').value='earned';get('badgeFilter').onchange();assert.match(get('rewardBadges').innerHTML,/Premiers calculs/);assert.doesNotMatch(get('rewardBadges').innerHTML,/Œil tactique/);get('badgeFilter').value='all';get('badgeFilter').onchange();get('badgeMore').onclick();assert.match(get('rewardBadges').innerHTML,/Mémoire légendaire/);assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
+ assert.equal(get('rewardXP').textContent,'5 XP au total');assert.ok(Object.hasOwn(app.state().achievements.earned,'pz1'));assert.match(get('achievementNotice').textContent,/Premiers calculs/);assert.equal(get('badgeCount').textContent,'1 / 31');get('badgeFilter').value='earned';get('badgeFilter').onchange();assert.match(get('rewardBadges').innerHTML,/Premiers calculs/);assert.doesNotMatch(get('rewardBadges').innerHTML,/Œil tactique/);get('badgeFilter').value='all';get('badgeFilter').onchange();get('badgeMore').onclick();assert.match(get('rewardBadges').innerHTML,/Mémoire légendaire/);assert.match(get('rewardQuests').innerHTML,/1 \/ 3/);
  const st=app.state();st.mine.push({id:'mine-1',fen:C.START,moves:['e2e4'],rating:1200,src:'test',coachPhase:'op',coachEvidence:{played:'d2d4',best:'e2e4',before:70,after:40,ply:1}});
  app.openPersonal('op');await new Promise(r=>setTimeout(r,25));assert.equal(app.puzzleState().p.key,'mmine-1');
  assert.match(get('pzPersonalCounts').textContent,/1 nouvelles/);assert.equal(get('pzLesson').textContent,'');
@@ -688,7 +690,7 @@ test('V5.4 : navigation principale en cinq destinations et feuille de style loca
  assert.deepEqual(destinations,['home','train','coach','progress','account']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/v9\.0-interface/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/const CACHE=PREFIX\+'v10\.0-parcours'/);
  assert.match(read('sw.js'),/'knight\.webp'/);assert.ok(fs.existsSync(path.join(root,'knight.webp')));
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
@@ -933,7 +935,7 @@ test('V3.6 : missions indépendantes, une distinction par période, semaine du l
  credit('pz',3,sun);credit('ln',1,sun);s.achievements=C.advanceAchievements(s,sun).next;assert.equal(s.achievements.day.count,2);assert.equal(s.achievements.week.count,1);
  assert.equal(C.advanceAchievements(s,d).next.day.count,2);
  const a=C.achievementSummary(s,mon);assert.equal(a.missions.day.n,0);assert.equal(a.missions.week.n,0);assert.equal(a.missions.day.stamps,2);
- assert.equal(a.missions.week.claimed,false);assert.equal(a.badges.length,28);assert.equal(new Set(a.badges.map(b=>b.rarity)).size,4);
+ assert.equal(a.missions.week.claimed,false);assert.equal(a.badges.length,31);assert.equal(new Set(a.badges.map(b=>b.rarity)).size,4);
  // Record remains after a new week, without inventing XP or penalizing inactivity.
  assert.equal(C.advanceAchievements(s,mon).next.week.count,1);
 });

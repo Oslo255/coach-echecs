@@ -126,7 +126,7 @@ globalThis.attachChessMentor(function(api){
   quick.textContent='Exercice ciblé';
  }
  $('ciSessionFocus').addEventListener('change',()=>onSession(api.session()));
- const journal=node('details','mc-journal');
+ const journal=node('details','mc-journal card');
  const prompt=node('summary','','Demander conseil');
  const journalAnswer=node('div','mc-answer');
  journalAnswer.setAttribute('aria-live','polite');
@@ -137,7 +137,7 @@ globalThis.attachChessMentor(function(api){
   button('Mes progrès',()=>coachAdvice('Mes progrès')),
   button('Une position',openAnalysis));
  journal.append(prompt,prompts,progressForm.form,journalAnswer,journalActions);
- $('ciRecommendation').after(journal);
+ $('ciSessionCard').before(journal);
  function coachAdvice(q){
   const words=normal(q),stats=api.stats();
   const next=api.session()?.items.find(x=>x.result===null);
@@ -562,7 +562,8 @@ globalThis.attachChessMentor(function(api){
  const card=node('section','card mc-panel hide');card.id='coachAiCard';
  const header=node('div','mc-head'),title=node('h3','panel-title','Coach IA'),badge=node('span','mc-tag');
  title.id='coachAiTitle';card.setAttribute('aria-labelledby',title.id);
- header.append(title,badge);
+ const reviewAction=button('Revue complète',()=>api.reviewGame());
+ header.append(title,badge,reviewAction);
  const menu=node('div','mc-menu'),message=node('p','mc-status small mut'),reply=node('div','mc-answer');
  const footer=node('div','mc-actions'),past=node('details','mc-past'),pastTitle=node('summary','','Questions précédentes');
  past.append(pastTitle);past.hidden=true;
@@ -575,7 +576,8 @@ globalThis.attachChessMentor(function(api){
  const threats=button('Menaces',()=>ask('Quelles sont les menaces ?','threat'));
  const plan=button('Plan de jeu',()=>ask('Quel plan suivre ?','plan'));
  const opening=button('Ouverture',()=>ask('Quel plan d’ouverture ?','opening'));
- menu.append(explain,best,threats,plan,opening);
+ const predict=button('Prévoir la réponse',()=>ask('Prévoir la réponse','predict'));
+ menu.append(explain,best,threats,plan,opening,predict);
  const cancel=button('Annuler le calcul',()=>pause());cancel.hidden=true;
  const brief=node('div','mc-brief');brief.hidden=true;
  card.append(header,brief,menu,dialog.form,message,cancel,reply,footer,past);
@@ -599,41 +601,71 @@ globalThis.attachChessMentor(function(api){
  function leave(){
   pause();active=null;clearConversation();card.classList.add('hide');
  }
+ let reportGame=null,reportSide=null,point=0,report=null;
  function reviewSummary(pos){
   brief.replaceChildren();brief.hidden=true;
-  if(!pos.review||pos.busy)return;
-  const rows=C.coachReviewFocus(pos.review,pos.side);
-  if(!rows.length){
-   const count=pos.review.coach.filter((v,i)=>v.k!=='unknown'&&(!pos.side||pos.review.mvs[i].color===pos.side)).length;
-   if(count){brief.hidden=false;brief.append(node('p','small','Aucune imprécision, erreur ou gaffe détectée sur '+(count===1?'le coup évalué.':'les '+count+' coups évalués.')));}
-   return;
+  const game=pos.review;
+  if(!game||pos.busy){reportGame=report=null;return;}
+  if(reportGame!==game||pos.side&&pos.side!==reportSide){
+   reportGame=game;reportSide=pos.side||null;report=null;point=0;
   }
-  const i=rows[0].i,ctx=api.context(i);
-  if(!ctx?.move||!errorGrade(ctx.x))return;
-  const note=G.describe(ctx.fen,ctx.move),facts=concrete(ctx);
-  if(!note||!facts?.best||facts.best===facts.played)return;
-  const topic=ctx.x.missesMate||ctx.x.allowsMate?'mate':facts.topic;
-  const title=node('strong','','À revoir en priorité · '+moveTitle(note));
-  const help=node('p','small',name(topic)+' · '+habit[topic]);
+  if(!report)report=C.coachTurningPoints(Chess,game,reportSide);
+  const {evaluated,major,firstChoice,missed,points}=report;
+  brief.hidden=false;
+  brief.append(node('strong','','Bilan de la partie · '+(reportSide?camp(reportSide):'Les deux camps')));
+  if(!pos.side){
+   const filters=node('div','mc-actions');
+   for(const side of [null,'w','b']){
+    const b=button(side?camp(side):'Tous',()=>{
+     reportSide=side;report=null;point=0;reviewSummary(active);
+    },side===reportSide);
+    b.setAttribute('aria-pressed',String(side===reportSide));filters.append(b);
+   }
+   brief.append(filters);
+  }
+  if(!evaluated){brief.append(node('p','small','Aucun coup évalué pour ce camp.'));return;}
+  const count=(n,label)=>n+' '+label+(n>1?'s':'');
+  brief.append(node('p','small',count(evaluated,'coup')+' · '+firstChoice+(firstChoice>1?' premiers choix':' premier choix')+' · '+major+(major>1?' erreurs majeures':' erreur majeure')+' · '+missed+(missed>1?' occasions manquées':' occasion manquée')));
+  if(!points.length){brief.append(node('p','small','Aucune erreur significative détectée sur les coups évalués.'));return;}
+  const tabs=node('div','mc-actions');
+  points.forEach(({i},n)=>{
+   const m=game.mvs[i],num=game.fens[i].split(' ')[5]+(m.color==='w'?'. ':'… ');
+   const b=button(num+C.frenchSan(m.san),()=>{point=n;reviewSummary(active);},point===n);
+   b.setAttribute('aria-pressed',String(point===n));tabs.append(b);
+  });
+  const row=points[point],i=row.i,ctx=api.context(i);
+  if(!ctx?.move)return;
+  const facts=concrete(ctx),topic=ctx.x.missesMate||ctx.x.allowsMate?'mate':facts?.topic||'calculation';
+  brief.append(node('strong','',point===0?'Moment prioritaire':'Moment '+(point+1)+' sur '+points.length),tabs);
+  const phase={op:'Ouverture',mid:'Milieu de partie',end:'Finale'}[row.phase];
+  brief.append(node('p','',row.reason+' · '+phase+' · '+name(topic)),node('p','small',habit[topic]));
+  const proof=reportSide===pos.side&&reportSide?insight(topic):'';
+  if(proof)brief.append(node('p','small mut',proof));
   const actions=node('div','mc-actions');
-  if(ctx.x.before>=ctx.x.after)actions.append(button('Rejouer sans indice',()=>api.replay(ctx,i),true));
-  actions.append(button('Comprendre',()=>{api.inspect(i);ask('Explique ce coup','mistake');}));
-  brief.append(title,help,actions);brief.hidden=false;
+  if(errorGrade(ctx.x)&&ctx.x.before>=ctx.x.after)actions.append(button('Rejouer sans indice',()=>api.replay(ctx,i),true));
+  actions.append(button('Comprendre',async()=>{
+   api.inspect(i);await ask('Explique ce coup','mistake');
+   if(active?.review===game&&active.idx===i+1)reply.scrollIntoView?.({block:'nearest'});
+  }));
+  brief.append(actions);
+  if(point===0)brief.append(button('Travailler ce thème',()=>api.train(topic)));
  }
  function onBoard(current){
   const pos=api.position(current);
   if(!pos){leave();return;}
   const changed=!active||active.position!==pos.position||active.review!==pos.review||
-    active.side!==pos.side||active.busy!==pos.busy||active.engine!==pos.engine;
+    active.total!==pos.total||active.side!==pos.side||active.busy!==pos.busy||active.engine!==pos.engine;
   active=pos;card.classList.remove('hide');
   if(!changed)return;
   pause();clearConversation();
   const turn=pos.fen.split(' ')[1];
   badge.textContent=pos.over?'Partie terminée':trait(turn);
+  reviewAction.hidden=!pos.total||!!pos.review&&!pos.busy;
+  reviewAction.textContent=pos.busy?'Arrêter la revue':'Revue complète';
   const recent=pos.history.at(-1);
   explain.hidden=!recent;
   if(recent)explain.textContent='Expliquer '+C.frenchSan(recent);
-  best.hidden=plan.hidden=threats.hidden=pos.over;
+  best.hidden=plan.hidden=threats.hidden=predict.hidden=pos.over;
   opening.hidden=pos.over||C.phaseOf(pos.fen)!=='op';
   plan.hidden=pos.over||!opening.hidden;
   for(const n of [...menu.children,dialog.field,dialog.send])n.disabled=pos.busy;
@@ -685,6 +717,7 @@ globalThis.attachChessMentor(function(api){
    row.append(caption,b);reply.append(row);
   }
   if(data.replay)footer.append(button('Rejouer la position',data.replay,true));
+  if(data.prediction)footer.append(button('Prévoir à nouveau',()=>api.predict(data.prediction),true));
   if(data.train)footer.append(button('Exercice ciblé',()=>api.train(data.train),true));
   if(data.retry)footer.append(button('Essayer avant le coup',()=>ask(result.question,'candidate',data.retry)));
   for(const choice of data.choices||[])footer.append(button(choice.label,()=>ask(choice.label,'candidate',{request:choice,before:data.choiceBase})));
@@ -733,6 +766,15 @@ globalThis.attachChessMentor(function(api){
   const sq=words.match(/\b([a-h][1-8])\b/);
   if(!forced&&sq&&/qui |vis[eé]|control|protege|defend|attaque|menac|en prise|quelle piece|case/.test(words)&&!/si je|si (?:les|il|elle)|et si|je joue|jouer|apres/.test(words))return squareAdvice(pos,sq[1]);
   if(kind==='habit'&&!request)return adviceFor(pos);
+  if(kind==='predict'||/prevoir|anticiper|deviner|teste moi|entraine moi/.test(words)&&!request){
+   if(pos.over)return {title:'Partie terminée',lead:'Reviens à un coup précédent pour t’exercer.'};
+   const result=savedLine(pos)||await calculate(pos,job,null,15);
+   const sequence=steps(pos.fen,result?.pv);
+   if(sequence.length<2)return sequence.length&&new Chess(sequence[0].after).game_over()?
+    {title:'La partie se termine ici',lead:sequence[0].lead,lines:[{title:'Dernier coup',line:sequence}]}:
+    {title:'Pas de réponse à prévoir',lead:result?'La variante ne contient qu’un coup. Essaie une autre position.':unavailable(pos)};
+   return {title:'Après '+sequence[0].san,lead:'À toi de trouver la réponse adverse sur le deuxième échiquier.',prediction:sequence};
+  }
   if(request){
    const current=pos.idx&&api.context(pos.idx-1);
    if(current&&/^(pourquoi |explique |mon coup |erreur |comment )/.test(words)&&!/pas |au lieu|a la place/.test(words)){
@@ -787,6 +829,7 @@ globalThis.attachChessMentor(function(api){
    if(api.position()?.position!==pos.position)return;
    archive();lineAt=stepAt=0;
    previous={...result,question};display(previous);
+   if(result.prediction)api.predict(result.prediction);
   }catch(e){
    if(e!==stale&&job===serial){
     previous=shown=null;reply.replaceChildren();footer.replaceChildren();

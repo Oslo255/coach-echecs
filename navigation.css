@@ -394,3 +394,51 @@ button,.btn {overflow-wrap:anywhere}
 :root.high-contrast .daily-feature,:root.high-contrast .ac-head,:root.high-contrast .profile-summary {background:var(--bg)}
 :root.high-contrast .daily-feature>* {color:var(--ink)}
 :root.high-contrast #tabs button:is([aria-current=page],[aria-current=location]) {background:var(--pri);color:var(--pri-ink)}
+
+/* Les cinq destinations restent lisibles sur un écran étroit. */
+@media(max-width:1099px){
+ nav#tabs {grid-template-columns:1fr 1.53fr 1.04fr 1.4fr .86fr;gap:1px}
+ nav#tabs button {min-width:0;min-height:55px;line-height:1.16;font-size:clamp(11px,3vw,13px)}
+ nav#tabs button span {max-width:100%;overflow:visible;white-space:normal;text-overflow:clip;hyphens:auto}
+}
+@media(max-width:369px){
+ nav#tabs {padding-inline:2px;grid-template-columns:.94fr 1.56fr 1.01fr 1.41fr .84fr}
+ nav#tabs button {font-size:11px;letter-spacing:-.02em}
+}
+@media(max-width:315px){
+ nav#tabs button span {overflow-wrap:anywhere}
+}
+#sessionSettings.hide,#anaCoachCard.hide {display:none!important}
+#anaCoachCard>summary,#sessionSettings>summary{cursor:pointer;padding-block:10px;min-height:44px}
+#ogPlan>summary {cursor:pointer;color:var(--pri);padding-block:12px}
+#ogPlan p {margin:8px 0;line-height:1.55}
+#ogTrap {white-space:normal;max-width:100%}
+:root[data-ui-mode="simple"] #ciSessionCard:has(.mc-focus:not([hidden])) #ciSessionIntro,
+:root[data-ui-mode="simple"] #v-coach:has(.mc-journal) #ciRecommendation {display:none}
+#v-coach .coach-work>.mc-journal {grid-column:1/-1;padding-block:4px;border:1px solid var(--rule)}
+#v-coach .coach-work>.mc-journal[open] {padding-block-end:16px}
+:root.board-expanded #v-coach .mc-journal {display:none!important}
+@media(max-width:600px){
+  #v-coach .ci-session .ci-actions,#v-coach .ci-intro .ci-actions {grid-template-columns:1fr 1fr}
+  #v-coach #ciSessionOptions {grid-template-columns:1fr}
+  #v-coach .ci-actions .btn {min-height:46px;white-space:normal;line-height:1.25}
+  #v-coach .ci-session,#v-coach .ci-intro {gap:8px}
+}
+
+.week-adapt{margin:.8rem 0 1rem;padding:.85rem 1rem;border-left:3px solid var(--gold,#dcbe80);background:rgba(207,179,120,.075);border-radius:0 12px 12px 0}
+.week-adapt p{margin:.35rem 0 0;font-size:.93rem;line-height:1.55}
+.week-profile{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
+.week-profile :is(select,input){display:block;width:100%;margin-top:5px}
+
+button.duel-quick,.duel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+button.duel-quick{width:100%;margin-top:12px;border:1px solid rgba(201,169,100,.32);background:rgba(207,179,120,.075);padding:14px 16px;color:inherit;font:inherit;border-radius:14px;cursor:pointer}
+.duel-quick span:first-child,.duel-head h3{margin:0;font-weight:650}
+.duel-card{padding:clamp(14px,3vw,22px);margin-bottom:20px;border:1px solid rgba(201,169,100,.38);border-radius:16px;background:rgba(207,179,120,.065)}
+.duel-card p,.duel-about{line-height:1.55;margin:.6rem 0}
+.duel-card #duelNotice:empty{display:none}
+.duel-buttons{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.duel-buttons .btn{flex:1 1 152px;min-height:44px;white-space:normal;line-height:1.3}
+.duel-about{font-size:.92rem;margin-bottom:0}
+.duel-about summary{cursor:pointer;padding:5px 0}
+.duel-about a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#duelFeedback{line-height:1.5;min-height:3em}

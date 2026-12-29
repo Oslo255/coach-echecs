@@ -824,6 +824,7 @@ function showPane(route) {
   document.querySelectorAll('[data-pane]').forEach(el => { el.hidden = el.dataset.pane !== route; });
   document.querySelectorAll('.subnav [data-route]').forEach(b =>
     b.setAttribute('aria-current', b.dataset.route === route ? 'page' : 'false'));
+  if(route==='coach'&&$('ciSessionFocus').value!=='auto'&&$('sessionSettings'))$('sessionSettings').open=true;
   if (route === 'home/week') $('weekPanel').open = true;
   if (route === 'home/dashboard') $('homeDetails').open = true;
   if (route === 'coach/report') $('ciDiagnosticDetails').open = true;
@@ -853,6 +854,7 @@ function go(route, restore=false) {
     if (!sameView || dashboardDay !== todayKey()) renderHome();
     else if (route === 'progress') renderPersonalStats();
   }
+  if (route === 'progress/goals') renderChallenge();
   if (route === 'progress/path') renderJourney();
   if (v === 'open'&&!sameView) ogStart();
   if (v === 'puz') pzInit();
@@ -902,15 +904,15 @@ function searchEntries() {
     entries.push({label,icon,detail,run,quick,key:findText(label),index:findText([label,detail,terms].join(' '))});
   }
   const keywords = {academy:'apprendre leçons académie examens',open:'répertoire apprendre variante noirs blancs',end:'fin de partie classiques',puz:'puzzles problèmes combinaisons exercices',ana:'revoir parties stockfish coups erreur gaffe meilleur coup annalyse'};
-  for (const [id,label] of activities) add(label,id,'Pratique',keywords[id],()=>navigate(id),true);
-  add(ana.vs?'Reprendre la partie':'Jouer contre Stockfish','play','Pratique','ordinateur moteur entraînement',playOrResume,true);
+  for (const [id,label] of activities) add(label,id,'Entraînement',keywords[id],()=>navigate(id),true);
+  add(ana.vs?'Reprendre la partie':'Jouer contre Stockfish','play','Entraînement','ordinateur moteur entraînement',playOrResume,true);
   for (const [route,label,keywords] of [
     ['home','Accueil','aujourd hui programme'],['home/week','Semaine','planning objectifs calendrier'],
-    ['home/dashboard','Synthèse','tableau de bord statistiques'],['train','Pratique','tous les exercices activités'],
+    ['home/dashboard','Synthèse','tableau de bord statistiques'],['train','Entraînement','pratique tous les exercices activités'],
     ['coach','Mon coach','séance corriger mes erreurs'],['coach/strategy','Stratégie','attaque défense plans'],
     ['coach/report','Bilan du coach','diagnostic'],['progress','Ma progression','activité statistiques elo'],
     ['progress/path','Mon parcours','compétences niveaux'],['progress/games','Mes parties','historique statistiques'],
-    ['progress/goals','Défis','xp missions'],['progress/awards','Trophées','récompenses badges'],
+    ['progress/goals','Défis','xp missions défi du jour amis'],['progress/awards','Trophées','récompenses badges'],
     ['account','Mon profil','compte amis google connexion déconnexion paramètres']
   ]) add(label,route,'Navigation',keywords,()=>navigate(route));
   for (const [title,group,words] of [
@@ -999,7 +1001,7 @@ document.querySelectorAll('.section-nav').forEach(nav=>{
   const current=nav.closest('.view').id.slice(2);
   const links=activities.map(([id,label])=>
     `<button type="button" data-v="${id}" aria-controls="v-${id}" aria-current="${current===id?'page':'false'}">${sectionIcon(id)}${label}</button>`).join('');
-  nav.innerHTML=`<button type="button" data-back-practice aria-controls="v-train">${sectionIcon('back')}Pratique</button>
+  nav.innerHTML=`<button type="button" data-back-practice aria-controls="v-train">${sectionIcon('back')}Entraînement</button>
     <div class="activity-links">${links}</div>
     <button type="button" data-toggle-sound></button>
     <button type="button" aria-haspopup="dialog" aria-controls="mGen" data-settings-board>${sectionIcon('board')}Échiquier</button>`;
@@ -1058,6 +1060,7 @@ document.querySelectorAll('.subnav, .section-nav, #weekDays, #tabs').forEach(nav
 });
 $('homeProgress').onclick=()=>navigate('progress');
 $('homeTrain').onclick=()=>navigate('train');
+$('homeDuel').onclick=()=>navigate('progress/goals');
 $('v-train').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)navigate(b.dataset.v);});
 function playOrResume() {
   navigate('ana');
@@ -1155,7 +1158,106 @@ function renderAchievementCollection(){
 }
 $('badgeFilter').onchange=()=>{badgeLimit=8;renderAchievementCollection();};
 $('badgeMore').onclick=()=>{badgeLimit+=12;renderAchievementCollection();};
+function duelLabel(date){
+ return new Date(date+'T12:00:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'Europe/Paris'});
+}
+function duelMessage(d){
+ const status=S.duels[d.date];
+ const result=status==='clean'?'Résolu sans aide. ':status==='guided'?'Résolu avec aide. ':'';
+ // Pas d’adresse, de pseudo, de code d’invitation, ni de paramètres de connexion dans le texte.
+ return 'Chess Coach · Défi du '+duelLabel(d.date)+' · '+result+'À toi de jouer avant minuit (Paris) ! '+new URL('./#progress/goals',location.href).href;
+}
+function renderChallenge(){
+ const d=C.dailyChallenge(PUZ);if(!d)return;
+ const status=S.duels[d.date],done=status==='clean'||status==='guided';
+ const solo=Object.values(S.duels).filter(x=>x==='clean').length;
+ const goal=solo<3?3:7;
+ $('duelDate').textContent=duelLabel(d.date);
+ $('duelQuick').textContent=done?'Résolu ✓':status==='assisted'?'Réessayer →':'Jouer →';
+ $('duelGoal').textContent=done?(status==='clean'?'Bravo, tu as trouvé la suite sans aide !':'Défi résolu avec aide. Rejoue-le pour retenir l’idée.'):
+  'Même position pour tous. Trouve '+Math.ceil(d.moves.length/2)+' coups avec les '+(d.fen.split(' ')[1]==='w'?'Blancs':'Noirs')+'.';
+ $('duelProgress').textContent=solo>=7?'Badge « Sept sans faute » obtenu.':solo+' / '+goal+' défis sans aide pour le badge « '+(goal===3?'Œil tactique':'Sept sans faute')+' ».';
+ $('duelPlay').textContent=done?'Rejouer':status==='assisted'?'Réessayer':'Jouer le défi';
+ $('duelCopy').textContent=done?'Copier mon résultat':'Copier l’invitation';
+ $('duelNotice').textContent='';
+}
+$('duelCopy').onclick=async()=>{
+ const message=duelMessage(C.dailyChallenge(PUZ)),notice=$('duelNotice');
+ try{await navigator.clipboard.writeText(message);notice.textContent='Texte copié. Tu peux le coller dans le message de ton choix.';}
+ catch{notice.textContent=message;}
+};
+function openChallenge(){
+ const d=C.dailyChallenge(PUZ);
+ if(!d||!C.legalLine(Chess,d.fen,d.moves,true))return toast('Défi indisponible pour le moment.');
+ const c=new Chess(d.fen),side=c.turn(),size=Math.ceil(d.moves.length/2);
+ const replay=['clean','guided'].includes(S.duels[d.date]);
+ let ply=0,ended=false,locked=false,storageOK=true;
+ showGen('Défi du '+duelLabel(d.date),
+  '<div class="why-view"><p id="duelStep"></p><div class="why-position"><div id="duelBoard"></div></div>'+
+  '<p id="duelFeedback" class="small" role="status"></p><div class="ci-actions">'+
+  '<button class="btn sm sec" id="duelHint">Un indice</button><button class="btn sm sec" id="duelExplain">Voir la solution</button>'+
+  '<button class="btn sm hide" id="duelDone">Terminer</button></div></div>');
+ const node=$('duelBoard'),copy=$('duelFeedback'),step=$('duelStep');
+ const active=()=>node.isConnected&&!$('mGen').classList.contains('hide');
+ const board=new Board(node,{canMove:()=>active()&&!locked&&!ended&&c.turn()===side,color:()=>side,onMove:play});
+ allBoards.delete(board);board.flip(side);board.setChess(new Chess(d.fen));
+ const total=()=>{step.textContent=(side==='w'?'Blancs':'Noirs')+' · Coup '+(1+ply/2)+' sur '+size;};
+ total();
+ copy.textContent=replay?'Rejeu libre. Ton premier résultat est conservé.':S.duels[d.date]==='assisted'?'Tu peux terminer le défi avec aide.':'Trouve la suite de référence. Un indice ou un nouvel essai compte comme une aide.';
+ function record(event){
+  if(replay||!storageOK)return null;
+  const before=S.duels,activity=S.dailyActivity,result=C.recordChallenge(S,d.date,event);
+  if(!result)return null;
+  if(!(event==='solve'?saveAchievements():save())){
+   S.duels=before;S.dailyActivity=activity;storageOK=false;return null;
+  }
+  return result;
+ }
+ function finish(m){
+  ended=true;
+  const result=record('solve');
+  const lead=G.describe(beforeMove,m,'exercise')?.lead;
+  step.textContent='Défi résolu · '+d.source;
+  copy.textContent=(replay?'Rejeu terminé.':result==='clean'?'Bravo, sans aide !':result==='guided'?'Bien joué, avec aide !':storageOK?'La journée a changé. Résultat hors classement.':'Résultat non enregistré sur cet appareil.')+' '+(lead||'');
+  $('duelHint').classList.add('hide');$('duelExplain').textContent='Comprendre la suite';$('duelDone').classList.remove('hide');
+  renderRewards();renderWeeklyCoach();
+ }
+ let beforeMove=d.fen;
+ async function play(mv){
+  if(locked||ended||!active()||c.turn()!==side)return;
+  beforeMove=c.fen();
+  const m=c.move(mv);if(!m)return;
+  if(m.from+m.to+(m.promotion||'')!==d.moves[ply]&&!c.in_checkmate()){
+   c.undo();record('assist');
+   board.setChess(new Chess(beforeMove));
+   copy.textContent=C.frenchSan(m.san)+' est légal. La suite du défi commence ici par un autre coup. Essaie encore.';
+   return;
+  }
+  locked=true;ply++;
+  board.setChess(new Chess(c.fen()),m,c.in_checkmate()?'mate':'solution');
+  if(c.in_checkmate()||ply>=d.moves.length)return finish(m);
+  copy.textContent='Bien vu ! Observe la réponse.';
+  await sleep(500);
+  if(!active()||ended)return;
+  const reply=c.move(uciObj(d.moves[ply++]));if(!reply)return;
+  board.setChess(new Chess(c.fen()),reply);locked=false;total();
+  copy.textContent='Après '+C.frenchSan(reply.san)+', que joues-tu ?';
+ }
+ $('duelHint').onclick=()=>{
+  if(ended||locked)return;
+  record('assist');board.sel=d.moves[ply].slice(0,2);board.render();
+  copy.textContent='Regarde les coups de la pièce en '+board.sel+'.';
+ };
+ $('duelExplain').onclick=()=>{
+  if(!ended)record('assist');
+  ended=true;
+  const line=G.series(d.fen,d.moves,'exercise');
+  if(line.length)openMoveGuide(line,0,side);
+ };
+ $('duelDone').onclick=closeGen;
+}
 function renderRewards(){
+ renderChallenge();
  const R=C.rewardSummary(S),quests=R[rewardPeriod],A=C.achievementSummary(S),m=A.missions[rewardPeriod];
  $('rewardLevel').textContent='Niveau '+R.level;
  $('rewardXP').textContent=R.total+' XP au total';
@@ -1171,6 +1273,7 @@ function renderRewards(){
  $('rewardMission').innerHTML=`<div class="collection-head"><b>${rewardPeriod==='day'?'Mission du jour':'Mission de la semaine'}</b><strong>${Math.min(m.n,m.target)} / ${m.target}</strong></div><p>${m.claimed?'✓ Distinction obtenue pour cette période.':m.n>=m.target?'Mission remplie · distinction à enregistrer lors de la prochaine sauvegarde.':'Complète '+m.target+' des 4 objectifs ci-dessus.'}</p><div class="bar" role="progressbar" aria-label="Progression de la mission" aria-valuenow="${Math.min(m.n,m.target)}" aria-valuemin="0" aria-valuemax="${m.target}"><i style="width:${Math.min(100,m.n/m.target*100)}%"></i></div><p class="small mut">${m.stamps} distinction${m.stamps===1?'':'s'} ${rewardPeriod==='day'?'quotidienne(s)':'hebdomadaire(s)'} obtenue(s) au total.</p>`;
  renderAchievementCollection();
 }
+$('duelPlay').onclick=openChallenge;
 $('rewardDay').onclick=()=>{rewardPeriod='day';renderRewards();};
 $('rewardWeek').onclick=()=>{rewardPeriod='week';renderRewards();};
 $('rewardQuests').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v);});
@@ -1582,6 +1685,7 @@ function ogStart(side=ogSide,replay=null,recall=false){
  return ogTurn(og);
 }
 function ogStatus(s,title,reason,last=''){
+ if((s.busy||s.editing||s.failed)&&$('ogPlan'))$('ogPlan').classList.add('hide');
  if(s.busy||s.editing||s.done){$('ogReply').textContent='';whyPanel('og');}
  if(s.busy||s.editing||s.done)$('ogCoordinates').textContent='';
  $('ogLast').textContent=last||('Tu joues avec les '+ogOwn(s));
@@ -3327,7 +3431,76 @@ function openMoveGuide(list,index,orientation){
  draw();
  $('genT').parentElement?.scrollTo?.(0,0);
 }
+// Prévoir le contre-jeu sur une copie de la position, sans toucher à la partie.
+function predictionBoard(steps){
+ const [first,answer]=steps;
+ if(!answer||first.after!==answer.fen||!C.safeFen(Chess,answer.fen))return;
+ const initial=new Chess(answer.fen),side=initial.turn(),ref=new Chess(answer.fen).move(answer.m);
+ if(!ref||initial.game_over())return;
+ const label=side==='w'?'les Blancs':'les Noirs';
+ showGen('Prévois la réponse',
+  '<div class="why-view"><p id="anticipateGoal"></p><div class="why-position"><div id="anticipateBoard"></div></div>'+
+  '<p id="anticipateCopy" class="small" role="status"></p><div class="ci-actions">'+
+  '<button class="btn sm sec" id="anticipateHint">Un indice</button><button class="btn sm" id="anticipateShow">Voir la réponse</button>'+
+  '<button class="btn sm sec hide" id="anticipateRetry">Recommencer</button><button class="btn sm sec hide" id="anticipateLine">Revoir la suite</button></div></div>');
+ const node=$('anticipateBoard'),copy=$('anticipateCopy');
+ const goal='Après '+first.san+', joue avec '+label+'. Quelle réponse prévoir ?';
+ $('anticipateGoal').textContent=goal;
+ let ended=false;
+ const board=new Board(node,{canMove:()=>!ended&&node.isConnected&&!$('mGen').classList.contains('hide'),color:()=>side,onMove:mv=>{
+  const c=new Chess(answer.fen),m=c.move(mv);if(!m)return;
+  if(m.san===ref.san||c.in_checkmate())return reveal(m);
+  const note=G.describe(answer.fen,m,'practice');
+  copy.textContent=C.frenchSan(m.san)+' est légal. '+(note?.lead||'')+' La variante du moteur prévoit une autre réponse. Essaie encore.';
+  board.setChess(new Chess(answer.fen),first.m);ciSay(copy.textContent);
+ }});
+ allBoards.delete(board);board.flip(side);
+ function toggle(done){
+  ended=done;
+  for(const id of ['anticipateShow','anticipateHint'])$(id).classList.toggle('hide',done);
+  for(const id of ['anticipateRetry','anticipateLine'])$(id).classList.toggle('hide',!done);
+ }
+ function start(){
+  toggle(false);board.setChess(new Chess(answer.fen),first.m);
+  copy.textContent=initial.in_check()?'Il faut d’abord répondre à l’échec.':'Imagine les échecs, les prises et les menaces possibles. Cet essai ne modifie pas ta partie.';
+ }
+ function reveal(played){
+  const c=new Chess(answer.fen),m=c.move(played||ref);if(!m)return;
+  toggle(true);board.setChess(c,m,c.in_checkmate()?'mate':'solution');
+  const same=m.san===ref.san,note=same?answer:G.describe(answer.fen,m);
+  const message=(played?(same?'Bien vu ! ':'Tu as trouvé un autre mat ! '):'Réponse du moteur · ')+C.frenchSan(m.san)+'. ';
+  copy.textContent=message+(note?.lead||'')+(same&&steps[2]&&ciLevel()!=='beginner'?' La suite possible est '+steps[2].san+'. '+steps[2].lead:'');
+  ciSay(copy.textContent);
+ }
+ $('anticipateHint').onclick=()=>{board.sel=ref.from;board.render();copy.textContent='Examine les possibilités depuis '+ref.from+'.';};
+ $('anticipateShow').onclick=()=>reveal(null);
+ $('anticipateRetry').onclick=start;
+ $('anticipateLine').onclick=()=>openMoveGuide(steps,1,anaBoard.orient);
+ start();
+}
+function guidedAdvice(s,show){
+ const box=$('ogPlan');if(!box)return;
+ box.classList.add('hide');
+ if(s.busy||s.editing||s.extra||s.failed||!show&&!s.done)return;
+ const route=s.routes?.find(r=>s.plan.moves.every((san,i)=>r.moves[i]===san));
+ const guide=route&&OPENING_GUIDES[route.key];
+ if(!guide)return;
+ const plan=guide.plans?.[route.i]||guide.goal;
+ const trap=OPENING_TRAPS[route.key];
+ // Un piège du répertoire peut s'écarter de la ligne à apprendre.
+ const relevant=trap&&trap.moves.split(' ').slice(0,2).every((m,i)=>s.plan.moves[i]===m);
+ const examples=relevant?G.series(START,trap.moves.split(' '),'opening'):[];
+ $('ogPlanIdea').textContent=plan;
+ $('ogPlanRisk').textContent=guide.risk;
+ const button=$('ogTrap');button.classList.toggle('hide',!examples.length);
+ if(examples.length){
+  button.textContent='Piège à reconnaître · '+trap.name;
+  button.onclick=()=>openMoveGuide(examples,Math.max(0,examples.length-3),s.side);
+ }
+ box.classList.remove('hide');
+}
 function openingIdeas(s,show=false){
+ guidedAdvice(s,show);
  if(!show&&!s.done){$('ogReply').textContent='';whyPanel('og');return null;}
  const steps=G.series(START,s.prefix,'opening');
  const next=show&&G.describe(s.c.fen(),s.expected,'opening');
@@ -3793,14 +3966,15 @@ $('engChip').onclick=async()=>{if(eng.ok){toast(eng.name+' tourne dans ton navig
 
 /* ---------- Réglages, sauvegarde, restauration ---------- */
 // Le transfert local reste disponible même sans le service de sauvegarde.
-function updateBackupPanel({info,active,busy},message){
+function updateBackupPanel({info,active,busy,dirty,needsProfile},message){
  const note=$('cloudMessage'),summary=$('deviceStatus');
- if(summary)summary.textContent=active?'Sauvegarde automatique active dans cet onglet':'Exporter ou restaurer ma progression';
- if(!note||$('mGen').classList.contains('hide')){if(message&&!busy)toast(message);return;}
+ if(summary)summary.textContent=active?(dirty||busy?'Sauvegarde en attente…':'Copie privée à jour dans cet onglet'):info?.modified_at?'Dernière copie du '+new Date(info.modified_at).toLocaleString('fr-FR'):'Copie privée ou transfert par fichier';
+ if(!note||$('mGen').classList.contains('hide')){if(message&&!busy&&!dirty)toast(message);return;}
  const date=info?.modified_at?new Date(info.modified_at).toLocaleString('fr-FR'):'aucune copie';
  note.textContent=message||(info?info.nickname+' · '+date+(active?' · Enregistrement automatique activé':''):'');
  for(const id of ['cloudCheck','cloudStart','cloudRead','cloudDelete','cloudStop'])$(id).disabled=busy;
  $('cloudCheck').classList.toggle('hide',!!info);
+ $('cloudProfile').classList.toggle('hide',!needsProfile);
  $('cloudStart').classList.toggle('hide',!info||active);
  $('cloudStop').classList.toggle('hide',!active);
  for(const id of ['cloudRead','cloudDelete'])$(id).classList.toggle('hide',!info?.revision||active);
@@ -3814,9 +3988,10 @@ function openTransfer(){
   <p id="deviceMessage" class="small mut" role="status"></p>
   <div id="privateBackup" class="hide">
    <h3>Sauvegarde privée</h3>
-   <p class="small mut">Une seule copie par compte Google. L’activation envoie ton profil actif, tes parties, ta progression et tes réglages à Supabase. Seul ton compte y a accès. Les modifications sont ensuite enregistrées jusqu’au rechargement ou à la fermeture de la page. Pour les retrouver ailleurs, choisis « Récupérer ».</p>
+   <p class="small mut">Une seule copie par compte Chess Coach. L’activation envoie ton profil actif, tes parties, ta progression et tes réglages à Supabase. Seul ton compte y a accès. Les modifications sont ensuite enregistrées jusqu’au rechargement ou à la fermeture de la page. Pour les retrouver ailleurs, choisis « Récupérer ».</p>
    <p id="cloudMessage" class="small" role="status"></p>
    <div class="game-actions">
+    <a class="btn sm sec hide" id="cloudProfile" href="amis.html">Choisir mon pseudo</a>
     <button class="btn sm" id="cloudCheck">Vérifier mon compte</button>
     <button class="btn sm hide" id="cloudStart">Activer pour cette session</button>
     <button class="btn sm sec hide" id="cloudRead">Récupérer</button>
@@ -3829,6 +4004,7 @@ function openTransfer(){
  $('deviceFile').onchange=()=>readBackupFile($('deviceFile'),$('deviceMessage'));
  if(!privateBackup)return;
  $('privateBackup').classList.remove('hide');
+ const box=$('privateBackup');box.parentNode.prepend(box);
  updateBackupPanel(privateBackup.state());
  $('cloudCheck').onclick=()=>privateBackup.request('info');
  $('cloudStart').onclick=()=>{
@@ -4426,9 +4602,12 @@ function launchCoachOpening(){
  if(view==='open')return ogStart();
  navigate('open');
 }
-const DAILY_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse de partie',academy:'Cours interactif',coach:'Coach et stratégie'};
+const DAILY_NAMES={ln:'Ouvertures',pz:'Tactique',eg:'Finales',an:'Analyse de partie',academy:'Cours interactif',coach:'Révision avec le coach',strategy:'Stratégie'};
 function dailyLaunch(kind){
- if(kind==='academy'){
+ if(kind==='strategy'){
+  navigate('coach/strategy');
+  if(!strategy||strategy.phase==='done')strategyStart();
+ } else if(kind==='academy'){
   const resume=ac&&!ac.finished;
   if(!resume)ac=null;
   navigate('academy');
@@ -4436,6 +4615,7 @@ function dailyLaunch(kind){
  } else if(kind==='coach'){
   navigate('coach');
   if(ciSessionCurrent()?.items.some(i=>i.result===null))ciSessionResume();
+  else if(!ci||ci.done||ci.mode!=='practice')ciRunTraining();
  } else coachLaunch(kind);
 }
 function dailySuggestion(task){
@@ -4446,6 +4626,8 @@ function dailySuggestion(task){
  const visit=()=>dailyLaunch(task.kind);
  const part=task.done?'Continuer':'Commencer';
  switch(task.kind){
+  case 'strategy':
+   return ['Stratégie','Choisis un plan et joue les coups qui le réalisent.',part,visit];
   case 'session':
    return ['Séance du coach',C.COACH_LABELS[task.topic], 'Reprendre',()=>dailyLaunch('coach')];
   case 'lesson':
@@ -4529,7 +4711,7 @@ $('dailyTasks').addEventListener('click',e=>{const b=e.target.closest('button[da
 // Le jour consulté sert à lire le programme. Une activité lancée compte toujours
 // pour le jour où elle est effectivement réalisée.
 let weekPrograms=[],weekSelection='';
-const taskDestinations={pz:'puz',ln:'open',eg:'end',an:'ana',academy:'academy',coach:'coach'};
+const taskDestinations={pz:'puz',ln:'open',eg:'end',an:'ana',academy:'academy',coach:'coach',strategy:'coach/strategy'};
 function showWeekDay(key) {
  const day=weekPrograms.find(d=>d.key===key);
  if(!day)return;
@@ -4586,6 +4768,12 @@ function renderWeeklyCoach(){
  renderDailyProgram(todayPlan,now);
  $('weekSubtitle').textContent=fmt(R.start)+' – '+fmt(P.week[6].date)+' · '+P.weeklyMinutes+' min proposées';
  $('weekBasis').textContent=(P.elo===null?'Elo de partie indisponible : programme équilibré.':'Elo de partie : '+P.elo+' · niveau pédagogique '+P.level+'.')+(P.phase?' Priorité '+(P.manual?'choisie':'suggérée')+' : '+COACH_PHASE[P.phase]+'.':'')+' Les durées sont indicatives.';
+ const milestone=C.coachMilestone(profile,elo,S);
+ $('weekAdaptTitle').textContent=P.daily+' min par séance · '+(milestone.reached?'Objectif de '+P.target+' Elo atteint':milestone.next?'Prochain palier à '+milestone.next+' Elo':'Objectif Elo à définir');
+ const observation=P.last.n<5?'Le rythme s’adapte à partir de 5 positions travaillées avec le coach la semaine précédente.':
+  'La semaine dernière, tu as résolu '+P.last.clean+' position'+(P.last.clean>1?'s':'')+' sur '+P.last.n+' sans aide au premier essai. '+
+  ({review:'On renforce les révisions.',steady:'On garde le même rythme.',deeper:'Prends plus de temps pour calculer chaque variante.'})[P.pace];
+ $('weekAdaptNote').textContent=observation+(P.near?' Il te reste '+P.gap+' point'+(P.gap>1?'s':'')+' avant ton objectif.':'');
  renderWeekDays(P.week,program,todayPlan);
  const rows=[['Jours planifiés avec activité',R.plannedActive,R.targetDays],...Object.keys(COACH_NAMES).map(k=>[COACH_NAMES[k],R.current.totals[k],goals[k]])];
  $('weekGoals').innerHTML=rows.map(([name,value,target])=>`<div class="week-goal"><div class="row"><b>${name}</b><span>${target?value+' / '+target:value+' · sans objectif'}</span></div>${target?'<div class="bar" role="progressbar" aria-label="'+esc(name)+'" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+Math.min(value,target)+'"><i style="width:'+Math.min(100,value/target*100)+'%"></i></div>':''}</div>`).join('');
@@ -4620,15 +4808,23 @@ $('weekPanel').addEventListener('click',e=>{
 });
 function openCoachGoals(){
  const g=C.coachGoals(S.coachGoals);
- showGen('Mes objectifs hebdomadaires',`<p class="small mut">Choisis les jours d’entraînement et les objectifs que tu souhaites atteindre. Le temps par jour et la cible Elo restent modifiables depuis ton profil.</p><fieldset class="field week-field"><legend>Jours planifiés</legend><div class="week-checks">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" id="weekDay${d}" ${g.days.includes(d)?'checked':''}> ${COACH_DAY[d]}</label>`).join('')}</div></fieldset><div class="field"><label for="weekFocus">Priorité</label><select id="weekFocus">${[['auto','Automatique'],['op','Ouvertures'],['mid','Milieu de partie'],['end','Finales']].map(([v,n])=>`<option value="${v}" ${g.focus===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="week-goal-inputs">${Object.keys(COACH_NAMES).map(k=>`<div class="field"><label for="weekGoal${k}">${COACH_NAMES[k]} / semaine</label><input id="weekGoal${k}" type="number" min="0" max="200" step="1" value="${g[k]}" inputmode="numeric"></div>`).join('')}</div><p class="tiny mut">0 = pas d’objectif pour cette activité. La rotation des activités s’adapte au nombre de jours choisis. Les modifications s’appliquent à la semaine en cours.</p><div class="row"><button id="weekSave" class="btn">Enregistrer</button><button id="weekReset" class="btn sec">Valeurs par défaut</button></div><p id="weekMsg" role="status" class="small"></p>`);
+ showGen('Mes objectifs hebdomadaires',`<div class="week-profile">
+ <label class="field">Temps par séance<select id="weekTime">${[15,30,45,60,90,120].map(t=>'<option value="'+t+'" '+(t===(profile?.time||30)?'selected':'')+'>'+t+' min</option>').join('')}</select></label>
+ <label class="field">Objectif Elo (facultatif)<input id="weekTarget" type="number" inputmode="numeric" min="400" max="3000" placeholder="Ex. 1600" value="${esc(profile?.target??'')}"></label></div>
+ <p class="small mut">Ces réglages mettent aussi à jour ton profil.</p><fieldset class="field week-field"><legend>Jours planifiés</legend><div class="week-checks">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" id="weekDay${d}" ${g.days.includes(d)?'checked':''}> ${COACH_DAY[d]}</label>`).join('')}</div></fieldset><div class="field"><label for="weekFocus">Priorité</label><select id="weekFocus">${[['auto','Automatique'],['op','Ouvertures'],['mid','Milieu de partie'],['end','Finales']].map(([v,n])=>`<option value="${v}" ${g.focus===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="week-goal-inputs">${Object.keys(COACH_NAMES).map(k=>`<div class="field"><label for="weekGoal${k}">${COACH_NAMES[k]} / semaine</label><input id="weekGoal${k}" type="number" min="0" max="200" step="1" value="${g[k]}" inputmode="numeric"></div>`).join('')}</div><p class="tiny mut">0 = pas d’objectif pour cette activité. La rotation des activités s’adapte au nombre de jours choisis. Les modifications s’appliquent à la semaine en cours.</p><div class="row"><button id="weekSave" class="btn">Enregistrer</button><button id="weekReset" class="btn sec">Valeurs par défaut</button></div><p id="weekMsg" role="status" class="small"></p>`);
  const fill=x=>{for(let d=0;d<7;d++)$('weekDay'+d).checked=x.days.includes(d);$('weekFocus').value=x.focus;for(const k of Object.keys(COACH_NAMES))$('weekGoal'+k).value=x[k];};
- $('weekReset').onclick=()=>fill(C.coachGoalDefaults());
+ $('weekTime').value=String(profile?.time||30);$('weekTarget').value=String(profile?.target??'');
+ $('weekReset').onclick=()=>{fill(C.coachGoalDefaults());$('weekTime').value='30';$('weekTarget').value='';};
  $('weekSave').onclick=()=>{
   const days=[0,1,2,3,4,5,6].filter(d=>$('weekDay'+d).checked),next={days,focus:$('weekFocus').value};
   for(const k of Object.keys(COACH_NAMES)){const input=$('weekGoal'+k).value;next[k]=String(input).trim()===''?NaN:Number(input);}
   if(!C.validCoachGoals(next)){$('weekMsg').textContent='Choisis au moins un jour et des objectifs entiers entre 0 et 200.';return;}
-  const old=S.coachGoals;S.coachGoals=C.coachGoals(next);
-  if(!save()){S.coachGoals=old;$('weekMsg').textContent='Enregistrement impossible. Réessaie.';return;}
+  const time=Number($('weekTime').value),v=$('weekTarget').value.trim(),target=v===''?null:Number(v);
+  if(![15,30,45,60,90,120].includes(time)||$('weekTarget').validity?.badInput||target!==null&&(!Number.isInteger(target)||target<400||target>3000)){$('weekMsg').textContent='Vérifie la durée et saisis un objectif entier entre 400 et 3 000 Elo, ou laisse le champ vide.';return;}
+  const updated={...(profile||{user:'',goal:'elo'}),time,target};
+  const bundle={...currentBundle(),profile:updated,state:{...S,coachGoals:C.coachGoals(next)}};
+  if(!store.replace(bundle)){$('weekMsg').textContent='Enregistrement impossible. Réessaie.';return;}
+  profile=updated;S.coachGoals=bundle.state.coachGoals;privateBackup?.changed();
   closeGen();renderHome();toast('Objectifs enregistrés');
  };
 }
@@ -4739,7 +4935,7 @@ function ciFocusTheme(topic){
  if(!Object.hasOwn(C.COACH_LABELS,topic))return;
  if(currentRoute!=='coach')go('coach');
  if(ciSessionCurrent()){toast('Termine ou clôture ta séance actuelle avant de choisir un autre thème.');$('ciSessionCard').scrollIntoView?.({block:'start'});return;}
- $('ciSessionFocus').value=topic;mentor?.onSession(null);$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
+ $('ciSessionFocus').value=topic;$('sessionSettings').open=true;mentor?.onSession(null);$('ciSessionCard').scrollIntoView?.({block:'start'});$('ciSessionStart').focus?.();
 }
 function ciProfile(){
  const stat=C.coachPracticeProfile(S);$('ciStats').innerHTML=stat.map(x=>'<div class="ci-row"><div class="row"><b>'+esc(x.label)+'</b><span>'+ (x.rate===null?'—':x.rate+' %')+'</span></div><div class="small mut">'+(x.n?x.clean+' / '+x.n+' positions réussies sans aide lors de la dernière séance · '+x.mastered+' consolidées · '+x.due+' à revoir'+(x.next?' · Prochaine révision : '+esc(new Date(x.next).toLocaleDateString('fr-FR')):''):'Pas encore de position évaluée')+'</div>'+(x.rate===null?'':'<div class="bar" role="progressbar" aria-label="'+esc(x.label)+'" aria-valuenow="'+x.rate+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+x.rate+'%"></i></div>')+'</div>').join('');
@@ -4786,6 +4982,7 @@ function ciPickTraining(){
 function ciSessionCurrent(){return C.validCoachSession(S.coachSession)?S.coachSession:null;}
 function ciSessionRender(){
  const ses=ciSessionCurrent(),r=C.coachSessionSummary(ses),pending=ses?.items.find(x=>x.result===null);
+ $('sessionSettings').classList.toggle('hide',!!ses);
  $('ciSessionOptions').classList.toggle('hide',!!ses);$('ciSessionProgress').classList.toggle('hide',!ses);
  $('ciSessionStart').classList.toggle('hide',!!ses);$('ciSessionResume').classList.toggle('hide',!pending);$('ciSessionSkip').classList.toggle('hide',!pending);$('ciSessionReset').classList.toggle('hide',!ses);
  $('ciSessionResume').textContent=r.finished?'Position suivante':'Reprendre la séance';
@@ -5079,7 +5276,7 @@ async function strategyMove(move){
 }
 function strategyFinish(s){
  if(strategy!==s||s.phase!=='move')return;s.phase='done';s.lock=false;
- const clean=!s.assisted&&!s.errors,old=JSON.parse(JSON.stringify(S.strategy)),saved=C.recordStrategy(S,s.p.id,clean)&&saveDaily('coach');
+ const clean=!s.assisted&&!s.errors,old=JSON.parse(JSON.stringify(S.strategy)),saved=C.recordStrategy(S,s.p.id,clean)&&saveDaily('strategy');
  if(!saved)S.strategy=old;
  strategyRender();strategySummary();
  $('stExplain').textContent=s.p.feedback.at(-1)+' '+s.p.takeaway;
@@ -5129,6 +5326,7 @@ if(globalThis.privateBackupRpc&&globalThis.ChessCoachBackup){
   },
   notify:updateBackupPanel
  });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)privateBackup.flush();});
  window.addEventListener('pagehide',()=>privateBackup.stop());
 }
 // Le module facultatif reçoit les coups légaux et les bilans du profil actif.
@@ -5137,15 +5335,16 @@ globalThis.attachChessMentor = create => {
  delete globalThis.attachChessMentor;
  const api={
   Chess,C,G,level:ciLevel,speak:ciSay,quiet:ciSilence,diagram:openMoveGuide,
-  orientation:()=>anaBoard.orient,
+  orientation:()=>anaBoard.orient,predict:predictionBoard,
   position(current){
    if(view!=='ana'||ana.vs||ana.comparing||experiment)return null;
    const board=current||anaChess();
-   return {fen:board.fen(),position:vsPosition(),over:board.game_over(),idx:ana.idx,
+   return {fen:board.fen(),position:vsPosition(),over:board.game_over(),idx:ana.idx,total:ana.mv.length,
     fromStart:ana.start===START,history:ana.mv.slice(0,ana.idx).map(m=>m.san),
     side:analysisSide(),busy:reviewBusy,review:ana.rev,engine:$('anaOn').checked};
   },
   context:i=>coachContext(i),history:vsPosition,
+  reviewGame:()=>$(reviewBusy?'anaReviewStop':'anaReview').click(),
   opening:side=>ogProfile(side).routes,
   async search(fen,position,depth,candidate){
    if(view!=='ana'||ana.vs||ana.comparing||experiment||reviewBusy||!$('anaOn').checked)return null;

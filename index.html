@@ -155,6 +155,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <button type="button" data-route="end"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h3v3h3V3h2v3h3V3h3v6l-3 3v5l3 2v2H5v-2l3-2v-5L5 9ZM8 12h8m-8 5h8"/></svg><span>Finales</span></button>
     </div>
     </div>
+    <button type="button" class="duel-quick" id="homeDuel"><span>Défi du jour</span><span id="duelQuick">Jouer →</span></button>
     <button type="button" class="coach-tip hide" id="coachTip">
       <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 18l-2 3 6-1h5a8.5 8.5 0 1 0-9-2Z"/><path d="M8 9h8m-8 4h5"/></svg>
       <span><b id="coachTipTitle"></b><small id="coachTipWhy"></small></span><span aria-hidden="true">→</span>
@@ -208,6 +209,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   </div>
   <div data-pane="home/week" hidden>
   <details class="card week-panel ui-disclosure" id="weekPanel" data-full-open><summary id="weekTitle">Ma semaine <span class="small mut" id="weekSubtitle"></span></summary>
+    <div class="week-adapt"><strong id="weekAdaptTitle"></strong><p id="weekAdaptNote"></p></div>
     <div id="weekDays" class="week-days" role="group" aria-label="Choisir un jour du planning"></div>
     <div class="week-legend">
       <span><i class="planned"></i>Prévu</span><span><i class="trained"></i>Activité</span><span><i class="free"></i>Repos</span>
@@ -233,7 +235,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 </section>
 <section id="v-progress" class="view hide">
   <div class="sect-h"><h2>Ma progression</h2><button class="btn sm sec" id="progressPlan"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>Planning</button></div>
-  <nav class="subnav" aria-label="Progrès">
+  <nav class="subnav" aria-label="Progression">
     <button type="button" data-route="progress">Activité</button>
     <button type="button" data-route="progress/path">Parcours</button>
     <button type="button" data-route="progress/games">Parties</button>
@@ -295,6 +297,21 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
   </div>
   <div class="card reward-panel progress-panel" data-pane="progress/goals">
+    <section class="duel-card" aria-labelledby="duelHeader">
+      <div class="duel-head"><h3 id="duelHeader">Défi du jour</h3><span id="duelDate" class="small"></span></div>
+      <p class="small" id="duelGoal"></p>
+      <p id="duelProgress"></p>
+      <div class="duel-buttons">
+        <button type="button" class="btn" id="duelPlay">Jouer le défi</button>
+        <button type="button" class="btn sec" id="duelCopy">Copier l’invitation</button>
+      </div>
+      <p id="duelNotice" class="small" role="status"></p>
+      <details class="duel-about"><summary>Comment jouer entre amis ?</summary>
+        <p>Envoie le texte copié à un ami pour comparer vos résultats. Le lien ouvre le défi du jour et change à minuit, heure de Paris.</p>
+        <p>Un indice ou un nouvel essai permet de finir avec aide. Seule ta première résolution compte. Ton Elo reste inchangé.</p>
+        <a href="amis.html#defi">Voir l’objectif commun dans Mes amis →</a>
+      </details>
+    </section>
     <div class="reward-head"><div><h3 id="rewardTitle">Tes défis</h3><span class="small mut" id="rewardXP">0 XP au total</span></div><b id="rewardLevel">Niveau 1</b></div>
     <div class="bar" id="rewardBarTrack" role="progressbar" aria-label="Progression du niveau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rewardBar" style="width:0"></i></div>
     <p class="tiny mut" id="rewardNext"></p>
@@ -310,7 +327,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 </section>
 
 <section id="v-train" class="view hide portal-view" aria-label="Entraînement">
-  <div class="sect-h"><h2>Pratique</h2></div>
+  <div class="sect-h"><h2>Entraînement</h2></div>
   <h3 class="portal-heading">Apprendre</h3><div class="portal-links">
 <button type="button" class="portal-link" data-v="open" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg></span><span><b>Ouvertures</b><small>Une ligne guidée, coup par coup</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="academy" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg></span><span><b>Cours</b><small>Leçons et examens par niveau</small></span><span aria-hidden="true">›</span></button></div>
   <h3 class="portal-heading">Pratiquer</h3><div class="portal-links">
@@ -336,7 +353,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <h3 class="portal-heading">Mes données</h3><div class="portal-links">
     <button type="button" class="portal-link" id="deviceTransfer">
       <span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-5-5M20 16H4l5 5"/></svg></span>
-      <span><b>Changer d’appareil</b><small id="deviceStatus">Exporter ou restaurer ma progression</small></span><span aria-hidden="true">›</span>
+      <span><b>Changer d’appareil</b><small id="deviceStatus">Copie privée ou transfert par fichier</small></span><span aria-hidden="true">›</span>
     </button>
     <a class="portal-link" href="confidentialite.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg></span><span><b>Confidentialité</b><small>Utilisation et partage de tes données</small></span><span aria-hidden="true">›</span></a>
   </div>
@@ -451,6 +468,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <button type="button" class="btn hide" id="ogNext">Continuer</button>
         <button type="button" class="btn sec hide" id="ogHint">Voir le coup</button>
         <div id="ogWhyCard" class="why-box hide"><div id="ogWhyRead" class="why-read" aria-live="polite"></div><button id="ogWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+        <details id="ogPlan" class="ui-disclosure hide"><summary>Le plan à retenir</summary>
+          <p id="ogPlanIdea"></p><p id="ogPlanRisk" class="small mut"></p>
+          <button type="button" class="btn sec sm hide" id="ogTrap">Piège à reconnaître</button>
+        </details>
         <button type="button" class="btn ghost hide" id="ogChange">Mon adversaire a joué autrement</button>
         <details id="ogTools" class="ui-disclosure">
           <summary>Options</summary>
@@ -780,14 +801,14 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
           <div class="revsum" id="anaSum"></div>
           <div class="small mut" id="anaQuality" style="margin-top:8px"></div>
           <div class="row" style="margin-top:10px"><button class="btn sm sec" id="anaCriticalPrev">Erreur précédente</button><button class="btn sm sec" id="anaCriticalNext">Erreur suivante</button></div>
-          <div id="anaFocus" class="coach-focus" style="margin-top:10px"></div>
+          <details class="ui-disclosure" data-full-open><summary>Liste des erreurs et raccourcis</summary><div id="anaFocus" class="coach-focus" style="margin-top:10px"></div></details>
         </div>
         <div class="row" style="margin-top:12px">
 <button class="btn sm" id="anaReview">Revue complète</button><button class="btn sm sec hide" id="anaReviewStop">Arrêter la revue</button>
 
         </div>
       </div>
-      <section class="card coach-detail" id="anaCoachCard" aria-labelledby="anaCoachTitle"><h3 class="panel-title" id="anaCoachTitle">Comprendre le coup</h3><div id="anaLesson" aria-live="polite"></div></section>
+      <details data-full-open class="card coach-detail" id="anaCoachCard" aria-labelledby="anaCoachTitle"><summary class="panel-title" id="anaCoachTitle">Explication détaillée du coup</summary><div id="anaLesson" aria-live="polite"></div></details>
       <details class="card analysis-tools ui-disclosure" data-full-open><summary>Options avancées et historique</summary>
         <label class="review-depth">Profondeur de revue<select id="anaReviewDepth"><option value="12">12 · Rapide</option><option value="15">15 · Approfondie</option><option value="18">18 · Très approfondie (plus lente)</option></select></label>
         <button class="btn sm sec" id="vsHistory">Historique entraînements</button>
@@ -884,7 +905,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   </div>
 </section>
 <section id="v-coach" class="view hide" aria-label="Coach interactif">
-  <div class="sect-h"><h2>Mon coach</h2><button id="ciAnalysis" class="btn sm sec">Analyse</button></div>
+  <div class="sect-h"><h2>Coach IA</h2><button id="ciAnalysis" class="btn sm sec">Analyser un coup</button></div>
   <nav class="subnav" aria-label="Coach">
     <button type="button" data-route="coach">Séance</button>
     <button type="button" data-route="coach/strategy">Stratégie</button>
@@ -894,10 +915,12 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <div class="card ci-session" id="ciSessionCard">
     <h3>Ma séance</h3>
     <p class="small mut" id="ciSessionIntro">Enchaîne plusieurs positions : révisions, erreurs personnelles et exercices adaptés.</p>
+    <details class="ui-disclosure" id="sessionSettings" data-full-open><summary>Thème et nombre de positions</summary>
     <div id="ciSessionOptions" class="ci-actions">
       <label class="field">Thème<select id="ciSessionFocus"><option value="auto">Sur conseil du coach</option><option value="opening">Ouvertures</option><option value="material">Pièces en prise</option><option value="mate">Menaces de mat</option><option value="check">Sécurité du roi</option><option value="ending">Finales</option><option value="calculation">Calcul des variantes</option></select></label>
       <label class="field">Positions<select id="ciSessionSize"><option value="3">3 · courte</option><option value="5" selected>5 · standard</option><option value="8">8 · approfondie</option></select></label>
     </div>
+    </details>
     <div id="ciSessionProgress" class="hide" aria-live="polite">
       <p class="small" id="ciSessionCount"></p>
       <div class="bar" role="progressbar" aria-label="Progression de la séance" id="ciSessionBar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
@@ -1016,9 +1039,9 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 </style>
 <nav class="tabs" id="tabs" aria-label="Navigation principale">
   <button type="button" data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></button>
-  <button type="button" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>Pratique</span></button>
-  <button type="button" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/><path d="M9 10h6m-6 4h3"/></svg><span>Coach</span></button>
-  <button type="button" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-3m4 3V9m4 6V5"/></svg><span>Progrès</span></button>
+  <button type="button" data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>Entraînement</span></button>
+  <button type="button" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/><path d="M9 10h6m-6 4h3"/></svg><span>Coach IA</span></button>
+  <button type="button" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-3m4 3V9m4 6V5"/></svg><span>Progression</span></button>
   <button type="button" data-v="account"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg><span>Profil</span></button>
 </nav>
 

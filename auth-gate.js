@@ -3,6 +3,17 @@
 'use strict';
 const $=id=>document.getElementById(id),root=document.documentElement;
 let persistentStorage=null,flowStorage=null,authClient=null,started=false,checking=false,busy=false;
+let retryAt=0;
+function callback(){
+ const url=new URL(location.href),hash=new URLSearchParams(url.hash.slice(1));
+ const code=url.searchParams.get('code'),error=url.searchParams.has('error')||hash.has('error'),tokens=hash.has('access_token')||hash.has('refresh_token');
+ if(!code&&!error&&!tokens)return null;
+ history.replaceState(null,'',url.pathname);
+ if(error)return {message:'Ce lien a expiré ou a déjà servi. Demande un nouvel e-mail.'};
+ if(tokens||!code)return {message:hash.get('type')==='signup'?'Adresse confirmée. Connecte-toi avec ton mot de passe.':'Reprends la connexion ou demande un nouveau lien de récupération.'};
+ return {code};
+}
+let pending=location.href?callback():null;
 try{persistentStorage=localStorage;}catch{}
 try{flowStorage=sessionStorage;}catch{}
 if(!persistentStorage)persistentStorage=flowStorage;
@@ -20,6 +31,10 @@ function failure(message){
 }
 function authMessage(e,mode){
  const code=String(e?.code||'').toLowerCase();
+ if(e?.message==='invalid_email')return 'Vérifie ton adresse e-mail.';
+ if(e?.message==='secure_storage_required')return 'Autorise le stockage du navigateur pour continuer.';
+ if(e?.message==='invalid_recovery')return 'Redemande un lien et ouvre-le dans le même navigateur.';
+ if(code==='same_password')return 'Choisis un mot de passe différent de l’ancien.';
  if(e?.status===429)return'Trop de tentatives. Attends un peu avant de réessayer.';
  if(/email_not_confirmed|email not confirmed|not confirmed/.test(code))return'Confirme ton adresse e-mail depuis le message reçu, puis connecte-toi.';
  if(/invalid login|invalid credentials|invalid_credentials/.test(code))return mode==='signup'?'Vérifie ton adresse e-mail et choisis un mot de passe d’au moins 8 caractères.':'E-mail ou mot de passe incorrect.';
@@ -31,15 +46,52 @@ function authMessage(e,mode){
 }
 function setBusy(on){
  busy=on;
- for(const id of ['entryEmail','entryPassword','entrySignIn','entrySignUp','entryGoogle']){
+ for(const id of ['entryEmail','entryPassword','entrySignIn','entrySignUp','entryGoogle','entryRecover','entryResend','entryNew','entryRepeat','entrySave']){
   const n=$(id);if(n)n.disabled=on;
  }
+}
+async function helpEmail(mode){
+ const email=$('entryEmail');
+ if(busy||!email.reportValidity())return;
+ if(Date.now()<retryAt){setAuthStatus('Attends '+Math.ceil((retryAt-Date.now())/1000)+' s avant de demander un autre e-mail.');return;}
+ setBusy(true);setAuthStatus('Demande en cours…');
+ try{
+  await authClient[mode](email.value,new URL('./',location.href).href);
+  retryAt=Date.now()+60000;
+  setAuthStatus(mode==='recover'?'Si ce compte existe, un lien de récupération est en route. Ouvre-le dans ce navigateur et vérifie aussi les spams.':'Si cette adresse reste à confirmer, un nouveau lien a été demandé. Vérifie aussi les spams.');
+ }catch(e){setAuthStatus(e?.status===429?'Envois temporairement limités. Réessaie plus tard ou utilise Google.':authMessage(e,'email'),true);}
+ finally{setBusy(false);}
+}
+function entryStyle(){
+ return el('style', '#entryGate .entry-auth{display:grid;gap:8px;margin:18px 0;text-align:left}#entryGate .entry-auth label{font-weight:600}#entryGate .entry-auth input{width:100%;font-size:16px;color:var(--ink);box-sizing:border-box;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}#entryGate .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#entryGate .entry-actions button{margin:0;padding:10px 8px}#entryGate #entryAuthStatus[data-error=true]{color:var(--acc)}#entryGate .entry-help{display:flex;flex-flow:row wrap;justify-content:center;gap:4px}#entryGate .entry-help button{font-size:.92em;min-height:44px;background:transparent;color:var(--pri);border:none;margin:0;padding:6px 9px;text-decoration:underline}#entryGate #entryAuthStatus:empty{display:none}#entryGate #entryGoogle{margin-top:10px}');
+}
+function recoveryForm(client){
+ root.dataset.coachEntry='login';
+ const gate=$('entryGate'),form=el('form'),title=el('h1','Nouveau mot de passe');
+ form.className='entry-auth';
+ const fields=['Nouveau mot de passe','Confirmer le mot de passe'].map((prompt,i)=>{
+  const label=el('label',prompt),field=el('input');field.type='password';field.id=i?'entryRepeat':'entryNew';
+  field.minLength=8;field.maxLength=1024;field.autocomplete='new-password';field.required=true;label.htmlFor=field.id;
+  form.append(label,field);return field;
+ });
+ const save=el('button','Enregistrer'),back=el('a','Retour à la connexion'),status=el('p');
+ save.id='entrySave';save.type='submit';back.href='./';status.id='entryAuthStatus';status.setAttribute('role','status');
+ form.append(save,status);gate.replaceChildren(entryStyle(),title,el('p','Choisis au moins 8 caractères.'),form,back);
+ form.onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  if(fields[0].value!==fields[1].value){setAuthStatus('Les mots de passe diffèrent.',true);return;}
+  setBusy(true);setAuthStatus('Enregistrement…');
+  try{await client.updatePassword(fields[0].value);showAuth(client,'Mot de passe modifié. Tu peux te reconnecter.');}
+  catch(err){setAuthStatus(err.status===401?'Le lien a expiré. Demande un nouveau lien.':authMessage(err,'signup'),true);}
+  finally{setBusy(false);}
+ };
+ fields[0].focus();
 }
 function showAuth(client,message=''){
  root.dataset.coachEntry='login';
  const gate=$('entryGate');if(!gate)return;
  gate.replaceChildren();
- const style=el('style', '#entryGate .entry-auth{display:grid;gap:8px;margin:18px 0;text-align:left}#entryGate .entry-auth label{font-weight:600}#entryGate .entry-auth input{width:100%;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}#entryGate .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#entryGate .entry-actions button{margin:0;padding:10px 8px}#entryGate #entryAuthStatus[data-error=true]{color:#b42318}#entryGate #entryGoogle{margin-top:10px}');
+ const style=entryStyle();
  const img=el('img');img.src='knights.svg';img.alt='';img.width=54;img.height=54;
  const title=el('h1','Chess Coach'),intro=el('p','Crée ton compte ou connecte-toi pour retrouver ton entraînement.');
  const form=document.createElement('form');form.className='entry-auth';
@@ -62,7 +114,10 @@ function showAuth(client,message=''){
   try{const hash=location.hash,allowed=/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(hash)?hash:'#home';flowStorage?.setItem('coach_login_entry_v1','1');flowStorage?.setItem('coach_login_return_v1',allowed);const target=await client.startGoogle(new URL('amis.html',location.href).href);location.assign(target);}
   catch(e){setAuthStatus(authMessage(e,'signin'),true);setBusy(false);}
  };
- gate.append(style,img,title,intro,form,status,google,privacy);
+ const help=el('div',undefined,'entry-help'),forgot=el('button','Mot de passe oublié ?'),again=el('button','Renvoyer la confirmation');
+ forgot.id='entryRecover';again.id='entryResend';forgot.type=again.type='button';
+ forgot.onclick=()=>helpEmail('recover');again.onclick=()=>helpEmail('resend');help.append(forgot,again);
+ gate.append(style,img,title,intro,form,help,status,google,privacy);
 }
 async function authenticate(mode){
  if(busy||!authClient)return;
@@ -83,6 +138,7 @@ async function authenticate(mode){
 }
 function launch(client){
  if(started)return;started=true;root.dataset.coachEntry='ready';
+ window.addEventListener('storage',e=>{if(e.key===client.sessionKey&&!client.sameLogin(e.newValue))location.reload();});
  if(globalThis.CHESS_COACH_PRIVATE_BACKUPS===true)globalThis.privateBackupRpc=args=>client.rpc('backup',args);
  const script=document.createElement('script');script.src='app.js';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
  script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
@@ -94,6 +150,13 @@ async function check(){
   const c=globalThis.CoachSocial?.createClient(globalThis.COACH_SOCIAL_CONFIG,{storage:persistentStorage,flowStorage});
   if(!c){failure('La connexion à Chess Coach est indisponible. Réessaie.');return;}
   authClient=c;
+  if(pending){
+   const ret=pending;pending=null;
+   if(ret.message){showAuth(c,ret.message);return;}
+   try{await c.finishRecovery(ret.code);recoveryForm(c);}
+   catch{showAuth(c,'Lien indisponible. Pour réinitialiser ton mot de passe, ouvre le dernier lien dans le navigateur qui l’a demandé. Tu peux aussi demander un nouveau lien.');}
+   return;
+  }
   if(!c.hasSession()){showAuth(c,navigator.onLine===false?'Connecte-toi à Internet pour créer ou ouvrir ton compte.':'');return;}
   if(navigator.onLine===false){
    if(c.hasVerifiedSession()){launch(c);return;}
