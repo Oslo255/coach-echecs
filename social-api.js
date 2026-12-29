@@ -41,7 +41,7 @@ function createClient(raw,{fetcher=globalThis.fetch,storage=null,flowStorage=sto
   async signUp(email,password){
    unverify();if(typeof email!=='string'||typeof password!=='string')throw Error('invalid_credentials');
    const address=email.trim().toLowerCase();if(address.length>320||!address.includes('@')||password.length<8||password.length>1024)throw Error('invalid_credentials');
-   const e=epoch,r=await call('/auth/v1/signup',{email:address,password});if(e!==epoch)throw Error('session_changed');
+   const redirect=globalThis.location?.href?new URL('./',globalThis.location.href).href:'';const endpoint='/auth/v1/signup'+(redirect?'?redirect_to='+encodeURIComponent(redirect):'');const e=epoch,r=await call(endpoint,{email:address,password});if(e!==epoch)throw Error('session_changed');
    if(r?.access_token&&r?.refresh_token){persist(sessionFrom(r));return {confirmationRequired:false};}
    return {confirmationRequired:true};
   },
