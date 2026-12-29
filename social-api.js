@@ -15,19 +15,20 @@ function summary(C,A,state,now=new Date()){
  rapid_elo:Number.isFinite(r)&&r>=100&&r<=5000?Math.round(r):null};
 }
 function validSession(s){return !!s&&typeof s.access_token==='string'&&s.access_token.length>20&&typeof s.refresh_token==='string'&&s.refresh_token.length>10&&Number.isFinite(s.expires_at);}
-function createClient(raw,{fetcher=globalThis.fetch,storage=null,clock=()=>Date.now(),cryptoImpl=globalThis.crypto}={}){
+function createClient(raw,{fetcher=globalThis.fetch,storage=null,flowStorage=storage,clock=()=>Date.now(),cryptoImpl=globalThis.crypto}={}){
  const c=config(raw);if(!c)throw Error('configuration');
  const key='coach_social_session_v1:'+c.url,pkceKey='coach_social_pkce_v1:'+c.url,verifiedKey='coach_social_verified_v1:'+c.url;let session=null,refreshing=null,epoch=0;
- try{const saved=JSON.parse(storage?.getItem(key)||'null');if(validSession(saved))session=saved;}catch{}
+ try{let saved=JSON.parse(storage?.getItem(key)||'null');if(!validSession(saved))saved=JSON.parse(flowStorage?.getItem(key)||'null');if(validSession(saved)){session=saved;try{storage?.setItem(key,JSON.stringify(saved));flowStorage?.removeItem(key);}catch{}}}catch{}
  function persist(s){session=s;try{if(s)storage?.setItem(key,JSON.stringify(s));else storage?.removeItem(key);}catch{}}
- function cancelGoogle(){try{storage?.removeItem(pkceKey);}catch{}}
- function unverify(){try{storage?.removeItem(verifiedKey);}catch{}}
+ function cancelGoogle(){try{flowStorage?.removeItem(pkceKey);}catch{}}
+ function unverify(){try{storage?.removeItem(verifiedKey);flowStorage?.removeItem(verifiedKey);}catch{}}
  function clear(){epoch++;persist(null);cancelGoogle();unverify();}
  async function call(path,body,access=null){
   const headers={'apikey':c.key,'Content-Type':'application/json','Accept':'application/json'};if(access)headers.Authorization='Bearer '+access;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{const r=await fetcher(c.url+path,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store',credentials:'omit',signal:controller.signal});
-   if(!r.ok){const e=Error('request_failed');e.status=r.status;throw e;}const text=await r.text();return text?JSON.parse(text):null;
+   const text=await r.text();let data=null;try{data=text?JSON.parse(text):null;}catch{}
+   if(!r.ok){const e=Error('request_failed');e.status=r.status;e.code=String(data?.error_code||data?.code||data?.msg||data?.message||'').slice(0,160);throw e;}return data;
   }finally{clearTimeout(timer);}
  }
  function sessionFrom(r){const s={access_token:r?.access_token,refresh_token:r?.refresh_token,expires_at:Number.isFinite(r?.expires_at)?r.expires_at:clock()/1000+Number(r?.expires_in)};if(!validSession(s))throw Error('invalid_session');return s;}
@@ -37,21 +38,33 @@ function createClient(raw,{fetcher=globalThis.fetch,storage=null,clock=()=>Date.
   return refreshing;
  }
  return {hasSession:()=>!!session,
+  async signUp(email,password){
+   unverify();if(typeof email!=='string'||typeof password!=='string')throw Error('invalid_credentials');
+   const address=email.trim().toLowerCase();if(address.length>320||!address.includes('@')||password.length<8||password.length>1024)throw Error('invalid_credentials');
+   const e=epoch,r=await call('/auth/v1/signup',{email:address,password});if(e!==epoch)throw Error('session_changed');
+   if(r?.access_token&&r?.refresh_token){persist(sessionFrom(r));return {confirmationRequired:false};}
+   return {confirmationRequired:true};
+  },
+  async signIn(email,password){
+   unverify();if(typeof email!=='string'||typeof password!=='string')throw Error('invalid_credentials');
+   const address=email.trim().toLowerCase();if(address.length>320||!address.includes('@')||!password||password.length>1024)throw Error('invalid_credentials');
+   const e=epoch,r=await call('/auth/v1/token?grant_type=password',{email:address,password});if(e!==epoch)throw Error('session_changed');persist(sessionFrom(r));return true;
+  },
   markVerified(){if(validSession(session))try{storage?.setItem(verifiedKey,String(session.expires_at));}catch{}},
   hasVerifiedSession(){try{return validSession(session)&&session.expires_at>clock()/1000&&storage?.getItem(verifiedKey)===String(session.expires_at);}catch{return false;}},
   async startGoogle(redirect){
    unverify();
    const u=new URL(redirect);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!u.pathname.endsWith('/amis.html'))throw Error('invalid_redirect');
-   if(!storage||!cryptoImpl?.subtle)throw Error('secure_storage_required');
+   if(!flowStorage||!cryptoImpl?.subtle)throw Error('secure_storage_required');
    const bytes=cryptoImpl.getRandomValues(new Uint8Array(32)),hex=arr=>Array.from(arr,b=>b.toString(16).padStart(2,'0')).join(''),verifier=hex(bytes);
    const digest=new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
    const challenge=btoa(String.fromCharCode(...digest)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-   const pending=JSON.stringify({verifier,created_at:clock()});storage.setItem(pkceKey,pending);if(storage.getItem(pkceKey)!==pending)throw Error('secure_storage_required');
+   const pending=JSON.stringify({verifier,created_at:clock()});flowStorage.setItem(pkceKey,pending);if(flowStorage.getItem(pkceKey)!==pending)throw Error('secure_storage_required');
    const auth=new URL(c.url+'/auth/v1/authorize');
    auth.search=new URLSearchParams({provider:'google',redirect_to:u.href,code_challenge:challenge,code_challenge_method:'s256',prompt:'select_account'}).toString();return auth.href;
   },
   async finishGoogle(code){
-   let pending;try{pending=JSON.parse(storage?.getItem(pkceKey)||'null');}catch{}cancelGoogle();
+   let pending;try{pending=JSON.parse(flowStorage?.getItem(pkceKey)||'null');}catch{}cancelGoogle();
    if(typeof code!=='string'||!code||code.length>1024||!pending||!(/^[a-f0-9]{64}$/).test(pending.verifier)||!Number.isFinite(pending.created_at)||clock()-pending.created_at>600000||clock()<pending.created_at)throw Error('invalid_oauth_callback');
    const e=epoch,r=await call('/auth/v1/token?grant_type=pkce',{auth_code:code,code_verifier:pending.verifier});if(e!==epoch)throw Error('session_changed');persist(sessionFrom(r));
   },
