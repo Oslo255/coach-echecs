@@ -23,7 +23,7 @@ function authMessage(e,mode){
  const code=String(e?.code||'').toLowerCase();
  if(e?.status===429)return'Trop de tentatives. Attends un peu avant de réessayer.';
  if(/email_not_confirmed|email not confirmed|not confirmed/.test(code))return'Confirme ton adresse e-mail depuis le message reçu, puis connecte-toi.';
- if(/invalid login|invalid credentials|invalid_credentials/.test(code))return'E-mail ou mot de passe incorrect.';
+ if(/invalid login|invalid credentials|invalid_credentials/.test(code))return mode==='signup'?'Vérifie ton adresse e-mail et choisis un mot de passe d’au moins 8 caractères.':'E-mail ou mot de passe incorrect.';
  if(/already registered|already exists|user_already_exists/.test(code))return'Cette adresse a déjà un compte. Choisis « Me connecter ».';
  if(/password/.test(code))return'Le mot de passe doit contenir au moins 8 caractères.';
  if(e?.status===400)return mode==='signup'?'Vérifie ton adresse e-mail et choisis un mot de passe d’au moins 8 caractères.':'E-mail ou mot de passe incorrect.';
@@ -40,6 +40,7 @@ function showAuth(client,message=''){
  root.dataset.coachEntry='login';
  const gate=$('entryGate');if(!gate)return;
  gate.replaceChildren();
+ const style=el('style', '#entryGate .entry-auth{display:grid;gap:8px;margin:18px 0;text-align:left}#entryGate .entry-auth label{font-weight:600}#entryGate .entry-auth input{width:100%;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}#entryGate .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#entryGate .entry-actions button{margin:0;padding:10px 8px}#entryGate #entryAuthStatus[data-error=true]{color:#b42318}#entryGate #entryGoogle{margin-top:10px}');
  const img=el('img');img.src='knights.svg';img.alt='';img.width=54;img.height=54;
  const title=el('h1','Chess Coach'),intro=el('p','Crée ton compte ou connecte-toi pour retrouver ton entraînement.');
  const form=document.createElement('form');form.className='entry-auth';
