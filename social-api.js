@@ -34,7 +34,7 @@ function createClient(raw,{fetcher=globalThis.fetch,storage=null,flowStorage=sto
  function sessionFrom(r){const s={access_token:r?.access_token,refresh_token:r?.refresh_token,expires_at:Number.isFinite(r?.expires_at)?r.expires_at:clock()/1000+Number(r?.expires_in)};if(!validSession(s))throw Error('invalid_session');return s;}
  async function token(){
   if(!session)throw Error('not_authenticated');if(session.expires_at>clock()/1000+60)return session.access_token;
-  if(!refreshing){const e=epoch,refresh=session.refresh_token;refreshing=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh}).then(r=>{if(e!==epoch)throw Error('session_changed');const s=sessionFrom(r);persist(s);return s.access_token;}).catch(err=>{if(e===epoch&&(err.status===400||err.status===401||err.status===403))clear();throw err;}).finally(()=>{refreshing=null;});}
+  if(!refreshing){const e=epoch,refresh=session.refresh_token;refreshing=call('/auth/v1/token?grant_type=refresh_token',{refresh_token:refresh}).then(r=>{if(e!==epoch)throw Error('session_changed');const s=sessionFrom(r);persist(s);try{if(storage?.getItem(verifiedKey))storage.setItem(verifiedKey,String(s.expires_at));}catch{}return s.access_token;}).catch(err=>{if(e===epoch&&(err.status===400||err.status===401||err.status===403))clear();throw err;}).finally(()=>{refreshing=null;});}
   return refreshing;
  }
  return {hasSession:()=>!!session,
