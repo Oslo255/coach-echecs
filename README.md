@@ -44,11 +44,13 @@ Dans **Progression → Défis**, tout le monde reçoit le même problème jusqu�
 
 ## Apprendre avec les cours
 
-Dans [Entraînement → Cours](https://oslo255.github.io/coach-echecs/#academy), les 103 leçons se répartissent en trois niveaux. Le parcours suggéré tient compte de ton niveau et des difficultés repérées. Tu peux aussi choisir un thème ou rechercher un cours.
+Les [103 cours](https://oslo255.github.io/coach-echecs/?v=11.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
 
-**Voir un exemple** ouvre un échiquier indépendant. Avance ou recule d’un coup pour comprendre le plan, puis reviens à ton exercice. **Comment réfléchir** propose une méthode et signale le piège à éviter.
+**Voir la leçon** ouvre un échiquier indépendant. Avance coup par coup, observe la réponse adverse et reviens à ton exercice. Pour 54 leçons, **Rejouer les coups précédents** permet de repartir du premier coup. Dans 16 leçons, un bouton propose une autre suite à explorer, par exemple la défense contre le mat du berger ou le piège du pat après une promotion. Ces démonstrations ne modifient pas le score.
 
-Les 12 étapes de chaque cours comprennent deux positions à jouer, quatre suites guidées et six questions dont quatre sur l’échiquier. Les suites illustrent une réponse possible de l’adversaire. La correction tient compte des autres mats possibles quand le but est de mater.
+Les 12 étapes de chaque cours comprennent deux coups à jouer, quatre suites guidées et six questions. Deux questions portent sur la position commentée, deux sur la règle ou le plan et deux sur un choix entre trois coups légaux. Les questions illustrées conservent le point de vue du joueur même après son coup. Les positions des examens sont accompagnées d’un échiquier en lecture seule pour les questions à choix multiple.
+
+Les diagrammes distinguent les parties de maîtres, les lignes d’ouverture, les positions de la base Lichess intégrée, les études et les positions types. Les exercices reprennent notamment la partie de l’Opéra, Réti–Tartakower et Lasker–Bauer. Une variante guide le joueur vers un objectif précis. D’autres suites peuvent être jouables en partie. Les mats en un équivalents sont acceptés quand le but est de mater.
 
 Une étape rapporte un point au premier essai sans indice. Tu peux demander une piste, puis afficher la solution. Le bilan permet de retravailler les étapes manquées ou aidées sans modifier ton record ni tes trophées. Rejoue le cours complet pour améliorer ta note sur 12. Les scores enregistrés restent liés aux mêmes identifiants.
 

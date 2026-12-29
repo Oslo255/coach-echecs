@@ -3,5172 +3,1694 @@
 'use strict';
 // Les identifiants historiques préservent les scores, les favoris du coach et les trophées.
 const lessons=[
-  {
-    "id": "pion-double",
-    "level": 1,
-    "category": "rules",
-    "phase": "op",
-    "title": "Avancer un pion et jouer le double pas",
-    "theory": "Les pions blancs avancent vers la rangée 8 et les pions noirs vers la rangée 1. Chaque pion peut avancer d’une ou deux cases à son premier déplacement si la voie est libre.",
-    "method": "Pour lire une case, prends la lettre de la colonne puis le numéro de la rangée. Le pion en e2 est sur la colonne e et la rangée 2. Sélectionne le pion, puis sa case d’arrivée.",
-    "trap": "Le double pas n’est possible que depuis la rangée 2 pour les Blancs ou 7 pour les Noirs. Les deux cases du trajet doivent être libres.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
-        "prompt": "Gagne le maximum de terrain avec ton pion en un seul coup.",
-        "answers": [
-          "e2e4"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis sa case de départ e2, le pion peut franchir e3 et arriver en e4. Il avancera désormais d’une seule case à la fois."
-      },
-      {
-        "fen": "4k3/4p3/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Gagne le maximum de terrain avec ton pion en un seul coup.",
-        "answers": [
-          "e7e5"
-        ],
-        "goal": "moves",
-        "explanation": "De e7 à e5, le pion noir traverse e6. Dans ce sens, les numéros diminuent. Au prochain coup, il pourra avancer en e4 si la case reste libre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Ton pion blanc vient de passer de e2 à e3. Au prochain tour, jusqu’où peut-il avancer tout droit si la voie est libre ?",
-      "choices": [
-        "e4",
-        "e5",
-        "e2"
-      ],
-      "correct": 0,
-      "explanation": "En allant de e2 en e3, ce pion a quitté sa case de départ. Il ne peut plus avancer que d’une case à la fois, ici jusqu’en e4.",
-      "hint": "Le pion est-il encore sur sa case de départ ? Compte le nombre de rangées qu’il peut franchir après avoir quitté e2."
-    },
-    "application": {
-      "prompt": "Un pion blanc est en e2. Une pièce occupe e3 et e4 est libre. Jusqu’où peut-il avancer tout droit ?",
-      "choices": [
-        "Il peut aller en e4",
-        "Il reste bloqué",
-        "Il peut prendre en e3"
-      ],
-      "correct": 1,
-      "explanation": "Le double pas exige deux cases libres. Une prise ordinaire de pion se fait en diagonale.",
-      "hint": "Regarde la case entre e2 et e4. Le pion peut-il franchir une pièce ?"
-    }
-  },
-  {
-    "id": "capture-pion",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Capturer avec un pion",
-    "theory": "Le pion avance tout droit quand le passage est libre. Pour capturer, il se déplace d’une case en diagonale vers le camp adverse.",
-    "method": "Repère les deux cases devant lui, à gauche et à droite. Une cible sur l’une de ces cases peut être prise si ton roi reste en sécurité.",
-    "trap": "Même pour sa première capture, un pion ne se déplace que d’une rangée.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1",
-        "prompt": "Capture le seul pion adverse avec le tien.",
-        "answers": [
-          "e4d5"
-        ],
-        "goal": "moves",
-        "explanation": "Repère les deux cases devant lui, à gauche et à droite. Une cible sur l’une de ces cases peut être prise si ton roi reste en sécurité."
-      },
-      {
-        "fen": "4k3/8/8/4p3/3P4/8/8/4K3 b - - 0 1",
-        "prompt": "Capture le seul pion adverse avec le tien.",
-        "answers": [
-          "e5d4"
-        ],
-        "goal": "moves",
-        "explanation": "Repère les deux cases devant lui, à gauche et à droite. Une cible sur l’une de ces cases peut être prise si ton roi reste en sécurité."
-      }
-    ],
-    "quiz": {
-      "prompt": "Un pion noir situé en e5 capture vers quelles cases ?",
-      "choices": [
-        "e4 et e3",
-        "d6 et f6",
-        "d4 et f4"
-      ],
-      "correct": 2,
-      "explanation": "Les pions noirs vont vers les numéros plus petits. Depuis e5, leurs deux diagonales vers l’avant mènent à d4 et f4. La case e4 sert à avancer."
-    },
-    "application": {
-      "prompt": "Un pion blanc est en c4. Sur quelle case peut-il prendre une pièce noire ?",
-      "choices": [
-        "d5",
-        "c5",
-        "b3"
-      ],
-      "correct": 0,
-      "explanation": "Le pion blanc avance vers les chiffres croissants. d5 se trouve une rangée plus haut et une colonne à droite."
-    }
-  },
-  {
-    "id": "pion-bloque",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Débloquer un pion par une prise",
-    "theory": "Un pion bloqué par une pièce placée devant lui peut parfois poursuivre sa route en capturant de côté.",
-    "method": "Distingue la case d’avance des deux cases de capture. Examine le trajet qui s’ouvrira après chaque prise.",
-    "trap": "En changeant de colonne, le pion abandonne aussi sa zone de contrôle précédente.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/3pp3/4P3/8/8/4K3 w - - 0 1",
-        "prompt": "Débloque ton pion par une capture en diagonale.",
-        "answers": [
-          "e4d5"
-        ],
-        "goal": "moves",
-        "explanation": "Distingue la case d’avance des deux cases de capture. Examine le trajet qui s’ouvrira après chaque prise."
-      },
-      {
-        "fen": "4k3/8/8/4p3/3PP3/8/8/4K3 b - - 0 1",
-        "prompt": "Débloque ton pion par une capture en diagonale.",
-        "answers": [
-          "e5d4"
-        ],
-        "goal": "moves",
-        "explanation": "Distingue la case d’avance des deux cases de capture. Examine le trajet qui s’ouvrira après chaque prise."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que fait un pion si une pièce occupe sa case avant ?",
-      "choices": [
-        "Il peut la capturer droit",
-        "Il saute par-dessus",
-        "Il ne peut pas avancer droit"
-      ],
-      "correct": 2,
-      "explanation": "Le pion ne saute pas et ne prend jamais droit devant lui. Même si la deuxième case est libre, un obstacle sur la première bloque l’avance."
-    },
-    "application": {
-      "prompt": "Un pion blanc en e4 fait face à un pion noir en e5. Un autre pion noir est en d5. Que peut jouer le pion blanc ?",
-      "choices": [
-        "Prendre en e5",
-        "Avancer en e6",
-        "Prendre en d5"
-      ],
-      "correct": 2,
-      "explanation": "e5 bloque la marche. La prise diagonale en d5 permet de changer de colonne."
-    }
-  },
-  {
-    "id": "tour-regles",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Déplacer la tour",
-    "theory": "La tour se déplace en ligne droite, horizontalement ou verticalement. Elle conserve la lettre de la colonne ou le chiffre de la rangée.",
-    "method": "Pars de sa case et compte une case à la fois. Une tour en a1 peut aller en a5 si a2, a3 et a4 sont libres.",
-    "trap": "La première pièce rencontrée arrête le trajet. Tu peux prendre une pièce adverse mais jamais la traverser.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/8/R3K3 w - - 0 1",
-        "prompt": "Avance ta tour de quatre cases sur sa colonne.",
-        "answers": [
-          "a1a5"
-        ],
-        "goal": "moves",
-        "explanation": "Pars de sa case et compte une case à la fois. Une tour en a1 peut aller en a5 si a2, a3 et a4 sont libres."
-      },
-      {
-        "fen": "r3k3/8/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Avance ta tour de quatre cases sur sa colonne.",
-        "answers": [
-          "a8a4"
-        ],
-        "goal": "moves",
-        "explanation": "La tour se déplace en ligne droite, horizontalement ou verticalement. Elle conserve la lettre de la colonne ou le chiffre de la rangée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Une tour en d4 attaque quelle case sur la même rangée ?",
-      "choices": [
-        "h4 si le chemin est libre",
-        "e5",
-        "c6"
-      ],
-      "correct": 0,
-      "explanation": "Les cases d4 et h4 portent le même chiffre. La tour peut suivre cette rangée si e4, f4 et g4 sont libres."
-    },
-    "application": {
-      "prompt": "Tour en b2, pion allié en b5. Jusqu’où la tour peut-elle monter ?",
-      "choices": [
-        "b5",
-        "b6",
-        "b4"
-      ],
-      "correct": 2,
-      "explanation": "Les cases b3 et b4 sont libres. Ton pion occupe b5 et bloque la suite."
-    }
-  },
-  {
-    "id": "tour-capture",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Capturer avec une tour",
-    "theory": "La tour capture la première pièce adverse rencontrée sur sa ligne, à condition que son roi reste en sécurité.",
-    "method": "Pars de la tour et suis sa colonne. Imagine-la à la place de la cible, puis cherche une éventuelle reprise.",
-    "trap": "Une tour alignée plus loin peut défendre la pièce que tu veux prendre.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/r7/8/8/8/R3K3 w - - 0 1",
-        "prompt": "Gagne la tour adverse en restant sur la même colonne.",
-        "answers": [
-          "a1a5"
-        ],
-        "goal": "moves",
-        "explanation": "Pars de la tour et suis sa colonne. Imagine-la à la place de la cible, puis cherche une éventuelle reprise."
-      },
-      {
-        "fen": "r3k3/8/8/8/R7/8/8/4K3 b - - 0 1",
-        "prompt": "Gagne la tour adverse en restant sur la même colonne.",
-        "answers": [
-          "a8a4"
-        ],
-        "goal": "moves",
-        "explanation": "Pars de la tour et suis sa colonne. Imagine-la à la place de la cible, puis cherche une éventuelle reprise."
-      }
-    ],
-    "quiz": {
-      "prompt": "Après une prise ordinaire par la tour, où se trouve cette tour ?",
-      "choices": [
-        "Juste avant la cible",
-        "Sur la case de la cible",
-        "Une case au-delà de la cible"
-      ],
-      "correct": 1,
-      "explanation": "La tour remplace la pièce capturée et s’arrête là. Pour aller plus loin sur la même ligne, elle aurait besoin d’un autre coup."
-    },
-    "application": {
-      "prompt": "Ta tour est en a1, un pion adverse en a4 et une tour adverse en a7. Quelle prise est possible sur cette colonne ?",
-      "choices": [
-        "La tour en a7",
-        "Le pion en a4",
-        "Les deux au choix"
-      ],
-      "correct": 1,
-      "explanation": "Le pion interrompt le trajet. La tour adverse pourrait d’ailleurs reprendre en a4 si la ligne est libre."
-    }
-  },
-  {
-    "id": "fou-regles",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Déplacer le fou",
-    "theory": "Le fou se déplace en diagonale. À chaque pas, la lettre et le chiffre changent ensemble.",
-    "method": "Depuis c1, compte d2, e3 puis f4. Toutes ces cases ont la même couleur, comme toutes celles que ce fou pourra atteindre.",
-    "trap": "Deux cases de même couleur ne sont pas forcément sur la même diagonale. Compte l’écart dans les deux directions.",
-    "tasks": [
-      {
-        "fen": "4k3/7p/8/8/8/8/8/2B1K3 w - - 0 1",
-        "prompt": "Avance le fou de trois cases en diagonale vers le centre.",
-        "answers": [
-          "c1f4"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis c1, compte d2, e3 puis f4. Toutes ces cases ont la même couleur, comme toutes celles que ce fou pourra atteindre."
-      },
-      {
-        "fen": "2b1k3/8/8/8/8/8/7P/4K3 b - - 0 1",
-        "prompt": "Avance le fou de trois cases en diagonale vers le centre.",
-        "answers": [
-          "c8f5"
-        ],
-        "goal": "moves",
-        "explanation": "Le fou se déplace en diagonale. À chaque pas, la lettre et le chiffre changent ensemble."
-      }
-    ],
-    "quiz": {
-      "prompt": "De quelle couleur est la case d’arrivée d’un fou ?",
-      "choices": [
-        "Toujours l’autre couleur",
-        "Cela dépend du nombre de cases",
-        "Toujours la même que celle de départ"
-      ],
-      "correct": 2,
-      "explanation": "À chaque pas en diagonale, le fou change à la fois de colonne et de rangée. Il retrouve donc toujours la couleur de sa case de départ."
-    },
-    "application": {
-      "prompt": "Depuis c1, quelle case le fou peut-il rejoindre directement sur un échiquier dégagé ?",
-      "choices": [
-        "g5",
-        "g4",
-        "e5"
-      ],
-      "correct": 0,
-      "explanation": "De c1 à g5, on parcourt quatre colonnes et quatre rangées. Ces deux distances sont égales."
-    }
-  },
-  {
-    "id": "fou-capture",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Capturer avec un fou",
-    "theory": "Un fou peut capturer une pièce sur sa diagonale si aucun obstacle ne les sépare.",
-    "method": "Depuis c2, suis d3 puis e4 pour repérer la cible en f5. Après la capture, examine les attaques qui peuvent atteindre f5.",
-    "trap": "Une cible sur une case de la bonne couleur peut encore être inaccessible si elle se trouve sur une autre diagonale.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/5r2/8/8/2B5/4K3 w - - 0 1",
-        "prompt": "Avec le fou, prends la pièce adverse accessible en diagonale.",
-        "answers": [
-          "c2f5"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis c2, suis d3 puis e4 pour repérer la cible en f5. Après la capture, examine les attaques qui peuvent atteindre f5."
-      },
-      {
-        "fen": "4k3/2b5/8/8/5R2/8/8/7K b - - 0 1",
-        "prompt": "Avec le fou, prends la pièce adverse accessible en diagonale.",
-        "answers": [
-          "c7f4"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis c7, suis d6 puis e5 pour repérer la cible en f4. Après la capture, examine les attaques qui peuvent atteindre f4."
-      }
-    ],
-    "quiz": {
-      "prompt": "Une pièce ennemie bloque la diagonale avant une autre cible. Quelle pièce peut être prise ?",
-      "choices": [
-        "La deuxième en sautant la première",
-        "La première pièce ennemie",
-        "Les deux à la fois"
-      ],
-      "correct": 1,
-      "explanation": "La première pièce sur la diagonale arrête le fou. Si elle est adverse, il peut la prendre à condition de garder son roi en sécurité."
-    },
-    "application": {
-      "prompt": "Un fou blanc en c2 vise une tour noire en f5. Quelle case occupée gênerait cette prise ?",
-      "choices": [
-        "d4",
-        "e3",
-        "e4"
-      ],
-      "correct": 2,
-      "explanation": "La diagonale passe par d3 et e4 avant de rejoindre f5."
-    }
-  },
-  {
-    "id": "cavalier-regles",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Sauter avec le cavalier",
-    "theory": "Le cavalier saute de deux cases sur un axe puis d’une case sur l’autre. Seule sa case d’arrivée doit être libre ou occupée par un adversaire.",
-    "method": "À partir de b1, monte de deux rangées puis décale-toi d’une colonne vers le centre. Les pions voisins peuvent rester en place.",
-    "trap": "Chaque saut change la couleur de la case. Vérifie aussi les deux distances avant de jouer.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/PPP5/1N2K3 w - - 0 1",
-        "prompt": "Saute au-dessus des pions pour te rapprocher du centre, vers la colonne c.",
-        "answers": [
-          "b1c3"
-        ],
-        "goal": "moves",
-        "explanation": "À partir de b1, monte de deux rangées puis décale-toi d’une colonne vers le centre. Les pions voisins peuvent rester en place."
-      },
-      {
-        "fen": "1n2k3/ppp5/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Saute au-dessus des pions pour te rapprocher du centre, vers la colonne c.",
-        "answers": [
-          "b8c6"
-        ],
-        "goal": "moves",
-        "explanation": "Le cavalier saute de deux cases sur un axe puis d’une case sur l’autre. Seule sa case d’arrivée doit être libre ou occupée par un adversaire."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel déplacement est un véritable saut de cavalier ?",
-      "choices": [
-        "Deux cases en diagonale",
-        "Deux cases puis une perpendiculairement",
-        "Trois cases tout droit"
-      ],
-      "correct": 1,
-      "explanation": "De b1 à c3, le cavalier change d’une colonne et de deux rangées. Seule sa case d’arrivée doit être libre ou occupée par une pièce adverse."
-    },
-    "application": {
-      "prompt": "Le cavalier blanc est en g1 et un pion blanc en g2. Quelle case libre reste accessible ?",
-      "choices": [
-        "g3",
-        "e3",
-        "f3"
-      ],
-      "correct": 2,
-      "explanation": "Le saut vers f3 traverse deux rangées et une colonne. Le pion en g2 ne le gêne pas."
-    }
-  },
-  {
-    "id": "cavalier-capture",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Capturer avec le cavalier",
-    "theory": "Le cavalier prend sur la case où il termine son saut. Les pièces situées autour de lui n’empêchent pas ce saut.",
-    "method": "Compare la colonne et la rangée du cavalier à celles de la tour. Cherche un écart de deux cases sur un axe et d’une case sur l’autre.",
-    "trap": "Après la capture, vérifie si le cavalier peut repartir ou si l’adversaire peut le reprendre.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/4r3/8/3N4/3P4/4K3 w - - 0 1",
-        "prompt": "Gagne la tour par un saut de cavalier.",
-        "answers": [
-          "d3e5"
-        ],
-        "goal": "moves",
-        "explanation": "Compare la colonne et la rangée du cavalier à celles de la tour. Cherche un écart de deux cases sur un axe et d’une case sur l’autre."
-      },
-      {
-        "fen": "4k3/3p4/3n4/8/4R3/8/8/7K b - - 0 1",
-        "prompt": "Gagne la tour par un saut de cavalier.",
-        "answers": [
-          "d6e4"
-        ],
-        "goal": "moves",
-        "explanation": "Compare la colonne et la rangée du cavalier à celles de la tour. Cherche un écart de deux cases sur un axe et d’une case sur l’autre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que doit contenir la case d’arrivée du cavalier pour qu’il y effectue une capture ?",
-      "choices": [
-        "Une pièce alliée",
-        "Une case vide",
-        "Une pièce adverse"
-      ],
-      "correct": 2,
-      "explanation": "Le cavalier saute par-dessus les pièces. Il ne prend que celle qui se trouve sur la case où il arrive."
-    },
-    "application": {
-      "prompt": "Depuis d3, quelle tour un cavalier peut-il prendre en un saut ?",
-      "choices": [
-        "Une tour en f5",
-        "Une tour en d5",
-        "Une tour en e5"
-      ],
-      "correct": 2,
-      "explanation": "e5 est à une colonne et deux rangées de d3. f5 est sur une diagonale."
-    }
-  },
-  {
-    "id": "dame-regles",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Déplacer la dame",
-    "theory": "La dame peut parcourir une ligne droite ou une diagonale en un coup. Elle réunit les trajets de la tour et du fou.",
-    "method": "Avant de la déplacer, choisis une seule direction. De d1 à d4, la dame passe par d2 et d3.",
-    "trap": "La dame ne tourne pas au milieu du coup. Elle doit également s’arrêter à la première pièce rencontrée.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/8/3QK3 w - - 0 1",
-        "prompt": "Avance la dame de trois cases sans changer de colonne.",
-        "answers": [
-          "d1d4"
-        ],
-        "goal": "moves",
-        "explanation": "Avant de la déplacer, choisis une seule direction. De d1 à d4, la dame passe par d2 et d3."
-      },
-      {
-        "fen": "3qk3/8/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Avance la dame de trois cases sans changer de colonne.",
-        "answers": [
-          "d8d5"
-        ],
-        "goal": "moves",
-        "explanation": "La dame peut parcourir une ligne droite ou une diagonale en un coup. Elle réunit les trajets de la tour et du fou."
-      }
-    ],
-    "quiz": {
-      "prompt": "Une dame en d4 peut-elle aller en f6 sans capturer si son roi reste en sécurité ?",
-      "choices": [
-        "Oui, même avec un pion allié en e5",
-        "Oui, si e5 et f6 sont libres",
-        "Non, elle doit rester sur la colonne d"
-      ],
-      "correct": 1,
-      "explanation": "Le trajet d4, e5, f6 est une diagonale. La dame peut la suivre si e5 est vide et si elle peut occuper f6."
-    },
-    "application": {
-      "prompt": "Depuis d4, quelle case exige un deuxième coup de dame sur un plateau vide ?",
-      "choices": [
-        "f5",
-        "g7",
-        "d8"
-      ],
-      "correct": 0,
-      "explanation": "f5 est à deux colonnes et une rangée. Ce trajet correspond au saut du cavalier."
-    }
-  },
-  {
-    "id": "dame-capture",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Capturer avec la dame",
-    "theory": "La dame peut changer de direction d’un coup à l’autre. Pour capturer en un coup, le trajet doit rester rectiligne ou diagonal.",
-    "method": "Cherche d’abord les pièces adverses alignées avec ta dame. Avant la prise, évalue les défenses de la case d’arrivée.",
-    "trap": "Une dame qui prend une tour défendue peut coûter plus cher que la cible obtenue.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/8/4r3/8/2Q5/4K3 w - - 0 1",
-        "prompt": "Utilise la diagonale de ta dame pour gagner la tour adverse.",
-        "answers": [
-          "c2e4"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche d’abord les pièces adverses alignées avec ta dame. Avant la prise, évalue les défenses de la case d’arrivée."
-      },
-      {
-        "fen": "4k3/2q5/8/4R3/8/8/8/7K b - - 0 1",
-        "prompt": "Utilise la diagonale de ta dame pour gagner la tour adverse.",
-        "answers": [
-          "c7e5"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche d’abord les pièces adverses alignées avec ta dame. Avant la prise, évalue les défenses de la case d’arrivée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quand une prise de tour par la dame devient-elle défavorable en matériel ?",
-      "choices": [
-        "Si la dame est reprise sans autre compensation",
-        "Si la tour est sans défense et la dame reste en sécurité",
-        "Si le roi adverse doit fuir et ne gagne rien"
-      ],
-      "correct": 0,
-      "explanation": "Donner sa dame pour une tour coûte généralement du matériel. Avant d’accepter cet échange, cherche ce que tu gagnes après la reprise."
-    },
-    "application": {
-      "prompt": "Ta dame prend une tour et un pion capture ta dame. Sans autre gain, quel est le bilan approximatif ?",
-      "choices": [
-        "Une perte de quatre points",
-        "Un gain de quatre points",
-        "Une perte d’un point"
-      ],
-      "correct": 0,
-      "explanation": "La dame vaut environ neuf points et la tour cinq. Le pion adverse a survécu à la séquence."
-    }
-  },
-  {
-    "id": "roi-regles",
-    "level": 1,
-    "category": "rules",
-    "phase": "end",
-    "title": "Déplacer le roi sans danger",
-    "theory": "Le roi peut se déplacer d’une case dans toutes les directions. Il doit toujours arriver sur une case que l’adversaire ne contrôle pas.",
-    "method": "Imagine ton roi sur la case visée. Vérifie les pions, les sauts de cavalier, les lignes des autres pièces et la proximité du roi adverse.",
-    "trap": "Une pièce clouée continue à contrôler des cases pour les déplacements du roi.",
-    "tasks": [
-      {
-        "fen": "4k3/7p/8/8/8/8/8/4K3 w - - 0 1",
-        "prompt": "Avance le roi d’une case en restant sur la même colonne.",
-        "answers": [
-          "e1e2"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine ton roi sur la case visée. Vérifie les pions, les sauts de cavalier, les lignes des autres pièces et la proximité du roi adverse."
-      },
-      {
-        "fen": "4k3/8/8/8/8/8/7P/4K3 b - - 0 1",
-        "prompt": "Avance le roi d’une case en restant sur la même colonne.",
-        "answers": [
-          "e8e7"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine ton roi sur la case visée. Vérifie les pions, les sauts de cavalier, les lignes des autres pièces et la proximité du roi adverse."
-      }
-    ],
-    "quiz": {
-      "prompt": "Les deux rois peuvent-ils être sur des cases adjacentes ?",
-      "choices": [
-        "Non, ils s’attaqueraient",
-        "Oui, s’ils ne capturent pas",
-        "Oui, en finale uniquement"
-      ],
-      "correct": 0,
-      "explanation": "Chaque roi attaque les huit cases voisines quand il est au centre. Les deux rois doivent donc toujours rester à distance."
-    },
-    "application": {
-      "prompt": "Un roi noir est en e6. Laquelle de ces cases libres reste hors de son contrôle ?",
-      "choices": [
-        "e5",
-        "e4",
-        "d5"
-      ],
-      "correct": 1,
-      "explanation": "Le roi noir atteint e5 et d5. Une case entière sépare e4 de e6."
-    }
-  },
-  {
-    "id": "roi-capture",
-    "level": 1,
-    "category": "rules",
-    "phase": "end",
-    "title": "Prendre sans exposer son roi",
-    "theory": "Le roi peut prendre une pièce voisine si sa case devient sûre après la capture.",
-    "method": "Retire mentalement le pion visé. Vérifie que la disparition de ce pion ne révèle ni tour, ni fou, ni dame derrière lui.",
-    "trap": "Même sans autre défenseur, le roi adverse interdit les cases qui le touchent.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/8/8/4p3/4K3/8 w - - 0 1",
-        "prompt": "Capture le pion voisin avec ton roi en vérifiant la distance entre les deux rois.",
-        "answers": [
-          "e2e3"
-        ],
-        "goal": "moves",
-        "explanation": "Retire mentalement le pion visé. Vérifie que la disparition de ce pion ne révèle ni tour, ni fou, ni dame derrière lui."
-      },
-      {
-        "fen": "8/4k3/4P3/8/8/8/8/7K b - - 0 1",
-        "prompt": "Capture le pion voisin avec ton roi en vérifiant la distance entre les deux rois.",
-        "answers": [
-          "e7e6"
-        ],
-        "goal": "moves",
-        "explanation": "Retire mentalement le pion visé. Vérifie que la disparition de ce pion ne révèle ni tour, ni fou, ni dame derrière lui."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi le roi ne peut-il pas prendre un pion protégé ?",
-      "choices": [
-        "Le pion est sur une case voisine",
-        "La case d’arrivée resterait attaquée",
-        "Il faut avoir roqué avant de pouvoir prendre"
-      ],
-      "correct": 1,
-      "explanation": "Retire mentalement le pion capturé. Si une pièce adverse vise maintenant cette case, le roi s’y mettrait lui-même en échec."
-    },
-    "application": {
-      "prompt": "Roi blanc en e2, pion noir en e3, roi noir en d4. Les Blancs peuvent-ils prendre ce pion avec leur roi ?",
-      "choices": [
-        "Non, le roi noir protège e3",
-        "Oui, le pion est adjacent",
-        "Oui, le pion ne prend pas vers e2"
-      ],
-      "correct": 0,
-      "explanation": "Les rois se retrouveraient sur deux cases voisines. Le pion est protégé en diagonale."
-    }
-  },
-  {
-    "id": "tour-echecs",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Donner échec avec une tour",
-    "theory": "Une tour donne échec si elle voit le roi sur la même rangée ou la même colonne sans obstacle.",
-    "method": "Croise la rangée de ta tour avec la colonne du roi adverse. Vérifie le trajet de la tour et la ligne qu’elle ouvrira ensuite.",
-    "trap": "Un échec de loin peut être bloqué. Anticipe la pièce qui pourrait venir entre la tour et le roi.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/8/R6K w - - 0 1",
-        "prompt": "Donne échec avec la tour en restant sur ta rangée de départ.",
-        "answers": [
-          "a1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Croise la rangée de ta tour avec la colonne du roi adverse. Vérifie le trajet de la tour et la ligne qu’elle ouvrira ensuite."
-      },
-      {
-        "fen": "r6k/8/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Donne échec avec la tour en restant sur ta rangée de départ.",
-        "answers": [
-          "a8e8"
-        ],
-        "goal": "moves",
-        "explanation": "Une tour donne échec si elle voit le roi sur la même rangée ou la même colonne sans obstacle."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pour donner échec, où doit se trouver le roi adverse par rapport à la tour ?",
-      "choices": [
-        "En diagonale seulement",
-        "Sur une même rangée ou colonne libre",
-        "À deux cases et une de côté"
-      ],
-      "correct": 1,
-      "explanation": "Une tour en e1 donne échec à un roi en e8 si aucune pièce n’occupe les cases de e2 à e7. Le même principe vaut sur une rangée."
-    },
-    "application": {
-      "prompt": "Une tour en e1 donne échec au roi e8. Où un fou pourrait-il couper cette ligne ?",
-      "choices": [
-        "En d4",
-        "En e4",
-        "En f8"
-      ],
-      "correct": 1,
-      "explanation": "Les cases e2 à e7 sont les seules cases d’interposition sur cette colonne."
-    }
-  },
-  {
-    "id": "fou-echecs",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Donner échec avec un fou",
-    "theory": "Pour donner échec avec un fou, cherche une diagonale qui aboutit au roi adverse.",
-    "method": "Compare la couleur de la case du roi à celle du fou. Suis ensuite chaque diagonale du roi jusqu’à rencontrer un trajet possible du fou.",
-    "trap": "Une seule pièce entre le fou et le roi suffit à interrompre l’échec.",
-    "tasks": [
-      {
-        "fen": "4k3/p7/8/8/8/8/4B3/7K w - - 0 1",
-        "prompt": "Place le fou sur la colonne b en donnant échec.",
-        "answers": [
-          "e2b5"
-        ],
-        "goal": "moves",
-        "explanation": "Compare la couleur de la case du roi à celle du fou. Suis ensuite chaque diagonale du roi jusqu’à rencontrer un trajet possible du fou."
-      },
-      {
-        "fen": "7k/4b3/8/8/8/8/P7/4K3 b - - 0 1",
-        "prompt": "Place le fou sur la colonne b en donnant échec.",
-        "answers": [
-          "e7b4"
-        ],
-        "goal": "moves",
-        "explanation": "Compare la couleur de la case du roi à celle du fou. Suis ensuite chaque diagonale du roi jusqu’à rencontrer un trajet possible du fou."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle ligne permet à un fou de donner directement échec ?",
-      "choices": [
-        "La colonne libre du roi",
-        "Une diagonale coupée par son propre pion",
-        "Une diagonale libre jusqu’au roi"
-      ],
-      "correct": 2,
-      "explanation": "Un fou en b5 vise un roi en e8 en passant par c6 et d7. Une seule pièce sur ce trajet suffit à couper l’échec."
-    },
-    "application": {
-      "prompt": "Fou blanc en b5 et roi noir en e8. Quelle pièce empêcherait l’échec ?",
-      "choices": [
-        "Un pion en b6",
-        "Un cavalier en c6",
-        "Une tour en d6"
-      ],
-      "correct": 1,
-      "explanation": "Le fou passe par c6 et d7 pour atteindre e8. Le cavalier de c6 bloque ce rayon."
-    }
-  },
-  {
-    "id": "cavalier-echecs",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Donner échec avec un cavalier",
-    "theory": "Le cavalier donne échec lorsque le roi est à un saut de sa case d’arrivée. Aucun écran ne coupe ce saut.",
-    "method": "Cherche les cases situées à un saut du roi, puis celles qu’atteint ton cavalier. Garde leur intersection.",
-    "trap": "Une autre pièce peut parfois capturer le cavalier qui donne échec. Le roi attaqué est lui-même trop loin pour le prendre.",
-    "tasks": [
-      {
-        "fen": "4k3/p7/8/3N4/8/8/8/7K w - - 0 1",
-        "prompt": "Donne échec en amenant ton cavalier sur la colonne c.",
-        "answers": [
-          "d5c7"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche les cases situées à un saut du roi, puis celles qu’atteint ton cavalier. Garde leur intersection."
-      },
-      {
-        "fen": "7k/8/8/8/3n4/8/P7/4K3 b - - 0 1",
-        "prompt": "Donne échec en amenant ton cavalier sur la colonne c.",
-        "answers": [
-          "d4c2"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche les cases situées à un saut du roi, puis celles qu’atteint ton cavalier. Garde leur intersection."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi ne peut-on pas interposer une pièce contre un échec de cavalier ?",
-      "choices": [
-        "Il est nécessairement protégé",
-        "Son saut n’a aucune case intermédiaire à bloquer",
-        "Il attaque depuis une case voisine du roi"
-      ],
-      "correct": 1,
-      "explanation": "Le cavalier atteint directement la case du roi. Il faut prendre le cavalier ou sortir le roi de son attaque."
-    },
-    "application": {
-      "prompt": "Cavalier blanc en c7 et roi noir en e8. Quelle parade faut-il exclure ?",
-      "choices": [
-        "Déplacer le roi sur une case sûre",
-        "Capturer le cavalier avec un défenseur",
-        "Interposer une pièce"
-      ],
-      "correct": 2,
-      "explanation": "Un saut ne comporte aucune case intermédiaire où placer un écran."
-    }
-  },
-  {
-    "id": "dame-echecs",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Donner échec avec la dame",
-    "theory": "Une dame peut donner échec par une ligne ou par une diagonale. Le choix dépend des cases de fuite qui resteront au roi.",
-    "method": "Imagine le rayon qui partira de la nouvelle case de la dame. Cherche les réponses du roi avant de déplacer ta pièce.",
-    "trap": "Un échec au contact du roi peut perdre la dame si sa case est sans protection.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/8/Q6K w - - 0 1",
-        "prompt": "Sans changer de rangée, place la dame sur la colonne du roi pour donner échec.",
-        "answers": [
-          "a1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine le rayon qui partira de la nouvelle case de la dame. Cherche les réponses du roi avant de déplacer ta pièce."
-      },
-      {
-        "fen": "q6k/8/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Sans changer de rangée, place la dame sur la colonne du roi pour donner échec.",
-        "answers": [
-          "a8e8"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine le rayon qui partira de la nouvelle case de la dame. Cherche les réponses du roi avant de déplacer ta pièce."
-      }
-    ],
-    "quiz": {
-      "prompt": "Avant de donner échec avec la dame près du roi, que dois-tu faire ?",
-      "choices": [
-        "Vérifier qu’elle ne peut pas être prise sans compensation",
-        "Qu’elle soit sur la rangée de départ",
-        "Que le roi adverse soit forcément mat"
-      ],
-      "correct": 0,
-      "explanation": "Une dame qui donne échec peut encore être capturée. Imagine d’abord la reprise par le roi ou par un défenseur avant de l’approcher."
-    },
-    "application": {
-      "prompt": "Roi adverse en e8. Depuis laquelle de ces cases la dame donne-t-elle échec en diagonale sur un trajet libre ?",
-      "choices": [
-        "b5",
-        "b6",
-        "e4"
-      ],
-      "correct": 0,
-      "explanation": "La diagonale b5–c6–d7–e8 atteint le roi. Depuis e4, la dame donnerait un échec vertical."
-    }
-  },
-  {
-    "id": "parer-echecs",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Répondre à un échec",
-    "theory": "Quand ton roi est attaqué, tu dois éliminer l’échec dès ce coup. Tu peux déplacer le roi, capturer l’attaquant ou bloquer son attaque.",
-    "method": "Suis la colonne de la tour jusqu’au roi. Teste les deux cases voisines sur la rangée de départ et choisis celle qui est sûre.",
-    "trap": "S’éloigner de la tour sur la même colonne laisse le roi en échec si rien ne coupe la ligne.",
-    "tasks": [
-      {
-        "fen": "k3r3/8/8/8/8/8/8/4K3 w - - 0 1",
-        "prompt": "Sors de l’échec avec le roi en restant sur sa rangée de départ.",
-        "answers": [
-          "e1d1",
-          "e1f1"
-        ],
-        "goal": "moves",
-        "explanation": "Suis la colonne de la tour jusqu’au roi. Teste les deux cases voisines sur la rangée de départ et choisis celle qui est sûre."
-      },
-      {
-        "fen": "4k3/8/8/8/8/8/8/K3R3 b - - 0 1",
-        "prompt": "Sors de l’échec avec le roi en restant sur sa rangée de départ.",
-        "answers": [
-          "e8d8",
-          "e8f8"
-        ],
-        "goal": "moves",
-        "explanation": "Suis la colonne de la tour jusqu’au roi. Teste les deux cases voisines sur la rangée de départ et choisis celle qui est sûre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelles parades sont possibles contre une tour à distance ?",
-      "choices": [
-        "Seulement roquer",
-        "Fuite, capture ou interposition légale",
-        "Seulement fuir"
-      ],
-      "correct": 1,
-      "explanation": "Face à une tour éloignée, le roi peut fuir, une pièce peut prendre la tour ou un défenseur peut couper la ligne. Vérifie que le roi est sauf à la fin."
-    },
-    "application": {
-      "prompt": "Une tour donne échec sur toute la colonne e. Quelle fuite mérite d’être étudiée depuis e1 ?",
-      "choices": [
-        "Le roi en e2",
-        "Un coup de pion sans effet sur la colonne e",
-        "Le roi en d1"
-      ],
-      "correct": 2,
-      "explanation": "d1 quitte la ligne. Il faut encore contrôler les attaques des autres pièces avant de choisir cette fuite."
-    }
-  },
-  {
-    "id": "echec-fuite",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Parer un échec au contact",
-    "theory": "Pour répondre à un échec de près, commence par vérifier si le roi peut prendre la pièce qui l’attaque.",
-    "method": "Regarde autour de la case d’où vient l’échec. Si l’attaquant est seul, sa disparition peut rendre cette case sûre.",
-    "trap": "Une tour au contact du roi ne laisse aucune place pour interposer une pièce.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/8/8/8/3r4/3K4 w - - 0 1",
-        "prompt": "Sors de l’échec en retirant l’attaquant de l’échiquier avec ton roi.",
-        "answers": [
-          "d1d2"
-        ],
-        "goal": "moves",
-        "explanation": "Regarde autour de la case d’où vient l’échec. Si l’attaquant est seul, sa disparition peut rendre cette case sûre."
-      },
-      {
-        "fen": "3k4/3R4/8/8/8/8/8/7K b - - 0 1",
-        "prompt": "Sors de l’échec en retirant l’attaquant de l’échiquier avec ton roi.",
-        "answers": [
-          "d8d7"
-        ],
-        "goal": "moves",
-        "explanation": "Regarde autour de la case d’où vient l’échec. Si l’attaquant est seul, sa disparition peut rendre cette case sûre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi vérifier la case de capture d’un roi en échec ?",
-      "choices": [
-        "Le roi doit revenir sur sa colonne après la prise",
-        "Une autre pièce peut contrôler la case",
-        "Le roi est obligé de capturer dès que la cible est voisine"
-      ],
-      "correct": 1,
-      "explanation": "L’attaquant peut cacher une pièce derrière lui. Sa disparition risque alors d’ouvrir une nouvelle ligne sur la case où arrive ton roi."
-    },
-    "application": {
-      "prompt": "Un roi en e1 subit l’échec d’une tour en e2. Combien de cases sont disponibles pour s’interposer ?",
-      "choices": [
-        "Une",
-        "Aucune",
-        "Deux"
-      ],
-      "correct": 1,
-      "explanation": "e1 et e2 se touchent. Il reste à chercher une prise ou une fuite légale."
-    }
-  },
-  {
-    "id": "roque",
-    "level": 1,
-    "category": "rules",
-    "phase": "op",
-    "title": "Protéger le roi par le roque",
-    "theory": "Le roque déplace le roi et une tour en un seul coup. Le roi avance de deux cases vers la tour. Elle vient de l’autre côté du roi.",
-    "method": "Vérifie que ni le roi ni la tour choisie n’ont bougé, que le passage est vide et que le roi ne part pas d’une case attaquée, n’en traverse pas et n’y arrive pas.",
-    "trap": "Une tour attaquée peut participer au roque. La sécurité du trajet concerne le roi.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/8/4K2R w K - 0 1",
-        "prompt": "Mets ton roi à l’abri en faisant le petit roque. Déplace le roi pour commencer.",
-        "answers": [
-          "e1g1"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi ne part pas en échec, ne traverse aucune case attaquée et arrive en sécurité. Les cases entre les deux pièces sont libres."
-      },
-      {
-        "fen": "r3k3/8/8/8/8/8/8/4K3 b q - 0 1",
-        "prompt": "Mets le roi à l’abri du côté de la dame. Joue le grand roque avec le roi.",
-        "answers": [
-          "e8c8"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi ne part pas en échec, ne traverse aucune case attaquée et arrive en sécurité. Les cases entre les deux pièces sont libres."
-      }
-    ],
-    "quiz": {
-      "prompt": "Après le petit roque blanc, où sont le roi et la tour ?",
-      "choices": [
-        "Roi en f1 et tour en g1",
-        "Roi en g1 et tour en f1",
-        "Roi en c1 et tour en d1"
-      ],
-      "correct": 1,
-      "explanation": "Au petit roque blanc, le roi passe de e1 à g1. La tour quitte h1 et se place en f1, juste à côté de lui."
-    },
-    "application": {
-      "prompt": "Les Blancs veulent roquer côté roi. Seule f1 est attaquée. Que peuvent-ils faire ?",
-      "choices": [
-        "Roquer car g1 est sûr",
-        "Écarter cette attaque avant de roquer",
-        "Roquer si la tour est défendue"
-      ],
-      "correct": 1,
-      "explanation": "Le roi doit passer par f1. La sécurité de la seule case d’arrivée ne suffit pas."
-    }
-  },
-  {
-    "id": "en-passant",
-    "level": 1,
-    "category": "rules",
-    "phase": "mid",
-    "title": "Saisir la prise en passant",
-    "theory": "Juste après un double pas adverse qui amène un pion à côté du tien, tu peux parfois le prendre comme s’il n’avait avancé que d’une case.",
-    "method": "Le pion noir vient de passer de d7 à d5. Ton pion blanc e5 arrive en d6 et le pion d5 est retiré.",
-    "trap": "Cette possibilité disparaît au prochain coup. Vérifie aussi que la disparition des deux pions de leur rangée ne découvre pas un échec contre toi.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
-        "prompt": "Le pion adverse vient d’avancer de deux cases. Prends-le sur la case qu’il a traversée.",
-        "answers": [
-          "e5d6"
-        ],
-        "goal": "moves",
-        "explanation": "Ton pion occupe la case traversée par le pion adverse. Si tu avais attendu un tour, cette capture aurait disparu."
-      },
-      {
-        "fen": "4k3/8/8/8/3Pp3/8/8/4K3 b - d3 0 2",
-        "prompt": "Le pion adverse vient d’avancer de deux cases. Prends-le sur la case qu’il a traversée.",
-        "answers": [
-          "e4d3"
-        ],
-        "goal": "moves",
-        "explanation": "Ton pion occupe la case traversée par le pion adverse. Si tu avais attendu un tour, cette capture aurait disparu."
-      }
-    ],
-    "quiz": {
-      "prompt": "Un pion blanc placé en e5 prend en d6 en passant. De quelle case disparaît le pion noir ?",
-      "choices": [
-        "d6",
-        "d5",
-        "e5"
-      ],
-      "correct": 1,
-      "explanation": "Le pion noir a franchi d6 en allant de d7 à d5. Le pion blanc vient en d6 et le pion noir quitte d5. Cette prise est possible seulement en réponse immédiate."
-    },
-    "application": {
-      "prompt": "Un pion blanc en e5 voit le pion noir passer de d7 à d5. Les Blancs jouent un coup de roi. Que devient la prise en passant ?",
-      "choices": [
-        "Elle reste possible si d6 est libre",
-        "Elle est perdue",
-        "Elle dure tant que les pions sont voisins"
-      ],
-      "correct": 1,
-      "explanation": "La prise devait se faire en réponse immédiate au double pas."
-    }
-  },
-  {
-    "id": "promotion",
-    "level": 1,
-    "category": "rules",
-    "phase": "end",
-    "title": "Promouvoir un pion",
-    "theory": "Un pion qui atteint la dernière rangée est immédiatement remplacé par une dame, une tour, un fou ou un cavalier de son camp.",
-    "method": "Imagine la nouvelle pièce sur la case d’arrivée. La dame peut donner échec sur une ligne ou une diagonale dès sa création.",
-    "trap": "Le choix est libre même si toutes tes pièces sont encore en jeu. Vérifie le pat avant de choisir.",
-    "tasks": [
-      {
-        "fen": "k7/4P3/8/8/8/8/8/7K w - - 0 1",
-        "prompt": "Transforme le pion en pièce capable de se déplacer comme une tour et un fou.",
-        "answers": [
-          "e7e8q"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine la nouvelle pièce sur la case d’arrivée. La dame peut donner échec sur une ligne ou une diagonale dès sa création."
-      },
-      {
-        "fen": "7k/8/8/8/8/8/4p3/K7 b - - 0 1",
-        "prompt": "Transforme le pion en pièce capable de se déplacer comme une tour et un fou.",
-        "answers": [
-          "e2e1q"
-        ],
-        "goal": "moves",
-        "explanation": "Un pion qui atteint la dernière rangée est immédiatement remplacé par une dame, une tour, un fou ou un cavalier de son camp."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que peut faire une dame dès sa création ?",
-      "choices": [
-        "Sauter comme un cavalier",
-        "Attaquer en ligne droite et en diagonale",
-        "Changer encore de pièce au coup suivant"
-      ],
-      "correct": 1,
-      "explanation": "La nouvelle dame agit dès la fin du coup. Si la ligne vers le roi adverse est libre, la promotion peut déjà donner échec."
-    },
-    "application": {
-      "prompt": "Ta dame est toujours sur l’échiquier. Ton pion atteint la dernière rangée. Quels choix as-tu ?",
-      "choices": [
-        "Seulement tour, fou et cavalier",
-        "Seulement une pièce déjà capturée",
-        "Les quatre pièces habituelles"
-      ],
-      "correct": 2,
-      "explanation": "La promotion crée une pièce. Tu peux donc jouer avec deux dames."
-    }
-  },
-  {
-    "id": "promotion-tour",
-    "level": 1,
-    "category": "rules",
-    "phase": "end",
-    "title": "Choisir la tour à la promotion",
-    "theory": "La promotion en tour conserve les lignes droites sans contrôler les diagonales supplémentaires de la dame.",
-    "method": "Compare les cases retirées au roi ennemi par chaque promotion. Une tour peut lui laisser une fuite et éviter un pat.",
-    "trap": "Une tour seule avec l’aide de son roi peut mater. Ne la choisis toutefois qu’après avoir comparé les réponses possibles.",
-    "tasks": [
-      {
-        "fen": "k7/6P1/8/8/8/8/8/7K w - - 0 1",
-        "prompt": "Promeus le pion en pièce qui se déplace uniquement sur une rangée ou une colonne.",
-        "answers": [
-          "g7g8r"
-        ],
-        "goal": "moves",
-        "explanation": "Compare les cases retirées au roi ennemi par chaque promotion. Une tour peut lui laisser une fuite et éviter un pat."
-      },
-      {
-        "fen": "7k/8/8/8/8/8/6p1/K7 b - - 0 1",
-        "prompt": "Promeus le pion en pièce qui se déplace uniquement sur une rangée ou une colonne.",
-        "answers": [
-          "g2g1r"
-        ],
-        "goal": "moves",
-        "explanation": "Compare les cases retirées au roi ennemi par chaque promotion. Une tour peut lui laisser une fuite et éviter un pat."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle différence peut justifier une promotion en tour ?",
-      "choices": [
-        "La tour laisse parfois une fuite diagonale qui évite le pat",
-        "La tour contrôle plus de cases que la dame",
-        "La tour peut prendre sur une diagonale en se déplaçant"
-      ],
-      "correct": 0,
-      "explanation": "Une dame attaque aussi en diagonale. Si elle supprime le dernier coup légal sans donner échec, la partie est nulle. Une tour peut laisser cette case disponible."
-    },
-    "application": {
-      "prompt": "Quelle pièce de promotion peut contrôler toute une colonne libre sans contrôler la diagonale voisine ?",
-      "choices": [
-        "La dame",
-        "Le fou",
-        "La tour"
-      ],
-      "correct": 2,
-      "explanation": "La tour agit horizontalement et verticalement. La dame ajouterait les diagonales."
-    }
-  },
-  {
-    "id": "promotion-fou",
-    "level": 1,
-    "category": "rules",
-    "phase": "end",
-    "title": "Choisir le fou à la promotion",
-    "theory": "La promotion en fou crée une pièce qui agit uniquement sur les diagonales de sa couleur.",
-    "method": "Note la couleur de la case de promotion. Trace les deux diagonales qui partiront de cette case, puis compare avec la dame.",
-    "trap": "Roi et fou seuls contre roi seul donnent une nulle immédiate. Cet exercice entraîne le choix de pièce.",
-    "tasks": [
-      {
-        "fen": "k7/5P2/8/8/8/8/6P1/7K w - - 0 1",
-        "prompt": "Promeus le pion en pièce qui restera toujours sur la même couleur de cases.",
-        "answers": [
-          "f7f8b"
-        ],
-        "goal": "moves",
-        "explanation": "Note la couleur de la case de promotion. Trace les deux diagonales qui partiront de cette case, puis compare avec la dame."
-      },
-      {
-        "fen": "7k/6p1/8/8/8/8/5p2/K7 b - - 0 1",
-        "prompt": "Promeus le pion en pièce qui restera toujours sur la même couleur de cases.",
-        "answers": [
-          "f2f1b"
-        ],
-        "goal": "moves",
-        "explanation": "Note la couleur de la case de promotion. Trace les deux diagonales qui partiront de cette case, puis compare avec la dame."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle ligne utilise le nouveau fou ?",
-      "choices": [
-        "Une colonne libre",
-        "Une rangée libre",
-        "Une diagonale libre"
-      ],
-      "correct": 2,
-      "explanation": "Le nouveau fou suit les diagonales de sa case de promotion. Un obstacle sur la diagonale en limite la portée."
-    },
-    "application": {
-      "prompt": "Après la promotion, il ne reste que roi et fou contre roi seul. Quel est le résultat ?",
-      "choices": [
-        "Nulle par position morte",
-        "Gain si le roi adverse est au bord",
-        "Gain si le fou contrôle le centre"
-      ],
-      "correct": 0,
-      "explanation": "Avec ce seul matériel, aucune suite légale ne mène au mat."
-    }
-  },
-  {
-    "id": "promotion-cavalier",
-    "level": 1,
-    "category": "rules",
-    "phase": "end",
-    "title": "Choisir le cavalier à la promotion",
-    "theory": "Le cavalier est la seule pièce de promotion qui attaque par un saut. Il peut créer une fourchette dès son apparition.",
-    "method": "Dessine les sauts possibles depuis la case d’arrivée avant de choisir la promotion. Cherche un roi ou une dame à portée.",
-    "trap": "Roi et cavalier seuls contre roi seul ne peuvent pas mater. La promotion doit avoir un but concret.",
-    "tasks": [
-      {
-        "fen": "8/3P4/2k5/8/8/8/7P/7K w - - 0 1",
-        "prompt": "Choisis la seule promotion qui permet de sauter au-dessus des pièces.",
-        "answers": [
-          "d7d8n"
-        ],
-        "goal": "moves",
-        "explanation": "Un cavalier apparaît en d8 et donne aussitôt échec au roi en c6. Aucune autre promotion sur cette case ne produit cet échec."
-      },
-      {
-        "fen": "7k/7p/8/8/8/2K5/3p4/8 b - - 0 1",
-        "prompt": "Choisis la seule promotion qui permet de sauter au-dessus des pièces.",
-        "answers": [
-          "d2d1n"
-        ],
-        "goal": "moves",
-        "explanation": "Un cavalier apparaît en d1 et donne aussitôt échec au roi en c3. Aucune autre promotion sur cette case ne produit cet échec."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel écart peut créer un échec de cavalier que la dame ne donne pas ?",
-      "choices": [
-        "Deux colonnes et deux rangées",
-        "Deux colonnes et une rangée",
-        "Trois cases sur la même colonne"
-      ],
-      "correct": 1,
-      "explanation": "Une case située deux colonnes plus loin et une rangée plus haut est accessible au cavalier. Elle n’est alignée avec sa case de départ sur aucun trajet de dame."
-    },
-    "application": {
-      "prompt": "Un pion blanc arrive en d8. Quelle promotion donne échec à un roi noir en f7 ?",
-      "choices": [
-        "Dame",
-        "Tour",
-        "Cavalier"
-      ],
-      "correct": 2,
-      "explanation": "Le saut de d8 à f7 est celui du cavalier. La dame ne contrôle f7 ni en ligne ni en diagonale."
-    }
-  },
-  {
-    "id": "centre",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Contrôler le centre",
-    "theory": "Les quatre cases du centre sont d4, e4, d5 et e5. Une pièce peut agir sur le centre à distance ou occuper une de ces cases.",
-    "method": "Après e4, le pion contrôle d5 et f5. La diagonale du fou f1 s’ouvre aussi. Après d4, c’est le fou c1 qui peut sortir.",
-    "trap": "Avant une deuxième poussée, cherche qui défendra les pions avancés.",
-    "tasks": [
-      {
-        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        "prompt": "Occupe une des quatre cases centrales avec un pion.",
-        "answers": [
-          "d2d4",
-          "e2e4"
-        ],
-        "goal": "moves",
-        "explanation": "Le pion occupe le centre et attaque une autre case centrale en diagonale. Un fou qui était bloqué dispose maintenant d’une sortie."
-      },
-      {
-        "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
-        "prompt": "Occupe une des quatre cases centrales avec un pion.",
-        "answers": [
-          "e7e5",
-          "d7d5"
-        ],
-        "goal": "moves",
-        "explanation": "Ton pion occupe une case centrale et libère la diagonale d’un fou. Après d5, il attaque aussi le pion blanc en e4."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelles cases forment le centre immédiat ?",
-      "choices": [
-        "d4, e4, d5 et e5",
-        "c4, d4, c5 et d5",
-        "d3, e3, d4 et e4"
-      ],
-      "correct": 0,
-      "explanation": "Les colonnes centrales sont d et e. Croise-les avec les deux rangées centrales, 4 et 5, pour retrouver d4, e4, d5 et e5."
-    },
-    "application": {
-      "prompt": "Après e4, quel coup noir attaque immédiatement ce pion ?",
-      "choices": [
-        "e5",
-        "d5",
-        "d6"
-      ],
-      "correct": 1,
-      "explanation": "Le pion en d5 prend en diagonale sur e4. Un pion en e5 bloque sa marche mais ne l’attaque pas."
-    }
-  },
-  {
-    "id": "developpement",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Développer les cavaliers",
-    "theory": "Le développement consiste à sortir une pièce pour lui donner un travail précis. Un cavalier peut déjà menacer un pion ou en défendre un.",
-    "method": "Depuis f3, le cavalier attaque e5 et soutient d4. Son partenaire en c3 protège e4 et vise d5.",
-    "trap": "Un cavalier au bord a moins de destinations. Vérifie cependant le but du coup avant de l’écarter.",
-    "tasks": [
-      {
-        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
-        "prompt": "Développe un cavalier pour contrôler deux des quatre cases centrales.",
-        "answers": [
-          "g1f3",
-          "b1c3"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis f3, le cavalier attaque e5 et soutient d4. Son partenaire en c3 protège e4 et vise d5."
-      },
-      {
-        "fen": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3 0 2",
-        "prompt": "Développe un cavalier pour contrôler deux des quatre cases centrales.",
-        "answers": [
-          "g8f6",
-          "b8c6"
-        ],
-        "goal": "moves",
-        "explanation": "Le développement consiste à sortir une pièce pour lui donner un travail précis. Un cavalier peut déjà menacer un pion ou en défendre un."
-      }
-    ],
-    "quiz": {
-      "prompt": "Parmi ces trois cases, laquelle offre le plus de sauts au cavalier sur un échiquier vide ?",
-      "choices": [
-        "a4",
-        "h8",
-        "d4"
-      ],
-      "correct": 2,
-      "explanation": "Depuis d4, le cavalier dispose de huit sauts sur un échiquier vide. Depuis a4, il n’en a que quatre et depuis h8, seulement deux."
-    },
-    "application": {
-      "prompt": "Après 1. e4 e5, quel développement attaque le pion noir ?",
-      "choices": [
-        "Le cavalier en c3",
-        "Le fou en c4",
-        "Le cavalier en f3"
-      ],
-      "correct": 2,
-      "explanation": "Depuis f3, le cavalier atteint e5 en un saut. Le cavalier en c3 défend e4."
-    }
-  },
-  {
-    "id": "open-fou-roi",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Sortir le fou vers le centre",
-    "theory": "Après la sortie du pion e, le fou du roi peut viser le camp adverse et dégager une case pour roquer.",
-    "method": "Depuis c4, suis la diagonale qui mène à f7. Le fou influence aussi d5, une case importante pour les pions centraux.",
-    "trap": "Sortir le fou ne suffit pas pour roquer. Le cavalier et le trajet du roi demandent aussi une vérification.",
-    "tasks": [
-      {
-        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
-        "prompt": "Place le fou du roi sur la colonne c afin de viser le pion f adverse.",
-        "answers": [
-          "f1c4"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis c4, suis la diagonale qui mène à f7. Le fou influence aussi d5, une case importante pour les pions centraux."
-      },
-      {
-        "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
-        "prompt": "Place le fou du roi sur la colonne c afin de viser le pion f adverse.",
-        "answers": [
-          "f8c5"
-        ],
-        "goal": "moves",
-        "explanation": "Sur c5, le fou noir vise f2 et libère f8 pour le petit roque."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle cible le fou en c4 vise-t-il souvent ?",
-      "choices": [
-        "f7 si la diagonale est libre",
-        "h7",
-        "a7"
-      ],
-      "correct": 0,
-      "explanation": "En partant de c4, suis d5 puis e6. Si ces cases sont libres, le fou vise f7, le pion que le roi noir protège au départ."
-    },
-    "application": {
-      "prompt": "Après e4, e5 et la sortie du fou en c4, quelle pièce blanche occupe encore le trajet du petit roque ?",
-      "choices": [
-        "La dame d1",
-        "Le cavalier g1",
-        "Le cavalier b1"
-      ],
-      "correct": 1,
-      "explanation": "La case f1 est libre mais le roi doit aussi pouvoir atteindre g1."
-    }
-  },
-  {
-    "id": "open-pion-d",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Commencer par le pion dame",
-    "theory": "Le premier coup d4 occupe le centre, contrôle c5 et e5 et ouvre la diagonale du fou c1.",
-    "method": "Le pion dame peut s’appuyer sur la dame d1 tant que la colonne derrière lui est libre. Après une réponse symétrique, le pion c peut contester le centre.",
-    "trap": "La sortie immédiate du cavalier en c3 peut gêner une poussée prévue du pion c. Choisis l’ordre selon ton idée.",
-    "tasks": [
-      {
-        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        "prompt": "Avance de deux cases le pion qui ouvre la diagonale du fou de la dame.",
-        "answers": [
-          "d2d4"
-        ],
-        "goal": "moves",
-        "explanation": "Le pion dame peut s’appuyer sur la dame d1 tant que la colonne derrière lui est libre. Après une réponse symétrique, le pion c peut contester le centre."
-      },
-      {
-        "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1",
-        "prompt": "Avance de deux cases le pion qui ouvre la diagonale du fou de la dame.",
-        "answers": [
-          "d7d5"
-        ],
-        "goal": "moves",
-        "explanation": "Le premier coup d4 occupe le centre, contrôle c5 et e5 et ouvre la diagonale du fou c1."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelles cases le pion blanc en d4 contrôle-t-il ?",
-      "choices": [
-        "d5 et d6",
-        "c5 et e5",
-        "c3 et e3"
-      ],
-      "correct": 1,
-      "explanation": "Le pion blanc en d4 attaque une rangée plus haut, sur les deux colonnes voisines. Il vise donc c5 et e5, même si ces cases sont vides."
-    },
-    "application": {
-      "prompt": "Après 1. d4 d5, quelle poussée attaque d5 depuis une colonne voisine ?",
-      "choices": [
-        "c4",
-        "e3",
-        "c3"
-      ],
-      "correct": 0,
-      "explanation": "Le pion c4 attaque d5. Les pions en c3 et e3 défendent plutôt d4."
-    }
-  },
-  {
-    "id": "open-fou-dame",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Développer le fou de la dame",
-    "theory": "Le fou de la dame risque de rester derrière ses propres pions si tu fermes sa diagonale trop tôt.",
-    "method": "Après d4, regarde le chemin c1–d2–e3–f4. Sortir le fou en premier permet ensuite de soutenir d4 par e3.",
-    "trap": "Un fou sorti trop loin peut être attaqué par un pion. Garde une case de repli.",
-    "tasks": [
-      {
-        "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 2",
-        "prompt": "Sors le fou de la dame sur la colonne f avant de fermer sa diagonale.",
-        "answers": [
-          "c1f4"
-        ],
-        "goal": "moves",
-        "explanation": "Après d4, regarde le chemin c1–d2–e3–f4. Sortir le fou en premier permet ensuite de soutenir d4 par e3."
-      },
-      {
-        "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 1 2",
-        "prompt": "Sors le fou de la dame sur la colonne f avant de fermer sa diagonale.",
-        "answers": [
-          "c8f5"
-        ],
-        "goal": "moves",
-        "explanation": "Le fou f5 est sorti avant la poussée du pion e."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel trajet le pion d libère-t-il depuis c1 au début de la partie ?",
-      "choices": [
-        "c1, c2, c3, c4",
-        "c1, d2, e2, f3",
-        "c1, d2, e3, f4"
-      ],
-      "correct": 2,
-      "explanation": "Le pion situé en d2 bloque le premier pas du fou c1 vers la droite. Dès qu’il avance, le fou peut envisager le trajet d2, e3, f4 si la voie reste libre."
-    },
-    "application": {
-      "prompt": "Avec le pion blanc en d4 et le fou en c1, quel coup bloque le trajet direct vers f4 ?",
-      "choices": [
-        "e3",
-        "c3",
-        "a3"
-      ],
-      "correct": 0,
-      "explanation": "Le fou doit traverser e3. Une fois le pion installé, il lui faudra une autre diagonale ou un autre ordre de coups."
-    }
-  },
-  {
-    "id": "open-groque",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Vérifier le trajet du grand roque",
-    "theory": "Pour le grand roque, les trois cases entre le roi et la tour doivent être vides. Le roi termine sur la colonne c, la tour sur d.",
-    "method": "Pour les Blancs, vérifie que b1, c1 et d1 sont libres et que e1, d1 et c1 sont sûres. Le roi et la tour doivent avoir conservé leurs droits.",
-    "trap": "Une attaque sur b1 seule n’empêche pas le grand roque. Une pièce occupant b1 l’empêche.",
-    "tasks": [
-      {
-        "fen": "r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 3 9",
-        "prompt": "Roque du côté de la dame en déplaçant ton roi de deux cases.",
-        "answers": [
-          "e1c1"
-        ],
-        "goal": "moves",
-        "explanation": "Pour les Blancs, vérifie que b1, c1 et d1 sont libres et que e1, d1 et c1 sont sûres. Le roi et la tour doivent avoir conservé leurs droits."
-      },
-      {
-        "fen": "r3kb1r/pp1n1ppp/2p1pn2/q4b2/2BP1B2/2N2N2/PPP2PPP/R2QR1K1 b kq - 3 9",
-        "prompt": "Roque du côté de la dame en déplaçant ton roi de deux cases.",
-        "answers": [
-          "e8c8"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi rejoint c8 et la tour d8. Les cases e8, d8 et c8 étaient sûres."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelles cases doivent être libres entre roi et tour côté dame blanc ?",
-      "choices": [
-        "f1, g1",
-        "b1, c1, d1",
-        "a2, b2, c2"
-      ],
-      "correct": 1,
-      "explanation": "Du roi e1 à la tour a1, il y a trois cases à vider. Le roi passe par d1 et arrive en c1. La tour doit aussi pouvoir passer par b1."
-    },
-    "application": {
-      "prompt": "Seule la case b1 est attaquée. Le passage est vide et les deux pièces n’ont jamais bougé. Les Blancs peuvent-ils faire le grand roque ?",
-      "choices": [
-        "Non, la tour traverse b1",
-        "Oui, si le roi est en sécurité sur e1, d1 et c1",
-        "Non, le roi termine en b1"
-      ],
-      "correct": 1,
-      "explanation": "La tour traverse b1 mais le roi s’arrête en c1. La contrainte sur les cases attaquées concerne le roi."
-    }
-  },
-  {
-    "id": "open-fianchetto",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Placer le fou en fianchetto",
-    "theory": "Un fianchetto consiste à avancer le pion b ou g d’une case puis à développer le fou sur la case libérée.",
-    "method": "En g2, le fou blanc vise le centre le long de la grande diagonale vers a8. Repère la première pièce qui limitera sa portée.",
-    "trap": "Un pion central ou un cavalier ami peut temporairement obstruer la diagonale. Prépare le moment où elle s’ouvrira.",
-    "tasks": [
-      {
-        "fen": "rnbqkbnr/ppp1pppp/8/3p4/8/6P1/PPPPPP1P/RNBQKBNR w KQkq d6 0 2",
-        "prompt": "Complète le fianchetto du côté du roi.",
-        "answers": [
-          "f1g2"
-        ],
-        "goal": "moves",
-        "explanation": "En g2, le fou blanc vise le centre le long de la grande diagonale vers a8. Repère la première pièce qui limitera sa portée."
-      },
-      {
-        "fen": "rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3",
-        "prompt": "Complète le fianchetto du côté du roi.",
-        "answers": [
-          "f8g7"
-        ],
-        "goal": "moves",
-        "explanation": "Le fou sur g7 est sur la grande diagonale. Le cavalier f6 limite encore sa portée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle grande diagonale le fou g2 vise-t-il ?",
-      "choices": [
-        "g2-g8",
-        "g2-f3-e4-d5-c6-b7-a8",
-        "g2-h2"
-      ],
-      "correct": 1,
-      "explanation": "Depuis g2, remonte d’une rangée en allant d’une colonne vers la gauche. Tu atteins f3, e4, d5, c6, b7 puis a8, tant que rien ne bloque le fou."
-    },
-    "application": {
-      "prompt": "Le fou blanc est en g2. Quelle case un cavalier allié pourrait-il occuper pour obstruer immédiatement sa grande diagonale ?",
-      "choices": [
-        "h3",
-        "e3",
-        "f3"
-      ],
-      "correct": 2,
-      "explanation": "La grande diagonale vers a8 commence par f3 puis e4. h3 se trouve sur l’autre diagonale."
-    }
-  },
-  {
-    "id": "open-preparer-c",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Soutenir un pion central",
-    "theory": "Un pion peut préparer une poussée centrale en protégeant la case d’arrivée. Il peut aussi soutenir un pion qui occupe déjà cette case.",
-    "method": "Imagine que l’adversaire prend le pion d4. Vérifie qu’après la reprise, le pion venu de c3 se retrouve au centre.",
-    "trap": "Le cavalier b1 peut lui aussi vouloir c3. Prévois une autre case de développement si tu y places un pion.",
-    "tasks": [
-      {
-        "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3",
-        "prompt": "Renforce le pion de la colonne d avec son voisin de la colonne c.",
-        "answers": [
-          "c2c3"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine que l’adversaire prend le pion d4. Vérifie qu’après la reprise, le pion venu de c3 se retrouve au centre."
-      },
-      {
-        "fen": "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3 0 2",
-        "prompt": "Renforce le pion de la colonne d avec son voisin de la colonne c.",
-        "answers": [
-          "c7c6"
-        ],
-        "goal": "moves",
-        "explanation": "Le pion c6 protège d5. Il pourra y reprendre en cas de capture."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel compromis entraîne la poussée c3 pour les Blancs ?",
-      "choices": [
-        "Le cavalier b1 perd provisoirement la case c3",
-        "Le fou c1 ne peut plus sortir vers f4",
-        "Le pion d ne peut plus avancer"
-      ],
-      "correct": 0,
-      "explanation": "Un pion blanc en c3 soutient la poussée d4. En contrepartie, le cavalier b1 doit attendre que c3 se libère ou choisir une autre case."
-    },
-    "application": {
-      "prompt": "Un pion blanc est en d4. Quelle poussée du pion c le protège tout de suite ?",
-      "choices": [
-        "c4",
-        "c3",
-        "c5"
-      ],
-      "correct": 1,
-      "explanation": "Le pion c3 vise d4. En c4, il attaquerait d5."
-    }
-  },
-  {
-    "id": "open-recuperer-centre",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Recapturer avec un pion central",
-    "theory": "Une reprise par le pion d peut libérer la colonne centrale pour une pièce située derrière lui.",
-    "method": "Quand un fou vient de capturer en c5, une reprise depuis d4 éloigne le pion d du centre. Le pion arrivé en c5 contrôle b6 et d6.",
-    "trap": "Un pion capturé sur l’aile peut éloigner ton pion du centre. Calcule si tu peux le conserver.",
-    "tasks": [
-      {
-        "fen": "rnbqk1nr/ppp2ppp/4p3/2bp4/3P4/8/PP2PPPP/RNBQKBNR w KQkq - 0 4",
-        "prompt": "Le fou vient de prendre en c5. Reprends-le avec le pion d.",
-        "answers": [
-          "d4c5"
-        ],
-        "goal": "moves",
-        "explanation": "Le fou adverse a pris un pion défendu en c5. Ta reprise gagne le fou. Vérifie maintenant si le pion peut être conservé."
-      },
-      {
-        "fen": "rnbqkbnr/pp2pppp/8/3p4/2BP4/4PN2/PPP2PPP/RNBQK2R b KQkq - 0 4",
-        "prompt": "Le fou vient de prendre en c4. Reprends-le avec le pion d.",
-        "answers": [
-          "d5c4"
-        ],
-        "goal": "moves",
-        "explanation": "Le fou adverse a pris un pion défendu en c4. Ta reprise gagne le fou. Vérifie maintenant si le pion peut être conservé."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi examiner la colonne que quitte un pion lors d’une reprise ?",
-      "choices": [
-        "Elle devient forcément ouverte",
-        "Elle cesse de pouvoir être attaquée par l’adversaire",
-        "Elle peut offrir une nouvelle ligne à une tour"
-      ],
-      "correct": 2,
-      "explanation": "Un pion qui reprend en diagonale quitte sa colonne. Regarde quelle tour pourrait s’y placer et quelles pièces empêchent encore son passage."
-    },
-    "application": {
-      "prompt": "Après la prise blanche d4xc5, quelles cases le pion blanc contrôle-t-il ?",
-      "choices": [
-        "b4 et d4",
-        "c6 et d5",
-        "b6 et d6"
-      ],
-      "correct": 2,
-      "explanation": "Depuis c5, le pion blanc contrôle les deux diagonales vers la sixième rangée."
-    }
-  },
-  {
-    "id": "v5-cavalier-centre",
-    "level": 1,
-    "category": "open",
-    "phase": "op",
-    "title": "Développer avant de contester le centre",
-    "theory": "Un cavalier peut influencer le centre avant que les pions s’y installent. Le premier mouvement laisse ainsi plusieurs structures possibles.",
-    "method": "Depuis f3, le cavalier blanc contrôle d4 et e5. Face à un pion noir en d5, compare la poussée d4 à une attaque latérale par c4.",
-    "trap": "Le cavalier en f3 ne défend pas e4. Vérifie la case exacte qu’il soutient avant de pousser un pion.",
-    "tasks": [
-      {
-        "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-        "prompt": "Développe le cavalier du roi pour influencer deux cases centrales sans avancer de pion.",
-        "answers": [
-          "g1f3"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis f3, le cavalier blanc contrôle d4 et e5. Face à un pion noir en d5, compare la poussée d4 à une attaque latérale par c4."
-      },
-      {
-        "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1",
-        "prompt": "Développe le cavalier du roi pour influencer deux cases centrales sans avancer de pion.",
-        "answers": [
-          "g8f6"
-        ],
-        "goal": "moves",
-        "explanation": "Le cavalier f6 contrôle d5 et e4. Tu peux choisir ta structure de pions au coup suivant."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que permet la sortie du cavalier avant les pions centraux ?",
-      "choices": [
-        "Choisir la structure en fonction de la réponse adverse",
-        "Obtenir le contrôle de toutes les cases centrales",
-        "Empêcher l’adversaire de pousser son pion d"
-      ],
-      "correct": 0,
-      "explanation": "Le cavalier f3 contrôle déjà d4 et e5. Les pions d et e peuvent attendre un coup de plus avant de choisir quelles cases occuper."
-    },
-    "application": {
-      "prompt": "Après Cf3 et d5, quelle poussée blanche attaque le pion noir sans occuper d4 ?",
-      "choices": [
-        "e3",
-        "g3",
-        "c4"
-      ],
-      "correct": 2,
-      "explanation": "Le pion c4 vise d5 en diagonale. Le cavalier f3 continue de contrôler d4 et e5."
-    }
-  },
-  {
-    "id": "prise",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Repérer les pièces non protégées",
-    "theme": "mat",
-    "theory": "Une pièce sans défense mérite ton attention. La prise devient intéressante si l’adversaire ne récupère pas davantage au coup suivant.",
-    "method": "Suis la diagonale du fou jusqu’à la tour. Imagine le fou sur la case de la tour puis cherche une reprise, un échec ou une menace sur ta dame.",
-    "trap": "Une pièce peut être défendue à distance, notamment par une tour ou un fou jusque-là masqué.",
-    "tasks": [
-      {
-        "fen": "k7/p4r2/8/8/2B5/8/8/7K w - - 0 1",
-        "prompt": "Gagne la pièce lourde que le roi adverse ne peut pas reprendre.",
-        "answers": [
-          "c4f7"
-        ],
-        "goal": "moves",
-        "explanation": "Suis la diagonale du fou jusqu’à la tour. Imagine le fou sur la case de la tour puis cherche une reprise, un échec ou une menace sur ta dame."
-      },
-      {
-        "fen": "7k/8/8/2b5/8/8/P4R2/K7 b - - 0 1",
-        "prompt": "Gagne la pièce lourde que le roi adverse ne peut pas reprendre.",
-        "answers": [
-          "c5f2"
-        ],
-        "goal": "moves",
-        "explanation": "Suis la diagonale du fou jusqu’à la tour. Imagine le fou sur la case de la tour puis cherche une reprise, un échec ou une menace sur ta dame."
-      }
-    ],
-    "quiz": {
-      "prompt": "Avant de prendre une tour sans défense, quelle réponse adverse pourrait modifier le bilan ?",
-      "choices": [
-        "Le déplacement d’un pion sans menace",
-        "Un échec intermédiaire qui gagne ma dame",
-        "Un échange égal dans une autre zone sans conséquence"
-      ],
-      "correct": 1,
-      "explanation": "Si l’adversaire donne un échec intermédiaire, tu dois d’abord y répondre. La perte possible de ta dame peut alors coûter plus cher que la tour gagnée."
-    },
-    "application": {
-      "prompt": "Ton fou prend une tour puis un pion reprend ton fou. Quel est le bilan matériel approximatif ?",
-      "choices": [
-        "Un gain de cinq points",
-        "Un gain de deux points",
-        "Un échange égal"
-      ],
-      "correct": 1,
-      "explanation": "La tour vaut environ cinq points et le fou trois. Le gain net est la différence."
-    }
-  },
-  {
-    "id": "mat",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Reconnaître le mat en un",
-    "theme": "mate2",
-    "theory": "Pour mater, il faut donner échec et supprimer toutes les réponses légales. Commence par les cases de fuite du roi.",
-    "method": "Après chaque échec envisagé, vérifie si le roi peut fuir, si une pièce peut capturer l’attaquant ou si une autre peut couper la ligne.",
-    "trap": "Si le roi n’est pas attaqué et que son camp ne peut rien jouer, la partie est nulle par pat.",
-    "tasks": [
-      {
-        "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
-        "prompt": "Trouve un échec qui termine la partie. Tous les mats en un sont acceptés.",
-        "answers": [
-          "f7g7"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "8/8/8/8/8/6k1/5q2/7K b - - 0 1",
-        "prompt": "Trouve un échec qui termine la partie. Tous les mats en un sont acceptés.",
-        "answers": [
-          "f2g2"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel contrôle permet de confirmer un mat après un échec ?",
-      "choices": [
-        "Examiner les fuites, les prises et les interpositions",
-        "Vérifier uniquement les fuites du roi",
-        "Vérifier seulement si le roi peut prendre la pièce"
-      ],
-      "correct": 0,
-      "explanation": "Un échec devient mat quand aucune parade légale ne subsiste. Teste les déplacements du roi, les prises de l’attaquant et les éventuels écrans."
-    },
-    "application": {
-      "prompt": "Le roi en échec n’a aucune fuite. Un fou peut légalement s’interposer. Quel est le résultat ?",
-      "choices": [
-        "La partie continue après la parade",
-        "Échec et mat",
-        "Pat"
-      ],
-      "correct": 0,
-      "explanation": "Une seule parade légale suffit à écarter le mat. Le pat exclut tout échec."
-    }
-  },
-  {
-    "id": "capture-echec",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Capturer la pièce qui donne échec",
-    "theory": "Pour prendre une pièce qui donne échec, calcule la position après sa disparition. Une autre ligne d’attaque peut s’ouvrir.",
-    "method": "Si ton roi prend la tour, vérifie ses futures cases voisines et les lignes qui arrivent sur la case de capture.",
-    "trap": "Une tour protégée par un cavalier reste dangereuse même si elle se trouve juste à côté du roi.",
-    "tasks": [
-      {
-        "fen": "k7/8/8/8/8/8/4r3/4K2R w - - 0 1",
-        "prompt": "Supprime l’échec en capturant directement la tour avec le roi.",
-        "answers": [
-          "e1e2"
-        ],
-        "goal": "moves",
-        "explanation": "Si ton roi prend la tour, vérifie ses futures cases voisines et les lignes qui arrivent sur la case de capture."
-      },
-      {
-        "fen": "4k2r/4R3/8/8/8/8/8/K7 b - - 0 1",
-        "prompt": "Supprime l’échec en capturant directement la tour avec le roi.",
-        "answers": [
-          "e8e7"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi peut prendre la tour sans se placer en échec."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quand ton roi est en échec, un défenseur peut-il prendre l’attaquant à sa place ?",
-      "choices": [
-        "Non, seul le roi peut",
-        "Oui même si le roi reste en échec",
-        "Oui si cela supprime tout échec"
-      ],
-      "correct": 2,
-      "explanation": "Le roi peut rester où il est si un défenseur élimine l’attaquant et qu’aucune autre pièce adverse ne le menace à la fin du coup."
-    },
-    "application": {
-      "prompt": "Une tour donne échec en e2. Le roi blanc est en e1 et un cavalier noir en c3. Pourquoi le roi ne peut-il pas prendre ?",
-      "choices": [
-        "Le cavalier contrôle e1",
-        "Le cavalier contrôle e2",
-        "Le roi ne peut jamais prendre une tour"
-      ],
-      "correct": 1,
-      "explanation": "De c3 à e2, le cavalier parcourt deux colonnes et une rangée. La case de capture est attaquée."
-    }
-  },
-  {
-    "id": "interposition",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Interposer une pièce",
-    "theory": "Une interposition coupe la trajectoire d’une tour, d’un fou ou d’une dame qui donne échec à distance.",
-    "method": "Liste les cases entre le roi et la tour. Cherche celle que ton fou peut atteindre en une diagonale.",
-    "trap": "Avant de bloquer, calcule aussi la prise du défenseur. Une parade légale peut coûter une pièce.",
-    "tasks": [
-      {
-        "fen": "k3r3/8/8/8/8/8/3B1P2/4K3 w - - 0 1",
-        "prompt": "Utilise ton fou pour interrompre la ligne de la tour.",
-        "answers": [
-          "d2e3"
-        ],
-        "goal": "moves",
-        "explanation": "Liste les cases entre le roi et la tour. Cherche celle que ton fou peut atteindre en une diagonale."
-      },
-      {
-        "fen": "4k3/3b1p2/8/8/8/8/8/K3R3 b - - 0 1",
-        "prompt": "Utilise ton fou pour interrompre la ligne de la tour.",
-        "answers": [
-          "d7e6"
-        ],
-        "goal": "moves",
-        "explanation": "Liste les cases entre le roi et la tour. Cherche celle que ton fou peut atteindre en une diagonale."
-      }
-    ],
-    "quiz": {
-      "prompt": "Où doit se placer la pièce qui coupe un échec en ligne ?",
-      "choices": [
-        "Entre le roi et l’attaquant",
-        "Derrière le roi",
-        "Sur le prolongement de la ligne derrière l’attaquant"
-      ],
-      "correct": 0,
-      "explanation": "L’écran doit couper le trajet de l’attaquant avant la case du roi. Une pièce placée de l’autre côté du roi ne le protège pas."
-    },
-    "application": {
-      "prompt": "Quel échec ne permet jamais de bloquer le trajet de l’attaquant ?",
-      "choices": [
-        "Un échec de cavalier",
-        "Un échec de tour à quatre cases",
-        "Un échec de fou à trois cases"
-      ],
-      "correct": 0,
-      "explanation": "Le cavalier saute. Aucune case intermédiaire ne peut être occupée pour arrêter son attaque."
-    }
-  },
-  {
-    "id": "defense-interposer-fou",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Interposition diagonale",
-    "theory": "Face à un échec de fou, une pièce peut venir occuper la diagonale qui relie l’attaquant au roi.",
-    "method": "Marque les cases intermédiaires. Parmi elles, cherche celle que ton fou rejoint et qu’un pion allié peut défendre.",
-    "trap": "Si le fou adverse prend le tien, recalcule l’échec avant de jouer la reprise.",
-    "tasks": [
-      {
-        "fen": "k7/7p/8/4B3/1b6/8/1P6/4K3 w - - 0 1",
-        "prompt": "Coupe la diagonale d’échec en utilisant ton fou.",
-        "answers": [
-          "e5c3"
-        ],
-        "goal": "moves",
-        "explanation": "Marque les cases intermédiaires. Parmi elles, cherche celle que ton fou rejoint et qu’un pion allié peut défendre."
-      },
-      {
-        "fen": "4k3/1p6/8/1B6/4b3/8/7P/K7 b - - 0 1",
-        "prompt": "Coupe la diagonale d’échec en utilisant ton fou.",
-        "answers": [
-          "e4c6"
-        ],
-        "goal": "moves",
-        "explanation": "Marque les cases intermédiaires. Parmi elles, cherche celle que ton fou rejoint et qu’un pion allié peut défendre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que peut faire un fou qui vient de voir sa diagonale d’échec coupée par une pièce ?",
-      "choices": [
-        "Traverser cette pièce pour maintenir l’échec",
-        "Prendre une autre pièce au-delà de l’écran",
-        "Prendre cette pièce si la capture est légale"
-      ],
-      "correct": 2,
-      "explanation": "Le défenseur placé sur la diagonale devient la première cible du fou. Avant de le prendre, vérifie si une reprise ferait perdre le fou."
-    },
-    "application": {
-      "prompt": "Un fou noir b4 donne échec au roi blanc e1. Quelles cases sont entre eux ?",
-      "choices": [
-        "c3 et d2",
-        "c4 et d3",
-        "b3 et c2"
-      ],
-      "correct": 0,
-      "explanation": "De b4 vers e1, chaque pas avance d’une colonne et descend d’une rangée."
-    }
-  },
-  {
-    "id": "defense-tour",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Proposer un échange pour parer un échec",
-    "theory": "Une tour peut interrompre un échec vertical par un mouvement horizontal. Sa valeur dépend de ce qui pourra reprendre.",
-    "method": "Cherche une case sur la ligne de l’échec où ta tour reste protégée par ton roi. Anticipe la prise et la reprise.",
-    "trap": "Après la prise de la tour interposée, le roi ne peut reprendre que si la case est sûre.",
-    "tasks": [
-      {
-        "fen": "1k2r3/8/8/8/8/8/R7/4K3 w - - 0 1",
-        "prompt": "Place ta tour entre ton roi et la tour adverse.",
-        "answers": [
-          "a2e2"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche une case sur la ligne de l’échec où ta tour reste protégée par ton roi. Anticipe la prise et la reprise."
-      },
-      {
-        "fen": "4k3/r7/8/8/8/8/8/1K2R3 b - - 0 1",
-        "prompt": "Place ta tour entre ton roi et la tour adverse.",
-        "answers": [
-          "a7e7"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche une case sur la ligne de l’échec où ta tour reste protégée par ton roi. Anticipe la prise et la reprise."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi interposer une tour sur une case défendue ?",
-      "choices": [
-        "Pour interdire toute capture adverse",
-        "Pour préparer la reprise si elle est capturée",
-        "Pour obliger l’adversaire à échanger"
-      ],
-      "correct": 1,
-      "explanation": "Si l’adversaire capture la tour interposée, le défenseur de cette case pourra parfois reprendre. Calcule cet échange avant de choisir la case."
-    },
-    "application": {
-      "prompt": "Roi blanc en e1, tour blanche en a2, tour noire en e8. Sur quelle case la tour blanche peut-elle bloquer la colonne e en un coup ?",
-      "choices": [
-        "e3",
-        "e2",
-        "a8"
-      ],
-      "correct": 1,
-      "explanation": "Depuis a2, la tour traverse la deuxième rangée. En e2, elle se place devant le roi qui la défend."
-    }
-  },
-  {
-    "id": "defense-cavalier",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Capturer l’attaquant avec le cavalier",
-    "theory": "Un cavalier peut parfois supprimer un échec en sautant directement sur la pièce qui le donne.",
-    "method": "En partant de l’attaquant, cherche les cases situées à un saut. Vérifie ensuite que le départ du cavalier ne découvre pas un second danger.",
-    "trap": "Un cavalier ne peut quitter un clouage absolu pour prendre une autre pièce si son roi reste attaqué.",
-    "tasks": [
-      {
-        "fen": "k7/8/8/8/8/4r3/8/4KN2 w - - 0 1",
-        "prompt": "Fais disparaître l’échec sans bouger ton roi, grâce au cavalier.",
-        "answers": [
-          "f1e3"
-        ],
-        "goal": "moves",
-        "explanation": "En partant de l’attaquant, cherche les cases situées à un saut. Vérifie ensuite que le départ du cavalier ne découvre pas un second danger."
-      },
-      {
-        "fen": "4kn2/8/4R3/8/8/8/8/K7 b - - 0 1",
-        "prompt": "Fais disparaître l’échec sans bouger ton roi, grâce au cavalier.",
-        "answers": [
-          "f8e6"
-        ],
-        "goal": "moves",
-        "explanation": "En partant de l’attaquant, cherche les cases situées à un saut. Vérifie ensuite que le départ du cavalier ne découvre pas un second danger."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que vérifier avant de déplacer le cavalier pour parer un échec ?",
-      "choices": [
-        "Qu’il arrive sur une case de même couleur",
-        "Que son départ ne révèle pas une autre attaque sur le roi",
-        "Qu’il donnera échec à son tour"
-      ],
-      "correct": 1,
-      "explanation": "Imagine le cavalier retiré de sa case initiale. S’il dégage une autre ligne vers ton roi, couper le premier échec peut ne pas suffire."
-    },
-    "application": {
-      "prompt": "Une tour noire en e3 donne échec au roi blanc en e1. Quel cavalier pourrait la prendre en un saut ?",
-      "choices": [
-        "Celui de f1",
-        "Celui de g1",
-        "Celui de e2"
-      ],
-      "correct": 0,
-      "explanation": "Le cavalier f1 atteint e3 par un décalage d’une colonne et de deux rangées."
-    }
-  },
-  {
-    "id": "v5-contre-echec",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Parer un échec puis contre-attaquer",
-    "theory": "Une contre-attaque commence par une parade légale. Une fois le roi en sécurité, cherche si le coup adverse a ouvert une ligne d’échec.",
-    "method": "Prends la tour non protégée si la case est sûre. Au tour suivant, repère la nouvelle rangée du roi ennemi et cherche un échec de tour.",
-    "trap": "Un contre-échec n’est légal que s’il supprime aussi l’échec subi. La menace sur le roi ennemi ne suffit pas.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/4r3/4K2R w - - 0 1",
-        "prompt": "Pare l’échec en capturant la pièce adverse et conserve ta tour pour la suite.",
-        "answers": [
-          "e1e2"
-        ],
-        "goal": "moves",
-        "explanation": "Prends la tour non protégée si la case est sûre. Au tour suivant, repère la nouvelle rangée du roi ennemi et cherche un échec de tour."
-      },
-      {
-        "fen": "4k2r/4R3/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Pare l’échec en capturant la pièce adverse et conserve ta tour pour la suite.",
-        "answers": [
-          "e8e7"
-        ],
-        "goal": "moves",
-        "explanation": "Prends la tour non protégée si la case est sûre. Au tour suivant, repère la nouvelle rangée du roi ennemi et cherche un échec de tour."
-      }
-    ],
-    "quiz": {
-      "prompt": "Avant de prendre l’attaquant avec ton roi, que dois-tu vérifier ?",
-      "choices": [
-        "Que tu pourras faire échec au coup suivant",
-        "Que tu garderas le droit de roquer",
-        "Que la case d’arrivée sera sûre"
-      ],
-      "correct": 2,
-      "explanation": "Une pièce peut donner échec tout en étant défendue. Après sa capture par le roi, vérifie toutes les attaques qui visent la case d’arrivée."
-    },
-    "application": {
-      "prompt": "Ton roi est en échec. Ta tour peut donner échec sans éliminer la menace sur ton roi. Ce coup est-il jouable ?",
-      "choices": [
-        "Oui, car l’autre roi est aussi attaqué",
-        "Non, ton roi resterait en échec",
-        "Oui, si la tour est protégée"
-      ],
-      "correct": 1,
-      "explanation": "Un coup légal doit laisser ton propre roi en sécurité. Il faudra trouver une autre parade."
-    }
-  },
-  {
-    "id": "defendre-piece",
-    "level": 2,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Défendre une pièce attaquée",
-    "theory": "Une pièce attaquée peut parfois rester sur place si tu ajoutes une défense. Compare le coût des échanges qui suivraient.",
-    "method": "Repère le cavalier menacé puis cherche une ligne sur laquelle la tour pourra le soutenir. Imagine la capture et la reprise.",
-    "trap": "Une défense est fragile si la pièce qui protège est clouée ou surchargée. Assure-toi qu’elle peut réellement reprendre.",
-    "tasks": [
-      {
-        "fen": "k7/8/8/4r3/8/4N3/6K1/7R w - - 0 1",
-        "prompt": "Protège ton cavalier en plaçant la tour derrière lui.",
-        "answers": [
-          "h1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le cavalier menacé puis cherche une ligne sur laquelle la tour pourra le soutenir. Imagine la capture et la reprise."
-      },
-      {
-        "fen": "7r/6k1/4n3/8/4R3/8/8/K7 b - - 0 1",
-        "prompt": "Protège ton cavalier en plaçant la tour derrière lui.",
-        "answers": [
-          "h8e8"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le cavalier menacé puis cherche une ligne sur laquelle la tour pourra le soutenir. Imagine la capture et la reprise."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que permet l’ajout d’un défenseur efficace ?",
-      "choices": [
-        "Une interdiction de toute prise",
-        "Une reprise après la capture adverse",
-        "Un gain de matériel automatique"
-      ],
-      "correct": 1,
-      "explanation": "Si l’adversaire prend la pièce défendue, le défenseur peut reprendre à son tour. Vérifie qu’il sera libre de bouger et que l’échange te convient."
-    },
-    "application": {
-      "prompt": "Une tour adverse prend ton cavalier, puis ta tour prend la sienne. Quel est le bilan matériel approximatif ?",
-      "choices": [
-        "Tu perds deux points",
-        "Tu gagnes deux points",
-        "Le bilan est égal"
-      ],
-      "correct": 1,
-      "explanation": "Ton cavalier valait environ trois points et la tour adverse cinq. Ta tour est toujours présente."
-    }
-  },
-  {
-    "id": "sauver-dame",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Retirer une dame attaquée",
-    "theory": "Quand ta dame est attaquée, inventorie les cases de repli qui conservent une activité. Cherche aussi un contre-échec sûr.",
-    "method": "Repère toutes les cases visées par le cavalier. Choisis une case sûre sur la colonne de la dame qui lui laisse plusieurs directions de sortie.",
-    "trap": "Un recul d’une seule case peut laisser la dame sous une autre attaque. Contrôle les lignes adverses après le déplacement.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/3n4/8/4Q3/8/7K w - - 0 1",
-        "prompt": "Retire la dame sur ta première rangée sans changer de colonne.",
-        "answers": [
-          "e3e1"
-        ],
-        "goal": "moves",
-        "explanation": "Repère toutes les cases visées par le cavalier. Choisis une case sûre sur la colonne de la dame qui lui laisse plusieurs directions de sortie."
-      },
-      {
-        "fen": "7k/8/4q3/8/3N4/8/8/7K b - - 0 1",
-        "prompt": "Retire la dame sur ta première rangée sans changer de colonne.",
-        "answers": [
-          "e6e8"
-        ],
-        "goal": "moves",
-        "explanation": "Repère toutes les cases visées par le cavalier. Choisis une case sûre sur la colonne de la dame qui lui laisse plusieurs directions de sortie."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel repli préserve l’activité de la dame ?",
-      "choices": [
-        "La case de départ même si elle est attaquée",
-        "Une case sûre avec des lignes vers une cible",
-        "Le coin le plus éloigné sans examiner ses sorties"
-      ],
-      "correct": 1,
-      "explanation": "Commence par écarter les cases attaquées. Parmi les replis sûrs, privilégie celui qui conserve une menace ou protège une pièce utile."
-    },
-    "application": {
-      "prompt": "Un cavalier noir est en d5. Où la dame blanche peut-elle se placer sans être attaquée par ce cavalier ?",
-      "choices": [
-        "e3",
-        "f4",
-        "e1"
-      ],
-      "correct": 2,
-      "explanation": "Le cavalier d5 atteint e3 et f4 en un saut. e1 est hors de portée."
-    }
-  },
-  {
-    "id": "fourchette",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "La fourchette de cavalier",
-    "theme": "fork",
-    "theory": "Une fourchette de cavalier attaque deux cibles au même moment. Quand l’une est le roi, la réponse adverse doit d’abord éliminer l’échec.",
-    "method": "Pars des deux cibles. Cherche les cases à un saut de chacune, puis vérifie que ton cavalier peut atteindre leur intersection.",
-    "trap": "Le cavalier peut être pris par une troisième pièce. Vérifie les défenses de sa case d’arrivée.",
-    "tasks": [
-      {
-        "fen": "r3k3/8/4N3/8/8/8/8/7K w - - 0 1",
-        "prompt": "Attaque le roi et la tour en un seul saut.",
-        "answers": [
-          "e6c7"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi en e8 et la tour en a8 sont tous les deux à un saut. Après la parade à l’échec, vérifie si tu peux prendre la tour."
-      },
-      {
-        "fen": "7k/8/8/8/8/4n3/8/R3K3 b - - 0 1",
-        "prompt": "Attaque le roi et la tour en un seul saut.",
-        "answers": [
-          "e3c2"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi en e1 et la tour en a1 sont tous les deux à un saut. Après la parade à l’échec, vérifie si tu peux prendre la tour."
-      }
-    ],
-    "quiz": {
-      "prompt": "Après une fourchette avec échec, que vérifier avant la prise ?",
-      "choices": [
-        "Si le cavalier peut revenir immédiatement à sa case de départ",
-        "Si le roi adverse a perdu le droit de roquer",
-        "Si la seconde cible reste prenable"
-      ],
-      "correct": 2,
-      "explanation": "La réponse à l’échec peut aussi défendre la seconde cible. Regarde la nouvelle position avant de prendre la pièce que tu avais repérée."
-    },
-    "application": {
-      "prompt": "Un cavalier en c7 donne échec au roi e8. Quelle autre case attaque-t-il ?",
-      "choices": [
-        "a7",
-        "c8",
-        "a8"
-      ],
-      "correct": 2,
-      "explanation": "De c7 à a8, il y a deux colonnes et une rangée. La tour placée en a8 est donc aussi menacée."
-    }
-  },
-  {
-    "id": "fork-pion",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Fourchette de pion",
-    "theory": "Un pion qui avance peut attaquer deux pièces adverses en diagonale. Le prix modeste du pion rend la menace sérieuse.",
-    "method": "Repère deux cibles sur la même rangée avec une case entre elles. Cherche le point situé juste derrière cet intervalle, de ton côté.",
-    "trap": "Un échec intermédiaire ou la capture du pion peut neutraliser les deux menaces.",
-    "tasks": [
-      {
-        "fen": "7k/8/2r1n3/8/3P4/8/8/7K w - - 0 1",
-        "prompt": "Avance ton pion pour attaquer la tour et le cavalier simultanément.",
-        "answers": [
-          "d4d5"
-        ],
-        "goal": "moves",
-        "explanation": "Repère deux cibles sur la même rangée avec une case entre elles. Cherche le point situé juste derrière cet intervalle, de ton côté."
-      },
-      {
-        "fen": "7k/8/8/3p4/8/2R1N3/8/7K b - - 0 1",
-        "prompt": "Avance ton pion pour attaquer la tour et le cavalier simultanément.",
-        "answers": [
-          "d5d4"
-        ],
-        "goal": "moves",
-        "explanation": "Repère deux cibles sur la même rangée avec une case entre elles. Cherche le point situé juste derrière cet intervalle, de ton côté."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quand une poussée de pion devient-elle une fourchette ?",
-      "choices": [
-        "Quand elle ferme une colonne",
-        "Quand elle attaque deux cibles en diagonale",
-        "Quand elle avance de deux cases"
-      ],
-      "correct": 1,
-      "explanation": "Un pion blanc qui arrive en d5 attaque c6 et e6. Si l’adversaire a une pièce sur chacune de ces cases, la poussée crée deux menaces."
-    },
-    "application": {
-      "prompt": "Un pion blanc arrive en d5 et attaque deux pièces. Où sont-elles ?",
-      "choices": [
-        "c6 et e6",
-        "c4 et e4",
-        "c5 et e5"
-      ],
-      "correct": 0,
-      "explanation": "Depuis d5, les deux diagonales de prise d’un pion blanc mènent à c6 et e6."
-    }
-  },
-  {
-    "id": "fork-fou",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Créer deux menaces avec un fou",
-    "theory": "Un fou peut attaquer deux pièces dans des directions diagonales différentes depuis une case commune.",
-    "method": "Vérifie que les deux cibles sont sur la couleur du fou. Trouve ensuite le croisement de leurs diagonales accessible à ta pièce.",
-    "trap": "Une pièce qui s’échappe peut protéger la seconde cible. Recompte les défenseurs après la réponse.",
-    "tasks": [
-      {
-        "fen": "7k/8/4n3/1r6/8/3B4/8/7K w - - 0 1",
-        "prompt": "Place le fou sur la colonne c pour menacer les deux pièces adverses.",
-        "answers": [
-          "d3c4"
-        ],
-        "goal": "moves",
-        "explanation": "Vérifie que les deux cibles sont sur la couleur du fou. Trouve ensuite le croisement de leurs diagonales accessible à ta pièce."
-      },
-      {
-        "fen": "7k/8/3b4/8/1R6/4N3/8/7K b - - 0 1",
-        "prompt": "Place le fou sur la colonne c pour menacer les deux pièces adverses.",
-        "answers": [
-          "d6c5"
-        ],
-        "goal": "moves",
-        "explanation": "Vérifie que les deux cibles sont sur la couleur du fou. Trouve ensuite le croisement de leurs diagonales accessible à ta pièce."
-      }
-    ],
-    "quiz": {
-      "prompt": "Deux pièces occupent des cases de couleurs différentes. Un seul fou peut-il les attaquer directement ensemble ?",
-      "choices": [
-        "Oui, si aucune pièce ne bloque",
-        "Non, il reste sur une seule couleur de cases",
-        "Oui, si les deux pièces sont des tours"
-      ],
-      "correct": 1,
-      "explanation": "Les deux diagonales d’un fou ne passent que par une seule couleur. Si les cibles sont sur des couleurs différentes, au moins une lui échappe."
-    },
-    "application": {
-      "prompt": "Fou blanc en c4, tour noire en b5 et cavalier noir en e6. Quel écran protège le cavalier de ce fou ?",
-      "choices": [
-        "Une pièce en c5",
-        "Une pièce en e5",
-        "Une pièce en d5"
-      ],
-      "correct": 2,
-      "explanation": "d5 est la seule case entre c4 et e6. L’attaque du fou sur b5 reste ouverte."
-    }
-  },
-  {
-    "id": "fork-tour",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Double attaque de tour",
-    "theory": "La tour crée une double attaque en croisant une colonne et une rangée. Essaie les deux intersections possibles.",
-    "method": "Note la colonne du fou et la rangée du cavalier. Depuis leur intersection, la tour regarde les deux pièces.",
-    "trap": "Une tour vaut souvent plus qu’une pièce légère. Écarte les intersections où elle pourrait être prise.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/3b4/6n1/8/3R4/6K1 w - - 0 1",
-        "prompt": "Attaque le fou et le cavalier depuis la colonne du fou.",
-        "answers": [
-          "d2d4"
-        ],
-        "goal": "moves",
-        "explanation": "Note la colonne du fou et la rangée du cavalier. Depuis leur intersection, la tour regarde les deux pièces."
-      },
-      {
-        "fen": "6k1/3r4/8/6N1/3B4/8/8/7K b - - 0 1",
-        "prompt": "Attaque le fou et le cavalier depuis la colonne du fou.",
-        "answers": [
-          "d7d5"
-        ],
-        "goal": "moves",
-        "explanation": "Note la colonne du fou et la rangée du cavalier. Depuis leur intersection, la tour regarde les deux pièces."
-      }
-    ],
-    "quiz": {
-      "prompt": "Deux cibles sont en c6 et g4. Parmi ces trois cases, laquelle permet à une tour de les attaquer si les lignes sont libres ?",
-      "choices": [
-        "c4",
-        "e5",
-        "g5"
-      ],
-      "correct": 0,
-      "explanation": "Depuis c4, la tour regarde c6 sur sa colonne et g4 sur sa rangée. L’autre intersection possible sur un plateau dégagé serait g6."
-    },
-    "application": {
-      "prompt": "Une tour vise un fou en d5 et un cavalier en g4. Quelle intersection est sur la colonne du fou ?",
-      "choices": [
-        "d4",
-        "g5",
-        "e4"
-      ],
-      "correct": 0,
-      "explanation": "d4 conserve la colonne d et rejoint la rangée 4 du cavalier."
-    }
-  },
-  {
-    "id": "double-attaque",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "La double attaque de dame",
-    "theory": "La dame peut combiner deux directions depuis une seule case. Cherche d’abord la position du roi, puis celle d’une tour exposée.",
-    "method": "Remonte une diagonale depuis chaque cible. À leur intersection, la dame peut donner échec et attaquer la tour.",
-    "trap": "Vérifie si l’adversaire peut interposer une pièce qui protège aussi la tour ou prendre ta dame.",
-    "tasks": [
-      {
-        "fen": "r3k3/8/8/8/2Q5/8/8/7K w - - 0 1",
-        "prompt": "Garde ta dame sur la colonne c. Depuis quelle case peut-elle donner échec et attaquer la tour sur une autre diagonale ?",
-        "answers": [
-          "c4c6"
-        ],
-        "goal": "moves",
-        "explanation": "Remonte une diagonale depuis chaque cible. À leur intersection, la dame peut donner échec et attaquer la tour."
-      },
-      {
-        "fen": "7k/8/8/2q5/8/8/8/R3K3 b - - 0 1",
-        "prompt": "Garde ta dame sur la colonne c. Depuis quelle case peut-elle donner échec et attaquer la tour sur une autre diagonale ?",
-        "answers": [
-          "c5c3"
-        ],
-        "goal": "moves",
-        "explanation": "La dame peut combiner deux directions depuis une seule case. Cherche d’abord la position du roi, puis celle d’une tour exposée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel danger immédiat risque de faire échouer une double attaque de dame ?",
-      "choices": [
-        "La dame peut être prise sans compensation",
-        "La dame change de couleur de case",
-        "La dame quitte sa colonne initiale"
-      ],
-      "correct": 0,
-      "explanation": "Une double menace disparaît si la dame qui la crée est capturée. Avant de jouer, vérifie les prises adverses sur sa case d’arrivée."
-    },
-    "application": {
-      "prompt": "Une dame blanche arrive en c6. Quelles cibles peut-elle viser sur deux diagonales libres ?",
-      "choices": [
-        "a8 et f8",
-        "a8 et e8",
-        "b8 et e8"
-      ],
-      "correct": 1,
-      "explanation": "De c6, deux pas en diagonale mènent à a8 dans un sens et à e8 dans l’autre."
-    }
-  },
-  {
-    "id": "fork-cavalier-b",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Fourchette royale et contre-jeu",
-    "theory": "Une fourchette royale attaque le roi et la dame. L’échec limite les réponses, mais ne garantit pas la capture de la dame.",
-    "method": "Imagine la défense la plus gênante. Une autre pièce peut-elle prendre le cavalier ou le roi peut-il se rapprocher de la dame ?",
-    "trap": "Si la dame peut capturer le cavalier qui donne échec, vérifie le bilan avant de lancer la combinaison.",
-    "tasks": [
-      {
-        "fen": "q3k3/8/4N3/8/8/8/8/6K1 w - - 0 1",
-        "prompt": "Crée une fourchette de cavalier contre les deux cibles les plus précieuses.",
-        "answers": [
-          "e6c7"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine la défense la plus gênante. Une autre pièce peut-elle prendre le cavalier ou le roi peut-il se rapprocher de la dame ?"
-      },
-      {
-        "fen": "6k1/8/8/8/8/4n3/8/Q3K3 b - - 0 1",
-        "prompt": "Crée une fourchette de cavalier contre les deux cibles les plus précieuses.",
-        "answers": [
-          "e3c2"
-        ],
-        "goal": "moves",
-        "explanation": "Imagine la défense la plus gênante. Une autre pièce peut-elle prendre le cavalier ou le roi peut-il se rapprocher de la dame ?"
-      }
-    ],
-    "quiz": {
-      "prompt": "Que vérifier après le déplacement du roi attaqué par le cavalier ?",
-      "choices": [
-        "La valeur du cavalier avant le début de la partie",
-        "Seulement la distance entre les deux rois",
-        "La légalité de la prise de dame et la réponse adverse"
-      ],
-      "correct": 2,
-      "explanation": "Le roi peut se rapprocher de la dame ou libérer un défenseur. Recalcule la prise et la reprise avant d’encaisser le gain."
-    },
-    "application": {
-      "prompt": "Un cavalier donne échec et attaque une dame. Quelle défense annule directement le plan si elle est légale ?",
-      "choices": [
-        "Éloigner la dame sans parer l’échec",
-        "Capturer le cavalier avec une autre pièce",
-        "Placer un pion entre le cavalier et le roi"
-      ],
-      "correct": 1,
-      "explanation": "La disparition du cavalier supprime les deux attaques. Aucun écran ne bloque un saut."
-    }
-  },
-  {
-    "id": "clouage",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Le clouage absolu",
-    "theory": "Une pièce est clouée au roi si son départ découvre un échec contre son propre camp.",
-    "method": "Trace une ligne entre ton fou et le roi adverse. Il faut que le cavalier soit le seul obstacle sur cette diagonale.",
-    "trap": "Une tour clouée peut parfois glisser sur la ligne. Un cavalier ne peut pas rester sur cette ligne en sautant.",
-    "tasks": [
-      {
-        "fen": "4k3/8/2n5/8/8/8/4B3/7K w - - 0 1",
-        "prompt": "Immobilise le cavalier en l’alignant avec le roi adverse.",
-        "answers": [
-          "e2b5"
-        ],
-        "goal": "moves",
-        "explanation": "Si le cavalier saute, le fou attaque le roi sur la diagonale. Aucun saut du cavalier ne peut le maintenir sur cette ligne."
-      },
-      {
-        "fen": "7k/4b3/8/8/8/2N5/8/4K3 b - - 0 1",
-        "prompt": "Immobilise le cavalier en l’alignant avec le roi adverse.",
-        "answers": [
-          "e7b4"
-        ],
-        "goal": "moves",
-        "explanation": "Si le cavalier saute, le fou attaque le roi sur la diagonale. Aucun saut du cavalier ne peut le maintenir sur cette ligne."
-      }
-    ],
-    "quiz": {
-      "prompt": "Une tour clouée à son roi peut-elle parfois avancer le long du clouage ?",
-      "choices": [
-        "Non, une pièce clouée doit toujours rester immobile",
-        "Oui, si elle maintient la protection du roi",
-        "Oui, même si son roi se retrouve en échec"
-      ],
-      "correct": 1,
-      "explanation": "Une tour placée entre son roi et une tour adverse sur une colonne peut coulisser le long de cette colonne. Si elle reste entre son roi et la tour ennemie, le roi reste à l’abri."
-    },
-    "application": {
-      "prompt": "Un cavalier seul masque un échec diagonal contre son roi. Peut-il sauter pour prendre ta dame ailleurs ?",
-      "choices": [
-        "Non, son roi serait exposé",
-        "Oui, si la dame est sans défense",
-        "Oui, si ce saut donne échec"
-      ],
-      "correct": 0,
-      "explanation": "Une prise, même avec échec, est illégale si elle laisse son propre roi attaqué."
-    }
-  },
-  {
-    "id": "clouage-tour",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Clouer sur une colonne",
-    "theory": "Sur une colonne, une tour peut immobiliser le seul cavalier placé devant le roi adverse.",
-    "method": "Aligne la tour avec le roi. Pour gagner le cavalier, ajoute un défenseur à la case de capture ou éloigne son roi.",
-    "trap": "Le roi peut défendre la pièce clouée. Une tour échangée contre un cavalier seul coûte généralement du matériel.",
-    "tasks": [
-      {
-        "fen": "4k3/4n3/8/8/8/8/8/R6K w - - 0 1",
-        "prompt": "Cloue le cavalier au roi avec ta tour, sans le capturer.",
-        "answers": [
-          "a1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Aligne la tour avec le roi. Pour gagner le cavalier, ajoute un défenseur à la case de capture ou éloigne son roi."
-      },
-      {
-        "fen": "r6k/8/8/8/8/8/4N3/4K3 b - - 0 1",
-        "prompt": "Cloue le cavalier au roi avec ta tour, sans le capturer.",
-        "answers": [
-          "a8e8"
-        ],
-        "goal": "moves",
-        "explanation": "Aligne la tour avec le roi. Pour gagner le cavalier, ajoute un défenseur à la case de capture ou éloigne son roi."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel alignement immobilise un cavalier adverse par clouage absolu ?",
-      "choices": [
-        "Ta tour, son roi puis son cavalier",
-        "Ta tour, son cavalier puis son roi",
-        "Ta tour, son cavalier puis sa dame"
-      ],
-      "correct": 1,
-      "explanation": "Le cavalier est le seul obstacle entre ta tour et le roi adverse. Comme aucun saut ne le maintient sur cette ligne, le déplacer exposerait son roi."
-    },
-    "application": {
-      "prompt": "Le roi e8 défend un cavalier cloué en e7. Que risque une tour blanche qui prend en e7 sans soutien ?",
-      "choices": [
-        "Le cavalier peut fuir après la capture",
-        "Le roi peut reprendre si e7 est sûre",
-        "Le clouage interdit toute reprise"
-      ],
-      "correct": 1,
-      "explanation": "Le clouage limitait le cavalier. Après sa disparition, le roi retrouve la possibilité de capturer la tour si sa case est sûre."
-    }
-  },
-  {
-    "id": "clouage-relatif",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Clouage relatif",
-    "theory": "Dans un clouage relatif, la pièce placée derrière a de la valeur mais ce n’est pas le roi. La pièce de devant garde le droit de bouger.",
-    "method": "Trace la diagonale qui va du fou à la dame en passant par le cavalier. Imagine le départ du cavalier et la prise qui suivrait.",
-    "trap": "Le cavalier peut parfois s’échapper avec échec ou créer une menace plus forte que la perte de la dame.",
-    "tasks": [
-      {
-        "fen": "7k/8/q7/1n6/8/8/4B3/7K w - - 0 1",
-        "prompt": "Aligne ton fou avec le cavalier placé devant la dame.",
-        "answers": [
-          "e2c4"
-        ],
-        "goal": "moves",
-        "explanation": "Trace la diagonale qui va du fou à la dame en passant par le cavalier. Imagine le départ du cavalier et la prise qui suivrait."
-      },
-      {
-        "fen": "7k/4b3/8/8/1N6/Q7/8/7K b - - 0 1",
-        "prompt": "Aligne ton fou avec le cavalier placé devant la dame.",
-        "answers": [
-          "e7c5"
-        ],
-        "goal": "moves",
-        "explanation": "Trace la diagonale qui va du fou à la dame en passant par le cavalier. Imagine le départ du cavalier et la prise qui suivrait."
-      }
-    ],
-    "quiz": {
-      "prompt": "Le déplacement d’une pièce relativement clouée est-il parfois bon ?",
-      "choices": [
-        "Oui, sans calcul nécessaire",
-        "Oui, si une tactique compense la cible menacée",
-        "Non, il est illégal"
-      ],
-      "correct": 1,
-      "explanation": "Devant une dame, une pièce reste libre de bouger si son roi est sauf. Un échec décisif peut justifier de laisser la dame en prise."
-    },
-    "application": {
-      "prompt": "Un cavalier cloué à sa dame peut donner un échec légal. Que faut-il calculer ?",
-      "choices": [
-        "La réponse à l’échec avant de prendre la dame",
-        "La prise immédiate de la dame dans tous les cas",
-        "L’interdiction automatique du saut"
-      ],
-      "correct": 0,
-      "explanation": "Le cavalier peut quitter l’alignement. Si tu es en échec, ta réponse doit d’abord protéger ton roi."
-    }
-  },
-  {
-    "id": "enfilade",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "L’enfilade",
-    "theory": "Dans une enfilade, la cible de devant doit s’écarter et laisse apparaître une seconde cible sur la même ligne.",
-    "method": "Repère le roi devant sa dame. Si ta tour donne échec sur leur colonne, regarde ce qui se passe une fois le roi déplacé.",
-    "trap": "La dame peut rester défendue après la fuite du roi. Compare la valeur des pièces échangées.",
-    "tasks": [
-      {
-        "fen": "4q3/4k3/8/8/8/8/8/R6K w - - 0 1",
-        "prompt": "Donne échec en plaçant la tour dans l’alignement du roi et de la dame.",
-        "answers": [
-          "a1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le roi devant sa dame. Si ta tour donne échec sur leur colonne, regarde ce qui se passe une fois le roi déplacé."
-      },
-      {
-        "fen": "r6k/8/8/8/8/8/4K3/4Q3 b - - 0 1",
-        "prompt": "Donne échec en plaçant la tour dans l’alignement du roi et de la dame.",
-        "answers": [
-          "a8e8"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le roi devant sa dame. Si ta tour donne échec sur leur colonne, regarde ce qui se passe une fois le roi déplacé."
-      }
-    ],
-    "quiz": {
-      "prompt": "Dans une enfilade qui donne échec, quelle cible se trouve au premier plan ?",
-      "choices": [
-        "La pièce que le roi masque",
-        "Une pièce qui protège son roi en faisant écran",
-        "Le roi"
-      ],
-      "correct": 2,
-      "explanation": "Le roi, attaqué en premier, doit sortir de l’échec. Si sa fuite libère la ligne, la pièce placée derrière lui devient accessible."
-    },
-    "application": {
-      "prompt": "Ta tour donne échec au roi placé devant sa dame. Il se décale. Quelle vérification vient ensuite ?",
-      "choices": [
-        "Le roi peut-il encore roquer ?",
-        "La tour doit-elle revenir à son point de départ ?",
-        "La tour peut-elle prendre la dame sans subir un mat en retour ?"
-      ],
-      "correct": 2,
-      "explanation": "Le gain de dame n’a de valeur que si ton roi survit à la réponse adverse."
-    }
-  },
-  {
-    "id": "decouverte",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Découvrir un échec de tour",
-    "theory": "Lors d’un échec à la découverte, une pièce dégage la ligne d’une autre, qui attaque alors le roi.",
-    "method": "Cherche d’abord la tour et le roi sur la même colonne. En déplaçant le fou intercalé, tu peux donner échec et créer une autre menace.",
-    "trap": "Sur certaines cases, le fou qui bouge peut aussi donner échec. Dans ce cas, il s’agit d’un double échec.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/4B3/8/8/4R2K w - - 0 1",
-        "prompt": "Avance le fou d’une case en diagonale pour dévoiler l’échec de la tour.",
-        "answers": [
-          "e4d5",
-          "e4f5"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche d’abord la tour et le roi sur la même colonne. En déplaçant le fou intercalé, tu peux donner échec et créer une autre menace."
-      },
-      {
-        "fen": "4r2k/8/8/4b3/8/8/8/4K3 b - - 0 1",
-        "prompt": "Avance le fou d’une case en diagonale pour dévoiler l’échec de la tour.",
-        "answers": [
-          "e5d4",
-          "e5f4"
-        ],
-        "goal": "moves",
-        "explanation": "Lors d’un échec à la découverte, une pièce dégage la ligne d’une autre, qui attaque alors le roi."
-      }
-    ],
-    "quiz": {
-      "prompt": "Dans un échec à la découverte, qui donne l’échec ?",
-      "choices": [
-        "Le roi allié",
-        "La pièce dont on a dégagé la ligne",
-        "Toujours la pièce déplacée"
-      ],
-      "correct": 1,
-      "explanation": "La pièce qui se déplace libère le trajet de celle restée derrière. Regarde la ligne qui vient de s’ouvrir vers le roi."
-    },
-    "application": {
-      "prompt": "Un fou quitte la colonne e et seule la tour e1 attaque alors le roi e8. Qui donne l’échec ?",
-      "choices": [
-        "La tour",
-        "Le fou",
-        "Les deux pièces"
-      ],
-      "correct": 0,
-      "explanation": "La tour voit désormais le roi sur la colonne libérée. Le départ du fou déclenche l’attaque."
-    }
-  },
-  {
-    "id": "attaque-decouverte",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Libérer une ligne d’attaque",
-    "theory": "Une attaque à la découverte libère une pièce jusque-là cachée. La pièce qui se déplace peut créer une deuxième menace.",
-    "method": "Repère la dame adverse et la tour sur la même colonne. Déplace le fou intercalé vers une case sûre, puis regarde les réponses de la dame.",
-    "trap": "Si le roi adverse reste hors d’échec, l’adversaire est libre de sauver sa dame ou de contre-attaquer.",
-    "tasks": [
-      {
-        "fen": "4q2k/8/8/8/4B3/8/8/4R2K w - - 0 1",
-        "prompt": "Recule ton fou de deux rangées vers la colonne c pour découvrir l’attaque sur la dame.",
-        "answers": [
-          "e4c2"
-        ],
-        "goal": "moves",
-        "explanation": "Repère la dame adverse et la tour sur la même colonne. Déplace le fou intercalé vers une case sûre, puis regarde les réponses de la dame."
-      },
-      {
-        "fen": "4r2k/8/8/4b3/8/8/8/4Q2K b - - 0 1",
-        "prompt": "Recule ton fou de deux rangées vers la colonne c pour découvrir l’attaque sur la dame.",
-        "answers": [
-          "e5c7"
-        ],
-        "goal": "moves",
-        "explanation": "Repère la dame adverse et la tour sur la même colonne. Déplace le fou intercalé vers une case sûre, puis regarde les réponses de la dame."
-      }
-    ],
-    "quiz": {
-      "prompt": "Une attaque à la découverte doit-elle donner échec ?",
-      "choices": [
-        "Non, elle peut viser une autre pièce",
-        "Oui, sauf en finale",
-        "Oui toujours"
-      ],
-      "correct": 0,
-      "explanation": "Une tour derrière un fou peut viser une dame après le départ de ce fou. Le même mécanisme fonctionne contre toute cible située sur la ligne."
-    },
-    "application": {
-      "prompt": "Un fou quitte la colonne e et découvre une tour qui vise la dame ennemie. Le roi reste en sécurité. Que peut faire l’adversaire ?",
-      "choices": [
-        "Déplacer uniquement le roi",
-        "Déplacer la dame pour la sauver",
-        "Laisser obligatoirement la dame sur place"
-      ],
-      "correct": 1,
-      "explanation": "La menace porte sur la dame. Sans échec, toutes les réponses légales restent disponibles."
-    }
-  },
-  {
-    "id": "double-echecs",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Créer un double échec",
-    "theory": "Un double échec attaque le roi avec deux pièces en même temps. Le roi doit se déplacer, éventuellement pour capturer un attaquant.",
-    "method": "Cherche une pièce qui peut quitter la ligne d’une tour et donner elle-même échec sur sa case d’arrivée.",
-    "trap": "Les deux attaques doivent exister après le coup. Vérifie les deux trajets jusqu’au roi.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/4B3/4R2K w - - 0 1",
-        "prompt": "Fais donner échec à ton fou et à ta tour en un seul coup en envoyant le fou sur la colonne b.",
-        "answers": [
-          "e2b5"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche une pièce qui peut quitter la ligne d’une tour et donner elle-même échec sur sa case d’arrivée."
-      },
-      {
-        "fen": "4r2k/4b3/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Fais donner échec à ton fou et à ta tour en un seul coup en envoyant le fou sur la colonne b.",
-        "answers": [
-          "e7b4"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche une pièce qui peut quitter la ligne d’une tour et donner elle-même échec sur sa case d’arrivée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Combien de pièces attaquent le roi dans un double échec ?",
-      "choices": [
-        "Trois obligatoirement",
-        "Une",
-        "Deux"
-      ],
-      "correct": 2,
-      "explanation": "Une pièce se déplace en donnant échec et libère en même temps une autre attaque sur le roi. Il faut déplacer le roi pour échapper aux deux."
-    },
-    "application": {
-      "prompt": "Le roi reçoit un double échec. Quelle famille de coups peut le sauver ?",
-      "choices": [
-        "Une interposition avec la dame",
-        "Une prise par un pion",
-        "Un mouvement légal du roi"
-      ],
-      "correct": 2,
-      "explanation": "Un mouvement du roi peut échapper aux deux attaques. Bloquer une seule ligne laisse l’autre échec actif."
-    }
-  },
-  {
-    "id": "couloir",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Le mat du couloir",
-    "theory": "Le mat du couloir exploite un roi bloqué sur sa dernière rangée, souvent par ses propres pions.",
-    "method": "Repère les issues derrière le bouclier de pions. Fais entrer la tour sur la rangée du roi puis cherche une prise ou une interposition.",
-    "trap": "Une case de fuite libre n’est utile que si aucune pièce ennemie ne la contrôle.",
-    "tasks": [
-      {
-        "fen": "6k1/5ppp/8/8/8/8/8/R6K w - - 0 1",
-        "prompt": "Exploite les pions qui enferment le roi pour mater avec ta tour.",
-        "answers": [
-          "a1a8"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "r6k/8/8/8/8/8/5PPP/6K1 b - - 0 1",
-        "prompt": "Exploite les pions qui enferment le roi pour mater avec ta tour.",
-        "answers": [
-          "a8a1"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Qu’est-ce qui enferme typiquement le roi dans le mat du couloir ?",
-      "choices": [
-        "Une tour adverse derrière ses pions",
-        "Ses propres pions sur la rangée devant lui",
-        "Un cavalier allié au centre"
-      ],
-      "correct": 1,
-      "explanation": "Des pions alliés devant le roi lui barrent la sortie. Une tour ou une dame qui attaque sur sa rangée peut alors l’y enfermer."
-    },
-    "application": {
-      "prompt": "Le roi noir est en g8 derrière f7, g7 et h7. Si h7 est libre et sûre après l’échec, que se passe-t-il ?",
-      "choices": [
-        "C’est un mat du couloir",
-        "C’est un pat",
-        "Le roi peut fuir en h7"
-      ],
-      "correct": 2,
-      "explanation": "Une fuite légale suffit à empêcher le mat. Le roi doit quitter la rangée attaquée."
-    }
-  },
-  {
-    "id": "mat-tour-ligne",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Vérifier la défense de la dernière rangée",
-    "theory": "La dernière rangée est fragile lorsque le roi a peu de sorties et que ses défenseurs sont occupés ailleurs.",
-    "method": "Repère les pièces qui peuvent bloquer ou capturer la tour. Si l’une d’elles disparaît, vérifie à nouveau la possibilité de mat.",
-    "trap": "Un défenseur éloigné peut revenir sur la rangée arrière. Parcours-la entièrement avant de conclure.",
-    "tasks": [
-      {
-        "fen": "6k1/5ppp/8/8/8/8/8/2R4K w - - 0 1",
-        "prompt": "Mate sur la rangée arrière avec ta tour en vérifiant les interpositions.",
-        "answers": [
-          "c1c8"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "2r4k/8/8/8/8/8/5PPP/6K1 b - - 0 1",
-        "prompt": "Mate sur la rangée arrière avec ta tour en vérifiant les interpositions.",
-        "answers": [
-          "c8c1"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Qu’est-ce qu’une case de fuite ?",
-      "choices": [
-        "Une case non attaquée où le roi peut se déplacer légalement",
-        "Une case vide quelconque",
-        "Une case occupée par une pièce alliée"
-      ],
-      "correct": 0,
-      "explanation": "Une case vide peut encore être attaquée. Imagine le roi sur la case envisagée et vérifie que l’adversaire ne l’y atteint pas."
-    },
-    "application": {
-      "prompt": "Une tour blanche en a8 donne échec au roi g8. Un défenseur peut se placer légalement en e8. Est-ce mat ?",
-      "choices": [
-        "Oui, le roi est au bord",
-        "Oui, seule une capture peut parer l’échec",
-        "Non, e8 coupe la ligne"
-      ],
-      "correct": 2,
-      "explanation": "e8 se trouve entre a8 et g8. L’interposition donne une réponse légale."
-    }
-  },
-  {
-    "id": "mat-tour-protegee",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Mat de tour à distance",
-    "theory": "La tour peut mater de loin quand son roi retire toutes les sorties latérales du roi ennemi.",
-    "method": "Regarde les cases que ton roi contrôle déjà. Donne échec sur la ligne de bord en restant hors de portée du roi adverse.",
-    "trap": "Si la tour se place trop près, elle risque d’être capturée. Cherche une case éloignée sur la même ligne.",
-    "tasks": [
-      {
-        "fen": "7k/5K2/8/8/8/8/8/R7 w - - 0 1",
-        "prompt": "Donne mat en un avec la tour à distance.",
-        "answers": [
-          "a1h1"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "r7/8/8/8/8/8/5k2/7K b - - 0 1",
-        "prompt": "Donne mat en un avec la tour à distance.",
-        "answers": [
-          "a8h8"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel rôle joue le roi allié dans ce mat à distance ?",
-      "choices": [
-        "Il contrôle les cases de fuite",
-        "Il donne lui-même échec au roi adverse",
-        "Il doit toujours protéger directement sa tour"
-      ],
-      "correct": 0,
-      "explanation": "La tour donne échec de loin. Ton roi contrôle les cases qui permettraient au roi adverse de quitter la rangée ou la colonne attaquée."
-    },
-    "application": {
-      "prompt": "Roi noir en h8 et roi blanc en f7. Quelle colonne doit contrôler la tour blanche pour mater de loin ?",
-      "choices": [
-        "La colonne g",
-        "La colonne f",
-        "La colonne h"
-      ],
-      "correct": 2,
-      "explanation": "Le roi blanc tient g8 et g7. La tour sur la colonne h donne échec et retire h7."
-    }
-  },
-  {
-    "id": "mat-escaliers",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Mat en escalier",
-    "theory": "Deux tours peuvent repousser le roi vers le bord en alternant leurs rôles. L’une coupe la fuite, l’autre donne échec.",
-    "method": "Conserve la barrière sur l’avant-dernière rangée. Déplace la seconde tour sur la rangée du roi adverse.",
-    "trap": "Si le roi menace une tour, déplace-la à distance sur la même ligne avant de reprendre l’escalier.",
-    "tasks": [
-      {
-        "fen": "7k/R7/8/8/8/8/8/1R5K w - - 0 1",
-        "prompt": "Utilise la tour encore en retrait pour mater sans lever la barrière de l’autre.",
-        "answers": [
-          "b1b8"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "1r5k/8/8/8/8/8/r7/7K b - - 0 1",
-        "prompt": "Utilise la tour encore en retrait pour mater sans lever la barrière de l’autre.",
-        "answers": [
-          "b8b1"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Comment les tours se répartissent-elles les rôles dans l’escalier ?",
-      "choices": [
-        "Les deux restent alignées sur la même colonne",
-        "Une doit toujours rester sur sa rangée de départ",
-        "Une coupe les fuites, l’autre donne échec"
-      ],
-      "correct": 2,
-      "explanation": "La première tour empêche le roi de revenir vers le centre. La seconde donne échec sur la ligne voisine, puis les rôles peuvent s’inverser."
-    },
-    "application": {
-      "prompt": "Une tour blanche en a7 contrôle la septième rangée. Le roi noir est en h8. Quel coup de la tour b1 donne mat si le trajet est libre et les rois éloignés de la tour ?",
-      "choices": [
-        "Tour en b6",
-        "Tour en b8",
-        "Tour en b7"
-      ],
-      "correct": 1,
-      "explanation": "La tour a7 retire les fuites en g7 et h7. En b8, l’autre tour contrôle g8 et attaque h8."
-    }
-  },
-  {
-    "id": "mat-dame-face",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Mater avec la dame protégée par le roi",
-    "theory": "Pour mater au contact, la dame ferme les voies de fuite tandis que son roi empêche sa capture.",
-    "method": "Cherche une case voisine du roi adverse défendue par ton roi. Vérifie que la dame y contrôle toutes les sorties restantes.",
-    "trap": "Une dame proche et sans soutien peut être prise. Une dame trop éloignée peut laisser une fuite.",
-    "tasks": [
-      {
-        "fen": "7k/4Q3/6K1/8/8/8/8/8 w - - 0 1",
-        "prompt": "Donne mat avec la dame. Toutes les solutions qui matent sont acceptées.",
-        "answers": [
-          "e7g7"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "8/8/8/8/8/6k1/4q3/7K b - - 0 1",
-        "prompt": "Donne mat avec la dame. Toutes les solutions qui matent sont acceptées.",
-        "answers": [
-          "e2g2"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi placer le roi à proximité de la dame lors du mat au contact ?",
-      "choices": [
-        "Pour attaquer directement le roi ennemi avec son roi",
-        "Pour protéger la dame et limiter les fuites",
-        "Pour empêcher la dame de donner échec trop tôt"
-      ],
-      "correct": 1,
-      "explanation": "Placée à côté du roi adverse, la dame risque d’être prise. Ton roi peut la défendre et fermer en même temps des cases de fuite."
-    },
-    "application": {
-      "prompt": "Roi blanc en g6, roi noir en h8 et dame blanche en g7. Pourquoi le roi noir ne peut-il pas prendre la dame ?",
-      "choices": [
-        "Le roi blanc protège g7",
-        "Un roi ne peut prendre une dame",
-        "La dame se protège elle-même"
-      ],
-      "correct": 0,
-      "explanation": "Le roi blanc en g6 contrôle g7. Les deux rois ne pourraient pas s’y retrouver côte à côte."
-    }
-  },
-  {
-    "id": "mat-promotion",
-    "level": 2,
-    "category": "tactics",
-    "phase": "end",
-    "title": "Promotion avec mat",
-    "theory": "La pièce promue agit dès son apparition. Si le roi adverse est déjà enfermé, la promotion peut terminer la partie.",
-    "method": "Teste une promotion en dame puis en tour. Compare les cases de fuite et regarde si les diagonales supplémentaires sont nécessaires.",
-    "trap": "Une promotion qui donne échec ne fait mat que si le roi ne peut ni fuir ni éliminer l’attaque.",
-    "tasks": [
-      {
-        "fen": "7k/5P2/6K1/8/8/8/8/8 w - - 0 1",
-        "prompt": "Choisis une promotion qui donne immédiatement mat. Plusieurs choix peuvent convenir.",
-        "answers": [
-          "f7f8q",
-          "f7f8r"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "8/8/8/8/8/6k1/5p2/7K b - - 0 1",
-        "prompt": "Choisis une promotion qui donne immédiatement mat. Plusieurs choix peuvent convenir.",
-        "answers": [
-          "f2f1q",
-          "f2f1r"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que peut faire le roi allié lors d’une promotion avec mat ?",
-      "choices": [
-        "Bloquer son propre pion sur la case de promotion",
-        "Contrôler les cases de fuite",
-        "Obliger à choisir une dame plutôt qu’une tour"
-      ],
-      "correct": 1,
-      "explanation": "Une tour ou une dame nouvellement créée peut donner échec sur la dernière rangée. Ton roi doit alors empêcher le roi adverse de s’en éloigner."
-    },
-    "application": {
-      "prompt": "Le roi noir h8 ne peut pas descendre et la rangée est libre. Un pion blanc arrive en f8. Quelles promotions attaquent h8 ?",
-      "choices": [
-        "Fou et cavalier",
-        "Dame et fou",
-        "Dame et tour"
-      ],
-      "correct": 2,
-      "explanation": "f8 et h8 partagent une rangée. Seules la tour et la dame agissent sur cette ligne."
-    }
-  },
-  {
-    "id": "developper-fou",
-    "level": 2,
-    "category": "open",
-    "phase": "op",
-    "title": "Développer le fou",
-    "theory": "Un fou développé peut exercer une pression durable sans devoir capturer. Sa meilleure diagonale dépend de la structure centrale.",
-    "method": "Depuis c4, le fou blanc vise f7 via d5 et e6. Sa sortie libère aussi la case f1 pour le petit roque.",
-    "trap": "Le roi défend généralement f7 au début. Compte les attaquants avant tout sacrifice.",
-    "tasks": [
-      {
-        "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
-        "prompt": "Développe le fou du roi pour viser le pion de la colonne f à côté du roi adverse.",
-        "answers": [
-          "f1c4"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis c4, le fou blanc vise f7 via d5 et e6. Sa sortie libère aussi la case f1 pour le petit roque."
-      },
-      {
-        "fen": "rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2",
-        "prompt": "Développe le fou du roi pour viser le pion de la colonne f à côté du roi adverse.",
-        "answers": [
-          "f8c5"
-        ],
-        "goal": "moves",
-        "explanation": "Le fou c5 vise f2 par d4 et e3. Il a dégagé f8. Avant de roquer, il reste à développer le cavalier g8 et à vérifier le trajet du roi."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel pion quitte sa case au départ pour ouvrir le trajet de f1 vers c4 ?",
-      "choices": [
-        "Le pion d",
-        "Le pion e",
-        "Le pion g"
-      ],
-      "correct": 1,
-      "explanation": "Pour aller de f1 à c4, le fou doit traverser e2 puis d3. Au départ, c’est le pion e2 qui ferme le passage."
-    },
-    "application": {
-      "prompt": "Un fou blanc est en c4. Quelle poussée noire peut couper sa diagonale vers f7 et l’attaquer ?",
-      "choices": [
-        "Le pion en d5",
-        "Le pion en a6",
-        "Le pion en h6"
-      ],
-      "correct": 0,
-      "explanation": "Le pion d5 occupe la diagonale c4–d5–e6–f7 et attaque le fou c4."
-    }
-  },
-  {
-    "id": "open-cavalier-proteger",
-    "level": 2,
-    "category": "open",
-    "phase": "op",
-    "title": "Développer une pièce en défendant",
-    "theory": "Un coup de développement peut défendre un pion attaqué et préparer une poussée. Cherche une pièce encore sur sa case de départ.",
-    "method": "Après e4 et la sortie du cavalier noir en f6, le pion e4 est attaqué. Depuis c3, le cavalier blanc protège e4 et contrôle d5.",
-    "trap": "La case c3 sera occupée. Vérifie si ton plan nécessite d’abord de pousser le pion c.",
-    "tasks": [
-      {
-        "fen": "rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2",
-        "prompt": "Développe le cavalier de la dame en protégeant le pion central attaqué.",
-        "answers": [
-          "b1c3"
-        ],
-        "goal": "moves",
-        "explanation": "Après e4 et la sortie du cavalier noir en f6, le pion e4 est attaqué. Depuis c3, le cavalier blanc protège e4 et contrôle d5."
-      },
-      {
-        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
-        "prompt": "Développe le cavalier de la dame en protégeant le pion central attaqué.",
-        "answers": [
-          "b8c6"
-        ],
-        "goal": "moves",
-        "explanation": "Le cavalier en c6 protège e5 et contrôle d4."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi défendre un pion en développant un cavalier ?",
-      "choices": [
-        "Le pion devient impossible à capturer",
-        "Le cavalier ne pourra plus être chassé",
-        "Un seul coup réalise deux objectifs"
-      ],
-      "correct": 2,
-      "explanation": "Quand le cavalier arrive en c3, il défend e4 et quitte sa case initiale. Tu renforces le centre en développant une pièce."
-    },
-    "application": {
-      "prompt": "Un pion blanc en e4 est attaqué. Quel cavalier le défend directement ?",
-      "choices": [
-        "Un cavalier en f3",
-        "Un cavalier en d2",
-        "Un cavalier en c3"
-      ],
-      "correct": 2,
-      "explanation": "c3 et e4 sont séparées de deux colonnes et d’une rangée. Le cavalier f3, lui, attaque e5."
-    }
-  },
-  {
-    "id": "open-tension-d4",
-    "level": 2,
-    "category": "open",
-    "phase": "op",
-    "title": "Choisir un échange central",
-    "theory": "La tension centrale existe quand les pions peuvent se prendre et que chaque camp choisit le moment de l’échange.",
-    "method": "Compare la position après la prise à celle où tu développes une pièce. Identifie la colonne libérée et le pion qui pourra reprendre.",
-    "trap": "Résoudre trop vite la tension peut faciliter la sortie d’une pièce adverse. Calcule aussi la meilleure reprise ennemie.",
-    "tasks": [
-      {
-        "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/2PP4/8/PP2PPPP/RNBQKBNR w KQkq e6 0 3",
-        "prompt": "Résous la tension en capturant avec ton pion de la colonne d.",
-        "answers": [
-          "d4e5"
-        ],
-        "goal": "moves",
-        "explanation": "Compare la position après la prise à celle où tu développes une pièce. Identifie la colonne libérée et le pion qui pourra reprendre."
-      },
-      {
-        "fen": "rnbqkbnr/ppp1pppp/8/3p4/3PP3/8/PPP2PPP/RNBQKBNR b KQkq e3 0 2",
-        "prompt": "Résous la tension en capturant avec ton pion de la colonne d.",
-        "answers": [
-          "d5e4"
-        ],
-        "goal": "moves",
-        "explanation": "La tension centrale existe quand les pions peuvent se prendre et que chaque camp choisit le moment de l’échange."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que signifie maintenir la tension entre deux pions qui se menacent ?",
-      "choices": [
-        "Laisser le choix de l’échange ouvert",
-        "Échanger les deux pions immédiatement",
-        "Avancer pour que la prise devienne impossible"
-      ],
-      "correct": 0,
-      "explanation": "Des pions qui se menacent obligent les deux camps à tenir compte des captures possibles. Attendre peut permettre de mieux préparer une reprise."
-    },
-    "application": {
-      "prompt": "Un pion blanc est en d4 face à un pion noir en e5. Si les Blancs prennent en e5, quel changement est certain ?",
-      "choices": [
-        "Le pion blanc quitte la colonne d",
-        "La colonne d est entièrement ouverte",
-        "Les Blancs gagnent forcément un pion"
-      ],
-      "correct": 0,
-      "explanation": "Le pion blanc se déplace en e5. La présence d’autres pions et la reprise éventuelle restent à vérifier."
-    }
-  },
-  {
-    "id": "recapture",
-    "level": 2,
-    "category": "tactics",
-    "phase": "mid",
-    "title": "Reprendre au centre avec le pion c",
-    "theory": "Une reprise au centre change les lignes ouvertes et la protection des pions. Examine ce que chaque pièce ferait depuis la case de reprise.",
-    "method": "Suppose que le pion noir vient de prendre en d4. Ton pion c3 peut le remplacer et se rapprocher du centre.",
-    "trap": "Avant de reprendre, cherche un échec intermédiaire et vérifie que la pièce qui reprend ne laisse rien sans défense.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/3p4/2P5/8/4K3 w - - 0 1",
-        "prompt": "Le dernier coup a laissé un pion adverse au centre. Reprends-le avec ton pion.",
-        "answers": [
-          "c3d4"
-        ],
-        "goal": "moves",
-        "explanation": "Suppose que le pion noir vient de prendre en d4. Ton pion c3 peut le remplacer et se rapprocher du centre."
-      },
-      {
-        "fen": "4k3/8/2p5/3P4/8/8/8/4K3 b - - 0 1",
-        "prompt": "Le dernier coup a laissé un pion adverse au centre. Reprends-le avec ton pion.",
-        "answers": [
-          "c6d5"
-        ],
-        "goal": "moves",
-        "explanation": "Le pion noir de c6 reprend en d5 et occupe le centre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quand parle-t-on de reprise ?",
-      "choices": [
-        "Quand une pièce revient à sa case initiale",
-        "Quand on capture la pièce qui vient de prendre",
-        "Quand un pion bloque une colonne"
-      ],
-      "correct": 1,
-      "explanation": "Après une prise, la pièce qui vient de capturer occupe une nouvelle case. Si tu la prends au coup suivant, tu effectues une reprise."
-    },
-    "application": {
-      "prompt": "Après c3 et d4, les Noirs jouent exd4. Où se retrouve le pion c si les Blancs jouent cxd4 ?",
-      "choices": [
-        "Sur d5",
-        "Sur d4",
-        "Sur c4"
-      ],
-      "correct": 1,
-      "explanation": "Le pion c3 capture en diagonale sur d4. La colonne c ne contient alors plus ce pion blanc."
-    }
-  },
-  {
-    "id": "open-italienne",
-    "level": 2,
-    "category": "open",
-    "phase": "op",
-    "title": "Consolider le centre italien",
-    "theory": "Dans l’Italienne, le fou c4 vise f7 et le cavalier f3 attaque e5. Le pion c peut préparer la poussée d4.",
-    "method": "Visualise la suite c3, d4 puis, en cas de prise adverse en d4, la reprise avec le pion c. Le centre se reconstitue.",
-    "trap": "Les Noirs peuvent attaquer e4 ou donner échec après l’échange. Vérifie le coup adverse avant d’exécuter ton plan.",
-    "tasks": [
-      {
-        "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
-        "prompt": "Prépare la poussée du pion d en avançant le pion c d’une case.",
-        "answers": [
-          "c2c3"
-        ],
-        "goal": "moves",
-        "explanation": "Visualise la suite c3, d4 puis, en cas de prise adverse en d4, la reprise avec le pion c. Le centre se reconstitue."
-      },
-      {
-        "fen": "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 4",
-        "prompt": "Prépare la poussée du pion d en avançant le pion c d’une case.",
-        "answers": [
-          "c7c6"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis c6, le pion noir peut soutenir d5. En contrepartie, le cavalier b8 devra trouver une autre case tant que c6 est occupée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle poussée centrale le coup c3 prépare-t-il dans l’Italienne ?",
-      "choices": [
-        "f4",
-        "d4",
-        "e5"
-      ],
-      "correct": 1,
-      "explanation": "Depuis c3, le pion blanc contrôle d4. Si les Noirs prennent le futur pion d4, le pion c3 pourra souvent le remplacer."
-    },
-    "application": {
-      "prompt": "Après c3, d4 et la réponse noire exd4, quelle reprise réinstalle un pion blanc en d4 ?",
-      "choices": [
-        "cxd4",
-        "Cxd4",
-        "Dxd4"
-      ],
-      "correct": 0,
-      "explanation": "La lettre minuscule c désigne le pion de la colonne c. C désigne un cavalier et D une dame."
-    }
-  },
-  {
-    "id": "open-londres",
-    "level": 2,
-    "category": "open",
-    "phase": "op",
-    "title": "Construire le système de Londres",
-    "theory": "Dans le système de Londres, le fou de la dame sort souvent avant que les pions ne consolident le centre.",
-    "method": "Une fois le fou en f4, le pion e3 soutient d4 et ouvre la diagonale du fou f1. Observe les deux effets du même coup.",
-    "trap": "La sortie du fou c1 a laissé b2 moins protégé. Une attaque de dame sur ce pion peut changer l’ordre prévu.",
-    "tasks": [
-      {
-        "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3",
-        "prompt": "Consolide le pion d avec le pion e tout en ouvrant la diagonale de l’autre fou.",
-        "answers": [
-          "e2e3"
-        ],
-        "goal": "moves",
-        "explanation": "Une fois le fou en f4, le pion e3 soutient d4 et ouvre la diagonale du fou f1. Observe les deux effets du même coup."
-      },
-      {
-        "fen": "rn1qkbnr/ppp1pppp/8/3p1b2/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq c3 0 3",
-        "prompt": "Consolide le pion d avec le pion e tout en ouvrant la diagonale de l’autre fou.",
-        "answers": [
-          "e7e6"
-        ],
-        "goal": "moves",
-        "explanation": "Le fou de la dame est déjà développé en f5. Le pion e6 défend d5 et ouvre la diagonale du fou f8."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel fou blanc se développe souvent en f4 dans le Londres ?",
-      "choices": [
-        "Le fou parti de f1",
-        "Le fou parti de c1",
-        "Celui qui protège le petit roque en g2"
-      ],
-      "correct": 1,
-      "explanation": "Depuis c1, le fou blanc emprunte les cases d2 et e3 pour arriver en f4. Le développer avant e3 permet de le garder à l’extérieur de la chaîne."
-    },
-    "application": {
-      "prompt": "Après d4 et la sortie du fou en f4, quelle poussée soutient d4 et libère le fou f1 ?",
-      "choices": [
-        "c3",
-        "e3",
-        "g3"
-      ],
-      "correct": 1,
-      "explanation": "c3 protège d4 sans ouvrir le chemin f1–e2. e3 accomplit les deux tâches."
-    }
-  },
-  {
-    "id": "chaine",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Construire une chaîne de pions",
-    "theory": "Une chaîne est un ensemble de pions qui se défendent en diagonale. Le dernier pion à l’arrière forme la base.",
-    "method": "Remonte d’une diagonale depuis le pion avancé vers ton camp. Place un pion sur cette case pour pouvoir reprendre en cas de capture.",
-    "trap": "Faire avancer la base d’une case de trop place les deux pions côte à côte et rompt leur protection mutuelle.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/4P3/8/3P4/4K3 w - - 0 1",
-        "prompt": "Avec le pion le plus en retrait, protège l’autre pion sans le dépasser.",
-        "answers": [
-          "d2d3"
-        ],
-        "goal": "moves",
-        "explanation": "Remonte d’une diagonale depuis le pion avancé vers ton camp. Place un pion sur cette case pour pouvoir reprendre en cas de capture."
-      },
-      {
-        "fen": "4k3/3p4/8/4p3/8/8/8/4K3 b - - 0 1",
-        "prompt": "Avec le pion le plus en retrait, protège l’autre pion sans le dépasser.",
-        "answers": [
-          "d7d6"
-        ],
-        "goal": "moves",
-        "explanation": "Une chaîne est un ensemble de pions qui se défendent en diagonale. Le dernier pion à l’arrière forme la base."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle est la base de la chaîne blanche d3 et e4 ?",
-      "choices": [
-        "Le pion e4",
-        "Le pion d3",
-        "Les deux se défendent mutuellement"
-      ],
-      "correct": 1,
-      "explanation": "Le pion blanc en d3 protège le pion e4. Celui d’e4 ne peut pas protéger son voisin en arrière, ce qui fait de d3 la base."
-    },
-    "application": {
-      "prompt": "Les Blancs ont des pions en c3, d4 et e5. Quelle est la base de la chaîne ?",
-      "choices": [
-        "d4",
-        "c3",
-        "e5"
-      ],
-      "correct": 1,
-      "explanation": "c3 soutient d4 et d4 soutient e5. Aucun des deux autres pions ne peut reprendre sur c3."
-    }
-  },
-  {
-    "id": "rupture",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Créer une rupture de pions",
-    "theory": "Une rupture est une poussée de pion qui attaque une structure adverse afin de la modifier ou d’ouvrir une ligne.",
-    "method": "Après la poussée, calcule trois scénarios. L’adversaire prend, avance ou attend. Repère la colonne qui s’ouvrira dans chaque cas.",
-    "trap": "Un échange peut ouvrir une ligne vers ton propre roi. Vérifie quelles pièces profiteront du changement.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/3p4/4P3/1PP5/8/4K3 w - - 0 1",
-        "prompt": "Conteste le pion central avec le pion de la colonne c sans déplacer le pion e.",
-        "answers": [
-          "c3c4"
-        ],
-        "goal": "moves",
-        "explanation": "Ton pion c attaque le pion adverse en d5. Le pion b défend la case de la poussée. Si l’adversaire prend, tu peux donc reprendre."
-      },
-      {
-        "fen": "4k3/8/1pp5/4p3/3P4/8/8/4K3 b - - 0 1",
-        "prompt": "Conteste le pion central avec le pion de la colonne c sans déplacer le pion e.",
-        "answers": [
-          "c6c5"
-        ],
-        "goal": "moves",
-        "explanation": "Ton pion c attaque le pion adverse en d4. Le pion b défend la case de la poussée. Si l’adversaire prend, tu peux donc reprendre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que faut-il comparer au moment de proposer une rupture ?",
-      "choices": [
-        "Les captures, les poussées et le maintien de la tension",
-        "Uniquement la prise adverse immédiate",
-        "Seulement la possibilité d’un échange égal"
-      ],
-      "correct": 0,
-      "explanation": "Une poussée de pion change les lignes disponibles. Avant de la jouer, imagine l’échange, l’avance du pion adverse et une réponse qui garde la tension."
-    },
-    "application": {
-      "prompt": "Un pion blanc arrive en c4 face à un pion noir en d5. Que change dxc4 ?",
-      "choices": [
-        "Le pion blanc se retrouve en d5",
-        "Les deux pions restent au centre",
-        "Le pion noir quitte la colonne d"
-      ],
-      "correct": 2,
-      "explanation": "Le pion noir se déplace en diagonale de d5 à c4. Il faut alors évaluer la reprise éventuelle."
-    }
-  },
-  {
-    "id": "strategy-attaque-base",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Attaquer la base d’une chaîne",
-    "theory": "La base d’une chaîne soutient les autres pions sans être protégée par eux. Elle est souvent plus facile à attaquer que la tête.",
-    "method": "Avec des pions noirs en d6 et e5, retrouve celui qui pourrait reprendre si tu prenais e5. C’est la première cible à étudier.",
-    "trap": "Même sans soutien de pion, la base peut être défendue par le roi ou une pièce. Vérifie la reprise avant de capturer.",
-    "tasks": [
-      {
-        "fen": "7k/8/3p4/4p3/8/8/8/R6K w - - 0 1",
-        "prompt": "Attaque avec ta tour le pion qui défend l’autre pion adverse.",
-        "answers": [
-          "a1d1"
-        ],
-        "goal": "moves",
-        "explanation": "Avec des pions noirs en d6 et e5, retrouve celui qui pourrait reprendre si tu prenais e5. C’est la première cible à étudier."
-      },
-      {
-        "fen": "r6k/8/8/8/4P3/3P4/8/7K b - - 0 1",
-        "prompt": "Attaque avec ta tour le pion qui défend l’autre pion adverse.",
-        "answers": [
-          "a8d8"
-        ],
-        "goal": "moves",
-        "explanation": "La base d’une chaîne soutient les autres pions sans être protégée par eux. Elle est souvent plus facile à attaquer que la tête."
-      }
-    ],
-    "quiz": {
-      "prompt": "Dans une chaîne noire d6-e5, quel pion est à la base ?",
-      "choices": [
-        "e5",
-        "d6",
-        "e4"
-      ],
-      "correct": 1,
-      "explanation": "Un pion noir en d6 attaque e5 et soutient le pion qui s’y trouve. Éliminer le pion d6 prive donc la tête de la chaîne d’un défenseur."
-    },
-    "application": {
-      "prompt": "Les Noirs ont des pions en c7, d6 et e5. Sur quelle cible concentrer la pression pour attaquer la base ?",
-      "choices": [
-        "e5",
-        "d6",
-        "c7"
-      ],
-      "correct": 2,
-      "explanation": "c7 soutient d6 qui soutient e5. Le pion c7 n’est protégé par aucun autre membre de cette chaîne."
-    }
-  },
-  {
-    "id": "strategy-rupture-levier",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Levier contre une chaîne",
-    "theory": "Un levier est un pion qui vient au contact de la chaîne adverse pour provoquer une décision. Il peut viser la tête ou la base.",
-    "method": "Imagine la prise des deux côtés et le refus de l’échange. Cherche les lignes que tes pièces pourront utiliser après chaque réponse.",
-    "trap": "Une poussée du pion f peut affaiblir ton roi. Vérifie les diagonales ouvertes vers lui avant de l’engager.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/3p4/4p3/8/5PK1/8 w - - 0 1",
-        "prompt": "Attaque la tête de la chaîne avec le pion f en avançant d’une seule case.",
-        "answers": [
-          "f2f3"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi placé en g2 soutient la poussée. Si le pion adverse prend en f3, le roi pourra le reprendre."
-      },
-      {
-        "fen": "8/5pk1/8/4P3/3P4/8/8/7K b - - 0 1",
-        "prompt": "Attaque la tête de la chaîne avec le pion f en avançant d’une seule case.",
-        "answers": [
-          "f7f6"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi placé en g7 soutient la poussée. Si le pion adverse prend en f6, le roi pourra le reprendre."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi calculer la réponse à un levier de pion ?",
-      "choices": [
-        "L’adversaire est obligé de capturer",
-        "L’échange peut ouvrir une colonne vers ton roi",
-        "Une prise garantit toujours un pion passé"
-      ],
-      "correct": 1,
-      "explanation": "Quand un pion reprend en diagonale, il quitte sa colonne. Si ton roi se trouve derrière, une tour adverse peut profiter de la ligne qui s’ouvre."
-    },
-    "application": {
-      "prompt": "Face aux pions noirs d5 et e4, quelle cible le pion blanc attaque-t-il depuis f3 ?",
-      "choices": [
-        "Le pion e4",
-        "Le pion d5",
-        "Les deux pions"
-      ],
-      "correct": 0,
-      "explanation": "Le pion f3 attaque e4 et g4. La base d5 reste hors de son rayon."
-    }
-  },
-  {
-    "id": "strategy-majorite",
-    "level": 3,
-    "category": "strategy",
-    "phase": "end",
-    "title": "Mobiliser une majorité de pions",
-    "theory": "Une majorité locale de pions peut créer un pion passé. L’objectif est de détourner le dernier pion adverse pour laisser passer son voisin.",
-    "method": "Visualise la réponse de l’unique pion ennemi. Si tu provoques sa capture sur une autre colonne, lequel de tes pions pourra continuer ?",
-    "trap": "Pousser les deux pions sans calcul peut les faire bloquer par un seul. Vérifie aussi le trajet du roi adverse.",
-    "tasks": [
-      {
-        "fen": "7k/p7/8/8/PP6/8/8/7K w - - 0 1",
-        "prompt": "Fais progresser le pion b de ta majorité pour préparer une confrontation sur cette aile.",
-        "answers": [
-          "b4b5"
-        ],
-        "goal": "moves",
-        "explanation": "Visualise la réponse de l’unique pion ennemi. Si tu provoques sa capture sur une autre colonne, lequel de tes pions pourra continuer ?"
-      },
-      {
-        "fen": "7k/8/8/pp6/8/8/P7/7K b - - 0 1",
-        "prompt": "Fais progresser le pion b de ta majorité pour préparer une confrontation sur cette aile.",
-        "answers": [
-          "b5b4"
-        ],
-        "goal": "moves",
-        "explanation": "Visualise la réponse de l’unique pion ennemi. Si tu provoques sa capture sur une autre colonne, lequel de tes pions pourra continuer ?"
-      }
-    ],
-    "quiz": {
-      "prompt": "À quoi sert généralement une majorité de deux pions contre un sur une aile ?",
-      "choices": [
-        "Créer un pion passé en provoquant un échange",
-        "Obtenir immédiatement deux promotions",
-        "Empêcher ses propres pions de changer de colonne"
-      ],
-      "correct": 0,
-      "explanation": "Un échange de pions peut laisser un pion sans adversaire devant lui. Vérifie que le pion restant aura bien une voie libre avant de proposer l’échange."
-    },
-    "application": {
-      "prompt": "Pions blancs a5 et b5, pion noir a6. Après la prise noire axb5, que devient le pion blanc a5 si aucun autre pion ne se trouve devant lui ?",
-      "choices": [
-        "Un pion doublé",
-        "Un pion passé",
-        "Un pion bloqué par b5"
-      ],
-      "correct": 1,
-      "explanation": "La colonne a est dégagée et le pion noir en b5 ne peut plus atteindre le pion blanc qui avance vers a6."
-    }
-  },
-  {
-    "id": "strategy-pion-isole",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Bloquer un pion isolé",
-    "theory": "Un pion isolé n’a aucun pion allié sur les colonnes voisines. Un cavalier installé juste devant peut à la fois le bloquer et viser d’autres cases.",
-    "method": "Repère le sens de marche du pion. Place ton cavalier sur sa prochaine case d’avance et vérifie comment l’adversaire pourrait l’en chasser.",
-    "trap": "Une autre pièce peut attaquer le bloqueur. Le pion isolé peut aussi rester dangereux s’il parvient à avancer avec tempo.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/3p4/8/5N2/8/7K w - - 0 1",
-        "prompt": "Bloque le pion isolé en occupant sa prochaine case avec ton cavalier.",
-        "answers": [
-          "f3d4"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le sens de marche du pion. Place ton cavalier sur sa prochaine case d’avance et vérifie comment l’adversaire pourrait l’en chasser."
-      },
-      {
-        "fen": "7k/8/5n2/8/3P4/8/8/7K b - - 0 1",
-        "prompt": "Bloque le pion isolé en occupant sa prochaine case avec ton cavalier.",
-        "answers": [
-          "f6d5"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le sens de marche du pion. Place ton cavalier sur sa prochaine case d’avance et vérifie comment l’adversaire pourrait l’en chasser."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi un pion est-il isolé ?",
-      "choices": [
-        "Il est toujours sur une colonne de bord",
-        "Il n’a aucun pion devant lui dans le camp adverse",
-        "Aucun pion allié sur les colonnes adjacentes"
-      ],
-      "correct": 2,
-      "explanation": "Sans pion allié sur les colonnes voisines, le pion isolé ne pourra jamais être défendu par un autre pion. Une pièce devra parfois s’en charger."
-    },
-    "application": {
-      "prompt": "Un pion noir isolé est en d5. Quelle case un cavalier blanc doit-il occuper pour le bloquer directement ?",
-      "choices": [
-        "d4",
-        "d6",
-        "c4"
-      ],
-      "correct": 0,
-      "explanation": "Le pion noir avance vers d4. Il ne peut pas prendre droit devant lui pour déloger le cavalier."
-    }
-  },
-  {
-    "id": "avant-poste",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Installer un cavalier en avant-poste",
-    "theory": "Un avant-poste est une case avancée où une pièce peut rester active, souvent soutenue par un pion et difficile à chasser par les pions adverses.",
-    "method": "Pour un cavalier en d5, examine les pions ennemis des colonnes c et e. Regarde ensuite quelles cibles le cavalier atteindra.",
-    "trap": "Une case protégée reste fragile si un pion adverse peut avancer pour la contester.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/2P2N2/8/8/4K3 w - - 0 1",
-        "prompt": "Installe le cavalier sur une case centrale avancée protégée par ton pion.",
-        "answers": [
-          "f4d5"
-        ],
-        "goal": "moves",
-        "explanation": "Pour un cavalier en d5, examine les pions ennemis des colonnes c et e. Regarde ensuite quelles cibles le cavalier atteindra."
-      },
-      {
-        "fen": "4k3/8/8/2p2n2/8/8/8/4K3 b - - 0 1",
-        "prompt": "Installe le cavalier sur une case centrale avancée protégée par ton pion.",
-        "answers": [
-          "f5d4"
-        ],
-        "goal": "moves",
-        "explanation": "Pour un cavalier en d4, examine les pions ennemis des colonnes c et e. Regarde ensuite quelles cibles le cavalier atteindra."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi choisir un avant-poste protégé par un pion ?",
-      "choices": [
-        "Aucune pièce ne peut attaquer le cavalier",
-        "Une prise du cavalier peut être suivie d’une reprise",
-        "Le pion empêche toute attaque à distance"
-      ],
-      "correct": 1,
-      "explanation": "Si ton cavalier est pris, le pion qui le défend peut reprendre et occuper à son tour la case avancée. Calcule aussi cette nouvelle structure."
-    },
-    "application": {
-      "prompt": "Quel pion noir pourrait directement chasser un cavalier blanc installé en d5 ?",
-      "choices": [
-        "Un pion en e6",
-        "Un pion en d6",
-        "Un pion en e4"
-      ],
-      "correct": 0,
-      "explanation": "Le pion e6 attaque d5. Un pion en d6 bloque devant lui mais ne capture pas droit devant."
-    }
-  },
-  {
-    "id": "strategy-cavalier-recentraliser",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Recentrer un cavalier",
-    "theory": "Un cavalier excentré contrôle souvent moins de cases. Cherche un itinéraire vers une case d’où il participera au jeu.",
-    "method": "Depuis a5, compare les sauts vers le centre et vers la bande. Sur c4, le cavalier peut rejoindre plusieurs cases des deux ailes.",
-    "trap": "La centralisation n’a de valeur que si la nouvelle case est sûre. Contrôle les attaques de pions en premier.",
-    "tasks": [
-      {
-        "fen": "4k3/p7/8/N7/8/8/8/7K w - - 0 1",
-        "prompt": "Recentre le cavalier sur la colonne c en le rapprochant de ton camp.",
-        "answers": [
-          "a5c4"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis a5, compare les sauts vers le centre et vers la bande. Sur c4, le cavalier peut rejoindre plusieurs cases des deux ailes."
-      },
-      {
-        "fen": "7k/8/8/8/n7/8/P7/4K3 b - - 0 1",
-        "prompt": "Recentre le cavalier sur la colonne c en le rapprochant de ton camp.",
-        "answers": [
-          "a4c5"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis a4, compare les sauts vers le centre et vers la bande. Sur c5, le cavalier peut rejoindre plusieurs cases des deux ailes."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle ressource gagne souvent un cavalier en quittant la bande ?",
-      "choices": [
-        "Plus de cases disponibles",
-        "La garantie de rester protégé",
-        "Une fourchette forcée"
-      ],
-      "correct": 0,
-      "explanation": "Sur la bande, une partie des sauts sortirait de l’échiquier. Plus près du centre, le cavalier peut rejoindre davantage de cases sur les deux ailes."
-    },
-    "application": {
-      "prompt": "Sur un échiquier vide, combien de cases un cavalier contrôle-t-il depuis c4 ?",
-      "choices": [
-        "Six",
-        "Quatre",
-        "Huit"
-      ],
-      "correct": 2,
-      "explanation": "Les huit sauts vont vers a3, a5, b2, b6, d2, d6, e3 et e5. Aucun ne sort du plateau."
-    }
-  },
-  {
-    "id": "strategy-fou-diagonale",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Activer un fou sur une diagonale",
-    "theory": "La puissance du fou dépend des diagonales réellement ouvertes. Cherche une ligne qui aboutit à une cible ou à une case d’entrée.",
-    "method": "Pars du roi ou d’un pion adverse et remonte les diagonales. Vérifie quelle intersection ton fou peut atteindre maintenant.",
-    "trap": "Un seul pion de ta couleur peut réduire toute la portée du fou. Avant de le pousser, contrôle ce qu’il défendait.",
-    "tasks": [
-      {
-        "fen": "4k3/6p1/8/8/8/8/4B3/7K w - - 0 1",
-        "prompt": "Active le fou sur la colonne b en donnant échec par une longue diagonale.",
-        "answers": [
-          "e2b5"
-        ],
-        "goal": "moves",
-        "explanation": "Pars du roi ou d’un pion adverse et remonte les diagonales. Vérifie quelle intersection ton fou peut atteindre maintenant."
-      },
-      {
-        "fen": "7k/4b3/8/8/8/8/6P1/4K3 b - - 0 1",
-        "prompt": "Active le fou sur la colonne b en donnant échec par une longue diagonale.",
-        "answers": [
-          "e7b4"
-        ],
-        "goal": "moves",
-        "explanation": "Pars du roi ou d’un pion adverse et remonte les diagonales. Vérifie quelle intersection ton fou peut atteindre maintenant."
-      }
-    ],
-    "quiz": {
-      "prompt": "Qu’est-ce qui rend une diagonale de fou active ?",
-      "choices": [
-        "La présence de son roi en bout de ligne",
-        "Une diagonale bloquée par ses propres pions",
-        "Un trajet dégagé vers des cases ou des cibles utiles"
-      ],
-      "correct": 2,
-      "explanation": "Une longue diagonale est utile quand elle permet au fou de défendre une case importante ou de créer une menace. Cherche ce qui se trouve au bout."
-    },
-    "application": {
-      "prompt": "Un fou blanc en b5 vise le roi e8. Un pion blanc arrive en d7. Quel est l’effet sur le rayon du fou ?",
-      "choices": [
-        "Le pion coupe la diagonale",
-        "Le fou continue à attaquer à travers le pion",
-        "Le fou contrôle désormais e7"
-      ],
-      "correct": 0,
-      "explanation": "Le rayon b5–c6–d7 s’arrête au pion d7. Un fou ne traverse aucune pièce."
-    }
-  },
-  {
-    "id": "strategy-rooks-connected",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Connecter les tours",
-    "theory": "Deux tours sont connectées lorsqu’elles se défendent mutuellement sur une ligne libre. Elles peuvent alors se relayer rapidement.",
-    "method": "Cherche la dernière pièce qui gêne leur contact. Donne-lui une case utile au moment où elle libère la rangée.",
-    "trap": "Une pièce qui s’intercale à nouveau interrompt le soutien. Vérifie la protection des tours après chaque transfert.",
-    "tasks": [
-      {
-        "fen": "4k3/p7/8/8/8/8/6K1/R2B3R w - - 0 1",
-        "prompt": "Libère la ligne entre tes deux tours en développant le fou sur la colonne e.",
-        "answers": [
-          "d1e2"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche la dernière pièce qui gêne leur contact. Donne-lui une case utile au moment où elle libère la rangée."
-      },
-      {
-        "fen": "r2b3r/6k1/8/8/8/8/P7/4K3 b - - 0 1",
-        "prompt": "Libère la ligne entre tes deux tours en développant le fou sur la colonne e.",
-        "answers": [
-          "d8e7"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche la dernière pièce qui gêne leur contact. Donne-lui une case utile au moment où elle libère la rangée."
-      }
-    ],
-    "quiz": {
-      "prompt": "À quelle condition deux tours alignées se défendent-elles directement ?",
-      "choices": [
-        "Aucune pièce entre elles",
-        "Un seul pion allié entre elles",
-        "Un fou allié entre elles"
-      ],
-      "correct": 0,
-      "explanation": "Sur une ligne dégagée, chaque tour protège l’autre. Si une pièce s’intercale, cette protection directe disparaît."
-    },
-    "application": {
-      "prompt": "Deux tours sont en a1 et h1. Seul un fou allié en d1 les sépare. Quel coup les connecte en gardant les deux tours en place ?",
-      "choices": [
-        "Fou en e2",
-        "Tour en c1",
-        "Tour en e1"
-      ],
-      "correct": 0,
-      "explanation": "Le départ du fou dégage toutes les cases de b1 à g1."
-    }
-  },
-  {
-    "id": "colonne",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Occuper une colonne ouverte",
-    "theory": "Une colonne ouverte ne contient aucun pion. Une tour peut s’en servir pour entrer dans le camp adverse.",
-    "method": "Vérifie la colonne d de haut en bas. Cherche ensuite une case d’entrée que la tour pourra occuper sans être prise.",
-    "trap": "Une colonne libre de pions peut contenir des pièces. L’accès à la septième rangée demande un second calcul.",
-    "tasks": [
-      {
-        "fen": "4k3/p1p1p1pp/8/8/8/8/P1P1P1PP/R3K3 w - - 0 1",
-        "prompt": "Occupe la colonne ouverte située entre les pions des colonnes c et e.",
-        "answers": [
-          "a1d1"
-        ],
-        "goal": "moves",
-        "explanation": "Vérifie la colonne d de haut en bas. Cherche ensuite une case d’entrée que la tour pourra occuper sans être prise."
-      },
-      {
-        "fen": "r3k3/p1p1p1pp/8/8/8/8/P1P1P1PP/4K3 b - - 0 1",
-        "prompt": "Occupe la colonne ouverte située entre les pions des colonnes c et e.",
-        "answers": [
-          "a8d8"
-        ],
-        "goal": "moves",
-        "explanation": "Vérifie la colonne d de haut en bas. Cherche ensuite une case d’entrée que la tour pourra occuper sans être prise."
-      }
-    ],
-    "quiz": {
-      "prompt": "Après avoir occupé une colonne ouverte, quelle suite prépares-tu ?",
-      "choices": [
-        "Une entrée sûre dans le camp adverse",
-        "Un échange de tours sans vérifier la reprise",
-        "Une poussée qui ferme la colonne sans créer de menace"
-      ],
-      "correct": 0,
-      "explanation": "Une tour bien placée peut pénétrer sur une rangée adverse pour attaquer des pions de côté. Repère d’abord une case d’entrée que l’adversaire ne peut pas reprendre."
-    },
-    "application": {
-      "prompt": "Il reste un cavalier sur la colonne d, mais aucun pion. Comment la qualifier ?",
-      "choices": [
-        "Ouverte",
-        "Semi-ouverte",
-        "Fermée"
-      ],
-      "correct": 0,
-      "explanation": "Les pions déterminent le type de colonne. Le cavalier peut gêner le trajet de la tour sans changer cette définition."
-    }
-  },
-  {
-    "id": "strategy-semi-open",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Exploiter une colonne semi-ouverte",
-    "theory": "Une colonne semi-ouverte pour toi contient au moins un pion adverse mais aucun des tiens. Ce pion peut devenir une cible durable.",
-    "method": "Repère le premier pion adverse sur cette colonne. Compare le nombre d’attaquants et de défenseurs avant d’y engager une tour.",
-    "trap": "La pression a déjà de la valeur si elle immobilise une pièce adverse. Une prise immédiate peut perdre la tour.",
-    "tasks": [
-      {
-        "fen": "4k3/3p4/8/8/8/8/P7/R3K3 w - - 0 1",
-        "prompt": "Positionne la tour face au pion adverse sur sa colonne semi-ouverte.",
-        "answers": [
-          "a1d1"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le premier pion adverse sur cette colonne. Compare le nombre d’attaquants et de défenseurs avant d’y engager une tour."
-      },
-      {
-        "fen": "r3k3/p7/8/8/8/8/3P4/4K3 b - - 0 1",
-        "prompt": "Positionne la tour face au pion adverse sur sa colonne semi-ouverte.",
-        "answers": [
-          "a8d8"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le premier pion adverse sur cette colonne. Compare le nombre d’attaquants et de défenseurs avant d’y engager une tour."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle structure rend la colonne c semi-ouverte pour les Blancs ?",
-      "choices": [
-        "Seulement un pion blanc sur cette colonne",
-        "Seulement un pion noir sur cette colonne",
-        "Aucun pion sur cette colonne"
-      ],
-      "correct": 1,
-      "explanation": "Les Blancs n’ont plus de pion c et les Noirs en ont encore un. La tour blanche peut chercher à attaquer ce pion de face."
-    },
-    "application": {
-      "prompt": "Il reste uniquement un pion noir sur la colonne d. Pour quel camp la colonne est-elle semi-ouverte ?",
-      "choices": [
-        "Pour les Noirs",
-        "Pour les deux camps",
-        "Pour les Blancs"
-      ],
-      "correct": 2,
-      "explanation": "Les Blancs n’ont plus de pion d et peuvent exercer une pression de face sur celui des Noirs."
-    }
-  },
-  {
-    "id": "strategy-double-tour",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Doubler les tours sur une colonne",
-    "theory": "Doubler les tours signifie les aligner sur une colonne. La tour arrière soutient celle qui tente de pénétrer dans le camp adverse.",
-    "method": "Commence par dégager la case derrière la tour avancée. Place la seconde tour sur cette case puis cherche une cible plus haut.",
-    "trap": "Les deux tours ne peuvent agir au-delà d’un obstacle qu’après son déplacement ou sa capture. Vérifie la sécurité de la première.",
-    "tasks": [
-      {
-        "fen": "7k/p7/8/8/8/8/4R3/R6K w - - 0 1",
-        "prompt": "Double tes tours en amenant la tour de la première rangée derrière l’autre.",
-        "answers": [
-          "a1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Commence par dégager la case derrière la tour avancée. Place la seconde tour sur cette case puis cherche une cible plus haut."
-      },
-      {
-        "fen": "r6k/4r3/8/8/8/8/P7/7K b - - 0 1",
-        "prompt": "Double tes tours en amenant la tour de la première rangée derrière l’autre.",
-        "answers": [
-          "a8e8"
-        ],
-        "goal": "moves",
-        "explanation": "Commence par dégager la case derrière la tour avancée. Place la seconde tour sur cette case puis cherche une cible plus haut."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi doubler les tours face à une cible ?",
-      "choices": [
-        "Les deux tours peuvent sauter l’obstacle",
-        "La première tour ne peut plus être échangée",
-        "La tour arrière peut soutenir la capture de la première"
-      ],
-      "correct": 2,
-      "explanation": "Quand la première tour prend la cible, la seconde la soutient depuis l’arrière si la ligne reste libre. Elle peut reprendre en cas d’échange."
-    },
-    "application": {
-      "prompt": "Tes tours sont en e1 et e2, la colonne est libre au-delà. Laquelle peut monter en e7 tout de suite ?",
-      "choices": [
-        "Celle de e1",
-        "Celle de e2",
-        "Les deux au choix"
-      ],
-      "correct": 1,
-      "explanation": "La tour e2 bloque le trajet de e1. Une fois montée en e7, elle reste soutenue par la tour e1."
-    }
-  },
-  {
-    "id": "tour-septieme",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Activer une tour sur la septième rangée",
-    "theory": "Une tour sur l’avant-dernière rangée adverse peut menacer des pions de côté et couper le roi de la défense.",
-    "method": "Cherche d’abord la voie d’entrée. Regarde ensuite le premier obstacle sur la rangée et ce qui deviendra accessible après sa capture.",
-    "trap": "La tour ne traverse pas le premier pion. Vérifie que le roi adverse ne peut pas l’enfermer ou la prendre.",
-    "tasks": [
-      {
-        "fen": "4k3/1p3p2/8/8/8/8/8/R6K w - - 0 1",
-        "prompt": "Infiltre ta tour sur la rangée des pions adverses sans en capturer un pour l’instant.",
-        "answers": [
-          "a1a7"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche d’abord la voie d’entrée. Regarde ensuite le premier obstacle sur la rangée et ce qui deviendra accessible après sa capture."
-      },
-      {
-        "fen": "r6k/8/8/8/8/8/1P3P2/4K3 b - - 0 1",
-        "prompt": "Infiltre la tour sur la rangée des pions blancs sans les capturer pour le moment.",
-        "answers": [
-          "a8a2"
-        ],
-        "goal": "moves",
-        "explanation": "Cherche d’abord la voie d’entrée. Regarde ensuite le premier obstacle sur la rangée et ce qui deviendra accessible après sa capture."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi une tour sur la septième rangée est-elle souvent utile aux Blancs ?",
-      "choices": [
-        "Elle empêche toute poussée de pion noir",
-        "Elle peut attaquer les pions noirs de côté",
-        "Elle coupe forcément toutes les cases de fuite du roi"
-      ],
-      "correct": 1,
-      "explanation": "Depuis la septième rangée, la tour attaque les pions restés sur leur case de départ et peut restreindre le roi noir sur la huitième."
-    },
-    "application": {
-      "prompt": "Une tour blanche en a7 voit deux pions noirs en b7 et f7. Lequel peut-elle prendre directement sur la rangée ?",
-      "choices": [
-        "Celui de f7",
-        "Celui de b7",
-        "Les deux au choix"
-      ],
-      "correct": 1,
-      "explanation": "Le pion b7 est le premier obstacle. La tour ne peut atteindre f7 qu’une fois la ligne dégagée."
-    }
-  },
-  {
-    "id": "strategy-rook-lateral",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Transférer une tour vers l’autre aile",
-    "theory": "Une tour peut changer d’aile en utilisant une rangée dégagée. Le transfert commence parfois par une montée avant le mouvement latéral.",
-    "method": "Repère la colonne d’arrivée puis la rangée de passage. Vérifie le trajet et la sécurité de la case finale.",
-    "trap": "Un transfert lent peut laisser ton roi sans défense. Cherche les échecs adverses à chaque étape.",
-    "tasks": [
-      {
-        "fen": "4k3/p7/8/8/R7/8/8/7K w - - 0 1",
-        "prompt": "Fais passer la tour d’un bord à l’autre sans changer de rangée.",
-        "answers": [
-          "a4h4"
-        ],
-        "goal": "moves",
-        "explanation": "Repère la colonne d’arrivée puis la rangée de passage. Vérifie le trajet et la sécurité de la case finale."
-      },
-      {
-        "fen": "7k/8/8/r7/8/8/P7/4K3 b - - 0 1",
-        "prompt": "Fais passer la tour d’un bord à l’autre sans changer de rangée.",
-        "answers": [
-          "a5h5"
-        ],
-        "goal": "moves",
-        "explanation": "Repère la colonne d’arrivée puis la rangée de passage. Vérifie le trajet et la sécurité de la case finale."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quelle voie utilise la tour pour passer directement de l’aile dame à l’aile roi ?",
-      "choices": [
-        "Une colonne libre",
-        "Une rangée libre",
-        "Une diagonale libre"
-      ],
-      "correct": 1,
-      "explanation": "La tour passe d’une colonne à l’autre par une rangée. Trouve une rangée libre, puis vérifie la sécurité de la case d’arrivée près du roi."
-    },
-    "application": {
-      "prompt": "La tour est en a4 et vise h4. Un pion allié occupe e4. Que dois-tu modifier ?",
-      "choices": [
-        "Défendre h4 une seconde fois",
-        "Libérer le trajet ou changer de rangée",
-        "Déplacer le roi adverse"
-      ],
-      "correct": 1,
-      "explanation": "Le pion e4 coupe la ligne a4–h4. Même protégée, la case h4 est inaccessible en un coup."
-    }
-  },
-  {
-    "id": "echanger-dames",
-    "level": 3,
-    "category": "strategy",
-    "phase": "mid",
-    "title": "Évaluer la finale après l’échange des dames",
-    "theory": "Pour décider d’un échange de dames, visualise la finale après la reprise. Compte le matériel et compare les deux rois.",
-    "method": "Ici, la dame adverse est défendue par le roi. Après la prise et la reprise, il ne reste que les rois.",
-    "trap": "Un échange peut sauver une partie difficile ou faire disparaître ton avantage. Évalue le résultat concret avant de simplifier.",
-    "tasks": [
-      {
-        "fen": "8/8/4k3/4q3/8/8/4Q3/4K3 w - - 0 1",
-        "prompt": "Propose un échange immédiat en prenant la dame défendue.",
-        "answers": [
-          "e2e5"
-        ],
-        "goal": "moves",
-        "explanation": "Ici, la dame adverse est défendue par le roi. Après la prise et la reprise, il ne reste que les rois."
-      },
-      {
-        "fen": "4k3/4q3/8/8/4Q3/4K3/8/8 b - - 0 1",
-        "prompt": "Propose un échange immédiat en prenant la dame défendue.",
-        "answers": [
-          "e7e4"
-        ],
-        "goal": "moves",
-        "explanation": "Pour décider d’un échange de dames, visualise la finale après la reprise. Compte le matériel et compare les deux rois."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pour décider d’échanger les dames, quelle position mérite le plus d’attention ?",
-      "choices": [
-        "La position juste avant l’échange",
-        "La position juste après ma prise sans calculer la reprise",
-        "La position après la reprise adverse"
-      ],
-      "correct": 2,
-      "explanation": "Après la reprise, regarde quels rois sont actifs, quels pions sont faibles et quelle pièce peut les atteindre. Ces détails déterminent l’intérêt de la finale."
-    },
-    "application": {
-      "prompt": "Il ne reste que les deux rois après un échange. Quel est le résultat ?",
-      "choices": [
-        "Nulle par position morte",
-        "Nulle seulement après cinquante coups",
-        "Gain pour le roi qui tient l’opposition"
-      ],
-      "correct": 0,
-      "explanation": "Deux rois seuls ne peuvent jamais se mater. Aucune attente supplémentaire n’est nécessaire."
-    }
-  },
-  {
-    "id": "roi-actif",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Activer le roi en finale",
-    "theory": "En finale, un roi actif peut défendre un pion, gagner une case ou empêcher l’entrée du roi adverse.",
-    "method": "Compare deux trajets de même longueur. Une diagonale peut à la fois te rapprocher du centre et placer ton roi près du pion.",
-    "trap": "Avant d’activer le roi, vérifie les échecs possibles et le temps disponible face aux pions adverses.",
-    "tasks": [
-      {
-        "fen": "8/8/6k1/8/3P4/8/4K3/8 w - - 0 1",
-        "prompt": "Avance ton roi en diagonale sur la colonne de ton pion pour le défendre.",
-        "answers": [
-          "e2d3"
-        ],
-        "goal": "moves",
-        "explanation": "Compare deux trajets de même longueur. Une diagonale peut à la fois te rapprocher du centre et placer ton roi près du pion."
-      },
-      {
-        "fen": "8/4k3/8/3p4/8/6K1/8/8 b - - 0 1",
-        "prompt": "Avance ton roi en diagonale sur la colonne de ton pion pour le défendre.",
-        "answers": [
-          "e7d6"
-        ],
-        "goal": "moves",
-        "explanation": "En finale, un roi actif peut défendre un pion, gagner une case ou empêcher l’entrée du roi adverse."
-      }
-    ],
-    "quiz": {
-      "prompt": "Comment ton roi peut-il aider l’avance d’un pion ?",
-      "choices": [
-        "En contrôlant sa prochaine case",
-        "En occupant durablement sa case de promotion",
-        "En quittant le secteur avant de vérifier la défense"
-      ],
-      "correct": 0,
-      "explanation": "Placé près de la prochaine case du pion, ton roi peut la défendre et empêcher le roi adverse de s’y installer."
-    },
-    "application": {
-      "prompt": "Roi blanc en e2 et pion blanc en d4. Quel pas protège directement le pion ?",
-      "choices": [
-        "Roi en d2",
-        "Roi en f3",
-        "Roi en d3"
-      ],
-      "correct": 2,
-      "explanation": "En d3 le roi touche d4. Depuis d2 ou f3, il reste au moins deux cases à parcourir sur un axe."
-    }
-  },
-  {
-    "id": "opposition",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Prendre l’opposition directe",
-    "theory": "Dans l’opposition directe, les rois se font face sur une même colonne ou rangée, séparés par une case. Le camp qui doit jouer peut devoir céder du terrain.",
-    "method": "Aligne ton roi avec celui de l’adversaire et laisse-lui le trait. S’il s’écarte, cherche une entrée du côté qu’il abandonne.",
-    "trap": "Un coup de pion disponible peut transférer l’obligation de bouger. Vérifie les temps de réserve.",
-    "tasks": [
-      {
-        "fen": "8/8/4k3/8/8/4K3/P7/8 w - - 0 1",
-        "prompt": "Prends l’opposition directe sur la colonne des deux rois.",
-        "answers": [
-          "e3e4"
-        ],
-        "goal": "moves",
-        "explanation": "Aligne ton roi avec celui de l’adversaire et laisse-lui le trait. S’il s’écarte, cherche une entrée du côté qu’il abandonne."
-      },
-      {
-        "fen": "8/p7/4k3/8/8/4K3/8/8 b - - 0 1",
-        "prompt": "Prends l’opposition directe sur la colonne des deux rois.",
-        "answers": [
-          "e6e5"
-        ],
-        "goal": "moves",
-        "explanation": "Aligne ton roi avec celui de l’adversaire et laisse-lui le trait. S’il s’écarte, cherche une entrée du côté qu’il abandonne."
-      }
-    ],
-    "quiz": {
-      "prompt": "Entre deux rois en opposition directe sur une colonne, combien de cases restent vides ?",
-      "choices": [
-        "Deux",
-        "Trois",
-        "Une"
-      ],
-      "correct": 2,
-      "explanation": "Avec les rois en e4 et e6, seule la case e5 les sépare. Aucun roi ne peut entrer en e5 tant que l’autre reste en place."
-    },
-    "application": {
-      "prompt": "Le roi blanc est en e4 et le roi noir en e6. Les Noirs jouent et seul leur roi peut bouger. Qui tient l’opposition ?",
-      "choices": [
-        "Les Noirs",
-        "Les Blancs",
-        "Aucun des deux"
-      ],
-      "correct": 1,
-      "explanation": "La case e5 sépare les rois. Le roi noir doit céder la ligne ou reculer."
-    }
-  },
-  {
-    "id": "end-opposition-distante",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Opposition distante",
-    "theory": "L’opposition distante place les deux rois sur une même ligne avec un nombre impair de cases entre eux. Son intérêt est de préparer un passage ou une opposition plus proche.",
-    "method": "Compte les cases strictement entre les rois. Cherche un coup qui laisse cinq ou trois cases d’écart entre eux et donne le trait à l’adversaire.",
-    "trap": "Des pions ou des obstacles modifient les trajets. La parité seule ne garantit aucun gain.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/P7/4K3 w - - 0 1",
-        "prompt": "Prends l’opposition distante sur la colonne des deux rois en laissant cinq cases entre eux.",
-        "answers": [
-          "e1e2"
-        ],
-        "goal": "moves",
-        "explanation": "Compte les cases strictement entre les rois. Cherche un coup qui laisse cinq ou trois cases d’écart entre eux et donne le trait à l’adversaire."
-      },
-      {
-        "fen": "4k3/p7/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Prends l’opposition distante sur la colonne des deux rois en laissant cinq cases entre eux.",
-        "answers": [
-          "e8e7"
-        ],
-        "goal": "moves",
-        "explanation": "Compte les cases strictement entre les rois. Cherche un coup qui laisse cinq ou trois cases d’écart entre eux et donne le trait à l’adversaire."
-      }
-    ],
-    "quiz": {
-      "prompt": "Combien de cases peuvent séparer deux rois en opposition distante sur une colonne ?",
-      "choices": [
-        "Deux ou quatre",
-        "Une seulement",
-        "Trois ou cinq"
-      ],
-      "correct": 2,
-      "explanation": "Avec des rois en e2 et e6, trois cases les séparent. En e2 et e8, il y en a cinq. Un trajet libre peut permettre de passer à l’opposition directe."
-    },
-    "application": {
-      "prompt": "Rois en e2 et e8, aux Noirs de jouer. Combien de cases sont strictement entre les deux rois ?",
-      "choices": [
-        "Six",
-        "Sept",
-        "Cinq"
-      ],
-      "correct": 2,
-      "explanation": "Il faut compter e3, e4, e5, e6 et e7. Les cases occupées par les rois sont exclues."
-    }
-  },
-  {
-    "id": "pion-passe",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Faire avancer un pion passé",
-    "theory": "Un pion est passé si aucun pion adverse ne peut le bloquer ou le capturer depuis sa colonne ou une colonne voisine devant lui.",
-    "method": "Compte ses pas jusqu’à la dernière rangée. Compare ce nombre au trajet du roi ennemi vers la case de promotion.",
-    "trap": "Un pion passé peut encore être arrêté par le roi ou une pièce. Regarde aussi les échecs adverses.",
-    "tasks": [
-      {
-        "fen": "k7/8/p7/4P3/8/8/8/7K w - - 0 1",
-        "prompt": "Fais avancer le pion qui a le chemin libre devant lui.",
-        "answers": [
-          "e5e6"
-        ],
-        "goal": "moves",
-        "explanation": "Compte ses pas jusqu’à la dernière rangée. Compare ce nombre au trajet du roi ennemi vers la case de promotion."
-      },
-      {
-        "fen": "7k/8/8/8/4p3/P7/8/K7 b - - 0 1",
-        "prompt": "Fais avancer le pion qui a le chemin libre devant lui.",
-        "answers": [
-          "e4e3"
-        ],
-        "goal": "moves",
-        "explanation": "Compte ses pas jusqu’à la dernière rangée. Compare ce nombre au trajet du roi ennemi vers la case de promotion."
-      }
-    ],
-    "quiz": {
-      "prompt": "Un pion passé peut encore être arrêté. Par qui ?",
-      "choices": [
-        "Seulement un pion sur la même colonne",
-        "Un roi qui rejoint sa trajectoire à temps",
-        "Seulement un autre pion passé"
-      ],
-      "correct": 1,
-      "explanation": "Un pion passé a échappé aux pions adverses. Compare encore les coups nécessaires pour promouvoir au temps que mettra le roi à le rejoindre."
-    },
-    "application": {
-      "prompt": "Un pion blanc est en e5. Quel pion noir suffit à lui enlever le statut de pion passé ?",
-      "choices": [
-        "Un pion en d4",
-        "Un pion en c6",
-        "Un pion en d6"
-      ],
-      "correct": 2,
-      "explanation": "Le pion d6 est devant lui sur une colonne voisine et attaque e5. Le pion d4 est déjà dépassé."
-    }
-  },
-  {
-    "id": "pion-protege",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Soutenir un pion passé",
-    "theory": "Un pion passé protégé est défendu par un autre pion de son camp. Le roi adverse ne peut pas le capturer si sa case reste défendue.",
-    "method": "Repère le pion le plus avancé. Avance son voisin jusqu’à ce qu’il contrôle la case du premier.",
-    "trap": "Pousser le pion de tête peut le faire sortir de cette protection. Regarde quelle case l’autre pion défendra ensuite.",
-    "tasks": [
-      {
-        "fen": "k7/8/8/4P3/8/3P4/8/7K w - - 0 1",
-        "prompt": "Fais avancer le pion arrière pour protéger le pion passé.",
-        "answers": [
-          "d3d4"
-        ],
-        "goal": "moves",
-        "explanation": "Repère le pion le plus avancé. Avance son voisin jusqu’à ce qu’il contrôle la case du premier."
-      },
-      {
-        "fen": "7k/8/3p4/8/4p3/8/8/K7 b - - 0 1",
-        "prompt": "Fais avancer le pion arrière pour protéger le pion passé.",
-        "answers": [
-          "d6d5"
-        ],
-        "goal": "moves",
-        "explanation": "Un pion passé protégé est défendu par un autre pion de son camp. Le roi adverse ne peut pas le capturer si sa case reste défendue."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel soutien définit un pion passé protégé ?",
-      "choices": [
-        "Celui du seul roi",
-        "Celui d’une tour seule derrière lui",
-        "Celui d’un autre pion allié"
-      ],
-      "correct": 2,
-      "explanation": "Le pion situé en retrait défend le pion passé en diagonale. Le roi adverse ne peut donc pas prendre le pion avancé tant que cette protection subsiste."
-    },
-    "application": {
-      "prompt": "Deux pions blancs sont en d4 et e5. Si le pion e avance en e6, quelle poussée rétablit le soutien ?",
-      "choices": [
-        "d6",
-        "d5",
-        "e7"
-      ],
-      "correct": 1,
-      "explanation": "Depuis d5, le pion blanc attaque e6. Des pions côte à côte ne se protègent pas directement."
-    }
-  },
-  {
-    "id": "end-roi-escorte",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Escorter un pion avec le roi",
-    "theory": "Le roi peut escorter un pion en contrôlant sa case actuelle ou la prochaine. Alterne leurs déplacements selon la distance du défenseur.",
-    "method": "Vérifie si une poussée immédiate laisse le pion à portée du roi ennemi. Un pas latéral du roi allié peut préparer une avancée protégée.",
-    "trap": "Le roi placé derrière son pion protège parfois la case actuelle mais pas la suivante. Recalcule après chaque pas.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/4P3/8/4K3/8/8 w - - 0 1",
-        "prompt": "Approche ton roi en ligne droite pour qu’il défende son pion.",
-        "answers": [
-          "e3e4"
-        ],
-        "goal": "moves",
-        "explanation": "Vérifie si une poussée immédiate laisse le pion à portée du roi ennemi. Un pas latéral du roi allié peut préparer une avancée protégée."
-      },
-      {
-        "fen": "8/8/4k3/8/4p3/8/8/7K b - - 0 1",
-        "prompt": "Approche ton roi en ligne droite pour qu’il défende son pion.",
-        "answers": [
-          "e6e5"
-        ],
-        "goal": "moves",
-        "explanation": "Vérifie si une poussée immédiate laisse le pion à portée du roi ennemi. Un pas latéral du roi allié peut préparer une avancée protégée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Que cherche le roi qui escorte son pion ?",
-      "choices": [
-        "Rester systématiquement derrière lui",
-        "Contrôler la route du pion",
-        "Occuper le coin de promotion jusqu’au dernier coup"
-      ],
-      "correct": 1,
-      "explanation": "Le roi peut empêcher le défenseur de s’installer sur la route du pion. Prépare la prochaine poussée en prenant le contrôle de sa case d’arrivée."
-    },
-    "application": {
-      "prompt": "Roi blanc en e4 et pion blanc en e5. Quel déplacement du roi soutiendrait aussi la prochaine poussée en e6 ?",
-      "choices": [
-        "Roi en d4",
-        "Roi en f3",
-        "Roi en d5"
-      ],
-      "correct": 2,
-      "explanation": "En d5, le roi blanc contrôle e5 et e6. Il escorte le pion sans bloquer sa marche."
-    }
-  },
-  {
-    "id": "end-roi-devant",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Placer le roi devant son pion",
-    "theory": "En finale de pions, le roi peut ouvrir le passage en occupant une case clé devant son pion. Il limite ainsi l’approche du défenseur.",
-    "method": "Pour un pion blanc en e3 sans autre pion, les cases d5, e5 et f5 sont des objectifs importants. Cherche si ton roi peut en atteindre une.",
-    "trap": "La règle des cases clés change près de la promotion et pour les pions de tour. Ne pousse pas par automatisme.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/8/4K3/4P3/8/8 w - - 0 1",
-        "prompt": "Gagne du terrain en plaçant le roi deux rangées devant son pion sur la même colonne.",
-        "answers": [
-          "e4e5"
-        ],
-        "goal": "moves",
-        "explanation": "Pour un pion blanc en e3 sans autre pion, les cases d5, e5 et f5 sont des objectifs importants. Cherche si ton roi peut en atteindre une."
-      },
-      {
-        "fen": "8/8/4p3/4k3/8/8/8/7K b - - 0 1",
-        "prompt": "Gagne du terrain en plaçant le roi deux rangées devant son pion sur la même colonne.",
-        "answers": [
-          "e5e4"
-        ],
-        "goal": "moves",
-        "explanation": "En finale de pions, le roi peut ouvrir le passage en occupant une case clé devant son pion. Il limite ainsi l’approche du défenseur."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi placer le roi devant son pion passé ?",
-      "choices": [
-        "Pour empêcher définitivement le pion d’avancer",
-        "Pour contrôler les cases d’entrée",
-        "Pour libérer la route du roi adverse"
-      ],
-      "correct": 1,
-      "explanation": "Si le roi atteint une case clé devant le pion, il peut écarter le roi adverse. Pousser le pion trop tôt risque de lui fermer cet accès."
-    },
-    "application": {
-      "prompt": "Un pion blanc est en e3. Quelle case se trouve deux rangées devant lui sur sa colonne ?",
-      "choices": [
-        "e5",
-        "e4",
-        "d5"
-      ],
-      "correct": 0,
-      "explanation": "e4 se trouve à une rangée. En e5 le roi peut préparer le passage tout en laissant au pion de la place."
-    }
-  },
-  {
-    "id": "end-carre-pion",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Entrer dans le carré du pion",
-    "theory": "Le carré du pion permet d’estimer si un roi peut rattraper un pion libre et sans soutien. Son côté mesure le nombre de pas qui restent au pion.",
-    "method": "Un pion noir en b4 a trois coups jusqu’à b1. Son carré s’étend jusqu’à la colonne e. Le roi en f2 peut encore y entrer si c’est son tour.",
-    "trap": "Un premier double pas, une case contrôlée ou un roi qui protège la promotion peuvent changer le calcul. Joue la course jusqu’au bout.",
-    "tasks": [
-      {
-        "fen": "8/8/8/8/1p6/8/5K2/7k w - - 0 1",
-        "prompt": "Entre dans le carré du pion en diagonale. Rapproche-toi de sa colonne et de sa rangée en même temps.",
-        "answers": [
-          "f2e3"
-        ],
-        "goal": "moves",
-        "explanation": "Un pion noir en b4 a trois coups jusqu’à b1. Son carré s’étend jusqu’à la colonne e. Le roi en f2 peut encore y entrer si c’est son tour."
-      },
-      {
-        "fen": "7K/5k2/8/1P6/8/8/8/8 b - - 0 1",
-        "prompt": "Entre dans le carré du pion en diagonale. Rapproche-toi de sa colonne et de sa rangée en même temps.",
-        "answers": [
-          "f7e6"
-        ],
-        "goal": "moves",
-        "explanation": "Le roi entre dans le carré en e6. Il se rapproche à la fois du pion et de la colonne b."
-      }
-    ],
-    "quiz": {
-      "prompt": "Le roi est juste en dehors du carré d’un pion. Quelle donnée vérifier en premier ?",
-      "choices": [
-        "Le camp qui doit jouer",
-        "La couleur de la case de promotion",
-        "La valeur de la pièce choisie après promotion"
-      ],
-      "correct": 0,
-      "explanation": "Quand le roi joue en premier, il peut parfois entrer immédiatement dans le carré. Si le pion avance avant lui, le carré rétrécit d’une colonne."
-    },
-    "application": {
-      "prompt": "Pion noir en b4, roi blanc en f2. Si les Noirs jouent b3 les premiers sur un trajet dégagé, le roi peut-il encore rattraper ce pion sans aide ?",
-      "choices": [
-        "Oui, en jouant tout de suite en e3",
-        "Non, il lui manque un temps",
-        "Oui, en passant par f1"
-      ],
-      "correct": 1,
-      "explanation": "Après b3, le carré s’arrête à la colonne d. Le roi ne peut atteindre que la colonne e en un coup."
-    }
-  },
-  {
-    "id": "pion-exterieur",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Détourner le roi avec un pion éloigné",
-    "theory": "Un pion passé éloigné oblige souvent le roi ennemi à choisir entre deux ailes. Il peut aussi courir seul à la promotion.",
-    "method": "Compare les pas du pion au trajet diagonal le plus court du roi adverse. S’il part à sa poursuite, vérifie l’accès de ton roi à l’autre aile.",
-    "trap": "Un pion de bord n’a qu’une colonne voisine. Si le roi adverse atteint le coin, le gain peut disparaître.",
-    "tasks": [
-      {
-        "fen": "8/6k1/8/P7/8/8/4K3/8 w - - 0 1",
-        "prompt": "Fais progresser le pion de bord avant que le roi adverse se rapproche.",
-        "answers": [
-          "a5a6"
-        ],
-        "goal": "moves",
-        "explanation": "Compare les pas du pion au trajet diagonal le plus court du roi adverse. S’il part à sa poursuite, vérifie l’accès de ton roi à l’autre aile."
-      },
-      {
-        "fen": "8/4k3/8/8/p7/8/6K1/8 b - - 0 1",
-        "prompt": "Fais progresser le pion de bord avant que le roi adverse se rapproche.",
-        "answers": [
-          "a4a3"
-        ],
-        "goal": "moves",
-        "explanation": "Compare les pas du pion au trajet diagonal le plus court du roi adverse. S’il part à sa poursuite, vérifie l’accès de ton roi à l’autre aile."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel est le but d’un pion passé éloigné lorsque le roi adverse peut le rattraper ?",
-      "choices": [
-        "Forcer la promotion dans tous les cas",
-        "Attirer le roi loin d’une seconde cible",
-        "Maintenir le roi adverse au centre"
-      ],
-      "correct": 1,
-      "explanation": "En allant arrêter un pion de bord, le roi adverse s’éloigne de l’autre aile. Ton roi peut en profiter pour attaquer les pions laissés seuls."
-    },
-    "application": {
-      "prompt": "Pion blanc en a5, trajet libre. Combien de coups lui faut-il pour obtenir une dame ?",
-      "choices": [
-        "Trois",
-        "Deux",
-        "Quatre"
-      ],
-      "correct": 0,
-      "explanation": "Il avance en a6, en a7 puis en a8. Le troisième coup inclut la promotion."
-    }
-  },
-  {
-    "id": "end-pion-course",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Calculer la course aux promotions",
-    "theory": "Dans une course de pions, compte les coups de chaque camp puis vérifie si la première promotion donne échec. Cet échec peut retarder la seconde.",
-    "method": "Après la promotion, cherche si la nouvelle dame peut capturer le pion adverse, contrôler sa case d’arrivée ou continuer par un échec.",
-    "trap": "Arriver premier ne garantit pas la victoire. Imagine aussi une promotion adverse avec échec ou une prise de ta nouvelle pièce.",
-    "tasks": [
-      {
-        "fen": "k7/6P1/8/8/8/p7/8/7K w - - 0 1",
-        "prompt": "Gagne un temps dans la course en faisant dame avec échec.",
-        "answers": [
-          "g7g8q"
-        ],
-        "goal": "moves",
-        "explanation": "La nouvelle dame donne échec sur toute la rangée. L’adversaire doit y répondre avant de pouvoir pousser son pion."
-      },
-      {
-        "fen": "7k/8/P7/8/8/8/6p1/K7 b - - 0 1",
-        "prompt": "Gagne un temps dans la course en faisant dame avec échec.",
-        "answers": [
-          "g2g1q"
-        ],
-        "goal": "moves",
-        "explanation": "La nouvelle dame donne échec sur toute la rangée. L’adversaire doit y répondre avant de pouvoir pousser son pion."
-      }
-    ],
-    "quiz": {
-      "prompt": "Pourquoi une promotion avec échec fait-elle souvent gagner un temps ?",
-      "choices": [
-        "Elle donne le droit de rejouer immédiatement",
-        "Elle retire le droit de promotion adverse",
-        "Elle impose une parade avant une autre menace"
-      ],
-      "correct": 2,
-      "explanation": "Le camp en échec doit parer la menace dès son prochain coup. Sa propre promotion peut attendre, sauf si elle supprime aussi l’échec."
-    },
-    "application": {
-      "prompt": "Les deux pions sont à une case de la promotion. Ta dame apparaît avec échec. Que doit faire l’adversaire ?",
-      "choices": [
-        "Toujours promouvoir immédiatement",
-        "Parer l’échec, éventuellement en promouvant si cela le neutralise",
-        "Toujours déplacer son roi"
-      ],
-      "correct": 1,
-      "explanation": "La réponse doit supprimer l’échec. Une promotion adverse ne convient que si elle y parvient."
-    }
-  },
-  {
-    "id": "end-promotion-choix",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Sous-promotion avec échec",
-    "theory": "La sous-promotion en cavalier permet un échec impossible à la dame. Il faut ensuite comparer ce que gagne réellement cet échec.",
-    "method": "Une fois le pion arrivé en e8, le cavalier peut attaquer le roi f6. D’autres promotions peuvent être meilleures si le saut ne rapporte rien.",
-    "trap": "Un échec spectaculaire peut mener à une nulle alors qu’une dame gagnerait. Ici, on travaille la géométrie du saut.",
-    "tasks": [
-      {
-        "fen": "8/p3P3/5k2/8/8/8/8/7K w - - 0 1",
-        "prompt": "Trouve l’unique promotion qui donne échec par un saut.",
-        "answers": [
-          "e7e8n"
-        ],
-        "goal": "moves",
-        "explanation": "Une fois le pion arrivé en e8, le cavalier peut attaquer le roi f6. D’autres promotions peuvent être meilleures si le saut ne rapporte rien."
-      },
-      {
-        "fen": "7k/8/8/8/8/5K2/P3p3/8 b - - 0 1",
-        "prompt": "Trouve l’unique promotion qui donne échec par un saut.",
-        "answers": [
-          "e2e1n"
-        ],
-        "goal": "moves",
-        "explanation": "La sous-promotion en cavalier permet un échec impossible à la dame. Il faut ensuite comparer ce que gagne réellement cet échec."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quand choisir une sous-promotion en partie ?",
-      "choices": [
-        "Chaque fois qu’elle donne échec",
-        "Quand la suite calculée donne un meilleur résultat",
-        "Chaque fois que les dames ont été échangées"
-      ],
-      "correct": 1,
-      "explanation": "Compare les quatre promotions en calculant la réponse adverse. Un cavalier peut donner un échec inaccessible à la dame et une tour peut éviter un pat."
-    },
-    "application": {
-      "prompt": "Pion blanc e7, roi noir f6 et dame noire c7. Quelle promotion attaque les deux pièces à la fois ?",
-      "choices": [
-        "Dame en e8",
-        "Tour en e8",
-        "Cavalier en e8"
-      ],
-      "correct": 2,
-      "explanation": "Depuis e8, le cavalier atteint f6 et c7. La réponse à l’échec peut laisser la dame en prise."
-    }
-  },
-  {
-    "id": "tour-derriere",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Maintenir le soutien de la tour",
-    "theory": "La tour derrière son pion passé peut le défendre sur plusieurs cases successives sans devoir bouger.",
-    "method": "Vise la colonne du pion depuis l’arrière. Imagine deux poussées de suite et vérifie que le rayon de la tour reste libre.",
-    "trap": "Si ton roi s’intercale sur cette colonne, la tour ne protège plus le pion au-delà de lui.",
-    "tasks": [
-      {
-        "fen": "2k5/8/8/4P3/8/8/8/R6K w - - 0 1",
-        "prompt": "Place la tour pour continuer à défendre ton pion après chacune de ses deux prochaines poussées.",
-        "answers": [
-          "a1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Vise la colonne du pion depuis l’arrière. Imagine deux poussées de suite et vérifie que le rayon de la tour reste libre."
-      },
-      {
-        "fen": "r6k/8/8/8/4p3/8/8/2K5 b - - 0 1",
-        "prompt": "Place la tour pour continuer à défendre ton pion après chacune de ses deux prochaines poussées.",
-        "answers": [
-          "a8e8"
-        ],
-        "goal": "moves",
-        "explanation": "La tour derrière son pion passé peut le défendre sur plusieurs cases successives sans devoir bouger."
-      }
-    ],
-    "quiz": {
-      "prompt": "La tour reste derrière le pion qui avance. Que se passe-t-il si la ligne reste libre ?",
-      "choices": [
-        "Elle doit avancer d’autant pour le défendre",
-        "Elle défend encore le pion",
-        "Elle cesse de le défendre dès qu’ils ne sont plus voisins"
-      ],
-      "correct": 1,
-      "explanation": "En avançant, le pion libère sa case de départ. La tour continue donc de le défendre sur la même colonne tant qu’aucune pièce ne s’interpose."
-    },
-    "application": {
-      "prompt": "Tour blanche en e1, pion blanc en e6. Quel placement du roi blanc coupe le soutien de la tour ?",
-      "choices": [
-        "Roi en d5",
-        "Roi en f5",
-        "Roi en e4"
-      ],
-      "correct": 2,
-      "explanation": "e4 se trouve exactement entre e1 et e6. Toute pièce placée sur ce segment interrompt la protection."
-    }
-  },
-  {
-    "id": "v5-tour-pion-passe",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Préparer les deux derniers pas du pion",
-    "theory": "À deux pas de la promotion, un pion a besoin que son trajet reste libre. Une tour placée derrière lui soutient la poussée à distance.",
-    "method": "Projette la tour sur la colonne du pion et vérifie que son rayon atteindra encore le pion sur l’avant-dernière rangée.",
-    "trap": "Une tour devant son pion peut occuper sa case de promotion. Compte le temps nécessaire pour la dégager.",
-    "tasks": [
-      {
-        "fen": "7k/8/4P3/8/8/8/8/R5K1 w - - 0 1",
-        "prompt": "Prépare l’avant-dernière poussée en plaçant la tour derrière le pion, sans avancer le pion.",
-        "answers": [
-          "a1e1"
-        ],
-        "goal": "moves",
-        "explanation": "Projette la tour sur la colonne du pion et vérifie que son rayon atteindra encore le pion sur l’avant-dernière rangée."
-      },
-      {
-        "fen": "r5k1/8/8/8/8/4p3/8/7K b - - 0 1",
-        "prompt": "Prépare l’avant-dernière poussée en plaçant la tour derrière le pion, sans avancer le pion.",
-        "answers": [
-          "a8e8"
-        ],
-        "goal": "moves",
-        "explanation": "Projette la tour sur la colonne du pion et vérifie que son rayon atteindra encore le pion sur l’avant-dernière rangée."
-      }
-    ],
-    "quiz": {
-      "prompt": "Ta tour est en e1. Ton pion passe de e6 à e7. Si la colonne reste dégagée entre eux, comment la tour peut-elle encore le défendre ?",
-      "choices": [
-        "Elle doit suivre le pion en e6",
-        "Elle peut rester en e1",
-        "Elle doit passer en e8"
-      ],
-      "correct": 1,
-      "explanation": "Après la poussée en e7, la case e6 est libre. La tour en e1 défend désormais e7 et pourra soutenir la pièce promue sur e8."
-    },
-    "application": {
-      "prompt": "Tour blanche en e1, pion blanc en e7, colonne libre entre eux. Que fait déjà la tour ?",
-      "choices": [
-        "Elle protège e8 à travers le pion",
-        "Elle bloque la promotion",
-        "Elle protège e7 derrière le pion"
-      ],
-      "correct": 2,
-      "explanation": "Le rayon de la tour s’arrête à la première pièce, ici le pion e7. Après son avance, la portée de la tour s’allonge."
-    }
-  },
-  {
-    "id": "end-tour-coupe",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Couper le roi adverse",
-    "theory": "Une tour peut interdire au roi adverse de franchir une rangée ou une colonne. Cette barrière permet à ton roi de se rapprocher.",
-    "method": "Choisis la ligne à couper puis place la tour assez loin du roi adverse. Avance ensuite ton roi pendant que la tour contrôle la ligne.",
-    "trap": "Un échec inutile peut repousser le roi du mauvais côté. Vérifie que le roi adverse reste séparé de la zone importante.",
-    "tasks": [
-      {
-        "fen": "4k3/8/8/8/8/8/8/R3K3 w - - 0 1",
-        "prompt": "Place la tour sur la cinquième rangée à partir de ton camp pour couper le roi adverse du centre de ton côté.",
-        "answers": [
-          "a1a5"
-        ],
-        "goal": "moves",
-        "explanation": "Choisis la ligne à couper puis place la tour assez loin du roi adverse. Avance ensuite ton roi pendant que la tour contrôle la ligne."
-      },
-      {
-        "fen": "r3k3/8/8/8/8/8/8/4K3 b - - 0 1",
-        "prompt": "Place la tour sur la cinquième rangée à partir de ton camp pour couper le roi adverse du centre de ton côté.",
-        "answers": [
-          "a8a4"
-        ],
-        "goal": "moves",
-        "explanation": "Choisis la ligne à couper puis place la tour assez loin du roi adverse. Avance ensuite ton roi pendant que la tour contrôle la ligne."
-      }
-    ],
-    "quiz": {
-      "prompt": "Comment la tour coupe-t-elle le roi à distance ?",
-      "choices": [
-        "En restant toujours sur sa case de départ",
-        "En tenant une ligne qu’il ne peut pas traverser",
-        "En donnant obligatoirement échec à chaque coup"
-      ],
-      "correct": 1,
-      "explanation": "Une tour qui contrôle toute une rangée force le roi à rester de l’autre côté tant qu’il ne peut ni s’abriter derrière un obstacle ni la prendre."
-    },
-    "application": {
-      "prompt": "Une tour blanche est en a5 et le roi noir en e7. Quelle case sur la colonne e la tour interdit-elle si la cinquième rangée est libre ?",
-      "choices": [
-        "e6",
-        "e5",
-        "e7"
-      ],
-      "correct": 1,
-      "explanation": "La tour attaque e5 sur toute la largeur du plateau. e6 reste du côté du roi noir."
-    }
-  },
-  {
-    "id": "end-tour-vs-pion",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Tour contre pion avancé",
-    "theory": "Pour arrêter un pion avancé avec une tour, contrôle d’abord la case de promotion. Choisis ensuite entre blocage, prise et échecs à distance.",
-    "method": "Depuis la première rangée, place la tour sur la colonne du pion. Si le roi adverse reste loin, tu pourras prendre le pion sans perdre ta tour.",
-    "trap": "Une prise précipitée d’un pion défendu peut coûter la tour. Examine les cases contrôlées par le roi adverse.",
-    "tasks": [
-      {
-        "fen": "7k/8/8/8/8/3p4/8/R6K w - - 0 1",
-        "prompt": "Amène la tour sur la case de promotion du pion adverse pour lui barrer la route.",
-        "answers": [
-          "a1d1"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis la première rangée, place la tour sur la colonne du pion. Si le roi adverse reste loin, tu pourras prendre le pion sans perdre ta tour."
-      },
-      {
-        "fen": "r6k/8/3P4/8/8/8/8/7K b - - 0 1",
-        "prompt": "Amène la tour sur la case de promotion du pion adverse pour lui barrer la route.",
-        "answers": [
-          "a8d8"
-        ],
-        "goal": "moves",
-        "explanation": "Depuis la première rangée, place la tour sur la colonne du pion. Si le roi adverse reste loin, tu pourras prendre le pion sans perdre ta tour."
-      }
-    ],
-    "quiz": {
-      "prompt": "Où une tour peut-elle bloquer un pion avancé ?",
-      "choices": [
-        "Sur une colonne voisine sans viser son trajet",
-        "Sur sa trajectoire, devant lui",
-        "Sur une diagonale sans contrôler sa colonne"
-      ],
-      "correct": 1,
-      "explanation": "Une tour placée devant un pion l’empêche d’avancer car le pion ne prend pas tout droit. Vérifie si le roi adverse peut venir chasser la tour."
-    },
-    "application": {
-      "prompt": "Tour blanche d1 et pion noir d2 protégé par le roi noir e3. Que risque la tour après Txd2 si aucun Blanc ne protège d2 ?",
-      "choices": [
-        "Le roi noir peut la reprendre",
-        "Le pion peut encore promouvoir",
-        "Le roi noir est obligé de reculer"
-      ],
-      "correct": 0,
-      "explanation": "Le roi e3 contrôle d2 en diagonale. Il peut y prendre une tour sans défense si son roi reste en sécurité."
-    }
-  },
-  {
-    "id": "end-maitrise-pat",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Distinguer le mat du pat",
-    "theory": "Le pat survient quand le camp au trait n’a aucun coup légal et que son roi n’est pas en échec. Il peut transformer un gain en nulle.",
-    "method": "Dans une finale de dame, compte les cases de fuite après le coup envisagé. Si elles disparaissent toutes, vérifie que le roi est attaqué ou qu’un autre coup légal existe.",
-    "trap": "Le roi adverse peut être immobilisé alors qu’un pion adverse peut encore avancer. Il faut examiner tout le camp au trait.",
-    "tasks": [
-      {
-        "fen": "k7/4Q3/1K6/8/8/8/8/8 w - - 0 1",
-        "prompt": "Termine la partie par un mat de dame en évitant le pat.",
-        "answers": [
-          "e7b7"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "8/8/8/8/8/1k6/4q3/K7 b - - 0 1",
-        "prompt": "Termine la partie par un mat de dame en évitant le pat.",
-        "answers": [
-          "e2b2"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Le roi est hors d’échec et son camp n’a plus aucun coup légal. Comment la partie se termine-t-elle ?",
-      "choices": [
-        "Nulle par pat",
-        "Défaite du roi immobilisé",
-        "Victoire du camp qui a la dame"
-      ],
-      "correct": 0,
-      "explanation": "Pour confirmer le pat, vérifie d’abord que le roi est hors d’échec, puis que son camp ne dispose d’aucun coup légal, même avec un pion."
-    },
-    "application": {
-      "prompt": "Roi noir seul en h8, roi blanc g6 et dame blanche f7. Aux Noirs de jouer, quel est le résultat ?",
-      "choices": [
-        "Pat",
-        "Échec et mat",
-        "Le roi peut jouer en g8"
-      ],
-      "correct": 0,
-      "explanation": "La dame contrôle g8 et g7, le roi blanc contrôle h7 et g7. Aucune pièce blanche ne donne échec en h8."
-    }
-  },
-  {
-    "id": "end-mat-coordination",
-    "level": 3,
-    "category": "end",
-    "phase": "end",
-    "title": "Coordonner roi et tour au bord",
-    "theory": "Pour mater avec roi et tour, le roi allié ferme les issues vers l’intérieur et la tour attaque la ligne de bord.",
-    "method": "Quand le roi ennemi est au bord, cherche une position où ton roi contrôle les cases de fuite de la rangée voisine. Garde la tour à distance.",
-    "trap": "Une tour qui donne échec trop tôt peut laisser le roi s’échapper vers le centre. Termine d’abord le travail du roi.",
-    "tasks": [
-      {
-        "fen": "k7/8/1K6/8/8/8/8/7R w - - 0 1",
-        "prompt": "Utilise les cases contrôlées par ton roi pour donner mat avec la tour sur la rangée du fond.",
-        "answers": [
-          "h1h8"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      },
-      {
-        "fen": "7r/8/8/8/8/1k6/8/K7 b - - 0 1",
-        "prompt": "Utilise les cases contrôlées par ton roi pour donner mat avec la tour sur la rangée du fond.",
-        "answers": [
-          "h8h1"
-        ],
-        "goal": "mate",
-        "explanation": "Le roi subit un échec. Il ne peut ni s’échapper, ni éliminer l’attaque par une prise ou une interposition."
-      }
-    ],
-    "quiz": {
-      "prompt": "Quel travail revient au roi dans un mat de roi et tour ?",
-      "choices": [
-        "Donner seul l’échec final",
-        "Fermer les sorties vers le centre",
-        "Rester systématiquement derrière la tour"
-      ],
-      "correct": 1,
-      "explanation": "La tour contrôle la ligne où se trouve le roi adverse. Ton roi doit lui retirer les cases voisines par lesquelles il pourrait quitter le bord."
-    },
-    "application": {
-      "prompt": "Roi noir en a8 et roi blanc en b6. Quelles sorties sont déjà fermées par le roi blanc ?",
-      "choices": [
-        "a7 et b8",
-        "a7 et b7",
-        "b7 et b8"
-      ],
-      "correct": 1,
-      "explanation": "Le roi blanc contrôle a7 et b7. La tour doit attaquer a8 tout en retirant b8."
-    }
-  }
+{
+  id: "pion-double",
+  level: 1,
+  category: "rules",
+  phase: "op",
+  title: "Avancer un pion et jouer le double pas",
+  theory: "Les pions blancs avancent vers la rangée 8 et les pions noirs vers la rangée 1. Chaque pion peut avancer d’une ou deux cases à son premier déplacement si la voie est libre.",
+  method: "Repère la lettre de la colonne, puis le numéro de la rangée. Vérifie les deux cases devant le pion. Pour jouer, touche le pion, puis la case d’arrivée.",
+  trap: "Le double pas n’est possible que depuis la rangée 2 pour les Blancs ou 7 pour les Noirs. Les deux cases du trajet doivent être libres.",
+  study: {"ref":"Partie du centre · deux doubles pas","kind":"Ouverture","setup":[],"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["e2e4","e7e5","d2d4"],"prompts":["Avance le pion du roi de deux cases.","Ton pion e4 est bloqué. Avance aussi le pion de la dame de deux cases."],"notes":["Le pion blanc franchit e3 avant de s’arrêter en e4. Les deux cases doivent être libres.","Le pion noir fait le même trajet depuis e7. Les deux pions se bloquent face à face.","Le pion d4 attaque désormais e5 en diagonale. Le pion en e4, lui, ne peut ni avancer sur e5 ni prendre de face."],"san":["e4","e5","d4"],"replyFen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2"},
+  quiz: {"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1","prompt":"Quelle case le pion blanc vient-il de traverser ?","choices":["e5","d3","e3"],"correct":2},
+  application: {"fen":"rnbqkbnr/pppp1ppp/8/4p3/3PP3/8/PPP2PPP/RNBQKBNR b KQkq d3 0 2","prompt":"Pourquoi le pion e4 ne peut-il pas prendre le pion e5 ?","choices":["Il doit attendre le roque","Il ne prend qu’en diagonale","Il peut encore faire un double pas"],"correct":1},
+  rule: {"prompt":"Ton pion blanc vient de passer de e2 à e3. Au prochain tour, jusqu’où peut-il avancer tout droit si la voie est libre ?","choices":["e4","e5","e2"],"correct":0,"explanation":"En allant de e2 en e3, ce pion a quitté sa case de départ. Il ne peut plus avancer que d’une case à la fois, ici jusqu’en e4.","hint":"Le pion est-il encore sur sa case de départ ? Compte le nombre de rangées qu’il peut franchir après avoir quitté e2."},
+  caseQuiz: {"prompt":"Un pion blanc est en e2. Une pièce occupe e3 et e4 est libre. Jusqu’où peut-il avancer tout droit ?","choices":["Il peut aller en e4","Il reste bloqué","Il peut prendre en e3"],"correct":1,"explanation":"Le double pas exige deux cases libres. Une prise ordinaire de pion se fait en diagonale.","hint":"Regarde la case entre e2 et e4. Le pion peut-il franchir une pièce ?"},
+  transfer: [{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Avance de deux cases le pion situé devant ta dame.","answers":["d2d4"],"goal":"moves","explanation":"Le pion d4 vise e5 et c5. Il ouvre la diagonale du fou c1.","source":"Gambit dame"},{"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1","prompt":"Conteste d4 en avançant le pion c de deux cases.","answers":["c7c5"],"goal":"moves","explanation":"Le pion franchit c6 en un seul coup. Le double pas est maintenant utilisé. Le premier déplacement peut aussi être d’une seule case. Le pion d6 contrôle e5.","source":"Défense sicilienne"}]
+},
+{
+  id: "capture-pion",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Capturer avec un pion",
+  theory: "Le pion avance tout droit quand le passage est libre. Pour capturer, il se déplace d’une case en diagonale vers le camp adverse.",
+  method: "Repère les deux cases devant lui, à gauche et à droite. Une cible sur l’une de ces cases peut être prise si ton roi reste en sécurité.",
+  trap: "Même pour sa première capture, un pion ne se déplace que d’une rangée.",
+  study: {"ref":"Défense scandinave","kind":"Ouverture","setup":["e2e4","d7d5"],"fen":"rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2","line":["e4d5","d8d5","b1c3"],"prompts":["Capture le pion central avec ton pion blanc.","Sors le cavalier de la dame en attaquant la dame adverse."],"notes":["Le pion e4 change de colonne pour prendre en d5. Il libère la colonne e devant son roi.","La dame reprend le pion en d5 et se retrouve exposée au centre.","Le cavalier c3 vise d5. La reprise précoce par la dame donne aux Blancs une occasion de se développer avec une menace."],"san":["exd5","Dxd5","Cc3"],"replyFen":"rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3"},
+  quiz: {"fen":"rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2","prompt":"Quelle colonne ton pion vient-il de quitter ?","choices":["La colonne e","La colonne d","La colonne c"],"correct":0},
+  application: {"fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","prompt":"Quelle pièce blanche attaque maintenant la dame en d5 ?","choices":["Le cavalier c3","Le pion d2","Le fou f1"],"correct":0},
+  rule: {"prompt":"Un pion noir situé en e5 capture vers quelles cases ?","choices":["e4 et e3","d6 et f6","d4 et f4"],"correct":2,"explanation":"Les pions noirs vont vers les numéros plus petits. Depuis e5, leurs deux diagonales vers l’avant mènent à d4 et f4. La case e4 sert à avancer."},
+  caseQuiz: {"prompt":"Un pion blanc est en c4. Sur quelle case peut-il prendre une pièce noire ?","choices":["d5","c5","b3"],"correct":0,"explanation":"Le pion blanc avance vers les chiffres croissants. d5 se trouve une rangée plus haut et une colonne à droite."},
+  transfer: [{"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq d3 0 3","prompt":"Prends le pion d4 avec le pion e5.","answers":["e5d4"],"goal":"moves","explanation":"La prise en d4 élimine le pion adverse. Le pion a changé de colonne lors de la prise. La diagonale du fou f8 traverse à présent e7 et d6.","source":"Partie écossaise"},{"fen":"rnbqkbnr/pp2pppp/2p5/3P4/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3","prompt":"Rétablis un pion au centre sans exposer la dame.","answers":["c6d5"],"goal":"moves","explanation":"Le pion c6 reprend en d5. La dame reste en d8 et la case c6 est libre.","source":"Défense Caro-Kann · échange"}]
+},
+{
+  id: "pion-bloque",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Débloquer un pion par une prise",
+  theory: "Un pion bloqué par une pièce placée devant lui peut parfois poursuivre sa route en capturant de côté.",
+  method: "Distingue la case d’avance des deux cases de capture. Examine le trajet qui s’ouvrira après chaque prise.",
+  trap: "En changeant de colonne, le pion abandonne aussi sa zone de contrôle précédente.",
+  study: {"ref":"Défense française · variante d’avance","kind":"Ouverture","setup":["e2e4","e7e6","d2d4","d7d5","e4e5","c7c5","c2c3","b8c6","g1f3","d8b6"],"fen":"r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 3 6","line":["d4c5","f8c5","b2b4"],"prompts":["Le pion d4 est bloqué. Prends sur l’aile dame avec ce pion.","Chasse le fou avec le double pas du pion b."],"notes":["Le pion d5 interdit la marche en avant. En c5, une prise en diagonale reste possible.","Le fou de f8 reprend en c5. Il s’éloigne de sa case de départ et vise f2.","Depuis b4, le pion attaque c5. Le fou doit tenir compte de cette nouvelle menace."],"san":["dxc5","Fxc5","b4"],"replyFen":"r1b1k1nr/pp3ppp/1qn1p3/2bpP3/8/2P2N2/PP3PPP/RNBQKB1R w KQkq - 0 7"},
+  quiz: {"fen":"r1b1kbnr/pp3ppp/1qn1p3/2PpP3/8/2P2N2/PP3PPP/RNBQKB1R b KQkq - 0 6","prompt":"Quelle pièce empêchait d4 d’avancer tout droit ?","choices":["La dame noire b6","Le cavalier noir c6","Le pion noir d5"],"correct":2},
+  application: {"fen":"r1b1k1nr/pp3ppp/1qn1p3/2bpP3/1P6/2P2N2/P4PPP/RNBQKB1R b KQkq b3 0 7","prompt":"Pourquoi b4 attaque-t-il le fou en c5 ?","choices":["Le pion prend sur la même rangée","Le pion attaque en diagonale","Le double pas permet de sauter"],"correct":1},
+  rule: {"prompt":"Que fait un pion si une pièce occupe sa case avant ?","choices":["Il peut la capturer droit","Il saute par-dessus","Il ne peut pas avancer droit"],"correct":2,"explanation":"Le pion ne saute pas et ne prend jamais droit devant lui. Même si la deuxième case est libre, un obstacle sur la première bloque l’avance."},
+  caseQuiz: {"prompt":"Un pion blanc en e4 fait face à un pion noir en e5. Un autre pion noir est en d5. Que peut jouer le pion blanc ?","choices":["Prendre en e5","Avancer en e6","Prendre en d5"],"correct":2,"explanation":"e5 bloque la marche. La prise diagonale en d5 permet de changer de colonne."},
+  transfer: [{"fen":"rnbq1rk1/pp2bppp/4pn2/2pp2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R w KQ c6 0 7","prompt":"Le pion d est bloqué par d5. Prends avec lui en c5.","answers":["d4c5"],"goal":"moves","explanation":"La prise en c5 élimine le pion adverse. Deux pions voisins ont pris sur des diagonales différentes. Le pion d4 ne pouvait pas prendre celui de d5.","source":"Gambit dame · le pion bloqué"},{"fen":"rnbq1rk1/pp2bppp/4pn2/2pp2B1/2PP4/2NBPN2/PP3PPP/R2QK2R b KQ - 1 7","prompt":"Ton pion d5 est bloqué par d4. Capture en c4.","answers":["d5c4"],"goal":"moves","explanation":"La prise en c4 élimine le pion adverse. Depuis c4, le pion attaque le fou en d3. Le pion noir d5 ne pouvait pas avancer. Il a eu besoin de la cible voisine en c4.","source":"Gambit dame accepté · tension entre les pions"}]
+},
+{
+  id: "tour-regles",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Déplacer la tour",
+  theory: "La tour se déplace en ligne droite, horizontalement ou verticalement. Elle conserve la lettre de la colonne ou le chiffre de la rangée.",
+  method: "Pars de sa case et compte une case à la fois. Une tour en a1 peut aller en a5 si a2, a3 et a4 sont libres.",
+  trap: "La première pièce rencontrée arrête le trajet. Tu peux prendre une pièce adverse mais jamais la traverser.",
+  study: {"ref":"Espagnole · défense Morphy","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6","e1g1","f8e7"],"fen":"r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 4 6","line":["f1e1","b7b5","a4b3"],"prompts":["Place la tour issue du roque derrière le pion e4.","Recule le fou sur la diagonale qui vise f7."],"notes":["La tour glisse de f1 en e1. Les cases e2 et e3 sont libres, elle protège donc e4.","Le pion b5 attaque le fou a4. La tour ne peut rien contre cette attaque sur l’autre aile.","En b3, le fou garde f7 en ligne de mire. La tour peut rester en e1 pour soutenir le centre."],"san":["Te1","b5","Fb3"],"replyFen":"r1bqk2r/2ppbppp/p1n2n2/1p2p3/B3P3/5N2/PPPP1PPP/RNBQR1K1 w kq b6 0 7"},
+  quiz: {"fen":"r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQR1K1 b kq - 5 6","prompt":"Quel pion la tour défend-elle le long de la colonne e ?","choices":["d2","f2","e4"],"correct":2},
+  application: {"fen":"r1bqk2r/2ppbppp/p1n2n2/1p2p3/4P3/1B3N2/PPPP1PPP/RNBQR1K1 b kq - 1 7","prompt":"Pourquoi la tour n’a-t-elle pas besoin de bouger pour protéger e4 ?","choices":["Elle traverse les pions","Le chemin e2–e3 est libre","Le fou b3 la remplace en e1"],"correct":1},
+  rule: {"prompt":"Une tour en d4 attaque quelle case sur la même rangée ?","choices":["h4 si le chemin est libre","e5","c6"],"correct":0,"explanation":"Les cases d4 et h4 portent le même chiffre. La tour peut suivre cette rangée si e4, f4 et g4 sont libres."},
+  caseQuiz: {"prompt":"Tour en b2, pion allié en b5. Jusqu’où la tour peut-elle monter ?","choices":["b5","b6","b4"],"correct":2,"explanation":"Les cases b3 et b4 sont libres. Ton pion occupe b5 et bloque la suite."},
+  transfer: [{"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5","prompt":"Mets le roi blanc en sécurité du côté court.","answers":["e1g1"],"goal":"moves","explanation":"Le roi passe par f1 jusqu’en g1. La tour h1 arrive en f1 et les trois pions restent devant le roi.","source":"Partie italienne · deux roques courts"},{"fen":"2kr1bnr/1ppb1ppp/p1p5/8/3NP3/8/PPP2PPP/RNB2RK1 w - - 3 9","prompt":"Installe la tour issue du roque sur la colonne sans pion où se trouve le roi noir.","answers":["f1d1"],"goal":"moves","explanation":"Il n’y a plus de pion sur la colonne d. Le cavalier d4 limite encore la portée de la tour d1.","source":"Espagnole d’échange · colonne d ouverte"}]
+},
+{
+  id: "tour-capture",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Capturer avec une tour",
+  theory: "La tour capture la première pièce adverse rencontrée sur sa ligne, à condition que son roi reste en sécurité.",
+  method: "Pars de la tour et suis sa colonne. Imagine-la à la place de la cible, puis cherche une éventuelle reprise.",
+  trap: "Une tour alignée plus loin peut défendre la pièce que tu veux prendre.",
+  study: {"ref":"Vachier-Lagrave – Nakamura, 2018","kind":"Partie de maîtres","setup":[],"fen":"2r2bk1/pp3ppp/2r5/1q2P3/3P1P2/PP1R2PP/1B5K/2RQ4 b - - 2 27","line":["c6c1","b2c1","c8c1"],"prompts":["Avec la tour la plus proche, prends la tour blanche sur la colonne c.","Utilise la seconde tour pour reprendre le fou."],"notes":["La tour c6 descend en c1. Elle dégage la colonne devant sa partenaire restée en c8.","Le fou b2 reprend sur c1 et se place sur la même colonne que la seconde tour.","La tour c8 rejoint c1 par sept cases. La première tour a libéré tout le trajet en capturant."],"san":["Txc1","Fxc1","Txc1"],"replyFen":"2r2bk1/pp3ppp/8/1q2P3/3P1P2/PP1R2PP/7K/2BQ4 b - - 0 28"},
+  quiz: {"fen":"2r2bk1/pp3ppp/8/1q2P3/3P1P2/PP1R2PP/1B5K/2rQ4 w - - 0 28","prompt":"Quelle tour peut prendre en c1 au premier coup ?","choices":["Celle de c6","Celle de c8","Les deux à la fois"],"correct":0},
+  application: {"fen":"5bk1/pp3ppp/8/1q2P3/3P1P2/PP1R2PP/7K/2rQ4 w - - 0 29","prompt":"Pourquoi la seconde tour atteint-elle maintenant c1 ?","choices":["Elle peut sauter le fou","Sa partenaire a quitté la colonne","Le roi a roqué"],"correct":1},
+  rule: {"prompt":"Après une prise ordinaire par la tour, où se trouve cette tour ?","choices":["Juste avant la cible","Sur la case de la cible","Une case au-delà de la cible"],"correct":1,"explanation":"La tour remplace la pièce capturée et s’arrête là. Pour aller plus loin sur la même ligne, elle aurait besoin d’un autre coup."},
+  caseQuiz: {"prompt":"Ta tour est en a1, un pion adverse en a4 et une tour adverse en a7. Quelle prise est possible sur cette colonne ?","choices":["La tour en a7","Le pion en a4","Les deux au choix"],"correct":1,"explanation":"Le pion interrompt le trajet. La tour adverse pourrait d’ailleurs reprendre en a4 si la ligne est libre."},
+  transfer: [{"fen":"3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13","prompt":"Prends le cavalier d7 avec la tour sur la colonne d.","answers":["d1d7"],"goal":"moves","explanation":"La prise en d7 élimine le cavalier adverse. Depuis d7, la tour attaque le pion en a7 et la dame en e7. La colonne a été dégagée par les échanges. La deuxième tour entre en jeu avec l’appui du fou g5.","source":"Partie de l’Opéra · sacrifice de tour"},{"fen":"3rr1k1/1q4bp/p3p1p1/Q1B1p3/2P1N3/6PP/1Pn2PK1/3RR3 b - - 2 25","prompt":"Attire la tour e1 loin du cavalier e4 en prenant son homologue en d1.","answers":["d8d1"],"goal":"moves","explanation":"La tour e1 protège encore le cavalier e4. La prise en d1 l’invite à quitter cette colonne.","source":"Danielian – Hou, 2012"}]
+},
+{
+  id: "fou-regles",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Déplacer le fou",
+  theory: "Le fou se déplace en diagonale. À chaque pas, la lettre et le chiffre changent ensemble.",
+  method: "Depuis c1, compte d2, e3 puis f4. Toutes ces cases ont la même couleur, comme toutes celles que ce fou pourra atteindre.",
+  trap: "Deux cases de même couleur ne sont pas forcément sur la même diagonale. Compte l’écart dans les deux directions.",
+  study: {"ref":"Partie italienne","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6"],"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","line":["f1c4","f8c5","c2c3"],"prompts":["Développe le fou du roi vers le pion f7.","Prépare la poussée d4 avec le pion c."],"notes":["Le fou f1 passe par e2 et d3. De c4, il regarde f7 par d5 et e6.","Le fou adverse imite ce développement et pointe vers f2.","Le pion c3 protège d4. Si les Blancs poussent ensuite d4, ils attaqueront le fou c5 et le pion e5."],"san":["Fc4","Fc5","c3"],"replyFen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"},
+  quiz: {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3","prompt":"Sur quelle diagonale le fou vient-il de s’installer ?","choices":["a1–h8","a2–g8","h1–a8"],"correct":1},
+  application: {"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4","prompt":"Quelle poussée soutenue par c3 attaquerait le fou c5 ?","choices":["b3","d4","h3"],"correct":1},
+  rule: {"prompt":"De quelle couleur est la case d’arrivée d’un fou ?","choices":["Toujours l’autre couleur","Cela dépend du nombre de cases","Toujours la même que celle de départ"],"correct":2,"explanation":"À chaque pas en diagonale, le fou change à la fois de colonne et de rangée. Il retrouve donc toujours la couleur de sa case de départ."},
+  caseQuiz: {"prompt":"Depuis c1, quelle case le fou peut-il rejoindre directement sur un échiquier dégagé ?","choices":["g5","g4","e5"],"correct":0,"explanation":"De c1 à g5, on parcourt quatre colonnes et quatre rangées. Ces deux distances sont égales."},
+  transfer: [{"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","prompt":"Attaque le cavalier c6 avec le fou du roi.","answers":["f1b5"],"goal":"moves","explanation":"Depuis b5, le fou attaque le cavalier en c6. Le fou change de direction sans changer de couleur de case.","source":"Défense espagnole"},{"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","prompt":"Défends e4 en libérant le fou de la dame.","answers":["d2d3"],"goal":"moves","explanation":"Le pion d3 soutient e4 et ouvre la diagonale du fou c1. Le fou c4 garde sa pression.","source":"Italienne · les deux cavaliers"}]
+},
+{
+  id: "fou-capture",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Capturer avec un fou",
+  theory: "Un fou peut capturer une pièce sur sa diagonale si aucun obstacle ne les sépare.",
+  method: "Depuis c2, suis d3 puis e4 pour repérer la cible en f5. Après la capture, examine les attaques qui peuvent atteindre f5.",
+  trap: "Une cible sur une case de la bonne couleur peut encore être inaccessible si elle se trouve sur une autre diagonale.",
+  study: {"ref":"Espagnole · variante d’échange","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6"],"fen":"r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4","line":["b5c6","d7c6","e1g1"],"prompts":["Échange le fou attaqué contre le cavalier qui protège e5.","Mets le roi à l’abri du côté du cavalier déjà sorti."],"notes":["De b5, le fou prend en c6 sur sa diagonale. Le défenseur du pion e5 disparaît.","Le pion d7 reprend en c6. Les Noirs ont deux pions sur la colonne c et gardent leurs deux fous.","Le petit roque active la tour h1. La prise en e5 pouvait attendre, car la dame noire peut créer une menace sur la colonne d."],"san":["Fxc6","dxc6","O-O"],"replyFen":"r1bqkbnr/1pp2ppp/p1p5/4p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5"},
+  quiz: {"fen":"r1bqkbnr/1ppp1ppp/p1B5/4p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4","prompt":"Quelle pièce le fou vient-il d’éliminer ?","choices":["Le cavalier qui défendait e5","Le fou de cases blanches","La tour de l’aile dame"],"correct":0},
+  application: {"fen":"r1bqkbnr/1pp2ppp/p1p5/4p3/4P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 1 5","prompt":"Quelle conséquence durable a la reprise noire ?","choices":["Une tour noire en d8","Un pion blanc passé en e4","Deux pions noirs sur la colonne c"],"correct":2},
+  rule: {"prompt":"Une pièce ennemie bloque la diagonale avant une autre cible. Quelle pièce peut être prise ?","choices":["La deuxième en sautant la première","La première pièce ennemie","Les deux à la fois"],"correct":1,"explanation":"La première pièce sur la diagonale arrête le fou. Si elle est adverse, il peut la prendre à condition de garder son roi en sécurité."},
+  caseQuiz: {"prompt":"Un fou blanc en c2 vise une tour noire en f5. Quelle case occupée gênerait cette prise ?","choices":["d4","e3","e4"],"correct":2,"explanation":"La diagonale passe par d3 et e4 avant de rejoindre f5."},
+  transfer: [{"fen":"r1bq1rk1/pp1nbppp/2p1pn2/6B1/2pP4/2NBPN2/PP3PPP/2RQK2R w K - 0 9","prompt":"Récupère le pion c4 avec ton fou de cases blanches.","answers":["d3c4"],"goal":"moves","explanation":"La prise en c4 élimine le pion adverse. Depuis c4, le fou attaque le pion en e6. Le cavalier f6 est parti en d5. La diagonale entre g5 et e7 est libre.","source":"Gambit dame · reprise"},{"fen":"rnbqkbnr/pp2pppp/3p4/1Bp5/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3","prompt":"Arrête l’échec avec le fou de c8.","answers":["c8d7"],"goal":"moves","explanation":"Le fou d7 se place sur la diagonale b5–e8. Le roi garde la possibilité de roquer.","source":"Sicilienne · variante de Moscou"}]
+},
+{
+  id: "cavalier-regles",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Sauter avec le cavalier",
+  theory: "Le cavalier saute de deux cases sur un axe puis d’une case sur l’autre. Seule sa case d’arrivée doit être libre ou occupée par un adversaire.",
+  method: "À partir de b1, monte de deux rangées puis décale-toi d’une colonne vers le centre. Les pions voisins peuvent rester en place.",
+  trap: "Chaque saut change la couleur de la case. Vérifie aussi les deux distances avant de jouer.",
+  study: {"ref":"Début Réti","kind":"Ouverture","setup":[],"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["g1f3","d7d5","g2g3"],"prompts":["Sors le cavalier du roi vers le centre sans bouger un pion.","Prépare la sortie du fou en g2 en avançant un pion d’une case."],"notes":["Le cavalier saute de g1 en f3 malgré les pions f2 et g2. Il contrôle d4 et e5.","Les Noirs prennent de l’espace avec d5. Le cavalier f3 ne peut pas prendre ce pion.","Le pion g3 libère g2 pour le fou. Le cavalier avait pu sortir sans ce dégagement."],"san":["Cf3","d5","g3"],"replyFen":"rnbqkbnr/ppp1pppp/8/3p4/8/5N2/PPPPPPPP/RNBQKB1R w KQkq d6 0 2"},
+  quiz: {"fen":"rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1","prompt":"Qu’est-ce qui a permis au cavalier de sortir dès le premier coup ?","choices":["Il saute les pièces","Le pion f2 a avancé","Il a traversé une diagonale libre"],"correct":0},
+  application: {"fen":"rnbqkbnr/ppp1pppp/8/3p4/8/5NP1/PPPPPP1P/RNBQKB1R b KQkq - 0 2","prompt":"Quelle pièce a besoin de la case g2 libérée par g3 ?","choices":["Le fou f1","Le cavalier b1","La dame d1"],"correct":0},
+  rule: {"prompt":"Quel déplacement est un véritable saut de cavalier ?","choices":["Deux cases en diagonale","Deux cases puis une perpendiculairement","Trois cases tout droit"],"correct":1,"explanation":"De b1 à c3, le cavalier change d’une colonne et de deux rangées. Seule sa case d’arrivée doit être libre ou occupée par une pièce adverse."},
+  caseQuiz: {"prompt":"Le cavalier blanc est en g1 et un pion blanc en g2. Quelle case libre reste accessible ?","choices":["g3","e3","f3"],"correct":2,"explanation":"Le saut vers f3 traverse deux rangées et une colonne. Le pion en g2 ne le gêne pas."},
+  transfer: [{"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2","prompt":"Développe le cavalier du roi en attaquant e5.","answers":["g1f3"],"goal":"moves","explanation":"Le cavalier f3 attaque le pion e5 et libère g1 pour le roque.","source":"Partie des quatre cavaliers"},{"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","prompt":"Sors le cavalier de la dame vers le centre.","answers":["b1c3"],"goal":"moves","explanation":"Depuis c3, le cavalier protège la dame en d1 et le pion en a2. Les quatre cavaliers ont franchi leur ligne de pions en un seul saut chacun.","source":"Les quatre cavaliers"}]
+},
+{
+  id: "cavalier-capture",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Capturer avec le cavalier",
+  theory: "Le cavalier prend sur la case où il termine son saut. Les pièces situées autour de lui n’empêchent pas ce saut.",
+  method: "Compare la colonne et la rangée du cavalier à celles de la tour. Cherche un écart de deux cases sur un axe et d’une case sur l’autre.",
+  trap: "Après la capture, vérifie si le cavalier peut repartir ou si l’adversaire peut le reprendre.",
+  study: {"ref":"Défense sicilienne · ouverte","kind":"Ouverture","setup":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4"],"fen":"rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4","line":["f3d4","g8f6","b1c3"],"prompts":["Reprends le pion central avec le cavalier déjà développé.","Sors l’autre cavalier en défendant e4."],"notes":["Le cavalier part de f3 et prend en d4. Le pion c2 ne gêne pas son saut.","Le cavalier noir f6 attaque e4. Les Blancs ont le temps de développer une pièce pour le défendre.","Le cavalier c3 couvre e4 et d5. Le premier peut donc rester en d4."],"san":["Cxd4","Cf6","Cc3"],"replyFen":"rnbqkb1r/pp2pppp/3p1n2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5"},
+  quiz: {"fen":"rnbqkbnr/pp2pppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4","prompt":"De quelle case venait le cavalier qui a repris en d4 ?","choices":["b1","e2","f3"],"correct":2},
+  application: {"fen":"rnbqkb1r/pp2pppp/3p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5","prompt":"Quel cavalier blanc défend le pion e4 ?","choices":["Celui de d4","Celui de c3","Les deux"],"correct":1},
+  rule: {"prompt":"Que doit contenir la case d’arrivée du cavalier pour qu’il y effectue une capture ?","choices":["Une pièce alliée","Une case vide","Une pièce adverse"],"correct":2,"explanation":"Le cavalier saute par-dessus les pièces. Il ne prend que celle qui se trouve sur la case où il arrive."},
+  caseQuiz: {"prompt":"Depuis d3, quelle tour un cavalier peut-il prendre en un saut ?","choices":["Une tour en f5","Une tour en d5","Une tour en e5"],"correct":2,"explanation":"e5 est à une colonne et deux rangées de d3. f5 est sur une diagonale."},
+  transfer: [{"fen":"rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","prompt":"Prends le pion central sans défense avec le cavalier.","answers":["f3e5"],"goal":"moves","explanation":"La prise en e5 élimine le pion adverse. Depuis e5, le cavalier attaque le pion en d7 et le pion en f7. Le cavalier saute sans tenir compte des pièces intermédiaires. Après la prise, surveille les pions qui peuvent le chasser.","source":"Défense russe"},{"fen":"r1bqk2r/pp3ppp/2n1pn2/1N1p4/1bP2B2/2N5/PP2PPPP/R2QKB1R w KQkq - 0 8","prompt":"Cherche un saut qui attaque le roi et la tour de l’aile dame.","answers":["b5c7"],"goal":"moves","explanation":"Le cavalier c7 attaque e8 et a8. L’échec impose aux Noirs de traiter la menace sur le roi en premier.","source":"Szabo – Langeweg, 1964"}]
+},
+{
+  id: "dame-regles",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Déplacer la dame",
+  theory: "La dame peut parcourir une ligne droite ou une diagonale en un coup. Elle réunit les trajets de la tour et du fou.",
+  method: "Avant de la déplacer, choisis une seule direction. De d1 à d4, la dame passe par d2 et d3.",
+  trap: "La dame ne tourne pas au milieu du coup. Elle doit également s’arrêter à la première pièce rencontrée.",
+  study: {"ref":"Scandinave · dame en a5","kind":"Ouverture","setup":["e2e4","d7d5","e4d5","d8d5","b1c3"],"fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","line":["d5a5","d2d4","g8f6"],"prompts":["Sauve la dame sur la cinquième rangée en visant le roi blanc derrière le cavalier c3.","Développe le cavalier de l’aile roi qui contrôle d5."],"notes":["La dame va de d5 à a5 par c5 et b5. Elle regarde maintenant c3 par b4.","Après d4, le pion a quitté d2. Le cavalier c3 s’interpose désormais seul entre la dame a5 et le roi e1.","Le cavalier f6 contrôle d5. La dame conserve sa pression sur la diagonale a5–e1."],"san":["Da5","d4","Cf6"],"replyFen":"rnb1kbnr/ppp1pppp/8/q7/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq d3 0 4"},
+  quiz: {"fen":"rnb1kbnr/ppp1pppp/8/q7/8/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 4","prompt":"Comment la dame a-t-elle rejoint a5 ?","choices":["Par une diagonale","En sautant par-dessus c3","En ligne horizontale"],"correct":2},
+  application: {"fen":"rnb1kb1r/ppp1pppp/5n2/q7/3P4/2N5/PPP2PPP/R1BQKBNR w KQkq - 1 5","prompt":"Quelle pièce blanche fait écran entre a5 et e1 ?","choices":["Le cavalier c3","Le pion d4","Le fou c1"],"correct":0},
+  rule: {"prompt":"Une dame en d4 peut-elle aller en f6 sans capturer si son roi reste en sécurité ?","choices":["Oui, même avec un pion allié en e5","Oui, si e5 et f6 sont libres","Non, elle doit rester sur la colonne d"],"correct":1,"explanation":"Le trajet d4, e5, f6 est une diagonale. La dame peut la suivre si e5 est vide et si elle peut occuper f6."},
+  caseQuiz: {"prompt":"Depuis d4, quelle case exige un deuxième coup de dame sur un plateau vide ?","choices":["f5","g7","d8"],"correct":0,"explanation":"f5 est à deux colonnes et une rangée. Ce trajet correspond au saut du cavalier."},
+  transfer: [{"fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","prompt":"Ramène la dame attaquée à sa case initiale par la colonne d.","answers":["d5d8"],"goal":"moves","explanation":"La dame d8 échappe au cavalier c3. Elle a joué deux fois pendant que les Blancs ont sorti une pièce.","source":"Scandinave · retour de la dame"},{"fen":"rnb1kbnr/ppp1pppp/3q4/8/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq d3 0 4","prompt":"Développe le cavalier g8 vers le centre.","answers":["g8f6"],"goal":"moves","explanation":"Depuis f6, le cavalier protège le pion en h7. La dame se déplace en ligne droite. Elle reste proche du centre sans être attaquée par le cavalier c3.","source":"Scandinave · retrait de la dame"}]
+},
+{
+  id: "dame-capture",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Capturer avec la dame",
+  theory: "La dame peut changer de direction d’un coup à l’autre. Pour capturer en un coup, le trajet doit rester rectiligne ou diagonal.",
+  method: "Cherche d’abord les pièces adverses alignées avec ta dame. Avant la prise, évalue les défenses de la case d’arrivée.",
+  trap: "Une dame qui prend une tour défendue peut coûter plus cher que la cible obtenue.",
+  study: {"ref":"Partie de l’Opéra · Morphy, Paris 1858","kind":"Partie classique","setup":["e2e4","e7e5","g1f3","d7d6","d2d4","c8g4","d4e5","g4f3"],"fen":"rn1qkbnr/ppp2ppp/3p4/4P3/4P3/5b2/PPP2PPP/RNBQKB1R w KQkq - 0 5","line":["d1f3","d6e5","f1c4"],"prompts":["Reprends le fou en f3 avec la dame pour conserver tes pions du roque.","Fais sortir le fou qui peut s’associer à la dame contre f7."],"notes":["La dame traverse e2 et reprend sur f3. Les pions f2, g2 et h2 restent alignés.","Le pion noir d6 prend e5. La colonne f est libre devant la dame blanche jusqu’à f7.","La dame f3 et le fou c4 visent f7. La reprise de la dame a préparé cette pression sans abîmer la structure de pions."],"san":["Dxf3","dxe5","Fc4"],"replyFen":"rn1qkbnr/ppp2ppp/8/4p3/4P3/5Q2/PPP2PPP/RNB1KB1R w KQkq - 0 6"},
+  quiz: {"fen":"rn1qkbnr/ppp2ppp/3p4/4P3/4P3/5Q2/PPP2PPP/RNB1KB1R b KQkq - 0 5","prompt":"Par quelle case la dame est-elle passée pour atteindre f3 ?","choices":["e3","d2","e2"],"correct":2},
+  application: {"fen":"rn1qkbnr/ppp2ppp/8/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R b KQkq - 1 6","prompt":"Quel pion la dame et le fou attaquent-ils ensemble ?","choices":["f7","e5","b7"],"correct":0},
+  rule: {"prompt":"Quand une prise de tour par la dame devient-elle défavorable en matériel ?","choices":["Si la dame est reprise sans autre compensation","Si la tour est sans défense et la dame reste en sécurité","Si le roi adverse doit fuir et ne gagne rien"],"correct":0,"explanation":"Donner sa dame pour une tour coûte généralement du matériel. Avant d’accepter cet échange, cherche ce que tu gagnes après la reprise."},
+  caseQuiz: {"prompt":"Ta dame prend une tour et un pion capture ta dame. Sans autre gain, quel est le bilan approximatif ?","choices":["Une perte de quatre points","Un gain de quatre points","Une perte d’un point"],"correct":0,"explanation":"La dame vaut environ neuf points et la tour cinq. Le pion adverse a survécu à la séquence."},
+  transfer: [{"fen":"r1bqkb1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNBQ1RK1 w kq - 1 8","prompt":"Échange les dames avec échec sur la colonne ouverte.","answers":["d1d8"],"goal":"moves","explanation":"La dame prend en d8. La reprise du roi noir lui enlèvera le droit de roquer, mais avec les dames en moins son exposition est moins dangereuse.","source":"Espagnole · passage en finale de Berlin"},{"fen":"3rr1k1/2p2pbp/bpnq2p1/p2np1N1/P7/2PP1QP1/1P3PBP/R1B1R1K1 w - - 0 16","prompt":"Prends le pion en f7 avec la dame de f3 en donnant échec.","answers":["f3f7"],"goal":"moves","explanation":"La prise en f7 élimine le pion adverse. Échec. Les Noirs doivent le parer. Depuis f7, la dame attaque le cavalier en d5 et le pion en g6. La dame peut changer de direction après avoir forcé la réponse du roi.","source":"Vasiukov – Alburt, 1972 · Prise avec échec"}]
+},
+{
+  id: "roi-regles",
+  level: 1,
+  category: "rules",
+  phase: "end",
+  title: "Déplacer le roi sans danger",
+  theory: "Le roi peut se déplacer d’une case dans toutes les directions. Il doit toujours arriver sur une case que l’adversaire ne contrôle pas.",
+  method: "Imagine ton roi sur la case visée. Vérifie les pions, les sauts de cavalier, les lignes des autres pièces et la proximité du roi adverse.",
+  trap: "Une pièce clouée continue à contrôler des cases pour les déplacements du roi.",
+  study: {"ref":"Défense des deux cavaliers · attaque Fegatello","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","f3g5","d7d5","e4d5","f6d5","g5f7","e8f7","d1f3"],"fen":"r1bq1b1r/ppp2kpp/2n5/3np3/2B5/5Q2/PPPP1PPP/RNB1K2R b KQ - 1 7","line":["f7e6","b1c3","c6b4"],"prompts":["Le roi est en échec. Avance-le pour protéger le cavalier en d5.","Ramène le cavalier c6 en b4 pour couvrir d5."],"notes":["La dame f3 attaque f7 sur la colonne f. En e6, le roi quitte cette colonne et défend d5.","Le cavalier c3 ajoute une attaque sur d5. Les Noirs ont besoin de renforts.","De b4, le cavalier contrôle d5. Le roi avancé reste exposé, même si d5 est mieux défendue."],"san":["Re6","Cc3","Cb4"],"replyFen":"r1bq1b1r/ppp3pp/2n1k3/3np3/2B5/2N2Q2/PPPP1PPP/R1B1K2R b KQ - 3 8"},
+  quiz: {"fen":"r1bq1b1r/ppp3pp/2n1k3/3np3/2B5/5Q2/PPPP1PPP/RNB1K2R w KQ - 2 8","prompt":"Pourquoi le roi a-t-il pu quitter f7 pour e6 ?","choices":["La dame f3 ne contrôle pas e6","Un roi en échec peut sauter","Le cavalier blanc a été repris en e6"],"correct":0},
+  application: {"fen":"r1bq1b1r/ppp3pp/4k3/3np3/1nB5/2N2Q2/PPPP1PPP/R1B1K2R w KQ - 4 9","prompt":"Quelle case le roi et le cavalier b4 protègent-ils ensemble ?","choices":["e5","c6","d5"],"correct":2},
+  rule: {"prompt":"Les deux rois peuvent-ils être sur des cases adjacentes ?","choices":["Non, ils s’attaqueraient","Oui, s’ils ne capturent pas","Oui, en finale uniquement"],"correct":0,"explanation":"Chaque roi attaque les huit cases voisines quand il est au centre. Les deux rois doivent donc toujours rester à distance."},
+  caseQuiz: {"prompt":"Un roi noir est en e6. Laquelle de ces cases libres reste hors de son contrôle ?","choices":["e5","e4","d5"],"correct":1,"explanation":"Le roi noir atteint e5 et d5. Une case entière sépare e4 de e6."},
+  transfer: [{"fen":"rnb1kbnr/pppp1ppp/8/8/2B1Pp1q/8/PPPP2PP/RNBQK1NR w KQkq - 2 4","prompt":"Quitte la diagonale de l’échec en allant à la place du fou du roi.","answers":["e1f1"],"goal":"moves","explanation":"Depuis f1, le roi protège le cavalier en g1 et le pion en g2. Le roi a évité l’échec. En contrepartie, les Blancs ont perdu définitivement le droit de roquer.","source":"Gambit du roi · marche du roi"},{"fen":"r1bqk1nr/pppp1Bpp/2n5/2b1p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4","prompt":"Le fou est au contact du roi. Prends-le si sa case est sûre.","answers":["e8f7"],"goal":"moves","explanation":"Le fou vient de prendre en f7 avec échec. Aucune pièce blanche ne protège f7, le roi noir peut donc le capturer.","source":"Partie italienne · le sacrifice prématuré"}]
+},
+{
+  id: "roi-capture",
+  level: 1,
+  category: "rules",
+  phase: "end",
+  title: "Prendre sans exposer son roi",
+  theory: "Le roi peut prendre une pièce voisine si sa case devient sûre après la capture.",
+  method: "Retire mentalement le pion visé. Vérifie que la disparition de ce pion ne révèle ni tour, ni fou, ni dame derrière lui.",
+  trap: "Même sans autre défenseur, le roi adverse interdit les cases qui le touchent.",
+  study: {"ref":"Espagnole · finale de Berlin","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1b5","g8f6","e1g1","f6e4","d2d4","e4d6","b5c6","d7c6","d4e5","d6f5","d1d8"],"fen":"r1bQkb1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNB2RK1 b kq - 0 8","line":["e8d8","b1c3","d8e8"],"prompts":["Reprends la dame en d8 avec le roi.","Ramène le roi sur sa case de départ."],"notes":["La dame d8 donne échec, mais aucune pièce blanche ne protège d8. Le roi peut la prendre.","Les Blancs développent le cavalier b1 et renforcent leur contrôle de d5.","Même de retour en e8, le roi a déjà joué. Le droit de roquer est définitivement perdu."],"san":["Rxd8","Cc3","Re8"],"replyFen":"r1bk1b1r/ppp2ppp/2p5/4Pn2/8/2N2N2/PPP2PPP/R1B2RK1 b - - 1 9"},
+  quiz: {"fen":"r1bk1b1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNB2RK1 w - - 0 9","prompt":"Pourquoi cette capture du roi est-elle légale ?","choices":["La dame n’est pas défendue","Le roi peut prendre toute dame","L’échec annule les contrôles adverses"],"correct":0},
+  application: {"fen":"r1b1kb1r/ppp2ppp/2p5/4Pn2/8/2N2N2/PPP2PPP/R1B2RK1 w - - 2 10","prompt":"Le roi est revenu en e8. Peut-il encore roquer ?","choices":["Non, il a déjà bougé","Oui, avec les deux tours","Oui, seulement du côté dame"],"correct":0},
+  rule: {"prompt":"Pourquoi le roi ne peut-il pas prendre un pion protégé ?","choices":["Le pion est sur une case voisine","La case d’arrivée resterait attaquée","Il faut avoir roqué avant de pouvoir prendre"],"correct":1,"explanation":"Retire mentalement le pion capturé. Si une pièce adverse vise maintenant cette case, le roi s’y mettrait lui-même en échec."},
+  caseQuiz: {"prompt":"Roi blanc en e2, pion noir en e3, roi noir en d4. Les Blancs peuvent-ils prendre ce pion avec leur roi ?","choices":["Non, le roi noir protège e3","Oui, le pion est adjacent","Oui, le pion ne prend pas vers e2"],"correct":0,"explanation":"Les rois se retrouveraient sur deux cases voisines. Le pion est protégé en diagonale."},
+  transfer: [{"fen":"r1bq1b1r/pppp1kpp/2n2n2/4p1N1/4P3/8/PPPP1PPP/RNBQK2R b KQ - 1 5","prompt":"Face à l’échec du cavalier, reviens sur la case de départ du roi.","answers":["f7e8"],"goal":"moves","explanation":"Depuis e8, le roi protège le pion en d7 et la dame en d8. Le roi a pu rentrer en e8. Le déplacement suffit à lui retirer le droit de roquer.","source":"Italienne · la prise du roi"},{"fen":"2rq1r2/pp2bppk/1n2p3/3pP1N1/1n1P2b1/4B3/PP1NQPPP/R4RK1 b - - 1 15","prompt":"Prends le cavalier en g5 avec le fou de e7.","answers":["e7g5"],"goal":"moves","explanation":"La prise en g5 élimine le cavalier adverse. Depuis g5, le fou attaque le fou en e3. Une prise du roi exige une case non attaquée. Recalcule les menaces après la réponse.","source":"Lichess · Prise du roi"}]
+},
+{
+  id: "tour-echecs",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Donner échec avec une tour",
+  theory: "Une tour donne échec si elle voit le roi sur la même rangée ou la même colonne sans obstacle.",
+  method: "Croise la rangée de ta tour avec la colonne du roi adverse. Vérifie le trajet de la tour et la ligne qu’elle ouvrira ensuite.",
+  trap: "Un échec de loin peut être bloqué. Anticipe la pièce qui pourrait venir entre la tour et le roi.",
+  study: {"ref":"Partie de l’Opéra · finale, Paris 1858","kind":"Partie classique","setup":["e2e4","e7e5","g1f3","d7d6","d2d4","c8g4","d4e5","g4f3","d1f3","d6e5","f1c4","g8f6","f3b3","d8e7","b1c3","c7c6","c1g5","b7b5","c3b5","c6b5","c4b5","b8d7","e1c1","a8d8","d1d7","d8d7","h1d1","e7e6","b5d7","f6d7"],"fen":"4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16","line":["b3b8","d7b8","d1d8"],"prompts":["Attire le cavalier d7 loin de la colonne d avec un échec de dame.","Donne mat en parcourant toute la colonne d avec la tour."],"notes":["La dame donne échec sur la huitième rangée. Le cavalier d7 ne peut la prendre qu’en libérant la colonne de la tour.","La prise en b8 libère d7. La tour d1 a désormais le champ libre.","La tour en d8 est protégée par le fou g5. Les pièces noires enferment leur propre roi."],"san":["Db8+","Cxb8","Td8#"],"replyFen":"1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17"},
+  quiz: {"fen":"1Q2kb1r/p2n1ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 b k - 1 16","prompt":"Quel défenseur doit quitter la colonne d ?","choices":["Le cavalier d7","Le fou f8","Le roi e8"],"correct":0},
+  application: {"fen":"1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17","prompt":"Pourquoi le roi ne peut-il pas prendre la tour ?","choices":["Une tour ne peut jamais être prise","Le cavalier b8 protège d8","Le fou g5 protège d8"],"correct":2},
+  rule: {"prompt":"Pour donner échec, où doit se trouver le roi adverse par rapport à la tour ?","choices":["En diagonale seulement","Sur une même rangée ou colonne libre","À deux cases et une de côté"],"correct":1,"explanation":"Une tour en e1 donne échec à un roi en e8 si aucune pièce n’occupe les cases de e2 à e7. Le même principe vaut sur une rangée."},
+  caseQuiz: {"prompt":"Une tour en e1 donne échec au roi e8. Où un fou pourrait-il couper cette ligne ?","choices":["En d4","En e4","En f8"],"correct":1,"explanation":"Les cases e2 à e7 sont les seules cases d’interposition sur cette colonne."},
+  transfer: [{"fen":"1r4k1/5p2/6pp/p1BbR3/p1pP4/2P5/P4PPP/6K1 b - - 3 31","prompt":"Donne échec avec la tour de b8 en b1.","answers":["b8b1"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. La tour donne échec sur toute la rangée. La pièce interposée peut être éliminée.","source":"Lichess · Échec sur la dernière rangée"},{"fen":"r5k1/2P5/4pR1p/2p1p3/4P3/2P5/6PP/7K b - - 1 31","prompt":"Donne échec avec la tour de a8 en a1.","answers":["a8a1"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. La tour donne échec sur toute la rangée. La pièce interposée peut être éliminée.","source":"Lichess · Échec sur la dernière rangée"}]
+},
+{
+  id: "fou-echecs",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Donner échec avec un fou",
+  theory: "Pour donner échec avec un fou, cherche une diagonale qui aboutit au roi adverse.",
+  method: "Compare la couleur de la case du roi à celle du fou. Suis ensuite chaque diagonale du roi jusqu’à rencontrer un trajet possible du fou.",
+  trap: "Une seule pièce entre le fou et le roi suffit à interrompre l’échec.",
+  study: {"ref":"Défense sicilienne · variante de Moscou","kind":"Ouverture","setup":["e2e4","c7c5","g1f3","d7d6"],"fen":"rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3","line":["f1b5","c8d7","b5d7"],"prompts":["Donne échec avec le fou du roi en visant e8 depuis l’aile dame.","Prends la pièce interposée avec le même fou."],"notes":["La diagonale b5–c6–d7–e8 est libre depuis que le pion d a avancé.","Le fou de c8 se met sur d7 pour couper la diagonale.","En d7, le fou touche directement e8. Il ne reste aucune case où interposer une pièce."],"san":["Fb5+","Fd7","Fxd7+"],"replyFen":"rn1qkbnr/pp1bpppp/3p4/1Bp5/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4"},
+  quiz: {"fen":"rnbqkbnr/pp2pppp/3p4/1Bp5/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3","prompt":"Quelle avancée a libéré la diagonale vers e8 ?","choices":["Le pion d7 en d6","Le pion c7 en c5","Le pion blanc e2 en e4"],"correct":0},
+  application: {"fen":"rn1qkbnr/pp1Bpppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4","prompt":"Pourquoi une deuxième interposition est-elle impossible ?","choices":["Les Noirs n’ont plus de fou","Le fou touche le roi en diagonale","Le roi est déjà mat"],"correct":1},
+  rule: {"prompt":"Quelle ligne permet à un fou de donner directement échec ?","choices":["La colonne libre du roi","Une diagonale coupée par son propre pion","Une diagonale libre jusqu’au roi"],"correct":2,"explanation":"Un fou en b5 vise un roi en e8 en passant par c6 et d7. Une seule pièce sur ce trajet suffit à couper l’échec."},
+  caseQuiz: {"prompt":"Fou blanc en b5 et roi noir en e8. Quelle pièce empêcherait l’échec ?","choices":["Un pion en b6","Un cavalier en c6","Une tour en d6"],"correct":1,"explanation":"Le fou passe par c6 et d7 pour atteindre e8. Le cavalier de c6 bloque ce rayon."},
+  transfer: [{"fen":"r3kb1r/ppp4q/2n5/3Bp1p1/1P6/P2PB1p1/2Q1PP1P/R4RK1 w kq - 0 16","prompt":"Prends le cavalier en c6 avec le fou de d5 en donnant échec.","answers":["d5c6"],"goal":"moves","explanation":"La prise en c6 élimine le cavalier adverse. Échec. Les Noirs doivent le parer. Depuis c6, le fou attaque le pion en b7. Le fou attaque à distance. Cherche les fuites et les possibilités d’interposition.","source":"Larsen – Larsen, 1992 · Échec en diagonale"},{"fen":"r1b1k2r/p5p1/1pn1p2p/1Bp5/8/B1P2P2/P4P1P/3R2K1 w kq - 0 19","prompt":"Prends le cavalier en c6 avec le fou de b5 en donnant échec.","answers":["b5c6"],"goal":"moves","explanation":"La prise en c6 élimine le cavalier adverse. Échec. Les Noirs doivent le parer. Depuis c6, le fou attaque la tour en a8. Le fou attaque à distance. Cherche les fuites et les possibilités d’interposition.","source":"Lichess · Échec en diagonale"}]
+},
+{
+  id: "cavalier-echecs",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Donner échec avec un cavalier",
+  theory: "Le cavalier donne échec lorsque le roi est à un saut de sa case d’arrivée. Aucun écran ne coupe ce saut.",
+  method: "Cherche les cases situées à un saut du roi, puis celles qu’atteint ton cavalier. Garde leur intersection.",
+  trap: "Une autre pièce peut parfois capturer le cavalier qui donne échec. Le roi attaqué est lui-même trop loin pour le prendre.",
+  study: {"ref":"Tal – Donner, 1973","kind":"Partie de maîtres","setup":[],"fen":"r1b1kb1r/pp3ppp/1q3n2/1N1P4/1n3Q2/2N5/PP2PPPP/R3KB1R w KQkq - 1 11","line":["b5c7","e8d7","c7a8"],"prompts":["Donne échec en attaquant aussi la tour a8 avec le cavalier b5.","Récolte la seconde cible de la fourchette."],"notes":["Le saut en c7 attaque e8 et a8. Aucune pièce ne peut s’interposer sur le trajet d’un cavalier.","Le roi quitte e8 pour d7. La tour a8 reste attaquée.","Le cavalier prend la tour a8. Il faudra ensuite lui chercher une sortie depuis le coin."],"san":["Cc7+","Rd7","Cxa8"],"replyFen":"r1b2b1r/ppNk1ppp/1q3n2/3P4/1n3Q2/2N5/PP2PPPP/R3KB1R w KQ - 3 12"},
+  quiz: {"fen":"r1b1kb1r/ppN2ppp/1q3n2/3P4/1n3Q2/2N5/PP2PPPP/R3KB1R b KQkq - 2 11","prompt":"Peut-on parer cet échec en plaçant un pion entre c7 et e8 ?","choices":["Non, le cavalier saute","Oui, en d7","Oui, en d8"],"correct":0},
+  application: {"fen":"N1b2b1r/pp1k1ppp/1q3n2/3P4/1n3Q2/2N5/PP2PPPP/R3KB1R b KQ - 0 12","prompt":"Quel est le coût possible de la prise en a8 ?","choices":["Le cavalier peut rester enfermé","Le roi blanc doit bouger","La dame blanche est perdue de force"],"correct":0},
+  rule: {"prompt":"Pourquoi ne peut-on pas interposer une pièce contre un échec de cavalier ?","choices":["Il est nécessairement protégé","Son saut n’a aucune case intermédiaire à bloquer","Il attaque depuis une case voisine du roi"],"correct":1,"explanation":"Le cavalier atteint directement la case du roi. Il faut prendre le cavalier ou sortir le roi de son attaque."},
+  caseQuiz: {"prompt":"Cavalier blanc en c7 et roi noir en e8. Quelle parade faut-il exclure ?","choices":["Déplacer le roi sur une case sûre","Capturer le cavalier avec un défenseur","Interposer une pièce"],"correct":2,"explanation":"Un saut ne comporte aucune case intermédiaire où placer un écran."},
+  transfer: [{"fen":"r1bqk2r/pp3ppp/2n1pn2/1N1p4/1bP2B2/2N5/PP2PPPP/R2QKB1R w KQkq - 0 8","prompt":"Cherche un saut qui attaque le roi et la tour de l’aile dame.","answers":["b5c7"],"goal":"moves","explanation":"Le cavalier c7 attaque e8 et a8. L’échec impose aux Noirs de traiter la menace sur le roi en premier.","source":"Szabo – Langeweg, 1964"},{"fen":"r7/3k1pp1/4p1p1/8/2N5/PPP4P/4KPP1/8 w - - 1 34","prompt":"Donne échec avec le cavalier de c4 en b6.","answers":["c4b6"],"goal":"moves","explanation":"Échec. Les Noirs doivent le parer. Depuis b6, le cavalier attaque la tour en a8. Impossible de couper le saut du cavalier. Le temps gagné permet de prendre la seconde cible.","source":"Lichess · Échec en sautant"}]
+},
+{
+  id: "dame-echecs",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Donner échec avec la dame",
+  theory: "Une dame peut donner échec par une ligne ou par une diagonale. Le choix dépend des cases de fuite qui resteront au roi.",
+  method: "Imagine le rayon qui partira de la nouvelle case de la dame. Cherche les réponses du roi avant de déplacer ta pièce.",
+  trap: "Un échec au contact du roi peut perdre la dame si sa case est sans protection.",
+  study: {"ref":"Bird – Steinitz, 1866","kind":"Partie de maîtres","setup":[],"fen":"rnbqk1nr/ppp2ppp/3b4/8/3P4/8/PPP1P1PP/RNBQKBNR b KQkq - 0 4","line":["d8h4","g2g3","d6g3"],"prompts":["Donne échec sur la diagonale qui aboutit en e1.","Supprime cet écran avec le fou en donnant de nouveau échec."],"notes":["La dame h4 voit le roi e1 par g3 et f2. Le pion f blanc a quitté son poste.","Le pion g3 coupe la diagonale et attaque la dame.","Le fou g3 donne échec par f2. La dame h4 se tient juste derrière lui et le protège."],"san":["Dh4+","g3","Fxg3+"],"replyFen":"rnb1k1nr/ppp2ppp/3b4/8/3P3q/6P1/PPP1P2P/RNBQKBNR b KQkq - 0 5"},
+  quiz: {"fen":"rnb1k1nr/ppp2ppp/3b4/8/3P3q/8/PPP1P1PP/RNBQKBNR w KQkq - 1 5","prompt":"Par quelle case proche du roi passe l’échec ?","choices":["f2","f1","e2"],"correct":0},
+  application: {"fen":"rnb1k1nr/ppp2ppp/8/8/3P3q/6b1/PPP1P2P/RNBQKBNR w KQkq - 0 6","prompt":"Quelle pièce donne le nouvel échec ?","choices":["La dame h4 seule","Le cavalier g8","Le fou g3"],"correct":2},
+  rule: {"prompt":"Avant de donner échec avec la dame près du roi, que dois-tu faire ?","choices":["Vérifier qu’elle ne peut pas être prise sans compensation","Qu’elle soit sur la rangée de départ","Que le roi adverse soit forcément mat"],"correct":0,"explanation":"Une dame qui donne échec peut encore être capturée. Imagine d’abord la reprise par le roi ou par un défenseur avant de l’approcher."},
+  caseQuiz: {"prompt":"Roi adverse en e8. Depuis laquelle de ces cases la dame donne-t-elle échec en diagonale sur un trajet libre ?","choices":["b5","b6","e4"],"correct":0,"explanation":"La diagonale b5–c6–d7–e8 atteint le roi. Depuis e4, la dame donnerait un échec vertical."},
+  transfer: [{"fen":"r1bqkb1r/ppp3pp/2n5/8/3P1P2/2P1pP2/P3P1BP/R1BQK1NR b KQkq - 0 11","prompt":"Donne échec avec la dame de d8 en h4.","answers":["d8h4"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis h4, la dame attaque le pion en h2 et le pion en f4. Suis la nouvelle ligne qui s’ouvre après la réponse du roi.","source":"Azmaiparashvili – Abbasov, 2007 · Échec de dame"},{"fen":"3rr1k1/2p2pbp/bpnq2p1/p2np1N1/P7/2PP1QP1/1P3PBP/R1B1R1K1 w - - 0 16","prompt":"Prends le pion en f7 avec la dame de f3 en donnant échec.","answers":["f3f7"],"goal":"moves","explanation":"La prise en f7 élimine le pion adverse. Échec. Les Noirs doivent le parer. Depuis f7, la dame attaque le cavalier en d5 et le pion en g6. Suis la nouvelle ligne qui s’ouvre après la réponse du roi.","source":"Vasiukov – Alburt, 1972 · Échec de dame"}]
+},
+{
+  id: "parer-echecs",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Répondre à un échec",
+  theory: "Quand ton roi est attaqué, tu dois éliminer l’échec dès ce coup. Tu peux déplacer le roi, capturer l’attaquant ou bloquer son attaque.",
+  method: "Suis la colonne de la tour jusqu’au roi. Teste les deux cases voisines sur la rangée de départ et choisis celle qui est sûre.",
+  trap: "S’éloigner de la tour sur la même colonne laisse le roi en échec si rien ne coupe la ligne.",
+  study: {"ref":"Gambit de Budapest · le cavalier cloué","kind":"Ouverture","setup":["d2d4","g8f6","c2c4","e7e5","d4e5","f6g4","c1f4","b8c6","g1f3","f8b4"],"fen":"r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP2PPPP/RN1QKB1R w KQkq - 5 6","line":["b1d2","d8e7","e2e3"],"prompts":["Réponds à l’échec en interposant le cavalier b1.","Ouvre la diagonale du fou f1 pour préparer le roque, en avançant le pion e d’une case."],"notes":["En d2, le cavalier s’interpose entre le fou b4 et le roi e1. Il ne peut plus sauter sans exposer son roi.","La dame e7 ajoute une pression sur le pion e5. Le cavalier d2 reste cloué.","Le pion e3 permet au fou de sortir et protège f4. Roquer après la sortie du fou retirera le roi de la diagonale dangereuse."],"san":["Cbd2","De7","e3"],"replyFen":"r1b1k2r/ppppqppp/2n5/4P3/1bP2Bn1/5N2/PP1NPPPP/R2QKB1R w KQkq - 7 7"},
+  quiz: {"fen":"r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP1NPPPP/R2QKB1R b KQkq - 6 6","prompt":"Pourquoi le cavalier d2 ne peut-il pas repartir tout de suite ?","choices":["Il est pris par la dame","Il ne peut pas reculer","Il découvrirait un échec"],"correct":2},
+  application: {"fen":"r1b1k2r/ppppqppp/2n5/4P3/1bP2Bn1/4PN2/PP1N1PPP/R2QKB1R b KQkq - 0 7","prompt":"Quelle manœuvre supprimera le clouage sur le roi ?","choices":["Sortir le fou puis roquer","Avancer le pion h","Prendre e5 avec la dame"],"correct":0},
+  rule: {"prompt":"Quelles parades sont possibles contre une tour à distance ?","choices":["Seulement roquer","Fuite, capture ou interposition légale","Seulement fuir"],"correct":1,"explanation":"Face à une tour éloignée, le roi peut fuir, une pièce peut prendre la tour ou un défenseur peut couper la ligne. Vérifie que le roi est sauf à la fin."},
+  caseQuiz: {"prompt":"Une tour donne échec sur toute la colonne e. Quelle fuite mérite d’être étudiée depuis e1 ?","choices":["Le roi en e2","Un coup de pion sans effet sur la colonne e","Le roi en d1"],"correct":2,"explanation":"d1 quitte la ligne. Il faut encore contrôler les attaques des autres pièces avant de choisir cette fuite."},
+  transfer: [{"fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4","prompt":"Interpose le cavalier de la dame sans déplacer ton roi.","answers":["b1d2"],"goal":"moves","explanation":"En d2, le cavalier ferme le chemin b4–c3–d2–e1. Le roi conserve ses droits de roque.","source":"Défense Bogo-indienne"},{"fen":"rnbqk2r/pppp1ppp/4pn2/8/2PP4/5N2/PP1bPPPP/RN1QKB1R w KQkq - 0 5","prompt":"Reprends avec ta dame pour supprimer le nouvel échec.","answers":["d1d2"],"goal":"moves","explanation":"La prise en d2 élimine le fou adverse. Interposer puis capturer sont deux réponses différentes à un échec.","source":"Défense Bogo-indienne · échange"}]
+},
+{
+  id: "echec-fuite",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Parer un échec au contact",
+  theory: "Pour répondre à un échec de près, commence par vérifier si le roi peut prendre la pièce qui l’attaque.",
+  method: "Vérifie si une pièce protège celle qui donne échec. Si la prise est sûre, le roi peut capturer lui-même l’attaquant. Sinon, teste les cases de fuite.",
+  trap: "Une tour au contact du roi ne laisse aucune place pour interposer une pièce.",
+  study: {"ref":"Partie italienne · le sacrifice prématuré","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c4f7"],"fen":"r1bqk1nr/pppp1Bpp/2n5/2b1p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4","line":["e8f7","f3e5","c6e5"],"prompts":["Le fou est au contact du roi. Prends-le si sa case est sûre.","Cette fois, élimine l’attaquant avec ton cavalier c6."],"notes":["Le fou vient de prendre en f7 avec échec. Aucune pièce blanche ne protège f7, le roi noir peut donc le capturer.","Le cavalier blanc prend e5 et attaque f7. Impossible de couper un échec de cavalier.","Le cavalier c6 défend e5. Sa reprise met fin à l’échec sans obliger le roi à se déplacer de nouveau."],"san":["Rxf7","Cxe5+","Cxe5"],"replyFen":"r1bq2nr/pppp1kpp/2n5/2b1N3/4P3/8/PPPP1PPP/RNBQK2R b KQ - 0 5"},
+  quiz: {"fen":"r1bq2nr/pppp1kpp/2n5/2b1p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQ - 0 5","prompt":"Pourquoi le roi a-t-il pu prendre le fou en f7 ?","choices":["Un roi peut toujours prendre un fou","La case f7 n’était pas défendue par les Blancs","Le roi a traversé une case attaquée"],"correct":1},
+  application: {"fen":"r1bq2nr/pppp1kpp/8/2b1n3/4P3/8/PPPP1PPP/RNBQK2R w KQ - 0 6","prompt":"Quelle défense a neutralisé le deuxième échec ?","choices":["Une pièce interposée entre e5 et f7","Le retour du roi en e8","La capture du cavalier qui donne échec"],"correct":2},
+  rule: {"prompt":"Pourquoi vérifier la case de capture d’un roi en échec ?","choices":["Le roi doit revenir sur sa colonne après la prise","Une autre pièce peut contrôler la case","Le roi est obligé de capturer dès que la cible est voisine"],"correct":1,"explanation":"L’attaquant peut cacher une pièce derrière lui. Sa disparition risque alors d’ouvrir une nouvelle ligne sur la case où arrive ton roi."},
+  caseQuiz: {"prompt":"Un roi en e1 subit l’échec d’une tour en e2. Combien de cases sont disponibles pour s’interposer ?","choices":["Une","Aucune","Deux"],"correct":1,"explanation":"e1 et e2 se touchent. Il reste à chercher une prise ou une fuite légale."},
+  transfer: [{"fen":"r1bq1b1r/pppp1kpp/2n2n2/4p1N1/4P3/8/PPPP1PPP/RNBQK2R b KQ - 1 5","prompt":"Face à l’échec du cavalier, reviens sur la case de départ du roi.","answers":["f7e8"],"goal":"moves","explanation":"Depuis e8, le roi protège le pion en d7 et la dame en d8. Le roi a pu rentrer en e8. Le déplacement suffit à lui retirer le droit de roquer.","source":"Italienne · la prise du roi"},{"fen":"r1bqk2r/ppp2Bpp/2p2n2/2b5/4P3/8/PPPP1PPP/RNBQK2R b KQkq - 0 6","prompt":"Capture le fou qui attaque le roi au contact.","answers":["e8f7"],"goal":"moves","explanation":"La prise en f7 élimine le fou adverse. Le roi ne pouvait pas interposer une pièce. Vérifie d’abord si la pièce qui donne échec est protégée.","source":"Défense russe · sacrifice sur f7"}]
+},
+{
+  id: "roque",
+  level: 1,
+  category: "rules",
+  phase: "op",
+  title: "Protéger le roi par le roque",
+  theory: "Le roque déplace le roi et une tour en un seul coup. Le roi avance de deux cases vers la tour. Elle vient de l’autre côté du roi.",
+  method: "Vérifie que ni le roi ni la tour choisie n’ont bougé, que le passage est vide et que le roi ne part pas d’une case attaquée, n’en traverse pas et n’y arrive pas.",
+  trap: "Une tour attaquée peut participer au roque. La sécurité du trajet concerne le roi.",
+  study: {"ref":"Partie italienne · deux roques courts","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","d2d3","g8f6"],"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5","line":["e1g1","e8g8","f1e1"],"prompts":["Mets le roi blanc en sécurité du côté court.","Replace la tour du roque derrière le pion e4."],"notes":["Le roi passe par f1 jusqu’en g1. La tour h1 arrive en f1 et les trois pions restent devant le roi.","Les Noirs roquent du même côté. Les deux rois ont quitté le centre.","La tour relie maintenant la sécurité du roi au jeu central en soutenant e4 depuis e1."],"san":["O-O","O-O","Te1"],"replyFen":"r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 3 6"},
+  quiz: {"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 2 5","prompt":"Quelle case le roi a-t-il traversée ?","choices":["h1","f1","e2"],"correct":1},
+  application: {"fen":"r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQR1K1 b - - 4 6","prompt":"Quel avantage a donné le roque à la tour h1 ?","choices":["Elle contrôle toute la colonne h","Elle se trouve derrière le pion d3","Elle a pu rejoindre e1 en un coup de plus"],"correct":2},
+  rule: {"prompt":"Après le petit roque blanc, où sont le roi et la tour ?","choices":["Roi en f1 et tour en g1","Roi en g1 et tour en f1","Roi en c1 et tour en d1"],"correct":1,"explanation":"Au petit roque blanc, le roi passe de e1 à g1. La tour quitte h1 et se place en f1, juste à côté de lui."},
+  caseQuiz: {"prompt":"Les Blancs veulent roquer côté roi. Seule f1 est attaquée. Que peuvent-ils faire ?","choices":["Roquer car g1 est sûr","Écarter cette attaque avant de roquer","Roquer si la tour est défendue"],"correct":1,"explanation":"Le roi doit passer par f1. La sécurité de la seule case d’arrivée ne suffit pas."},
+  transfer: [{"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","prompt":"Fais le petit roque.","answers":["e1g1"],"goal":"moves","explanation":"Le roi arrive en g1 et la tour en f1. Le roque protège le roi. Les pions et le cavalier stabilisent le centre.","source":"Application · Protéger le roi par le roque"},{"fen":"r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 3 9","prompt":"Roque du côté dame.","answers":["e1c1"],"goal":"moves","explanation":"Le roi arrive en c1 et la tour en d1. Le roi a quitté la colonne semi-ouverte sur laquelle une tour noire pourrait arriver.","source":"Application · Protéger le roi par le roque"}]
+},
+{
+  id: "en-passant",
+  level: 1,
+  category: "rules",
+  phase: "mid",
+  title: "Saisir la prise en passant",
+  theory: "Juste après un double pas adverse qui amène un pion à côté du tien, tu peux parfois le prendre comme s’il n’avait avancé que d’une case.",
+  method: "Le pion noir vient de passer de d7 à d5. Ton pion blanc e5 arrive en d6 et le pion d5 est retiré.",
+  trap: "Cette possibilité disparaît au prochain coup. Vérifie aussi que la disparition des deux pions de leur rangée ne découvre pas un échec contre toi.",
+  study: {"ref":"Défense française · prise en passant","kind":"Ouverture","setup":["e2e4","e7e6","e4e5","d7d5"],"fen":"rnbqkbnr/ppp2ppp/4p3/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3","line":["e5d6","f8d6","d2d4"],"prompts":["Le pion d7 vient de faire un double pas. Prends-le sur la case traversée.","Installe le pion d au centre par un double pas."],"notes":["Le pion e5 arrive en d6, une case vide. Le pion noir d5 disparaît car il vient de passer par d6.","Le fou noir rejoint d6 et reprend le pion blanc comme dans une prise ordinaire.","Le pion d4 remplace le pion e disparu. Attendre un coup avant de prendre en passant aurait fait perdre ce droit."],"san":["exd6","Fxd6","d4"],"replyFen":"rnbqk1nr/ppp2ppp/3bp3/8/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 4"},
+  quiz: {"fen":"rnbqkbnr/ppp2ppp/3Pp3/8/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 3","prompt":"Sur quelle case se trouvait le pion capturé ?","choices":["d6","e6","d5"],"correct":2},
+  application: {"fen":"rnbqk1nr/ppp2ppp/3bp3/8/3P4/8/PPP2PPP/RNBQKBNR b KQkq d3 0 4","prompt":"Si tu avais joué d4 immédiatement, aurais-tu pu prendre ce même pion en passant au tour suivant ?","choices":["Oui, tant que les pions restent voisins","Oui, après avoir sorti le cavalier","Non, ce droit ne dure qu’un coup"],"correct":2},
+  rule: {"prompt":"Un pion blanc placé en e5 prend en d6 en passant. De quelle case disparaît le pion noir ?","choices":["d6","d5","e5"],"correct":1,"explanation":"Le pion noir a franchi d6 en allant de d7 à d5. Le pion blanc vient en d6 et le pion noir quitte d5. Cette prise est possible seulement en réponse immédiate."},
+  caseQuiz: {"prompt":"Un pion blanc en e5 voit le pion noir passer de d7 à d5. Les Blancs jouent un coup de roi. Que devient la prise en passant ?","choices":["Elle reste possible si d6 est libre","Elle est perdue","Elle dure tant que les pions sont voisins"],"correct":1,"explanation":"La prise devait se faire en réponse immédiate au double pas."},
+  transfer: [{"fen":"rnbqkbnr/pp2pppp/2p5/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3","prompt":"Le pion d7 vient de franchir d6. Prends en passant.","answers":["e5d6"],"goal":"moves","explanation":"Le pion en d5 disparaît lors de la prise en passant. Depuis d6, le pion attaque le pion en e7. Même si d6 était vide, la prise en passant a supprimé d5. Le pion e7 a ensuite repris en d6.","source":"Prise en passant · contre la Caro-Kann"},{"fen":"rnbqkb1r/ppp2ppp/1n2p3/2PpP3/3P4/8/PP3PPP/RNBQKBNR w KQkq d6 0 6","prompt":"Prends le pion qui vient de passer de d7 à d5 avec le pion c.","answers":["c5d6"],"goal":"moves","explanation":"Le pion en d5 disparaît lors de la prise en passant. Depuis d6, le pion attaque le pion en c7. Il faut saisir l’occasion dès le coup qui suit le double pas.","source":"Prise en passant · défense Alekhine"}]
+},
+{
+  id: "promotion",
+  level: 1,
+  category: "rules",
+  phase: "end",
+  title: "Promouvoir un pion",
+  theory: "Un pion qui atteint la dernière rangée est immédiatement remplacé par une dame, une tour, un fou ou un cavalier de son camp.",
+  method: "Imagine la nouvelle pièce sur la case d’arrivée. La dame peut donner échec sur une ligne ou une diagonale dès sa création.",
+  trap: "Le choix est libre même si toutes tes pièces sont encore en jeu. Vérifie le pat avant de choisir.",
+  study: {"ref":"Course de pions · promotion avec échec","kind":"Position type","setup":[],"fen":"7k/P7/8/8/8/8/6p1/2K5 w - - 0 1","line":["a7a8q","h8h7","a8g2"],"prompts":["Fais la promotion du pion a en dame avec échec.","Arrête la course en capturant le pion sur une longue diagonale."],"notes":["La dame a8 attaque h8 sur la dernière rangée. Le pion noir g2 doit attendre.","Le roi se réfugie en h7. Le pion g2 menace toujours de se transformer.","La dame a8 rejoint g2 par b7, c6, d5, e4 et f3. Une tour n’aurait pas pu le faire."],"san":["a8=D+","Rh7","Dxg2"],"replyFen":"Q7/7k/8/8/8/8/6p1/2K5 w - - 1 2"},
+  quiz: {"fen":"Q6k/8/8/8/8/8/6p1/2K5 b - - 0 1","prompt":"Pourquoi le pion noir n’a-t-il pas le temps de promouvoir ?","choices":["Son roi est en échec","La dame occupe g1","Le pion est cloué au roi"],"correct":0},
+  application: {"fen":"8/7k/8/8/8/8/6Q1/2K5 b - - 0 2","prompt":"Quelle propriété de la dame a sauvé la partie ?","choices":["Elle peut passer au-dessus du roi","Elle joue deux coups de suite","Elle combine rangées et diagonales"],"correct":2},
+  rule: {"prompt":"Que peut faire une dame dès sa création ?","choices":["Sauter comme un cavalier","Attaquer en ligne droite et en diagonale","Changer encore de pièce au coup suivant"],"correct":1,"explanation":"La nouvelle dame agit dès la fin du coup. Si la ligne vers le roi adverse est libre, la promotion peut déjà donner échec."},
+  caseQuiz: {"prompt":"Ta dame est toujours sur l’échiquier. Ton pion atteint la dernière rangée. Quels choix as-tu ?","choices":["Seulement tour, fou et cavalier","Seulement une pièce déjà capturée","Les quatre pièces habituelles"],"correct":2,"explanation":"La promotion crée une pièce. Tu peux donc jouer avec deux dames."},
+  transfer: [{"fen":"7k/p3P3/8/8/8/8/8/7K w - - 0 1","prompt":"Transforme ton pion en dame (avec échec).","answers":["e7e8q"],"goal":"moves","explanation":"Le pion devient dame. Échec. Les Noirs doivent le parer. Après la promotion, exploite la portée de la nouvelle pièce.","source":"Application · Promouvoir un pion"},{"fen":"7k/p7/8/4P3/8/8/8/7K w - - 0 1","prompt":"Avance le pion passé e.","answers":["e5e6"],"goal":"moves","explanation":"Depuis e6, cette pièce contrôle d7 et f7. Calcule le nombre de temps nécessaires à la promotion.","source":"Application · Promouvoir un pion"}]
+},
+{
+  id: "promotion-tour",
+  level: 1,
+  category: "rules",
+  phase: "end",
+  title: "Choisir la tour à la promotion",
+  theory: "Le pion peut devenir une tour, une dame, un fou ou un cavalier. Dans l’étude de Saavedra, la tour gagne grâce à une case qu’elle laisse au roi noir. Avec une dame, les Noirs disposent d’une combinaison de pat.",
+  method: "Compare les cases retirées au roi ennemi par chaque promotion. Une tour peut lui laisser une fuite et éviter un pat.",
+  trap: "Une tour seule avec l’aide de son roi peut mater. Ne la choisis toutefois qu’après avoir comparé les réponses possibles.",
+  study: {"ref":"Étude de Saavedra · le piège du pat","kind":"Étude classique","setup":[],"fen":"8/2P5/8/8/3r4/8/2K5/k7 w - - 0 1","line":["c7c8r","d4a4","c2b3"],"prompts":["Transforme le pion en une pièce qui menace le mat sans permettre un pat sur la diagonale c4–a2.","Approche le roi pour attaquer la tour et préparer le mat en c1."],"notes":["Une dame contrôlerait aussi a2. Après la promotion en dame, …Tc4+ puis Dxc4 laisserait le roi a1 sans coup. La tour évite ce piège.","La tour noire rejoint a4 pour empêcher Ta8 mat.","En b3, le roi attaque a4 et couvre a2 et b2. La menace Tc1 mat oblige les Noirs à céder la tour."],"san":["c8=T","Ta4","Rb3"],"replyFen":"2R5/8/8/8/r7/8/2K5/k7 w - - 1 2"},
+  quiz: {"fen":"2R5/8/8/8/3r4/8/2K5/k7 b - - 0 1","prompt":"Quelle case une dame en c4 contrôlerait-elle en plus d’une tour ?","choices":["c1","a4","a2"],"correct":2},
+  application: {"fen":"2R5/8/8/8/r7/1K6/8/k7 b - - 2 2","prompt":"Quelles menaces le roi b3 combine-t-il ?","choices":["Prendre la tour et mater en c1","Promouvoir un autre pion et roquer","Donner échec en a2 et gagner une dame"],"correct":0},
+  rule: {"prompt":"Quelle différence peut justifier une promotion en tour ?","choices":["La tour laisse parfois une fuite diagonale qui évite le pat","La tour contrôle plus de cases que la dame","La tour peut prendre sur une diagonale en se déplaçant"],"correct":0,"explanation":"Une dame attaque aussi en diagonale. Si elle supprime le dernier coup légal sans donner échec, la partie est nulle. Une tour peut laisser cette case disponible."},
+  caseQuiz: {"prompt":"Quelle pièce de promotion peut contrôler toute une colonne libre sans contrôler la diagonale voisine ?","choices":["La dame","Le fou","La tour"],"correct":2,"explanation":"La tour agit horizontalement et verticalement. La dame ajouterait les diagonales."},
+  transfer: [{"fen":"7k/p3P3/8/8/8/8/8/7K w - - 0 1","prompt":"Transforme ton pion en tour avec échec.","answers":["e7e8r"],"goal":"moves","explanation":"Le pion devient tour. Échec. Les Noirs doivent le parer. La tour promue agit sur les rangées et colonnes.","source":"Application · Choisir la tour à la promotion"},{"fen":"k7/3P3p/8/8/8/8/8/K7 w - - 0 1","prompt":"Transforme ton pion en tour avec échec.","answers":["d7d8r"],"goal":"moves","explanation":"Le pion devient tour. Échec. Les Noirs doivent le parer. La tour promue agit sur les rangées et colonnes.","source":"Application · Choisir la tour à la promotion"}]
+},
+{
+  id: "promotion-fou",
+  level: 1,
+  category: "rules",
+  phase: "end",
+  title: "Choisir le fou à la promotion",
+  theory: "Choisir un fou peut sauver une victoire. Depuis a8, le fou attaque en diagonale mais laisse libre la rangée du roi adverse. Vérifie la dernière case de fuite après le sacrifice de la dame noire.",
+  method: "Note la couleur de la case de promotion. Trace les deux diagonales qui partiront de cette case, puis compare avec la dame.",
+  trap: "Roi et fou seuls contre roi seul donnent une nulle immédiate. Cet exercice entraîne le choix de pièce.",
+  study: {"ref":"Sous-promotion en fou · éviter le pat","kind":"Position type","setup":[],"fen":"4Q3/Pq4pk/5p1p/5P1K/6PP/8/8/8 w - - 0 1","line":["a7a8b","b7f7","e8f7"],"prompts":["Choisis la pièce qui attaque la dame b7 en laissant h8 libre.","Reprends la dame avec ta dame de e8."],"notes":["Le fou a8 attaque b7 en diagonale. Contrairement à la dame, il ne ferme pas la rangée jusqu’à h8.","La dame noire se sacrifie en f7 avec échec pour tenter d’obtenir un pat.","Le roi noir peut encore aller en h8. Avec une dame ou une tour en a8, cette même reprise aurait provoqué le pat."],"san":["a8=F","Df7+","Dxf7"],"replyFen":"B3Q3/5qpk/5p1p/5P1K/6PP/8/8/8 w - - 1 2"},
+  quiz: {"fen":"B3Q3/1q4pk/5p1p/5P1K/6PP/8/8/8 b - - 0 1","prompt":"Pourquoi le fou convient-il mieux que la dame ?","choices":["Il peut prendre en ligne droite","Il laisse la case h8 au roi","Il donne un échec double"],"correct":1},
+  application: {"fen":"B7/5Qpk/5p1p/5P1K/6PP/8/8/8 b - - 0 2","prompt":"Quelle case reste accessible au roi noir ?","choices":["g6","h8","h6"],"correct":1},
+  rule: {"prompt":"Quelle ligne utilise le nouveau fou ?","choices":["Une colonne libre","Une rangée libre","Une diagonale libre"],"correct":2,"explanation":"Le nouveau fou suit les diagonales de sa case de promotion. Un obstacle sur la diagonale en limite la portée."},
+  caseQuiz: {"prompt":"Après la promotion, il ne reste que roi et fou contre roi seul. Quel est le résultat ?","choices":["Nulle par position morte","Gain si le roi adverse est au bord","Gain si le fou contrôle le centre"],"correct":0,"explanation":"Avec ce seul matériel, aucune suite légale ne mène au mat."},
+  transfer: [{"fen":"7k/p3P3/8/8/8/8/8/7K w - - 0 1","prompt":"Choisis une promotion en fou.","answers":["e7e8b"],"goal":"moves","explanation":"Le pion devient fou. Un fou promu conserve les règles du fou.","source":"Application · Choisir le fou à la promotion"},{"fen":"k7/3P3p/8/8/8/8/8/K7 w - - 0 1","prompt":"Choisis une promotion en fou.","answers":["d7d8b"],"goal":"moves","explanation":"Le pion devient fou. Un fou promu conserve les règles du fou.","source":"Application · Choisir le fou à la promotion"}]
+},
+{
+  id: "promotion-cavalier",
+  level: 1,
+  category: "rules",
+  phase: "end",
+  title: "Choisir le cavalier à la promotion",
+  theory: "Le cavalier est la seule pièce de promotion qui attaque par un saut. Il peut créer une fourchette dès son apparition.",
+  method: "Dessine les sauts possibles depuis la case d’arrivée avant de choisir la promotion. Cherche un roi ou une dame à portée.",
+  trap: "Roi et cavalier seuls contre roi seul ne peuvent pas mater. La promotion doit avoir un but concret.",
+  study: {"ref":"Contre-gambit Albin · piège de Lasker","kind":"Ouverture","setup":["d2d4","d7d5","c2c4","e7e5","d4e5","d5d4","e2e3","f8b4","c1d2","d4e3","d2b4","e3f2","e1e2"],"fen":"rnbqk1nr/ppp2ppp/8/4P3/1BP5/8/PP2KpPP/RN1Q1BNR b kq - 1 7","line":["f2g1n","e2e1","d8h4"],"prompts":["Prends le cavalier g1 en choisissant la seule promotion qui donne échec.","Donne échec avec la dame sur la diagonale qui passe par f2."],"notes":["Le cavalier g1 attaque e2 par un saut. Une dame en g1 ne donnerait pas cet échec.","Le roi se replie en e1. La dame noire peut entrer avec un nouveau tempo.","De h4, la dame atteint e1 par g3 et f2. La sous-promotion a privé les Blancs du temps pour échanger les dames."],"san":["fxg1=C+","Re1","Dh4+"],"replyFen":"rnbqk1nr/ppp2ppp/8/4P3/1BP5/8/PP4PP/RN1QKBnR b kq - 1 8"},
+  quiz: {"fen":"rnbqk1nr/ppp2ppp/8/4P3/1BP5/8/PP2K1PP/RN1Q1BnR w kq - 0 8","prompt":"Depuis g1, quelle case du roi justifie le choix du cavalier ?","choices":["e1","d1","e2"],"correct":2},
+  application: {"fen":"rnb1k1nr/ppp2ppp/8/4P3/1BP4q/8/PP4PP/RN1QKBnR w kq - 2 9","prompt":"Qu’a gagné la promotion avec échec ?","choices":["Le temps de poursuivre avec la dame","Le droit de roquer des deux côtés","Une seconde dame"],"correct":0},
+  rule: {"prompt":"Quel écart peut créer un échec de cavalier que la dame ne donne pas ?","choices":["Deux colonnes et deux rangées","Deux colonnes et une rangée","Trois cases sur la même colonne"],"correct":1,"explanation":"Une case située deux colonnes plus loin et une rangée plus haut est accessible au cavalier. Elle n’est alignée avec sa case de départ sur aucun trajet de dame."},
+  caseQuiz: {"prompt":"Un pion blanc arrive en d8. Quelle promotion donne échec à un roi noir en f7 ?","choices":["Dame","Tour","Cavalier"],"correct":2,"explanation":"Le saut de d8 à f7 est celui du cavalier. La dame ne contrôle f7 ni en ligne ni en diagonale."},
+  transfer: [{"fen":"7k/p3P3/8/8/8/8/8/7K w - - 0 1","prompt":"Choisis un cavalier pour la promotion.","answers":["e7e8n"],"goal":"moves","explanation":"Le pion devient cavalier. Le cavalier promu utilise le déplacement en L.","source":"Application · Choisir le cavalier à la promotion"},{"fen":"k7/3P3p/8/8/8/8/8/K7 w - - 0 1","prompt":"Choisis un cavalier pour la promotion.","answers":["d7d8n"],"goal":"moves","explanation":"Le pion devient cavalier. Le cavalier promu utilise le déplacement en L.","source":"Application · Choisir le cavalier à la promotion"}]
+},
+{
+  id: "centre",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Contrôler le centre",
+  theory: "Les quatre cases du centre sont d4, e4, d5 et e5. Une pièce peut agir sur le centre à distance ou occuper une de ces cases.",
+  method: "Après e4, le pion contrôle d5 et f5. La diagonale du fou f1 s’ouvre aussi. Après d4, c’est le fou c1 qui peut sortir.",
+  trap: "Avant une deuxième poussée, cherche qui défendra les pions avancés.",
+  study: {"ref":"Début ouvert · occupation du centre","kind":"Ouverture","setup":[],"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["e2e4","e7e5","g1f3"],"prompts":["Occupe le centre en libérant ton fou du roi.","Développe un cavalier en attaquant le pion central noir."],"notes":["Le pion e4 contrôle d5 et f5. La case e2 libérée donne une sortie au fou f1.","Les Noirs bloquent e4 par e5. Les pions se font face sans s’attaquer.","Le cavalier f3 attaque e5 et protège d4. Il agit sur deux cases centrales sans en occuper aucune."],"san":["e4","e5","Cf3"]},
+  tasks: [{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Occupe une des quatre cases centrales avec un pion.","answers":["d2d4","e2e4"],"goal":"moves","explanation":"Le pion occupe le centre et attaque une autre case centrale en diagonale. Un fou qui était bloqué dispose maintenant d’une sortie.","source":"Premiers coups · centre"},{"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1","prompt":"Occupe une des quatre cases centrales avec un pion.","answers":["e7e5","d7d5"],"goal":"moves","explanation":"Ton pion occupe une case centrale et libère la diagonale d’un fou. Après d5, il attaque aussi le pion blanc en e4.","source":"Premiers coups · centre","context":"Dans cette variante, les Blancs ont choisi e4. À toi de répondre avec les Noirs."}],
+  quiz: {"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1","prompt":"Laquelle des quatre cases centrales le pion e4 attaque-t-il ?","choices":["d5","e5","d4"],"correct":0},
+  application: {"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","prompt":"Quelle est la contribution du cavalier f3 au centre ?","choices":["Il occupe e4","Il contrôle d4 et e5","Il défend le pion e4"],"correct":1},
+  rule: {"prompt":"Quelles cases forment le centre immédiat ?","choices":["d4, e4, d5 et e5","c4, d4, c5 et d5","d3, e3, d4 et e4"],"correct":0,"explanation":"Les colonnes centrales sont d et e. Croise-les avec les deux rangées centrales, 4 et 5, pour retrouver d4, e4, d5 et e5."},
+  caseQuiz: {"prompt":"Après e4, quel coup noir attaque immédiatement ce pion ?","choices":["e5","d5","d6"],"correct":1,"explanation":"Le pion en d5 prend en diagonale sur e4. Un pion en e5 bloque sa marche mais ne l’attaque pas."},
+  transfer: [{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Occupe le centre avec le pion du roi.","answers":["e2e4"],"goal":"moves","explanation":"Le pion franchit e3 en un seul coup. Le double pas est maintenant utilisé. Occuper le centre puis le contester par un développement utile.","source":"Application · Contrôler le centre"},{"fen":"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 2","prompt":"Développe le cavalier du roi.","answers":["g1f3"],"goal":"moves","explanation":"Depuis f3, le cavalier protège le pion en h2 et le pion en d4. Le gambit dame illustre la pression sur le pion d.","source":"Application · Contrôler le centre"}]
+},
+{
+  id: "developpement",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Développer les cavaliers",
+  theory: "Le développement consiste à sortir une pièce pour lui donner un travail précis. Un cavalier peut déjà menacer un pion ou en défendre un.",
+  method: "Depuis f3, le cavalier attaque e5 et soutient d4. Son partenaire en c3 protège e4 et vise d5.",
+  trap: "Un cavalier au bord a moins de destinations. Vérifie cependant le but du coup avant de l’écarter.",
+  study: {"ref":"Partie des quatre cavaliers","kind":"Ouverture","setup":["e2e4","e7e5"],"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2","line":["g1f3","b8c6","b1c3"],"prompts":["Développe le cavalier du roi en attaquant e5.","Sors ton second cavalier pour défendre e4."],"notes":["Le cavalier f3 attaque le pion e5 et libère g1 pour le roque.","Le cavalier c6 défend e5. Prendre ce pion tout de suite laisserait le cavalier blanc en prise.","Depuis c3, le cavalier b1 protège e4 et vise d5. Les deux cavaliers participent au jeu."],"san":["Cf3","Cc6","Cc3"],"replyFen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"},
+  quiz: {"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","prompt":"Pourquoi f3 est-il plus actif que h3 ici ?","choices":["Il protège a2","Il donne échec","Il attaque e5"],"correct":2},
+  application: {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 3 3","prompt":"Quel cavalier vient de prendre en charge la défense de e4 ?","choices":["Le cavalier c3","Le cavalier f3","Aucun des deux"],"correct":0},
+  rule: {"prompt":"Parmi ces trois cases, laquelle offre le plus de sauts au cavalier sur un échiquier vide ?","choices":["a4","h8","d4"],"correct":2,"explanation":"Depuis d4, le cavalier dispose de huit sauts sur un échiquier vide. Depuis a4, il n’en a que quatre et depuis h8, seulement deux."},
+  caseQuiz: {"prompt":"Après 1. e4 e5, quel développement attaque le pion noir ?","choices":["Le cavalier en c3","Le fou en c4","Le cavalier en f3"],"correct":2,"explanation":"Depuis f3, le cavalier atteint e5 en un saut. Le cavalier en c3 défend e4."},
+  transfer: [{"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2","prompt":"Développe le cavalier du roi en attaquant le pion central.","answers":["g1f3"],"goal":"moves","explanation":"Depuis f3, le cavalier attaque le pion en e5. Les deux cavaliers développés soutiennent le jeu central.","source":"Application · Développer les cavaliers"},{"fen":"rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2","prompt":"Développe le cavalier de la dame pour protéger le pion e.","answers":["b1c3"],"goal":"moves","explanation":"Depuis c3, le cavalier protège la dame en d1 et le pion en a2. Développement et protection se combinent.","source":"Application · Développer les cavaliers"}]
+},
+{
+  id: "open-fou-roi",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Sortir le fou vers le centre",
+  theory: "Après la sortie du pion e, le fou du roi peut viser le camp adverse et dégager une case pour roquer.",
+  method: "Depuis c4, suis la diagonale qui mène à f7. Le fou influence aussi d5, une case importante pour les pions centraux.",
+  trap: "Sortir le fou ne suffit pas pour roquer. Le cavalier et le trajet du roi demandent aussi une vérification.",
+  study: {"ref":"Italienne · les deux cavaliers","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6"],"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","line":["f1c4","g8f6","d2d3"],"prompts":["Place ton fou du roi sur la diagonale du point f7.","Défends e4 en libérant le fou de la dame."],"notes":["En c4, le fou pointe vers f7. Au départ, seul le roi noir protège ce pion.","Le cavalier f6 attaque e4. Une attaque trop rapide oublierait ce pion.","Le pion d3 soutient e4 et ouvre la diagonale du fou c1. Le fou c4 garde sa pression."],"san":["Fc4","Cf6","d3"],"replyFen":"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"},
+  quiz: {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3","prompt":"Qui protège le pion f7 dans la position montrée ?","choices":["Le cavalier c6","La tour h8","Le roi e8"],"correct":2},
+  application: {"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 4","prompt":"Quel fou profite directement du départ du pion d2 ?","choices":["Celui de c1","Celui de c4","Le fou noir f8"],"correct":0},
+  rule: {"prompt":"Quelle cible le fou en c4 vise-t-il souvent ?","choices":["f7 si la diagonale est libre","h7","a7"],"correct":0,"explanation":"En partant de c4, suis d5 puis e6. Si ces cases sont libres, le fou vise f7, le pion que le roi noir protège au départ."},
+  caseQuiz: {"prompt":"Après e4, e5 et la sortie du fou en c4, quelle pièce blanche occupe encore le trajet du petit roque ?","choices":["La dame d1","Le cavalier g1","Le cavalier b1"],"correct":1,"explanation":"La case f1 est libre mais le roi doit aussi pouvoir atteindre g1."},
+  transfer: [{"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2","prompt":"Vise le pion f7 avec ton fou.","answers":["f1c4"],"goal":"moves","explanation":"Depuis c4, le fou attaque le pion en f7. Le pion e4 est protégé contre le cavalier f6.","source":"Application · Sortir le fou vers le centre"},{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Libère la diagonale du fou du roi.","answers":["e2e4"],"goal":"moves","explanation":"Le pion franchit e3 en un seul coup. Le double pas est maintenant utilisé. Le développement prépare le roque tout en créant des menaces.","source":"Application · Sortir le fou vers le centre"}]
+},
+{
+  id: "open-pion-d",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Commencer par le pion dame",
+  theory: "Le premier coup d4 occupe le centre, contrôle c5 et e5 et ouvre la diagonale du fou c1.",
+  method: "Le pion dame peut s’appuyer sur la dame d1 tant que la colonne derrière lui est libre. Après une réponse symétrique, le pion c peut contester le centre.",
+  trap: "La sortie immédiate du cavalier en c3 peut gêner une poussée prévue du pion c. Choisis l’ordre selon ton idée.",
+  study: {"ref":"Gambit dame","kind":"Ouverture","setup":[],"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["d2d4","d7d5","c2c4"],"prompts":["Avance de deux cases le pion situé devant ta dame.","Attaque la base noire d5 avec le pion de la colonne voisine, côté dame."],"notes":["Le pion d4 vise e5 et c5. Il ouvre la diagonale du fou c1.","Le pion noir d5 bloque le pion blanc et contrôle e4.","En c4, le pion conteste d5. Si les Noirs le prennent, leur pion quitte le centre."],"san":["d4","d5","c4"],"replyFen":"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 2"},
+  quiz: {"fen":"rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1","prompt":"Quelle case centrale d4 contrôle-t-il ?","choices":["e5","d5","e4"],"correct":0},
+  application: {"fen":"rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3 0 2","prompt":"Pourquoi offrir le pion c4 ?","choices":["Pour détourner le pion d5","Pour donner échec","Pour préparer le grand roque en un coup"],"correct":0},
+  rule: {"prompt":"Quelles cases le pion blanc en d4 contrôle-t-il ?","choices":["d5 et d6","c5 et e5","c3 et e3"],"correct":1,"explanation":"Le pion blanc en d4 attaque une rangée plus haut, sur les deux colonnes voisines. Il vise donc c5 et e5, même si ces cases sont vides."},
+  caseQuiz: {"prompt":"Après 1. d4 d5, quelle poussée attaque d5 depuis une colonne voisine ?","choices":["c4","e3","c3"],"correct":0,"explanation":"Le pion c4 attaque d5. Les pions en c3 et e3 défendent plutôt d4."},
+  transfer: [{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Occupe le centre avec le pion dame.","answers":["d2d4"],"goal":"moves","explanation":"Le pion franchit d3 en un seul coup. Le double pas est maintenant utilisé. Le pion dame ouvre des possibilités de jeu central.","source":"Application · Commencer par le pion dame"},{"fen":"rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2","prompt":"Développe le cavalier qui défend ce pion.","answers":["g1f3"],"goal":"moves","explanation":"Depuis f3, le cavalier protège le pion en h2 et le pion en d4. Tu conserves le centre en développant une pièce de chaque aile.","source":"Application · Commencer par le pion dame"}]
+},
+{
+  id: "open-fou-dame",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Développer le fou de la dame",
+  theory: "Le fou de la dame risque de rester derrière ses propres pions si tu fermes sa diagonale trop tôt.",
+  method: "Après d4, regarde le chemin c1–d2–e3–f4. Sortir le fou en premier permet ensuite de soutenir d4 par e3.",
+  trap: "Un fou sorti trop loin peut être attaqué par un pion. Garde une case de repli.",
+  study: {"ref":"Gambit dame refusé · clouage","kind":"Ouverture","setup":["d2d4","d7d5","c2c4","e7e6","b1c3","g8f6"],"fen":"rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4","line":["c1g5","f8e7","e2e3"],"prompts":["Sors le fou c1 en visant la dame derrière le cavalier f6.","Soutiens le centre et libère le fou f1 en avançant un pion d’une case."],"notes":["Depuis g5, le fou regarde d8 par f6 et e7. Le cavalier masque sa dame.","Le fou noir se place en e7 pour rendre au cavalier sa mobilité.","Le pion e3 soutient d4. Sortir le fou de c1 avant e3 évite de l’enfermer derrière la chaîne."],"san":["Fg5","Fe7","e3"],"replyFen":"rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5"},
+  quiz: {"fen":"rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4","prompt":"Quelle pièce de valeur se trouve derrière le cavalier f6 ?","choices":["La dame d8","Le roi e8","La tour h8"],"correct":0},
+  application: {"fen":"rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N1P3/PP3PPP/R2QKBNR b KQkq - 0 5","prompt":"Pourquoi avoir attendu pour pousser e3 ?","choices":["Pour conserver le droit au roque","Pour éviter une prise en passant","Pour laisser sortir le fou c1"],"correct":2},
+  rule: {"prompt":"Quel trajet le pion d libère-t-il depuis c1 au début de la partie ?","choices":["c1, c2, c3, c4","c1, d2, e2, f3","c1, d2, e3, f4"],"correct":2,"explanation":"Le pion situé en d2 bloque le premier pas du fou c1 vers la droite. Dès qu’il avance, le fou peut envisager le trajet d2, e3, f4 si la voie reste libre."},
+  caseQuiz: {"prompt":"Avec le pion blanc en d4 et le fou en c1, quel coup bloque le trajet direct vers f4 ?","choices":["e3","c3","a3"],"correct":0,"explanation":"Le fou doit traverser e3. Une fois le pion installé, il lui faudra une autre diagonale ou un autre ordre de coups."},
+  transfer: [{"fen":"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 2","prompt":"Place le fou de la dame en f4.","answers":["c1f4"],"goal":"moves","explanation":"Depuis f4, le fou attaque le pion en c7. La chaîne est établie sans bloquer le fou de cases noires.","source":"Application · Développer le fou de la dame"},{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Joue le pion dame au centre.","answers":["d2d4"],"goal":"moves","explanation":"Le pion franchit d3 en un seul coup. Le double pas est maintenant utilisé. Le fou sort avant la formation de la chaîne de pions.","source":"Application · Développer le fou de la dame"}]
+},
+{
+  id: "open-groque",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Vérifier le trajet du grand roque",
+  theory: "Pour le grand roque, les trois cases entre le roi et la tour doivent être vides. Le roi termine sur la colonne c, la tour sur d.",
+  method: "Pour les Blancs, vérifie que b1, c1 et d1 sont libres et que e1, d1 et c1 sont sûres. Le roi et la tour doivent avoir conservé leurs droits.",
+  trap: "Une attaque sur b1 seule n’empêche pas le grand roque. Une pièce occupant b1 l’empêche.",
+  study: {"ref":"Partie de l’Opéra · le grand roque","kind":"Partie classique","setup":["e2e4","e7e5","g1f3","d7d6","d2d4","c8g4","d4e5","g4f3","d1f3","d6e5","f1c4","g8f6","f3b3","d8e7","b1c3","c7c6","c1g5","b7b5","c3b5","c6b5","c4b5","b8d7"],"fen":"r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/R3K2R w KQkq - 1 12","line":["e1c1","a8d8","d1d7"],"prompts":["Vérifie e1, d1 et c1 puis mets ton roi à l’abri côté dame.","Sacrifie la tour du roque sur le cavalier qui bloque ton fou."],"notes":["La tour a1 vient en d1 par le grand roque. Elle attaque le cavalier cloué en d7.","La tour noire s’installe en d8 pour soutenir le cavalier.","La tour prend en d7. Si la tour noire reprend, l’autre tour blanche peut entrer en d1."],"san":["O-O-O","Td8","Txd7"],"replyFen":"3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13"},
+  quiz: {"fen":"r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R b kq - 2 12","prompt":"Sur quelle colonne le grand roque a-t-il activé la tour ?","choices":["La colonne c","La colonne d","La colonne b"],"correct":1},
+  application: {"fen":"3rkb1r/p2Rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R b k - 0 13","prompt":"Après une reprise de la tour noire, quelle pièce pourrait occuper d1 ?","choices":["Le fou b5","La tour h1","La dame b3"],"correct":1},
+  rule: {"prompt":"Quelles cases doivent être libres entre roi et tour côté dame blanc ?","choices":["f1, g1","b1, c1, d1","a2, b2, c2"],"correct":1,"explanation":"Du roi e1 à la tour a1, il y a trois cases à vider. Le roi passe par d1 et arrive en c1. La tour doit aussi pouvoir passer par b1."},
+  caseQuiz: {"prompt":"Seule la case b1 est attaquée. Le passage est vide et les deux pièces n’ont jamais bougé. Les Blancs peuvent-ils faire le grand roque ?","choices":["Non, la tour traverse b1","Oui, si le roi est en sécurité sur e1, d1 et c1","Non, le roi termine en b1"],"correct":1,"explanation":"La tour traverse b1 mais le roi s’arrête en c1. La contrainte sur les cases attaquées concerne le roi."},
+  transfer: [{"fen":"rnbq1rk1/pp2ppbp/3p1np1/8/3NP3/2N1BP2/PPP3PP/R2QKB1R w KQ - 1 8","prompt":"Libère d1 en reliant la dame au fou e3.","answers":["d1d2"],"goal":"moves","explanation":"Depuis d2, la dame protège le pion en c2 et le pion en g2. La dame est sortie du chemin. La tour rejoint la colonne d.","source":"Application · Vérifier le trajet du grand roque"},{"fen":"r1bq1rk1/pppp1ppp/2n2n2/2b5/4P3/2N1B3/PPP2PPP/R2QKBNR w KQ - 5 7","prompt":"Libère la case de la dame sur la colonne d.","answers":["d1d2"],"goal":"moves","explanation":"Depuis d2, la dame attaque le pion en d7. Les deux rois se trouvent sur des ailes opposées.","source":"Application · Vérifier le trajet du grand roque"}]
+},
+{
+  id: "open-fianchetto",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Placer le fou en fianchetto",
+  theory: "Un fianchetto consiste à avancer le pion b ou g d’une case puis à développer le fou sur la case libérée.",
+  method: "En g2, le fou blanc vise le centre le long de la grande diagonale vers a8. Repère la première pièce qui limitera sa portée.",
+  trap: "Un pion central ou un cavalier ami peut temporairement obstruer la diagonale. Prépare le moment où elle s’ouvrira.",
+  study: {"ref":"Défense est-indienne · fianchetto","kind":"Ouverture","setup":["d2d4","g8f6","c2c4","g7g6","b1c3"],"fen":"rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3","line":["f8g7","e2e4","d7d6"],"prompts":["Installe le fou noir sur la grande diagonale derrière le pion g6.","Prépare la poussée e5 en soutenant cette case avec un pion voisin."],"notes":["Le fou g7 regarde a1 mais son cavalier f6 limite encore sa portée.","Les Blancs occupent e4 et d4. Les Noirs préparent une contestation du centre.","Le pion d6 soutient e5. Plus tard, le départ du cavalier f6 pourra dégager le fou g7."],"san":["Fg7","e4","d6"],"replyFen":"rnbqk2r/ppppppbp/5np1/8/2PPP3/2N5/PP3PPP/R1BQKBNR b KQkq e3 0 4"},
+  quiz: {"fen":"rnbqk2r/ppppppbp/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4","prompt":"Quelle pièce noire gêne pour l’instant la diagonale du fou g7 ?","choices":["Le cavalier f6","Le pion g6","Le pion h7"],"correct":0},
+  application: {"fen":"rnbqk2r/ppp1ppbp/3p1np1/8/2PPP3/2N5/PP3PPP/R1BQKBNR w KQkq - 0 5","prompt":"Quel levier central le pion d6 soutient-il ?","choices":["c6","e5","d4"],"correct":1},
+  rule: {"prompt":"Quelle grande diagonale le fou g2 vise-t-il ?","choices":["g2-g8","g2-f3-e4-d5-c6-b7-a8","g2-h2"],"correct":1,"explanation":"Depuis g2, remonte d’une rangée en allant d’une colonne vers la gauche. Tu atteins f3, e4, d5, c6, b7 puis a8, tant que rien ne bloque le fou."},
+  caseQuiz: {"prompt":"Le fou blanc est en g2. Quelle case un cavalier allié pourrait-il occuper pour obstruer immédiatement sa grande diagonale ?","choices":["h3","e3","f3"],"correct":2,"explanation":"La grande diagonale vers a8 commence par f3 puis e4. h3 se trouve sur l’autre diagonale."},
+  transfer: [{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Libère la case de fianchetto du fou du roi.","answers":["g2g3"],"goal":"moves","explanation":"Depuis g3, cette pièce contrôle f4 et h4. Le fianchetto nécessite un développement coordonné.","source":"Application · Placer le fou en fianchetto"},{"fen":"rnbqkbnr/ppp1pppp/8/3p4/8/1P6/P1PPPPPP/RNBQKBNR w KQkq d6 0 2","prompt":"Place le fou sur la grande diagonale.","answers":["c1b2"],"goal":"moves","explanation":"Depuis b2, le fou attaque le pion en g7. Le fianchetto est possible sur les deux ailes.","source":"Application · Placer le fou en fianchetto"}]
+},
+{
+  id: "open-preparer-c",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Soutenir un pion central",
+  theory: "Un pion peut préparer une poussée centrale en protégeant la case d’arrivée. Il peut aussi soutenir un pion qui occupe déjà cette case.",
+  method: "Imagine que l’adversaire prend le pion d4. Vérifie qu’après la reprise, le pion venu de c3 se retrouve au centre.",
+  trap: "Le cavalier b1 peut lui aussi vouloir c3. Prévois une autre case de développement si tu y places un pion.",
+  study: {"ref":"Italienne · centre classique","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5"],"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","line":["c2c3","g8f6","d2d4"],"prompts":["Prépare un grand centre avec le pion qui se trouve à gauche du pion d.","Pousse le pion de la dame de deux cases en attaquant le fou c5."],"notes":["En c3, le pion soutient d4. En contrepartie, le cavalier b1 perd provisoirement sa case naturelle.","Le cavalier attaque e4. Les Blancs peuvent créer une menace au centre à leur tour.","Depuis d4, le pion attaque c5 et e5. Si les Noirs prennent en d4, le pion c3 peut reprendre."],"san":["c3","Cf6","d4"],"replyFen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5"},
+  quiz: {"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4","prompt":"Quelle case le pion c3 réserve-t-il au pion de la dame ?","choices":["e4","d4","c4"],"correct":1},
+  application: {"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R b KQkq d3 0 5","prompt":"Quelle reprise de pion a été préparée contre …exd4 ?","choices":["exd4","bxd4","cxd4"],"correct":2},
+  rule: {"prompt":"Quel compromis entraîne la poussée c3 pour les Blancs ?","choices":["Le cavalier b1 perd provisoirement la case c3","Le fou c1 ne peut plus sortir vers f4","Le pion d ne peut plus avancer"],"correct":0,"explanation":"Un pion blanc en c3 soutient la poussée d4. En contrepartie, le cavalier b1 doit attendre que c3 se libère ou choisir une autre case."},
+  caseQuiz: {"prompt":"Un pion blanc est en d4. Quelle poussée du pion c le protège tout de suite ?","choices":["c4","c3","c5"],"correct":1,"explanation":"Le pion c3 vise d4. En c4, il attaquerait d5."},
+  transfer: [{"fen":"rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq - 0 4","prompt":"Soutiens d4 avec le pion c.","answers":["c2c3"],"goal":"moves","explanation":"Depuis c3, le pion protège le pion en d4. Le cavalier a choisi d2 car le pion occupe c3.","source":"Application · Soutenir un pion central"},{"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","prompt":"Prépare un futur d4 avec le pion c.","answers":["c2c3"],"goal":"moves","explanation":"Depuis c3, cette pièce contrôle d4 au centre. Tu gardes la possibilité de pousser d4 plus tard.","source":"Application · Soutenir un pion central"}]
+},
+{
+  id: "open-recuperer-centre",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Recapturer avec un pion central",
+  theory: "Une reprise par le pion d peut libérer la colonne centrale pour une pièce située derrière lui.",
+  method: "Quand un fou vient de capturer en c5, une reprise depuis d4 éloigne le pion d du centre. Le pion arrivé en c5 contrôle b6 et d6.",
+  trap: "Un pion capturé sur l’aile peut éloigner ton pion du centre. Calcule si tu peux le conserver.",
+  study: {"ref":"Défense Caro-Kann · échange","kind":"Ouverture","setup":["e2e4","c7c6","d2d4","d7d5","e4d5"],"fen":"rnbqkbnr/pp2pppp/2p5/3P4/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3","line":["c6d5","f1d3","b8c6"],"prompts":["Rétablis un pion au centre sans exposer la dame.","Utilise la case libérée par la reprise pour développer le cavalier de la dame."],"notes":["Le pion c6 reprend en d5. La dame reste en d8 et la case c6 est libre.","Le fou d3 vise h7, sur l’aile roi.","Le cavalier c6 attaque d4. Le pion d5 et le cavalier c6 travaillent ensemble au centre."],"san":["cxd5","Fd3","Cc6"],"replyFen":"rnbqkbnr/pp2pppp/8/3p4/3P4/3B4/PPP2PPP/RNBQK1NR b KQkq - 1 4"},
+  quiz: {"fen":"rnbqkbnr/pp2pppp/8/3p4/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 0 4","prompt":"Quel avantage concret donne la reprise par le pion c ?","choices":["Elle force le roi à bouger","Elle libère c6","Elle échange les dames"],"correct":1},
+  application: {"fen":"r1bqkbnr/pp2pppp/2n5/3p4/3P4/3B4/PPP2PPP/RNBQK1NR w KQkq - 2 5","prompt":"Quel pion central blanc le cavalier attaque-t-il ?","choices":["e4","c2","d4"],"correct":2},
+  rule: {"prompt":"Pourquoi examiner la colonne que quitte un pion lors d’une reprise ?","choices":["Elle devient forcément ouverte","Elle cesse de pouvoir être attaquée par l’adversaire","Elle peut offrir une nouvelle ligne à une tour"],"correct":2,"explanation":"Un pion qui reprend en diagonale quitte sa colonne. Regarde quelle tour pourrait s’y placer et quelles pièces empêchent encore son passage."},
+  caseQuiz: {"prompt":"Après la prise blanche d4xc5, quelles cases le pion blanc contrôle-t-il ?","choices":["b4 et d4","c6 et d5","b6 et d6"],"correct":2,"explanation":"Depuis c5, le pion blanc contrôle les deux diagonales vers la sixième rangée."},
+  transfer: [{"fen":"rnbqkb1r/ppp2ppp/4pn2/2Pp4/3P4/8/PP2PPPP/RNBQKBNR w KQkq - 1 4","prompt":"Développe le cavalier du roi.","answers":["g1f3"],"goal":"moves","explanation":"Depuis f3, le cavalier protège le pion en h2 et le pion en d4. La reprise éloigne le pion d du centre et gagne le fou dans cet exemple.","source":"Application · Recapturer avec un pion central"},{"fen":"r1bqkbnr/pppp1ppp/2n5/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4","prompt":"Reprends avec ton cavalier déjà sorti.","answers":["f3d4"],"goal":"moves","explanation":"La prise en d4 élimine le pion adverse. Depuis d4, le cavalier attaque le cavalier en c6. Le premier choix de reprise a permis un second échange en d4.","source":"Application · Recapturer avec un pion central"}]
+},
+{
+  id: "v5-cavalier-centre",
+  level: 1,
+  category: "open",
+  phase: "op",
+  title: "Développer avant de contester le centre",
+  theory: "Un cavalier peut influencer le centre avant que les pions s’y installent. Le premier mouvement laisse ainsi plusieurs structures possibles.",
+  method: "Depuis f3, le cavalier blanc contrôle d4 et e5. Face à un pion noir en d5, compare la poussée d4 à une attaque latérale par c4.",
+  trap: "Le cavalier en f3 ne défend pas e4. Vérifie la case exacte qu’il soutient avant de pousser un pion.",
+  study: {"ref":"Sicilienne · entrée dans le jeu ouvert","kind":"Ouverture","setup":["e2e4","c7c5"],"fen":"rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2","line":["g1f3","d7d6","d2d4"],"prompts":["Prépare la poussée d4 en développant le cavalier de l’aile roi.","Déclenche l’échange central prévu avec le pion dame."],"notes":["Le cavalier f3 couvre d4. Il pourra reprendre si le pion c5 s’échange.","Le pion d6 contrôle e5 et ouvre la diagonale du fou c8.","Sur …cxd4, le cavalier f3 peut reprendre en d4. La dame reste à l’abri en d1."],"san":["Cf3","d6","d4"],"replyFen":"rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3"},
+  quiz: {"fen":"rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","prompt":"Quelle case le cavalier prépare-t-il pour la poussée du pion dame ?","choices":["d5","d4","e4"],"correct":1},
+  application: {"fen":"rnbqkbnr/pp2pppp/3p4/2p5/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq d3 0 3","prompt":"Qui pourra reprendre en d4 sans exposer la dame ?","choices":["Le cavalier f3","Le pion c2","Le fou f1"],"correct":0},
+  rule: {"prompt":"Que permet la sortie du cavalier avant les pions centraux ?","choices":["Choisir la structure en fonction de la réponse adverse","Obtenir le contrôle de toutes les cases centrales","Empêcher l’adversaire de pousser son pion d"],"correct":0,"explanation":"Le cavalier f3 contrôle déjà d4 et e5. Les pions d et e peuvent attendre un coup de plus avant de choisir quelles cases occuper."},
+  caseQuiz: {"prompt":"Après Cf3 et d5, quelle poussée blanche attaque le pion noir sans occuper d4 ?","choices":["e3","g3","c4"],"correct":2,"explanation":"Le pion c4 vise d5 en diagonale. Le cavalier f3 continue de contrôler d4 et e5."},
+  transfer: [{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Développe ton cavalier du roi vers f3.","answers":["g1f3"],"goal":"moves","explanation":"Depuis f3, le cavalier protège le pion en d2 et le pion en h2. Développement puis occupation du centre.","source":"Application · Développer avant de contester le centre"},{"fen":"rnbqkb1r/pppppppp/5n2/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2","prompt":"Avance le pion c de deux cases pour contrôler d5.","answers":["c2c4"],"goal":"moves","explanation":"Le pion franchit c3 en un seul coup. Le double pas est maintenant utilisé. Contrôler le centre à distance après le développement.","source":"Application · Développer avant de contester le centre"}]
+},
+{
+  id: "prise",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Repérer les pièces non protégées",
+  theme: "mat",
+  theory: "Une pièce sans défense mérite ton attention. La prise devient intéressante si l’adversaire ne récupère pas davantage au coup suivant.",
+  method: "Suis la diagonale du fou jusqu’à la tour. Imagine le fou sur la case de la tour puis cherche une reprise, un échec ou une menace sur ta dame.",
+  trap: "Une pièce peut être défendue à distance, notamment par une tour ou un fou jusque-là masqué.",
+  study: {"ref":"Danielian – Hou, 2012","kind":"Partie de maîtres","setup":[],"fen":"3rr1k1/1q4bp/p3p1p1/Q1B1p3/2P1N3/6PP/1Pn2PK1/3RR3 b - - 2 25","line":["d8d1","e1d1","b7e4"],"prompts":["Attire la tour e1 loin du cavalier e4 en prenant son homologue en d1.","Prends le cavalier désormais sans défense avec échec."],"notes":["La tour e1 protège encore le cavalier e4. La prise en d1 l’invite à quitter cette colonne.","La tour blanche reprend en d1 et abandonne e4. La dame b7 dispose alors d’une diagonale libre.","La dame e4 attaque le roi g2 par f3. Le cavalier n’est plus couvert depuis e1."],"san":["Txd1","Txd1","Dxe4+"],"replyFen":"4r1k1/1q4bp/p3p1p1/Q1B1p3/2P1N3/6PP/1Pn2PK1/3R4 b - - 0 26"},
+  quiz: {"fen":"4r1k1/1q4bp/p3p1p1/Q1B1p3/2P1N3/6PP/1Pn2PK1/3rR3 w - - 0 26","prompt":"Quelle pièce blanche défend encore e4 avant la reprise ?","choices":["La dame a5","La tour e1","Le fou c5"],"correct":1},
+  application: {"fen":"4r1k1/6bp/p3p1p1/Q1B1p3/2P1q3/6PP/1Pn2PK1/3R4 w - - 0 27","prompt":"Pourquoi la dame pouvait-elle prendre le cavalier sans être reprise par la tour ?","choices":["La dame était protégée par le roi","La tour avait quitté e1","Le cavalier était cloué"],"correct":1},
+  rule: {"prompt":"Avant de prendre une tour sans défense, quelle réponse adverse pourrait modifier le bilan ?","choices":["Le déplacement d’un pion sans menace","Un échec intermédiaire qui gagne ma dame","Un échange égal dans une autre zone sans conséquence"],"correct":1,"explanation":"Si l’adversaire donne un échec intermédiaire, tu dois d’abord y répondre. La perte possible de ta dame peut alors coûter plus cher que la tour gagnée."},
+  caseQuiz: {"prompt":"Ton fou prend une tour puis un pion reprend ton fou. Quel est le bilan matériel approximatif ?","choices":["Un gain de cinq points","Un gain de deux points","Un échange égal"],"correct":1,"explanation":"La tour vaut environ cinq points et le fou trois. Le gain net est la différence."},
+  transfer: [{"fen":"r1b1kb1r/pp3ppp/1q3n2/1N1P4/1n3Q2/2N5/PP2PPPP/R3KB1R w KQkq - 1 11","prompt":"Donne échec en attaquant aussi la tour a8 avec le cavalier b5.","answers":["b5c7"],"goal":"moves","explanation":"Le saut en c7 attaque e8 et a8. Aucune pièce ne peut s’interposer sur le trajet d’un cavalier.","source":"Tal – Donner, 1973"},{"fen":"1q4k1/p3r1pp/1p2np2/1P2p3/2P5/3R1NP1/P1Q1PP1P/6K1 b - - 1 26","prompt":"Avance un seul pion pour attaquer simultanément une tour et un cavalier.","answers":["e5e4"],"goal":"moves","explanation":"Le pion noir e4 attaque d3 et f3. Les Blancs ont deux pièces à sauver en un seul coup.","source":"Carpenter – Seirawan, 1994"}]
+},
+{
+  id: "mat",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Reconnaître le mat en un",
+  theme: "mate2",
+  theory: "Pour mater, il faut donner échec et supprimer toutes les réponses légales. Commence par les cases de fuite du roi.",
+  method: "Après chaque échec envisagé, vérifie si le roi peut fuir, si une pièce peut capturer l’attaquant ou si une autre peut couper la ligne.",
+  trap: "Si le roi n’est pas attaqué et que son camp ne peut rien jouer, la partie est nulle par pat.",
+  study: {"ref":"Mat du berger","kind":"Ouverture","setup":["e2e4","e7e5","d1h5","b8c6"],"fen":"r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3","line":["f1c4","g8f6","h5f7"],"prompts":["Ajoute une seconde attaque sur f7 avec ton fou.","Achève le mat du berger en te servant de l’appui du fou."],"notes":["Le fou c4 et la dame h5 visent f7. Le roi noir est la seule pièce à défendre ce pion.","Le cavalier f6 attaque la dame mais laisse la menace de mat intacte.","La dame f7 donne échec au contact et couvre les fuites. Le fou c4 empêche le roi de la prendre."],"san":["Fc4","Cf6","Dxf7#"],"replyFen":"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"},
+  quiz: {"fen":"r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3","prompt":"Combien de pièces blanches attaquent f7 ?","choices":["Deux","Une","Trois"],"correct":0},
+  application: {"fen":"r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4","prompt":"Qu’est-ce qui interdit au roi la prise en f7 ?","choices":["Le cavalier f6 est cloué","Le fou c4 protège la dame","Une dame est imprenable"],"correct":1},
+  rule: {"prompt":"Quel contrôle permet de confirmer un mat après un échec ?","choices":["Examiner les fuites, les prises et les interpositions","Vérifier uniquement les fuites du roi","Vérifier seulement si le roi peut prendre la pièce"],"correct":0,"explanation":"Un échec devient mat quand aucune parade légale ne subsiste. Teste les déplacements du roi, les prises de l’attaquant et les éventuels écrans."},
+  caseQuiz: {"prompt":"Le roi en échec n’a aucune fuite. Un fou peut légalement s’interposer. Quel est le résultat ?","choices":["La partie continue après la parade","Échec et mat","Pat"],"correct":0,"explanation":"Une seule parade légale suffit à écarter le mat. Le pat exclut tout échec."},
+  transfer: [{"fen":"r4Nk1/pbp3pp/1p1p1n2/4n3/2P1P3/1P2b1qP/P3NPB1/R2Q1RK1 b - - 1 17","prompt":"Donne échec avec le cavalier de e5 en f3.","answers":["e5f3"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Après l’échec, vérifie que la case d’arrivée de la dame ne peut plus être prise et que toutes les fuites sont couvertes.","source":"Smejkal – Kavalek, 1997 · Mat en deux coups"},{"fen":"4r1k1/pp2b2p/3p2pB/2pNn3/2P5/3q2P1/PP4KP/R4Q2 w - - 0 22","prompt":"Prends le fou en e7 avec le cavalier de d5 en donnant échec.","answers":["d5e7"],"goal":"moves","explanation":"La prise en e7 élimine le fou adverse. Échec. Les Noirs doivent le parer. Depuis e7, le cavalier attaque le pion en g6. Après l’échec, vérifie que la case d’arrivée de la dame ne peut plus être prise et que toutes les fuites sont couvertes.","source":"Zvjaginsev – Ponomarenko, 2015 · Mat en deux coups"}]
+},
+{
+  id: "capture-echec",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Capturer la pièce qui donne échec",
+  theory: "Pour prendre une pièce qui donne échec, calcule la position après sa disparition. Une autre ligne d’attaque peut s’ouvrir.",
+  method: "Si ton roi prend la tour, vérifie ses futures cases voisines et les lignes qui arrivent sur la case de capture.",
+  trap: "Une tour protégée par un cavalier reste dangereuse même si elle se trouve juste à côté du roi.",
+  study: {"ref":"Korchnoi – Krush, 2007","kind":"Partie de maîtres","setup":[],"fen":"3r1Rk1/1pp4p/p1n3p1/2Q5/1P2q3/P3P1Pb/3N3P/6K1 b - - 1 28","line":["d8f8","c5f8","g8f8"],"prompts":["Supprime l’échec en capturant la tour f8 avec ta tour.","Contrôle les défenseurs de f8 puis capture l’attaquante avec le roi."],"notes":["La tour d8 traverse e8 et élimine la tour blanche qui donnait échec sur la huitième rangée.","La dame c5 reprend par d6 et e7. Elle donne à son tour échec en f8.","Le roi g8 reprend la dame en f8. Aucun cavalier, fou ou pion blanc ne contrôle cette case."],"san":["Txf8","Dxf8+","Rxf8"],"replyFen":"5Qk1/1pp4p/p1n3p1/8/1P2q3/P3P1Pb/3N3P/6K1 b - - 0 29"},
+  quiz: {"fen":"5rk1/1pp4p/p1n3p1/2Q5/1P2q3/P3P1Pb/3N3P/6K1 w - - 0 29","prompt":"Quelle case ta tour a-t-elle traversée pour parer l’échec ?","choices":["e7","g8","e8"],"correct":2},
+  application: {"fen":"5k2/1pp4p/p1n3p1/8/1P2q3/P3P1Pb/3N3P/6K1 w - - 0 30","prompt":"Quelle vérification rend la dernière capture légale ?","choices":["Le roi a le droit de traverser un échec","Aucune pièce blanche ne contrôle f8","La dame donne échec de loin"],"correct":1},
+  rule: {"prompt":"Quand ton roi est en échec, un défenseur peut-il prendre l’attaquant à sa place ?","choices":["Non, seul le roi peut","Oui même si le roi reste en échec","Oui si cela supprime tout échec"],"correct":2,"explanation":"Le roi peut rester où il est si un défenseur élimine l’attaquant et qu’aucune autre pièce adverse ne le menace à la fin du coup."},
+  caseQuiz: {"prompt":"Une tour donne échec en e2. Le roi blanc est en e1 et un cavalier noir en c3. Pourquoi le roi ne peut-il pas prendre ?","choices":["Le cavalier contrôle e1","Le cavalier contrôle e2","Le roi ne peut jamais prendre une tour"],"correct":1,"explanation":"De c3 à e2, le cavalier parcourt deux colonnes et une rangée. La case de capture est attaquée."},
+  transfer: [{"fen":"r1bqk1nr/pppp1Bpp/2n5/2b1p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4","prompt":"Le fou est au contact du roi. Prends-le si sa case est sûre.","answers":["e8f7"],"goal":"moves","explanation":"Le fou vient de prendre en f7 avec échec. Aucune pièce blanche ne protège f7, le roi noir peut donc le capturer.","source":"Partie italienne · le sacrifice prématuré"},{"fen":"r1bq1rk1/ppppbppB/5n2/6B1/2Pn4/2N5/PP3PPP/R2QK1NR b KQ - 0 8","prompt":"Prends le fou en h7 avec le cavalier de f6.","answers":["f6h7"],"goal":"moves","explanation":"La prise en h7 élimine le fou adverse. Depuis h7, le cavalier attaque le fou en g5. Après avoir pris la pièce qui donne échec, vérifie les lignes qui viennent de s’ouvrir.","source":"Lichess · Capturer l’attaquant"}]
+},
+{
+  id: "interposition",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Interposer une pièce",
+  theory: "Une interposition coupe la trajectoire d’une tour, d’un fou ou d’une dame qui donne échec à distance.",
+  method: "Liste les cases entre le roi et la tour. Cherche celle que ton fou peut atteindre en une diagonale.",
+  trap: "Avant de bloquer, calcule aussi la prise du défenseur. Une parade légale peut coûter une pièce.",
+  study: {"ref":"Défense Bogo-indienne","kind":"Ouverture","setup":["d2d4","g8f6","c2c4","e7e6","g1f3","f8b4"],"fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4","line":["b1d2","e8g8","a2a3"],"prompts":["Interpose le cavalier de la dame sans déplacer ton roi.","Attaque le fou depuis la colonne a pour remettre en cause le clouage."],"notes":["En d2, le cavalier ferme le chemin b4–c3–d2–e1. Le roi conserve ses droits de roque.","Les Noirs roquent et maintiennent le clouage sur le cavalier d2.","Le pion a3 vise b4. Le cavalier ne pouvait pas simplement s’écarter car le roi e1 aurait été exposé."],"san":["Cbd2","O-O","a3"],"replyFen":"rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/5N2/PP1NPPPP/R1BQKB1R w KQ - 4 5"},
+  quiz: {"fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP1NPPPP/R1BQKB1R b KQkq - 3 4","prompt":"Quelle case d’interposition occupe le cavalier ?","choices":["c3","e2","d2"],"correct":2},
+  application: {"fen":"rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/P4N2/1P1NPPPP/R1BQKB1R b KQ - 0 5","prompt":"Pourquoi attaquer le fou avec un pion ?","choices":["Pour protéger le roi par un échec","Pour contester le clouage","Pour défendre la tour h1"],"correct":1},
+  rule: {"prompt":"Où doit se placer la pièce qui coupe un échec en ligne ?","choices":["Entre le roi et l’attaquant","Derrière le roi","Sur le prolongement de la ligne derrière l’attaquant"],"correct":0,"explanation":"L’écran doit couper le trajet de l’attaquant avant la case du roi. Une pièce placée de l’autre côté du roi ne le protège pas."},
+  caseQuiz: {"prompt":"Quel échec ne permet jamais de bloquer le trajet de l’attaquant ?","choices":["Un échec de cavalier","Un échec de tour à quatre cases","Un échec de fou à trois cases"],"correct":0,"explanation":"Le cavalier saute. Aucune case intermédiaire ne peut être occupée pour arrêter son attaque."},
+  transfer: [{"fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4","prompt":"Interpose le fou de la dame face au fou noir.","answers":["c1d2"],"goal":"moves","explanation":"Depuis d2, le fou attaque le fou en b4. Interposer puis capturer sont deux réponses différentes à un échec.","source":"Défense Bogo-indienne · échange"},{"fen":"r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP2PPPP/RN1QKB1R w KQkq - 5 6","prompt":"Réponds à l’échec en interposant le cavalier b1.","answers":["b1d2"],"goal":"moves","explanation":"En d2, le cavalier s’interpose entre le fou b4 et le roi e1. Il ne peut plus sauter sans exposer son roi.","source":"Gambit de Budapest · le cavalier cloué"}]
+},
+{
+  id: "defense-interposer-fou",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Interposition diagonale",
+  theory: "Face à un échec de fou, une pièce peut venir occuper la diagonale qui relie l’attaquant au roi.",
+  method: "Marque les cases intermédiaires. Parmi elles, cherche celle que ton fou rejoint et qu’un pion allié peut défendre.",
+  trap: "Si le fou adverse prend le tien, recalcule l’échec avant de jouer la reprise.",
+  study: {"ref":"Sicilienne · variante de Moscou","kind":"Ouverture","setup":["e2e4","c7c5","g1f3","d7d6","f1b5"],"fen":"rnbqkbnr/pp2pppp/3p4/1Bp5/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 3","line":["c8d7","b5d7","d8d7"],"prompts":["Arrête l’échec avec le fou de c8.","Reprends avec la dame pour que le cavalier b8 reste disponible."],"notes":["Le fou d7 se place sur la diagonale b5–e8. Le roi garde la possibilité de roquer.","Les Blancs échangent les fous avec échec. La pièce attaquante se trouve maintenant contre le roi.","La dame quitte d8 et reprend en d7. Le cavalier b8 conserve le choix de son développement."],"san":["Fd7","Fxd7+","Dxd7"],"replyFen":"rn1qkbnr/pp1Bpppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4"},
+  quiz: {"fen":"rn1qkbnr/pp1bpppp/3p4/1Bp5/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4","prompt":"Quel avantage l’interposition préserve-t-elle ?","choices":["Le droit de roquer","Une attaque sur la dame blanche","Une promotion immédiate"],"correct":0},
+  application: {"fen":"rn2kbnr/pp1qpppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5","prompt":"Pourquoi la dame est-elle arrivée en d7 ?","choices":["Pour offrir un pion","Pour roquer côté dame","Pour capturer le fou qui donnait échec"],"correct":2},
+  rule: {"prompt":"Que peut faire un fou qui vient de voir sa diagonale d’échec coupée par une pièce ?","choices":["Traverser cette pièce pour maintenir l’échec","Prendre une autre pièce au-delà de l’écran","Prendre cette pièce si la capture est légale"],"correct":2,"explanation":"Le défenseur placé sur la diagonale devient la première cible du fou. Avant de le prendre, vérifie si une reprise ferait perdre le fou."},
+  caseQuiz: {"prompt":"Un fou noir b4 donne échec au roi blanc e1. Quelles cases sont entre eux ?","choices":["c3 et d2","c4 et d3","b3 et c2"],"correct":0,"explanation":"De b4 vers e1, chaque pas avance d’une colonne et descend d’une rangée."},
+  transfer: [{"fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4","prompt":"Interpose le fou de la dame face au fou noir.","answers":["c1d2"],"goal":"moves","explanation":"Depuis d2, le fou attaque le fou en b4. Interposer puis capturer sont deux réponses différentes à un échec.","source":"Défense Bogo-indienne · échange"},{"fen":"3r4/4pkbp/p4np1/2P5/1PNq4/2N2P2/P2B2PP/2RR2K1 w - - 3 25","prompt":"Coupe la ligne de l’échec avec le fou de d2 en e3.","answers":["d2e3"],"goal":"moves","explanation":"Depuis e3, le fou attaque la dame en d4. Un fou peut couper la trajectoire de l’attaquant. Cherche ce qu’il menace au passage.","source":"Lichess · Interposition du fou"}]
+},
+{
+  id: "defense-tour",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Proposer un échange pour parer un échec",
+  theory: "Une tour peut interrompre un échec vertical par un mouvement horizontal. Sa valeur dépend de ce qui pourra reprendre.",
+  method: "Cherche une case sur la ligne de l’échec où ta tour reste protégée par ton roi. Anticipe la prise et la reprise.",
+  trap: "Après la prise de la tour interposée, le roi ne peut reprendre que si la case est sûre.",
+  study: {"ref":"Interposition sur la colonne g","kind":"Position Lichess","setup":[],"fen":"3r1rk1/7p/p1p2p2/1pb1P3/5Pq1/2B1pR2/PP2Q1K1/R7 w - - 2 29","line":["f3g3","g4g3","g2g3"],"prompts":["Coupe l’échec de la dame g4 en interposant ta tour.","Reprends la dame avec la pièce qui protégeait ta tour."],"notes":["En g3, la tour s’interpose à côté de son roi. Elle attaque simultanément la dame et reçoit l’appui du roi g2.","La dame prend la tour et donne un nouvel échec. Vérifie si la case g3 est protégée par les Noirs.","Le roi g2 prend la dame en g3. Le fou c5 est bloqué par son propre pion e3 sur une autre diagonale."],"san":["Tg3","Dxg3+","Rxg3"],"replyFen":"3r1rk1/7p/p1p2p2/1pb1P3/5P2/2B1p1q1/PP2Q1K1/R7 w - - 0 30"},
+  quiz: {"fen":"3r1rk1/7p/p1p2p2/1pb1P3/5Pq1/2B1p1R1/PP2Q1K1/R7 b - - 3 29","prompt":"Qui défend la tour interposée en g3 ?","choices":["La dame e2","Le roi g2","La tour a1"],"correct":1},
+  application: {"fen":"3r1rk1/7p/p1p2p2/1pb1P3/5P2/2B1p1K1/PP2Q3/R7 b - - 0 30","prompt":"Quel bilan matériel donnes-tu à cette séquence ?","choices":["Deux tours contre une dame","Une dame de chaque côté","Une tour contre une dame"],"correct":2},
+  rule: {"prompt":"Pourquoi interposer une tour sur une case défendue ?","choices":["Pour interdire toute capture adverse","Pour préparer la reprise si elle est capturée","Pour obliger l’adversaire à échanger"],"correct":1,"explanation":"Si l’adversaire capture la tour interposée, le défenseur de cette case pourra parfois reprendre. Calcule cet échange avant de choisir la case."},
+  caseQuiz: {"prompt":"Roi blanc en e1, tour blanche en a2, tour noire en e8. Sur quelle case la tour blanche peut-elle bloquer la colonne e en un coup ?","choices":["e3","e2","a8"],"correct":1,"explanation":"Depuis a2, la tour traverse la deuxième rangée. En e2, elle se place devant le roi qui la défend."},
+  transfer: [{"fen":"5r1k/6bp/2p1Q1p1/2Bp4/8/P5P1/1q4KP/4R3 w - - 4 31","prompt":"Coupe la ligne de l’échec avec la tour de e1 en e2.","answers":["e1e2"],"goal":"moves","explanation":"Depuis e2, la tour attaque la dame en b2. La tour bloque la ligne et propose un échange. L’adversaire peut aussi retirer sa dame.","source":"Lichess · Interposition de la tour"},{"fen":"r2q2r1/p1p1bk1Q/1pP5/1B1p1p2/6b1/2N5/PPP2PPP/R4RK1 b - - 0 17","prompt":"Coupe la ligne de l’échec avec la tour de g8 en g7.","answers":["g8g7"],"goal":"moves","explanation":"Depuis g7, la tour attaque la dame en h7. La tour bloque la ligne et propose un échange. L’adversaire peut aussi retirer sa dame.","source":"Lichess · Interposition de la tour"}]
+},
+{
+  id: "defense-cavalier",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Capturer l’attaquant avec le cavalier",
+  theory: "Un cavalier peut parfois supprimer un échec en sautant directement sur la pièce qui le donne.",
+  method: "En partant de l’attaquant, cherche les cases situées à un saut. Vérifie ensuite que le départ du cavalier ne découvre pas un second danger.",
+  trap: "Un cavalier ne peut quitter un clouage absolu pour prendre une autre pièce si son roi reste attaqué.",
+  study: {"ref":"Échec de cavalier · défense et reprise","kind":"Position Lichess","setup":[],"fen":"1r6/2p3k1/3p2Pp/3Pp3/4Nr2/1pPB4/1P3n2/R2KR1n1 w - - 0 32","line":["e4f2","f4f2","e1g1"],"prompts":["Élimine le cavalier f2 qui donne échec avec ton cavalier central.","Avec ta tour de e1, élimine le cavalier isolé sur la première rangée."],"notes":["Le cavalier blanc e4 saute en f2. Un échec de cavalier ne peut pas être bloqué par interposition.","La tour f4 reprend en f2. Le roi d1 n’est plus en échec et le deuxième cavalier noir est resté en g1.","Après la disparition du cavalier f2, la tour peut prendre en g1. Les Blancs ont échangé un cavalier contre deux."],"san":["Cxf2","Txf2","Txg1"],"replyFen":"1r6/2p3k1/3p2Pp/3Pp3/8/1pPB4/1P3r2/R2KR1n1 w - - 0 33"},
+  quiz: {"fen":"1r6/2p3k1/3p2Pp/3Pp3/5r2/1pPB4/1P3N2/R2KR1n1 b - - 0 32","prompt":"Pourquoi ne pas interposer une tour face à l’échec initial ?","choices":["Le roi était déjà mat","Les tours sont clouées","Le cavalier saute"],"correct":2},
+  application: {"fen":"1r6/2p3k1/3p2Pp/3Pp3/8/1pPB4/1P3r2/R2K2R1 b - - 0 33","prompt":"Quel gain de pièces légères observes-tu ?","choices":["Un cavalier net","Deux cavaliers nets","Aucun échange"],"correct":0},
+  rule: {"prompt":"Que vérifier avant de déplacer le cavalier pour parer un échec ?","choices":["Qu’il arrive sur une case de même couleur","Que son départ ne révèle pas une autre attaque sur le roi","Qu’il donnera échec à son tour"],"correct":1,"explanation":"Imagine le cavalier retiré de sa case initiale. S’il dégage une autre ligne vers ton roi, couper le premier échec peut ne pas suffire."},
+  caseQuiz: {"prompt":"Une tour noire en e3 donne échec au roi blanc en e1. Quel cavalier pourrait la prendre en un saut ?","choices":["Celui de f1","Celui de g1","Celui de e2"],"correct":0,"explanation":"Le cavalier f1 atteint e3 par un décalage d’une colonne et de deux rangées."},
+  transfer: [{"fen":"5R2/6r1/3R2kp/2p3p1/2P1n1P1/4PN2/1r3P1K/8 b - - 0 50","prompt":"Prends la tour en d6 avec le cavalier de e4.","answers":["e4d6"],"goal":"moves","explanation":"La prise en d6 élimine la tour adverse. Depuis d6, le cavalier attaque le pion en c4. Le cavalier élimine l’attaquant. Une fois la menace écartée, cherche les autres prises et échecs.","source":"Lichess · Défense de cavalier"},{"fen":"r1bq1rk1/ppppbppB/5n2/6B1/2Pn4/2N5/PP3PPP/R2QK1NR b KQ - 0 8","prompt":"Prends le fou en h7 avec le cavalier de f6.","answers":["f6h7"],"goal":"moves","explanation":"La prise en h7 élimine le fou adverse. Depuis h7, le cavalier attaque le fou en g5. Le cavalier élimine l’attaquant. Une fois la menace écartée, cherche les autres prises et échecs.","source":"Lichess · Défense de cavalier"}]
+},
+{
+  id: "v5-contre-echec",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Parer un échec puis contre-attaquer",
+  theory: "Une contre-attaque commence par une parade légale. Une fois le roi en sécurité, cherche si le coup adverse a ouvert une ligne d’échec.",
+  method: "Prends la tour non protégée si la case est sûre. Au tour suivant, repère la nouvelle rangée du roi ennemi et cherche un échec de tour.",
+  trap: "Un contre-échec n’est légal que s’il supprime aussi l’échec subi. La menace sur le roi ennemi ne suffit pas.",
+  study: {"ref":"Contre-échec sur la colonne e","kind":"Position Lichess","setup":[],"fen":"r1b1k2r/pppp1ppp/2N5/2b5/8/2P1B1q1/PP2Q3/RN2KB2 w Qkq - 0 12","line":["e3f2","e8f8","f2g3"],"prompts":["Interpose le fou sur la diagonale de la dame g3 tout en donnant échec.","Prends la dame avec la pièce qui vient de parer l’échec."],"notes":["En quittant e3, le fou découvre la colonne de la dame e2 vers le roi noir. En f2, il coupe aussi l’échec contre son roi.","Le roi noir doit répondre et va en f8. La dame g3 est maintenant attaquée par le fou.","Le fou prend g3. Le contre-échec avait empêché la dame de se sauver immédiatement."],"san":["Ff2+","Rf8","Fxg3"],"replyFen":"r1b2k1r/pppp1ppp/2N5/2b5/8/2P3q1/PP2QB2/RN2KB2 w Q - 2 13"},
+  quiz: {"fen":"r1b1k2r/pppp1ppp/2N5/2b5/8/2P3q1/PP2QB2/RN2KB2 b Qkq - 1 12","prompt":"Quelle pièce donne le contre-échec après le départ du fou ?","choices":["La dame e2","Le fou f2","Le cavalier c6"],"correct":0},
+  application: {"fen":"r1b2k1r/pppp1ppp/2N5/2b5/8/2P3B1/PP2Q3/RN2KB2 b Q - 0 13","prompt":"Pourquoi les Noirs n’ont-ils pas eu le temps de sauver leur dame ?","choices":["Ils devaient répondre à l’échec","La dame n’avait aucune case libre","La dame était clouée à une tour"],"correct":0},
+  rule: {"prompt":"Avant de prendre l’attaquant avec ton roi, que dois-tu vérifier ?","choices":["Que tu pourras faire échec au coup suivant","Que tu garderas le droit de roquer","Que la case d’arrivée sera sûre"],"correct":2,"explanation":"Une pièce peut donner échec tout en étant défendue. Après sa capture par le roi, vérifie toutes les attaques qui visent la case d’arrivée."},
+  caseQuiz: {"prompt":"Ton roi est en échec. Ta tour peut donner échec sans éliminer la menace sur ton roi. Ce coup est-il jouable ?","choices":["Oui, car l’autre roi est aussi attaqué","Non, ton roi resterait en échec","Oui, si la tour est protégée"],"correct":1,"explanation":"Un coup légal doit laisser ton propre roi en sécurité. Il faudra trouver une autre parade."},
+  transfer: [{"fen":"6k1/pp1b3p/2p5/3p3N/3Pp1q1/4P3/PP2Q2P/6K1 w - - 0 28","prompt":"Prends la dame en g4 avec la dame de e2 en donnant échec.","answers":["e2g4"],"goal":"moves","explanation":"La prise en g4 élimine la dame adverse. Échec. Les Noirs doivent le parer. Depuis g4, la dame attaque le pion en e4 et le fou en d7. Le premier coup protège le roi tout en donnant échec. Il faut encore calculer la riposte.","source":"Lichess · Contre-échec"},{"fen":"r2kr3/p2qBQRp/1pnp4/3p4/8/P1N5/1PP2P1P/R3K3 b Q - 0 19","prompt":"Prends le fou en e7 avec la tour de e8 en donnant échec.","answers":["e8e7"],"goal":"moves","explanation":"La prise en e7 élimine le fou adverse. Échec. Les Blancs doivent le parer. Depuis e7, la tour attaque la dame en f7. Le premier coup protège le roi tout en donnant échec. Il faut encore calculer la riposte.","source":"Lichess · Contre-échec"}]
+},
+{
+  id: "defendre-piece",
+  level: 2,
+  category: "strategy",
+  phase: "mid",
+  title: "Défendre une pièce attaquée",
+  theory: "Une pièce attaquée peut parfois rester sur place si tu ajoutes une défense. Compare le coût des échanges qui suivraient.",
+  method: "Repère le cavalier menacé puis cherche une ligne sur laquelle la tour pourra le soutenir. Imagine la capture et la reprise.",
+  trap: "Une défense est fragile si la pièce qui protège est clouée ou surchargée. Assure-toi qu’elle peut réellement reprendre.",
+  study: {"ref":"Italienne · défendre sans perdre de temps","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6"],"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","line":["d2d3","d7d6","b1c3"],"prompts":["Protège e4 du cavalier f6 avec le pion voisin.","Ajoute une défense à e4 tout en développant ton cavalier b1."],"notes":["Le pion d3 couvre e4 et ouvre la diagonale du fou c1. Une seule poussée remplit deux fonctions.","Les Noirs soutiennent e5 par d6. Le centre se stabilise.","Le cavalier c3 et le pion d3 couvrent tous deux e4. Une prise du cavalier noir permettrait une reprise."],"san":["d3","d6","Cc3"],"replyFen":"r1bqkb1r/ppp2ppp/2np1n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5"},
+  quiz: {"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R b KQkq - 0 4","prompt":"Quel danger concret justifiait d3 ?","choices":["Le fou c5 attaquait la dame","Le roi blanc était en échec","Le cavalier f6 attaquait e4"],"correct":2},
+  application: {"fen":"r1bqkb1r/ppp2ppp/2np1n2/4p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R b KQkq - 1 5","prompt":"Quels sont les deux défenseurs blancs de e4 ?","choices":["Les deux cavaliers","Le fou c4 et la dame d1","Le pion d3 et le cavalier c3"],"correct":2},
+  rule: {"prompt":"Que permet l’ajout d’un défenseur efficace ?","choices":["Une interdiction de toute prise","Une reprise après la capture adverse","Un gain de matériel automatique"],"correct":1,"explanation":"Si l’adversaire prend la pièce défendue, le défenseur peut reprendre à son tour. Vérifie qu’il sera libre de bouger et que l’échange te convient."},
+  caseQuiz: {"prompt":"Une tour adverse prend ton cavalier, puis ta tour prend la sienne. Quel est le bilan matériel approximatif ?","choices":["Tu perds deux points","Tu gagnes deux points","Le bilan est égal"],"correct":1,"explanation":"Ton cavalier valait environ trois points et la tour adverse cinq. Ta tour est toujours présente."},
+  transfer: [{"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","prompt":"Défends le pion e5 avec un pion.","answers":["d7d6"],"goal":"moves","explanation":"Depuis d6, le pion protège le pion en e5. Le pion d6 soutient e5 en diagonale. Le cavalier d7 peut aussi y reprendre.","source":"Défense Philidor"},{"fen":"r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3","prompt":"Avec le pion de la colonne a, demande au fou de choisir entre échange et retraite.","answers":["a7a6"],"goal":"moves","explanation":"Le pion a6 attaque le fou b5. Le cavalier c6 reste en place pour défendre e5 jusqu’à la décision du fou.","source":"Espagnole · défense de e5"}]
+},
+{
+  id: "sauver-dame",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Retirer une dame attaquée",
+  theory: "Quand ta dame est attaquée, inventorie les cases de repli qui conservent une activité. Cherche aussi un contre-échec sûr.",
+  method: "Repère toutes les cases visées par le cavalier. Choisis une case sûre sur la colonne de la dame qui lui laisse plusieurs directions de sortie.",
+  trap: "Un recul d’une seule case peut laisser la dame sous une autre attaque. Contrôle les lignes adverses après le déplacement.",
+  study: {"ref":"Scandinave · retour de la dame","kind":"Ouverture","setup":["e2e4","d7d5","e4d5","d8d5","b1c3"],"fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","line":["d5d8","d2d4","g8f6"],"prompts":["Ramène la dame attaquée à sa case initiale par la colonne d.","Développe le cavalier de l’aile roi en contrôlant e4."],"notes":["La dame d8 échappe au cavalier c3. Elle a joué deux fois pendant que les Blancs ont sorti une pièce.","Les Blancs utilisent ce temps pour installer un pion central en d4.","Le cavalier f6 aide les Noirs à rattraper leur retard de développement et contrôle les cases d5 et e4."],"san":["Dd8","d4","Cf6"],"replyFen":"rnbqkbnr/ppp1pppp/8/8/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq d3 0 4"},
+  quiz: {"fen":"rnbqkbnr/ppp1pppp/8/8/8/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 4","prompt":"Quel inconvénient a le retour de la dame ?","choices":["La perte du droit de roquer","Un pion perdu sans compensation","Du temps dépensé sans développer une autre pièce"],"correct":2},
+  application: {"fen":"rnbqkb1r/ppp1pppp/5n2/8/3P4/2N5/PPP2PPP/R1BQKBNR w KQkq - 1 5","prompt":"Quel progrès obtiennent les Noirs avec leur dernier coup ?","choices":["Une attaque contre la tour a1","Un pion blanc capturé","Une pièce développée et le contrôle de e4"],"correct":2},
+  rule: {"prompt":"Quel repli préserve l’activité de la dame ?","choices":["La case de départ même si elle est attaquée","Une case sûre avec des lignes vers une cible","Le coin le plus éloigné sans examiner ses sorties"],"correct":1,"explanation":"Commence par écarter les cases attaquées. Parmi les replis sûrs, privilégie celui qui conserve une menace ou protège une pièce utile."},
+  caseQuiz: {"prompt":"Un cavalier noir est en d5. Où la dame blanche peut-elle se placer sans être attaquée par ce cavalier ?","choices":["e3","f4","e1"],"correct":2,"explanation":"Le cavalier d5 atteint e3 et f4 en un saut. e1 est hors de portée."},
+  transfer: [{"fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","prompt":"Sauve la dame sur la cinquième rangée en visant le roi blanc derrière le cavalier c3.","answers":["d5a5"],"goal":"moves","explanation":"La dame va de d5 à a5 par c5 et b5. Elle regarde maintenant c3 par b4.","source":"Scandinave · dame en a5"},{"fen":"rnb1kbnr/ppp1pppp/3q4/8/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq d3 0 4","prompt":"Développe le cavalier g8 vers le centre.","answers":["g8f6"],"goal":"moves","explanation":"Depuis f6, le cavalier protège le pion en h7. La dame se déplace en ligne droite. Elle reste proche du centre sans être attaquée par le cavalier c3.","source":"Scandinave · retrait de la dame"}]
+},
+{
+  id: "fourchette",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "La fourchette de cavalier",
+  theme: "fork",
+  theory: "Une fourchette de cavalier attaque deux cibles au même moment. Quand l’une est le roi, la réponse adverse doit d’abord éliminer l’échec.",
+  method: "Pars des deux cibles. Cherche les cases à un saut de chacune, puis vérifie que ton cavalier peut atteindre leur intersection.",
+  trap: "Le cavalier peut être pris par une troisième pièce. Vérifie les défenses de sa case d’arrivée.",
+  study: {"ref":"Szabo – Langeweg, 1964","kind":"Partie de maîtres","setup":[],"fen":"r1bqk2r/pp3ppp/2n1pn2/1N1p4/1bP2B2/2N5/PP2PPPP/R2QKB1R w KQkq - 0 8","line":["b5c7","e8e7","c7a8"],"prompts":["Cherche un saut qui attaque le roi et la tour de l’aile dame.","Profite de l’échec précédent en prenant la tour."],"notes":["Le cavalier c7 attaque e8 et a8. L’échec impose aux Noirs de traiter la menace sur le roi en premier.","Le roi s’avance en e7. La tour est toujours en a8.","Après la prise en a8, le cavalier ne dispose que de deux sorties géométriques, b6 et c7. Cherche un chemin de retour."],"san":["Cc7+","Re7","Cxa8"],"replyFen":"r1bq3r/ppN1kppp/2n1pn2/3p4/1bP2B2/2N5/PP2PPPP/R2QKB1R w KQ - 2 9"},
+  quiz: {"fen":"r1bqk2r/ppN2ppp/2n1pn2/3p4/1bP2B2/2N5/PP2PPPP/R2QKB1R b KQkq - 1 8","prompt":"Quelle paire de cases est attaquée par le même cavalier ?","choices":["e8 et h8","e8 et a8","c8 et a8"],"correct":1},
+  application: {"fen":"N1bq3r/pp2kppp/2n1pn2/3p4/1bP2B2/2N5/PP2PPPP/R2QKB1R b KQ - 0 9","prompt":"Quelles sont les deux sorties possibles du coin pour ce cavalier, avant de vérifier leur sécurité ?","choices":["b6 et c7","b7 et c6","a6 et c8"],"correct":0},
+  rule: {"prompt":"Après une fourchette avec échec, que vérifier avant la prise ?","choices":["Si le cavalier peut revenir immédiatement à sa case de départ","Si le roi adverse a perdu le droit de roquer","Si la seconde cible reste prenable"],"correct":2,"explanation":"La réponse à l’échec peut aussi défendre la seconde cible. Regarde la nouvelle position avant de prendre la pièce que tu avais repérée."},
+  caseQuiz: {"prompt":"Un cavalier en c7 donne échec au roi e8. Quelle autre case attaque-t-il ?","choices":["a7","c8","a8"],"correct":2,"explanation":"De c7 à a8, il y a deux colonnes et une rangée. La tour placée en a8 est donc aussi menacée."},
+  transfer: [{"fen":"r1b1kb1r/pp3ppp/1q3n2/1N1P4/1n3Q2/2N5/PP2PPPP/R3KB1R w KQkq - 1 11","prompt":"Donne échec en attaquant aussi la tour a8 avec le cavalier b5.","answers":["b5c7"],"goal":"moves","explanation":"Le saut en c7 attaque e8 et a8. Aucune pièce ne peut s’interposer sur le trajet d’un cavalier.","source":"Tal – Donner, 1973"},{"fen":"8/p4k1p/2R5/1nb5/1p3P2/5KP1/PP5P/8 b - - 0 34","prompt":"Avec le cavalier de b5, attaque deux cibles dont la tour en c6.","answers":["b5d4"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis d4, le cavalier attaque la tour en c6. Le roi doit être protégé immédiatement. Repère la seconde cible accessible au cavalier.","source":"Lichess · Fourchette de cavalier"}]
+},
+{
+  id: "fork-pion",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Fourchette de pion",
+  theory: "Un pion qui avance peut attaquer deux pièces adverses en diagonale. Le prix modeste du pion rend la menace sérieuse.",
+  method: "Repère deux cibles sur la même rangée avec une case entre elles. Cherche le point situé juste derrière cet intervalle, de ton côté.",
+  trap: "Un échec intermédiaire ou la capture du pion peut neutraliser les deux menaces.",
+  study: {"ref":"Carpenter – Seirawan, 1994","kind":"Partie de maîtres","setup":[],"fen":"1q4k1/p3r1pp/1p2np2/1P2p3/2P5/3R1NP1/P1Q1PP1P/6K1 b - - 1 26","line":["e5e4","d3d5","e4f3"],"prompts":["Avance un seul pion pour attaquer simultanément une tour et un cavalier.","Prends la cible restée sur place."],"notes":["Le pion noir e4 attaque d3 et f3. Les Blancs ont deux pièces à sauver en un seul coup.","La tour quitte d3 pour d5. L’autre cible reste en f3.","Le pion prend le cavalier f3. Une pièce de faible valeur a forcé le choix entre deux cibles plus coûteuses."],"san":["e4","Td5","exf3"],"replyFen":"1q4k1/p3r1pp/1p2np2/1P1R4/2P1p3/5NP1/P1Q1PP1P/6K1 b - - 1 27"},
+  quiz: {"fen":"1q4k1/p3r1pp/1p2np2/1P6/2P1p3/3R1NP1/P1Q1PP1P/6K1 w - - 0 27","prompt":"Quelles pièces subissent la fourchette ?","choices":["Le roi g1 et la dame c2","La tour d3 et le cavalier f3","La dame c2 et la tour d3"],"correct":1},
+  application: {"fen":"1q4k1/p3r1pp/1p2np2/1P1R4/2P5/5pP1/P1Q1PP1P/6K1 w - - 0 28","prompt":"Quelle pièce blanche a été sauvée par la réponse jouée ?","choices":["Le cavalier","La tour","Le fou"],"correct":1},
+  rule: {"prompt":"Quand une poussée de pion devient-elle une fourchette ?","choices":["Quand elle ferme une colonne","Quand elle attaque deux cibles en diagonale","Quand elle avance de deux cases"],"correct":1,"explanation":"Un pion blanc qui arrive en d5 attaque c6 et e6. Si l’adversaire a une pièce sur chacune de ces cases, la poussée crée deux menaces."},
+  caseQuiz: {"prompt":"Un pion blanc arrive en d5 et attaque deux pièces. Où sont-elles ?","choices":["c6 et e6","c4 et e4","c5 et e5"],"correct":0,"explanation":"Depuis d5, les deux diagonales de prise d’un pion blanc mènent à c6 et e6."},
+  transfer: [{"fen":"rnbqr1k1/pp3ppp/5n2/2p5/2PpPR1N/1P1P2P1/PB4BP/R2Q2K1 b - - 0 15","prompt":"Avec le pion de g7, attaque deux cibles dont le cavalier en h4.","answers":["g7g5"],"goal":"moves","explanation":"Le pion franchit g6 en un seul coup. Le double pas est maintenant utilisé. Depuis g5, le pion attaque la tour en f4 et le cavalier en h4. Les deux diagonales avant du pion touchent deux cibles. Regarde laquelle est restée en prise.","source":"Heimann – Wolff, 2017 · Fourchette de pion"},{"fen":"8/pp5p/2p5/5kpr/3p3P/5PP1/PPP2K2/4R3 w - - 2 28","prompt":"Avec le pion de g3, attaque deux cibles dont la tour en h5.","answers":["g3g4"],"goal":"moves","explanation":"Échec. Les Noirs doivent le parer. Depuis g4, le pion attaque la tour en h5. Les deux diagonales avant du pion touchent deux cibles. Regarde laquelle est restée en prise.","source":"Lichess · Fourchette de pion"}]
+},
+{
+  id: "fork-fou",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Créer deux menaces avec un fou",
+  theory: "Un fou peut attaquer deux pièces dans des directions diagonales différentes depuis une case commune.",
+  method: "Vérifie que les deux cibles sont sur la couleur du fou. Trouve ensuite le croisement de leurs diagonales accessible à ta pièce.",
+  trap: "Une pièce qui s’échappe peut protéger la seconde cible. Recompte les défenseurs après la réponse.",
+  study: {"ref":"Fourchette de fou · deux directions","kind":"Position Lichess","setup":[],"fen":"5k2/2p3pp/4p3/4p3/Pr6/4B1nP/6P1/4R1K1 w - - 0 24","line":["e3c5","f8e8","c5b4"],"prompts":["Avec le fou, vise à la fois le roi f8 et la tour b4.","Prends la tour avec le fou."],"notes":["En c5, le fou donne échec par d6 et e7. Dans l’autre direction, il touche la tour b4.","Le roi rejoint e8. La tour n’a pas eu le temps de partir.","La tour b4 et le roi f8 étaient sur la même diagonale de cases noires. Placer le fou entre les deux a créé la double attaque."],"san":["Fc5+","Re8","Fxb4"],"replyFen":"4k3/2p3pp/4p3/2B1p3/Pr6/6nP/6P1/4R1K1 w - - 2 25"},
+  quiz: {"fen":"5k2/2p3pp/4p3/2B1p3/Pr6/6nP/6P1/4R1K1 b - - 1 24","prompt":"Quelle case de départ du roi se trouve sur la diagonale de la tour b4 ?","choices":["e8","f8","g8"],"correct":1},
+  application: {"fen":"4k3/2p3pp/4p3/4p3/PB6/6nP/6P1/4R1K1 b - - 0 25","prompt":"Qu’est-ce qui a empêché la tour b4 de fuir au premier coup ?","choices":["Un clouage sur la dame","L’échec au roi","Un pion sur b3"],"correct":1},
+  rule: {"prompt":"Deux pièces occupent des cases de couleurs différentes. Un seul fou peut-il les attaquer directement ensemble ?","choices":["Oui, si aucune pièce ne bloque","Non, il reste sur une seule couleur de cases","Oui, si les deux pièces sont des tours"],"correct":1,"explanation":"Les deux diagonales d’un fou ne passent que par une seule couleur. Si les cibles sont sur des couleurs différentes, au moins une lui échappe."},
+  caseQuiz: {"prompt":"Un fou blanc en c4 vise b5 et e6. Sur quelle case une pièce peut-elle couper uniquement la diagonale vers e6 ?","choices":["Une pièce en c5","Une pièce en e5","Une pièce en d5"],"correct":2,"explanation":"d5 est la seule case entre c4 et e6. L’attaque du fou sur b5 reste ouverte."},
+  transfer: [{"fen":"8/R2nk1b1/4b1pp/8/8/5PP1/PP4P1/4R1K1 b - - 0 33","prompt":"Avec le fou de g7, attaque deux cibles dont la tour en a7.","answers":["g7d4"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis d4, le fou attaque le pion en b2 et la tour en a7. Depuis le croisement des diagonales, le fou donne échec et attaque une autre pièce.","source":"Lichess · Fourchette de fou"},{"fen":"r1b1k2r/p5p1/1pn1p2p/1Bp5/8/B1P2P2/P4P1P/3R2K1 w kq - 0 19","prompt":"Avec le fou de b5, attaque deux cibles dont la tour en a8.","answers":["b5c6"],"goal":"moves","explanation":"La prise en c6 élimine le cavalier adverse. Échec. Les Noirs doivent le parer. Depuis c6, le fou attaque la tour en a8. Depuis le croisement des diagonales, le fou donne échec et attaque une autre pièce.","source":"Lichess · Fourchette de fou"}]
+},
+{
+  id: "fork-tour",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Double attaque de tour",
+  theory: "La tour crée une double attaque en croisant une colonne et une rangée. Essaie les deux intersections possibles.",
+  method: "Note la colonne du fou et la rangée du cavalier. Depuis leur intersection, la tour regarde les deux pièces.",
+  trap: "Une tour vaut souvent plus qu’une pièce légère. Écarte les intersections où elle pourrait être prise.",
+  study: {"ref":"Fourchette de tour · septième rangée","kind":"Position Lichess","setup":[],"fen":"4R3/p2n2kp/2rN2p1/2P2p2/8/5P2/6PP/6K1 w - - 3 35","line":["e8e7","g7g8","e7d7"],"prompts":["Fais descendre la tour d’une rangée en attaquant roi et cavalier.","Capture la pièce laissée sur la septième rangée."],"notes":["En e7, la tour regarde g7 vers la droite et d7 vers la gauche. Le cavalier devient la deuxième cible.","Le roi monte en g8. Le cavalier d7 ne bouge pas.","En prenant d7, la tour transforme un échec en gain matériel. Le cavalier blanc d6 contrôle e8 et f7."],"san":["Te7+","Rg8","Txd7"],"replyFen":"6k1/p2nR2p/2rN2p1/2P2p2/8/5P2/6PP/6K1 w - - 5 36"},
+  quiz: {"fen":"8/p2nR1kp/2rN2p1/2P2p2/8/5P2/6PP/6K1 b - - 4 35","prompt":"Sur quelle ligne les deux cibles sont-elles alignées ?","choices":["La colonne e","La septième rangée","La huitième rangée"],"correct":1},
+  application: {"fen":"6k1/p2R3p/2rN2p1/2P2p2/8/5P2/6PP/6K1 b - - 0 36","prompt":"Quel gain la tour vient-elle de réaliser ?","choices":["Un cavalier","Un pion","Une tour"],"correct":0},
+  rule: {"prompt":"Deux cibles sont en c6 et g4. Parmi ces trois cases, laquelle permet à une tour de les attaquer si les lignes sont libres ?","choices":["c4","e5","g5"],"correct":0,"explanation":"Depuis c4, la tour regarde c6 sur sa colonne et g4 sur sa rangée. L’autre intersection possible sur un plateau dégagé serait g6."},
+  caseQuiz: {"prompt":"Une tour vise un fou en d5 et un cavalier en g4. Quelle intersection est sur la colonne du fou ?","choices":["d4","g5","e4"],"correct":0,"explanation":"d4 conserve la colonne d et rejoint la rangée 4 du cavalier."},
+  transfer: [{"fen":"1k1n4/3P4/p7/1p2P1R1/2p5/P1r3P1/8/1B4K1 b - - 0 47","prompt":"Avec la tour de c3, attaque deux cibles dont le fou en b1.","answers":["c3c1"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis c1, la tour attaque le fou en b1. La tour utilise la rangée et la colonne. Repère la cible qui reste après l’échec.","source":"Lichess · Double attaque de tour"},{"fen":"3n4/1p2kr2/p1p4p/4p3/4B1KP/2P5/PP4P1/3R4 b - - 1 31","prompt":"Avec la tour de f7, attaque deux cibles dont le fou en e4.","answers":["f7f4"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis f4, la tour attaque le fou en e4. La tour utilise la rangée et la colonne. Repère la cible qui reste après l’échec.","source":"Lichess · Double attaque de tour"}]
+},
+{
+  id: "double-attaque",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "La double attaque de dame",
+  theory: "La dame peut combiner deux directions depuis une seule case. Cherche d’abord la position du roi, puis celle d’une tour exposée.",
+  method: "Remonte une diagonale depuis chaque cible. À leur intersection, la dame peut donner échec et attaquer la tour.",
+  trap: "Vérifie si l’adversaire peut interposer une pièce qui protège aussi la tour ou prendre ta dame.",
+  study: {"ref":"Tal – Semenikhin, 1954","kind":"Partie de maîtres","setup":[],"fen":"r4r1k/pp1bb1pp/1qpp1n2/3P2N1/2P3p1/1P2P1P1/PBQ1N2P/R4RK1 b - - 7 17","line":["b6e3","g1h1","e3g5"],"prompts":["Prends en e3 avec échec et vise en même temps le cavalier de l’aile roi.","Capture la seconde cible avec la dame."],"notes":["Depuis e3, la dame donne échec le long de f2–g1 et attaque le cavalier g5 par f4.","Le roi est obligé de quitter l’échec. Après son déplacement en h1, le cavalier reste vulnérable.","La dame reprend le cavalier g5. Les deux menaces partaient d’une même case mais suivaient deux diagonales différentes."],"san":["Dxe3+","Rh1","Dxg5"],"replyFen":"r4r1k/pp1bb1pp/2pp1n2/3P2N1/2P3p1/1P2q1P1/PBQ1N2P/R4R1K b - - 1 18"},
+  quiz: {"fen":"r4r1k/pp1bb1pp/2pp1n2/3P2N1/2P3p1/1P2q1P1/PBQ1N2P/R4RK1 w - - 0 18","prompt":"Quelle case relie la dame e3 à sa seconde cible g5 ?","choices":["f2","f4","g3"],"correct":1},
+  application: {"fen":"r4r1k/pp1bb1pp/2pp1n2/3P2q1/2P3p1/1P4P1/PBQ1N2P/R4R1K w - - 0 19","prompt":"Pourquoi le cavalier blanc n’a-t-il pas été sauvé à temps ?","choices":["Il était cloué sur la dame","Son roi subissait un échec","Il ne pouvait pas sauter"],"correct":1},
+  rule: {"prompt":"Quel danger immédiat risque de faire échouer une double attaque de dame ?","choices":["La dame peut être prise sans compensation","La dame change de couleur de case","La dame quitte sa colonne initiale"],"correct":0,"explanation":"Une double menace disparaît si la dame qui la crée est capturée. Avant de jouer, vérifie les prises adverses sur sa case d’arrivée."},
+  caseQuiz: {"prompt":"Une dame blanche arrive en c6. Quelles cibles peut-elle viser sur deux diagonales libres ?","choices":["a8 et f8","a8 et e8","b8 et e8"],"correct":1,"explanation":"De c6, deux pas en diagonale mènent à a8 dans un sens et à e8 dans l’autre."},
+  transfer: [{"fen":"3rr1k1/2p2pbp/bpnq2p1/p2np1N1/P7/2PP1QP1/1P3PBP/R1B1R1K1 w - - 0 16","prompt":"Avec la dame de f3, attaque deux cibles dont la tour en e8.","answers":["f3f7"],"goal":"moves","explanation":"La prise en f7 élimine le pion adverse. Échec. Les Noirs doivent le parer. Depuis f7, la dame attaque le cavalier en d5 et le pion en g6. L’échec impose une réponse. Cherche ensuite la pièce qui reste sur une ligne de la dame.","source":"Vasiukov – Alburt, 1972 · Deux menaces de dame"},{"fen":"5r2/6kp/p5p1/1p3p2/3p1q2/1B3P2/P1P1Q1PP/6K1 w - - 0 32","prompt":"Avec la dame de e2, attaque deux cibles dont la tour en f8.","answers":["e2e7"],"goal":"moves","explanation":"Échec. Les Noirs doivent le parer. Depuis e7, la dame attaque la tour en f8. L’échec impose une réponse. Cherche ensuite la pièce qui reste sur une ligne de la dame.","source":"Lichess · Deux menaces de dame"}]
+},
+{
+  id: "fork-cavalier-b",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Fourchette royale et contre-jeu",
+  theory: "Une fourchette royale attaque le roi et la dame. L’échec limite les réponses, mais ne garantit pas la capture de la dame.",
+  method: "Imagine la défense la plus gênante. Une autre pièce peut-elle prendre le cavalier ou le roi peut-il se rapprocher de la dame ?",
+  trap: "Si la dame peut capturer le cavalier qui donne échec, vérifie le bilan avant de lancer la combinaison.",
+  study: {"ref":"Fourchette royale · calcul de la reprise","kind":"Position Lichess","setup":[],"fen":"r6r/pbp1pkb1/1pq3pp/8/3P2n1/2P2N2/PPQ3PP/R1B2RK1 w - - 0 18","line":["f3e5","f7g8","e5c6"],"prompts":["Trouve la fourchette de cavalier entre le roi et la dame.","Échange ton cavalier contre la dame."],"notes":["Le cavalier e5 donne échec au roi f7 et vise la dame c6. Depuis e5, il attaque aussi le cavalier g4.","Le roi noir se réfugie en g8. Avant de prendre la dame, repère qui pourra reprendre ton cavalier.","Le fou b7 peut reprendre en c6. Même si le cavalier disparaît, l’échange d’un cavalier contre une dame reste favorable."],"san":["Ce5+","Rg8","Cxc6"],"replyFen":"r5kr/pbp1p1b1/1pq3pp/4N3/3P2n1/2P5/PPQ3PP/R1B2RK1 w - - 2 19"},
+  quiz: {"fen":"r6r/pbp1pkb1/1pq3pp/4N3/3P2n1/2P5/PPQ3PP/R1B2RK1 b - - 1 18","prompt":"Quelle est la cible la plus précieuse après le roi ?","choices":["La dame c6","Le cavalier g4","La tour a8"],"correct":0},
+  application: {"fen":"r5kr/pbp1p1b1/1pN3pp/8/3P2n1/2P5/PPQ3PP/R1B2RK1 b - - 0 19","prompt":"Quelle pièce noire peut reprendre ce cavalier en diagonale ?","choices":["Le roi g8","Le fou b7","Le pion b6"],"correct":1},
+  rule: {"prompt":"Que vérifier après le déplacement du roi attaqué par le cavalier ?","choices":["La valeur du cavalier avant le début de la partie","Seulement la distance entre les deux rois","La légalité de la prise de dame et la réponse adverse"],"correct":2,"explanation":"Le roi peut se rapprocher de la dame ou libérer un défenseur. Recalcule la prise et la reprise avant d’encaisser le gain."},
+  caseQuiz: {"prompt":"Un cavalier donne échec et attaque une dame. Quelle défense annule directement le plan si elle est légale ?","choices":["Éloigner la dame sans parer l’échec","Capturer le cavalier avec une autre pièce","Placer un pion entre le cavalier et le roi"],"correct":1,"explanation":"La disparition du cavalier supprime les deux attaques. Aucun écran ne bloque un saut."},
+  transfer: [{"fen":"1r1q3k/1Pp4p/B2p1p2/1P1Pn3/4P3/8/P1R2Q2/2K5 b - - 0 40","prompt":"Avec le cavalier de e5, attaque deux cibles dont la dame en f2.","answers":["e5d3"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis d3, le cavalier attaque la dame en f2. L’échec gagne un temps sur la seconde cible. Vérifie aussi si le cavalier pourra être repris.","source":"Lichess · Roi et seconde cible"},{"fen":"3k4/ppp3p1/5n2/1PPP4/P2P4/1B2Q1Pp/3N1K1P/2q5 b - - 14 36","prompt":"Avec le cavalier de f6, attaque deux cibles dont la dame en e3.","answers":["f6g4"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis g4, le cavalier attaque le pion en h2 et la dame en e3. L’échec gagne un temps sur la seconde cible. Vérifie aussi si le cavalier pourra être repris.","source":"Lichess · Roi et seconde cible"}]
+},
+{
+  id: "clouage",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Le clouage absolu",
+  theory: "Une pièce est clouée au roi si son départ découvre un échec contre son propre camp.",
+  method: "Trace une ligne entre ton fou et le roi adverse. Il faut que le cavalier soit le seul obstacle sur cette diagonale.",
+  trap: "Une tour clouée peut parfois glisser sur la ligne. Un cavalier ne peut pas rester sur cette ligne en sautant.",
+  study: {"ref":"Défense nimzo-indienne","kind":"Ouverture","setup":["d2d4","g8f6","c2c4","e7e6","b1c3"],"fen":"rnbqkb1r/pppp1ppp/4pn2/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3","line":["f8b4","e2e3","e8g8"],"prompts":["Immobilise le cavalier c3 en alignant ton fou avec le roi blanc.","Profite du développement des deux pièces de l’aile roi pour mettre ton roi à l’abri."],"notes":["Le cavalier c3 cache le roi e1 au fou b4. La case d2 est vide, le cavalier ne peut donc pas bouger.","Avec e3, les Blancs libèrent le fou f1 mais la diagonale vers e1 reste identique.","Le petit roque protège le roi noir. Le cavalier c3 reste cloué tant que le roi blanc est en e1 et d2 vide."],"san":["Fb4","e3","O-O"],"replyFen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N1P3/PP3PPP/R1BQKBNR b KQkq - 0 4"},
+  quiz: {"fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4","prompt":"Quelle pièce le cavalier c3 exposerait-il en bougeant ?","choices":["La dame d1","La tour a1","Le roi e1"],"correct":2},
+  application: {"fen":"rnbq1rk1/pppp1ppp/4pn2/8/1bPP4/2N1P3/PP3PPP/R1BQKBNR w KQ - 1 5","prompt":"Quel changement permettrait de lever ce clouage ?","choices":["Avancer le pion a de deux cases","Éloigner le roi blanc de la diagonale","Sortir le cavalier g1 en f3"],"correct":1},
+  rule: {"prompt":"Une tour clouée à son roi peut-elle parfois avancer le long du clouage ?","choices":["Non, une pièce clouée doit toujours rester immobile","Oui, si elle maintient la protection du roi","Oui, même si son roi se retrouve en échec"],"correct":1,"explanation":"Une tour placée entre son roi et une tour adverse sur une colonne peut coulisser le long de cette colonne. Si elle reste entre son roi et la tour ennemie, le roi reste à l’abri."},
+  caseQuiz: {"prompt":"Un cavalier seul masque un échec diagonal contre son roi. Peut-il sauter pour prendre ta dame ailleurs ?","choices":["Non, son roi serait exposé","Oui, si la dame est sans défense","Oui, si ce saut donne échec"],"correct":0,"explanation":"Une prise, même avec échec, est illégale si elle laisse son propre roi attaqué."},
+  transfer: [{"fen":"rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/2N5/PPP2PPP/R1BQKBNR b KQkq - 1 3","prompt":"Cloue le cavalier c3 sur le roi avec ton fou.","answers":["f8b4"],"goal":"moves","explanation":"Depuis b4, le fou attaque le cavalier en c3. Le cavalier ne peut pas reprendre en d5 en exposant son roi. Le pion d4 reste sous pression.","source":"Défense française · Winawer"},{"fen":"r1bqk2r/pppp1ppp/2n5/4P3/1bP2Bn1/5N2/PP2PPPP/RN1QKB1R w KQkq - 5 6","prompt":"Réponds à l’échec en interposant le cavalier b1.","answers":["b1d2"],"goal":"moves","explanation":"En d2, le cavalier s’interpose entre le fou b4 et le roi e1. Il ne peut plus sauter sans exposer son roi.","source":"Gambit de Budapest · le cavalier cloué"}]
+},
+{
+  id: "clouage-tour",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Clouer sur une colonne",
+  theory: "Sur une colonne, une tour peut immobiliser le seul cavalier placé devant le roi adverse.",
+  method: "Aligne la tour avec le roi. Pour gagner le cavalier, ajoute un défenseur à la case de capture ou éloigne son roi.",
+  trap: "Le roi peut défendre la pièce clouée. Une tour échangée contre un cavalier seul coûte généralement du matériel.",
+  study: {"ref":"Défense russe · pression sur la colonne e","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","g8f6","f3e5","d7d6","e5f3","f6e4","d2d4","d6d5","f1d3","f8d6","e1g1","b8c6"],"fen":"r1bqk2r/ppp2ppp/2nb4/3p4/3Pn3/3B1N2/PPP2PPP/RNBQ1RK1 w kq - 4 8","line":["f1e1","e8g8","d3e4"],"prompts":["Aligne ta tour avec le roi adverse derrière le cavalier e4.","Échange le fou d3 contre le cavalier qui vient de retrouver sa mobilité."],"notes":["Aucun pion ne sépare la tour e1 du cavalier e4. Le roi e8 est derrière lui, ce qui interdit un saut du cavalier.","Le petit roque met le roi en g8. Le cavalier est de nouveau libre de jouer.","Le pion d5 peut reprendre le fou. Le départ du roi a transformé une immobilisation forcée en un échange ordinaire."],"san":["Te1","O-O","Fxe4"],"replyFen":"r1bq1rk1/ppp2ppp/2nb4/3p4/3Pn3/3B1N2/PPP2PPP/RNBQR1K1 w - - 6 9"},
+  quiz: {"fen":"r1bqk2r/ppp2ppp/2nb4/3p4/3Pn3/3B1N2/PPP2PPP/RNBQR1K1 b kq - 5 8","prompt":"Pourquoi le cavalier e4 ne peut-il pas quitter sa case avant le roque ?","choices":["Il est défendu par un pion","Il n’a aucune case géométrique","Il exposerait le roi e8"],"correct":2},
+  application: {"fen":"r1bq1rk1/ppp2ppp/2nb4/3p4/3PB3/5N2/PPP2PPP/RNBQR1K1 b - - 0 9","prompt":"Quel coup noir avait supprimé le clouage ?","choices":["La poussée d5","La sortie du fou en d6","Le petit roque"],"correct":2},
+  rule: {"prompt":"Quel alignement immobilise un cavalier adverse par clouage absolu ?","choices":["Ta tour, son roi puis son cavalier","Ta tour, son cavalier puis son roi","Ta tour, son cavalier puis sa dame"],"correct":1,"explanation":"Le cavalier est le seul obstacle entre ta tour et le roi adverse. Comme aucun saut ne le maintient sur cette ligne, le déplacer exposerait son roi."},
+  caseQuiz: {"prompt":"Le roi e8 défend un cavalier cloué en e7. Que risque une tour blanche qui prend en e7 sans soutien ?","choices":["Le cavalier peut fuir après la capture","Le roi peut reprendre si e7 est sûre","Le clouage interdit toute reprise"],"correct":1,"explanation":"Le clouage limitait le cavalier. Après sa disparition, le roi retrouve la possibilité de capturer la tour si sa case est sûre."},
+  transfer: [{"fen":"r1bqk2r/ppp1bppp/2n5/3p4/3Pn3/3B1N2/PPP2PPP/RNBQ1RK1 w kq - 4 8","prompt":"Cloue le cavalier e4 avec la tour du roque.","answers":["f1e1"],"goal":"moves","explanation":"Depuis e1, la tour attaque le cavalier en e4. Le cavalier reste devant le roi noir. Le pion c4 met en cause la solidité de son appui.","source":"Partie russe · clouage du cavalier"},{"fen":"r1b1kb1r/p1ppqppp/2p2n2/4P3/8/8/PPP2PPP/RNBQKB1R w KQkq - 1 7","prompt":"Place ta dame sous le pion e5 pour qu’il puisse avancer sans exposer son roi.","answers":["d1e2"],"goal":"moves","explanation":"Depuis e2, la dame protège le fou en f1 et le pion en c2. Le vis-à-vis entre dame et roi interdit de déplacer le pion tant que le roi serait mis en échec.","source":"Partie écossaise · clouage du pion"}]
+},
+{
+  id: "clouage-relatif",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Clouage relatif",
+  theory: "Dans un clouage relatif, la pièce placée derrière a de la valeur mais ce n’est pas le roi. La pièce de devant garde le droit de bouger.",
+  method: "Trace la diagonale qui va du fou à la dame en passant par le cavalier. Imagine le départ du cavalier et la prise qui suivrait.",
+  trap: "Le cavalier peut parfois s’échapper avec échec ou créer une menace plus forte que la perte de la dame.",
+  study: {"ref":"Piège de Légal · clouage relatif","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","d7d6","f1c4","c8g4"],"fen":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4","line":["b1c3","g7g6","f3e5"],"prompts":["Développe ton dernier cavalier pour préparer une attaque contre le roi e8.","Libère le cavalier f3 du clouage apparent en prenant le pion e5."],"notes":["Le fou g4 vise d1 derrière le cavalier f3. La dame est précieuse mais le cavalier a légalement le droit de bouger.","Les Noirs jouent g6 et ne renforcent pas la défense de leur roi. Les deux cavaliers blancs sont développés.","Sur …Fxd1, Fxf7+ Re7 Cd5 fait mat. La dame peut être offerte parce que les deux cavaliers et le fou coordonnent une attaque."],"san":["Cc3","g6","Cxe5"],"replyFen":"rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5"},
+  quiz: {"fen":"rn1qkbnr/ppp2ppp/3p4/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 3 4","prompt":"Quelle pièce est derrière le cavalier f3 sur la diagonale du fou g4 ?","choices":["Le roi e1","La tour h1","La dame d1"],"correct":2},
+  application: {"fen":"rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R b KQkq - 0 5","prompt":"Quel coup lance le mat si les Noirs prennent la dame ?","choices":["Dxd8+","Fxf7+","Fb5+"],"correct":1},
+  rule: {"prompt":"Le déplacement d’une pièce relativement clouée est-il parfois bon ?","choices":["Oui, sans calcul nécessaire","Oui, si une tactique compense la cible menacée","Non, il est illégal"],"correct":1,"explanation":"Devant une dame, une pièce reste libre de bouger si son roi est sauf. Un échec décisif peut justifier de laisser la dame en prise."},
+  caseQuiz: {"prompt":"Un cavalier cloué à sa dame peut donner un échec légal. Que faut-il calculer ?","choices":["La réponse à l’échec avant de prendre la dame","La prise immédiate de la dame dans tous les cas","L’interdiction automatique du saut"],"correct":0,"explanation":"Le cavalier peut quitter l’alignement. Si tu es en échec, ta réponse doit d’abord protéger ton roi."},
+  transfer: [{"fen":"rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR w KQkq - 2 4","prompt":"Sors le fou c1 en visant la dame derrière le cavalier f6.","answers":["c1g5"],"goal":"moves","explanation":"Depuis g5, le fou regarde d8 par f6 et e7. Le cavalier masque sa dame.","source":"Gambit dame refusé · clouage"},{"fen":"rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq d3 0 3","prompt":"Cloue le cavalier f3 sur la dame d1 avec le fou de c8.","answers":["c8g4"],"goal":"moves","explanation":"Depuis g4, le fou attaque le cavalier en f3. Le cavalier pouvait légalement partir. La menace visait la dame derrière lui.","source":"Défense Philidor · clouage de la dame"}]
+},
+{
+  id: "enfilade",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "L’enfilade",
+  theory: "Dans une enfilade, la cible de devant doit s’écarter et laisse apparaître une seconde cible sur la même ligne.",
+  method: "Repère le roi devant sa dame. Si ta tour donne échec sur leur colonne, regarde ce qui se passe une fois le roi déplacé.",
+  trap: "La dame peut rester défendue après la fuite du roi. Compare la valeur des pièces échangées.",
+  study: {"ref":"Enfilade sur la troisième rangée","kind":"Position Lichess","setup":[],"fen":"5B2/pp6/7R/5p2/2P1bp2/Pr3k2/8/5K2 w - - 1 48","line":["h6h3","f3g4","h3b3"],"prompts":["Place ta tour à hauteur du roi f3 pour viser la tour cachée derrière lui.","Traverse la rangée libérée pour prendre la tour."],"notes":["La tour h3 donne échec au roi f3. La tour b3 est dans le prolongement de la même rangée.","En se déplaçant en g4, le roi libère la troisième rangée.","La tour blanche atteint b3. Dans une enfilade, la cible la plus importante s’écarte et dévoile la seconde."],"san":["Th3+","Rg4","Txb3"],"replyFen":"5B2/pp6/8/5p2/2P1bpk1/Pr5R/8/5K2 w - - 3 49"},
+  quiz: {"fen":"5B2/pp6/8/5p2/2P1bp2/Pr3k1R/8/5K2 b - - 2 48","prompt":"Quelle pièce fait écran devant la tour b3 ?","choices":["Le fou e4","Le pion c4","Le roi f3"],"correct":2},
+  application: {"fen":"5B2/pp6/8/5p2/2P1bpk1/PR6/8/5K2 b - - 0 49","prompt":"Qu’est-ce qui distingue cette combinaison d’un clouage ?","choices":["La tour a dû rester immobile","Une pièce a sauté au-dessus du roi","Le roi a dû s’écarter"],"correct":2},
+  rule: {"prompt":"Dans une enfilade qui donne échec, quelle cible se trouve au premier plan ?","choices":["La pièce que le roi masque","Une pièce qui protège son roi en faisant écran","Le roi"],"correct":2,"explanation":"Le roi, attaqué en premier, doit sortir de l’échec. Si sa fuite libère la ligne, la pièce placée derrière lui devient accessible."},
+  caseQuiz: {"prompt":"Ta tour donne échec au roi placé devant sa dame. Il se décale. Quelle vérification vient ensuite ?","choices":["Le roi peut-il encore roquer ?","La tour doit-elle revenir à son point de départ ?","La tour peut-elle prendre la dame sans subir un mat en retour ?"],"correct":2,"explanation":"Le gain de dame n’a de valeur que si ton roi survit à la réponse adverse."},
+  transfer: [{"fen":"8/4p1bk/3pP2p/p2P1Pp1/PrP3P1/3K3R/1p6/1R6 b - - 3 46","prompt":"Donne échec avec la tour de b4 en b3.","answers":["b4b3"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. La fuite du roi libère la ligne qui mène à la pièce placée derrière lui.","source":"Lichess · Enfilade"},{"fen":"5rk1/4Rp1p/8/R2p1B2/1PbP2P1/4K3/7r/8 b - - 1 38","prompt":"Donne échec avec la tour de h2 en e2.","answers":["h2e2"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. La fuite du roi libère la ligne qui mène à la pièce placée derrière lui.","source":"Lichess · Enfilade"}]
+},
+{
+  id: "decouverte",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Découvrir un échec de tour",
+  theory: "Lors d’un échec à la découverte, une pièce dégage la ligne d’une autre, qui attaque alors le roi.",
+  method: "Cherche d’abord la tour et le roi sur la même colonne. En déplaçant le fou intercalé, tu peux donner échec et créer une autre menace.",
+  trap: "Sur certaines cases, le fou qui bouge peut aussi donner échec. Dans ce cas, il s’agit d’un double échec.",
+  study: {"ref":"Échec à la découverte · colonne e","kind":"Position Lichess","setup":[],"fen":"8/1r1Pk3/1p2Bnp1/8/1p5p/8/P4K2/4R3 w - - 0 43","line":["e6d5","e7d7","d5b7"],"prompts":["Écarte le fou e6 de la colonne de ta tour en attaquant la tour b7.","Prends la tour que le fou a visée au premier coup."],"notes":["Le fou d5 attaque b7. C’est pourtant la tour e1, désormais dégagée, qui met le roi e7 en échec.","Le roi capture le pion d7 pour sortir de la colonne e. La tour b7 est toujours attaquée.","En b7, le fou a gagné la tour. L’échec de la tour blanche a fourni le temps nécessaire à cette seconde attaque."],"san":["Fd5+","Rxd7","Fxb7"],"replyFen":"8/1r1k4/1p3np1/3B4/1p5p/8/P4K2/4R3 w - - 0 44"},
+  quiz: {"fen":"8/1r1Pk3/1p3np1/3B4/1p5p/8/P4K2/4R3 b - - 1 43","prompt":"Qui donne réellement l’échec après le départ du fou ?","choices":["Le fou d5","Le pion d7","La tour e1"],"correct":2},
+  application: {"fen":"8/1B1k4/1p3np1/8/1p5p/8/P4K2/4R3 b - - 0 44","prompt":"Pourquoi le roi a-t-il bougé au lieu de sauver la tour b7 ?","choices":["Le fou b7 donnait déjà échec","La colonne e venait de s’ouvrir","La tour b7 était clouée"],"correct":1},
+  rule: {"prompt":"Dans un échec à la découverte, qui donne l’échec ?","choices":["Le roi allié","La pièce dont on a dégagé la ligne","Toujours la pièce déplacée"],"correct":1,"explanation":"La pièce qui se déplace libère le trajet de celle restée derrière. Regarde la ligne qui vient de s’ouvrir vers le roi."},
+  caseQuiz: {"prompt":"Un fou quitte la colonne e et seule la tour e1 attaque alors le roi e8. Qui donne l’échec ?","choices":["La tour","Le fou","Les deux pièces"],"correct":0,"explanation":"La tour voit désormais le roi sur la colonne libérée. Le départ du fou déclenche l’attaque."},
+  transfer: [{"fen":"rn1q1rk1/p4p2/2pbp2p/3p4/1p1PbP2/4P1B1/PPPQB2P/2KR2R1 w - - 0 16","prompt":"Déplace le fou de g3 en h4 pour démasquer l’échec.","answers":["g3h4"],"goal":"moves","explanation":"Échec. Les Noirs doivent le parer. Depuis h4, le fou attaque la dame en d8. La pièce qui se déplace libère la ligne de la tour et prépare sa propre prise.","source":"Lichess · Échec à la découverte"},{"fen":"3r3r/1p1k1Bpp/p1n5/8/8/8/PP1K1PPP/R6R b - - 0 17","prompt":"Déplace le roi de d7 en e7 pour démasquer l’échec.","answers":["d7e7"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Depuis e7, le roi attaque le fou en f7. La pièce qui se déplace libère la ligne de la tour et prépare sa propre prise.","source":"Lichess · Échec à la découverte"}]
+},
+{
+  id: "attaque-decouverte",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Libérer une ligne d’attaque",
+  theory: "Une attaque à la découverte libère une pièce jusque-là cachée. La pièce qui se déplace peut créer une deuxième menace.",
+  method: "Repère la dame adverse et la tour sur la même colonne. Déplace le fou intercalé vers une case sûre, puis regarde les réponses de la dame.",
+  trap: "Si le roi adverse reste hors d’échec, l’adversaire est libre de sauver sa dame ou de contre-attaquer.",
+  study: {"ref":"Nakamura – Carlsen, 2018","kind":"Partie de maîtres","setup":[],"fen":"r1bq2k1/1pp2ppp/5n2/4r3/2p5/pP1BP3/P2QNPPP/R4RK1 w - - 0 16","line":["d3h7","g8h7","d2d8"],"prompts":["Libère la colonne d avec un échec de fou près du roi noir.","Exploite la ligne que le sacrifice vient d’ouvrir."],"notes":["Le fou d3 quitte la colonne d et capture h7 avec échec. La dame d2 peut désormais atteindre la dame d8.","Dans la variante étudiée, le roi prend le fou et laisse sa dame sur la colonne ouverte.","La dame d2 remonte jusqu’en d8 et prend son homologue. L’échec en h7 a détourné l’attention de la véritable cible."],"san":["Fxh7+","Rxh7","Dxd8"],"replyFen":"r1bq4/1pp2ppk/5n2/4r3/2p5/pP2P3/P2QNPPP/R4RK1 w - - 0 17"},
+  quiz: {"fen":"r1bq2k1/1pp2ppB/5n2/4r3/2p5/pP2P3/P2QNPPP/R4RK1 b - - 0 16","prompt":"Quelle attaque s’est ouverte derrière le fou ?","choices":["Dame d2 contre dame d8","Tour f1 contre roi g8","Cavalier e2 contre tour a8"],"correct":0},
+  application: {"fen":"r1bQ4/1pp2ppk/5n2/4r3/2p5/pP2P3/P3NPPP/R4RK1 b - - 0 17","prompt":"Quel était le but de donner échec en h7 ?","choices":["Libérer la colonne d avec tempo","Obtenir un pion passé sur la colonne h","Échanger les deux tours"],"correct":0},
+  rule: {"prompt":"Une attaque à la découverte doit-elle donner échec ?","choices":["Non, elle peut viser une autre pièce","Oui, sauf en finale","Oui toujours"],"correct":0,"explanation":"Une tour derrière un fou peut viser une dame après le départ de ce fou. Le même mécanisme fonctionne contre toute cible située sur la ligne."},
+  caseQuiz: {"prompt":"Un fou quitte la colonne e et découvre une tour qui vise la dame ennemie. Le roi reste en sécurité. Que peut faire l’adversaire ?","choices":["Déplacer uniquement le roi","Déplacer la dame pour la sauver","Laisser obligatoirement la dame sur place"],"correct":1,"explanation":"La menace porte sur la dame. Sans échec, toutes les réponses légales restent disponibles."},
+  transfer: [{"fen":"8/1r1Pk3/1p2Bnp1/8/1p5p/8/P4K2/4R3 w - - 0 43","prompt":"Écarte le fou e6 de la colonne de ta tour en attaquant la tour b7.","answers":["e6d5"],"goal":"moves","explanation":"Le fou d5 attaque b7. C’est pourtant la tour e1, désormais dégagée, qui met le roi e7 en échec.","source":"Échec à la découverte · colonne e"},{"fen":"rn1q1rk1/p4p2/2pbp2p/3p4/1p1PbP2/4P1B1/PPPQB2P/2KR2R1 w - - 0 16","prompt":"Déplace le fou de g3 en h4 pour démasquer l’échec.","answers":["g3h4"],"goal":"moves","explanation":"Échec. Les Noirs doivent le parer. Depuis h4, le fou attaque la dame en d8. Observe la pièce restée en arrière. C’est elle qui donne échec grâce au départ de la première.","source":"Lichess · Ligne libérée"}]
+},
+{
+  id: "double-echecs",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Créer un double échec",
+  theory: "Un double échec attaque le roi avec deux pièces en même temps. Le roi doit se déplacer, éventuellement pour capturer un attaquant.",
+  method: "Cherche une pièce qui peut quitter la ligne d’une tour et donner elle-même échec sur sa case d’arrivée.",
+  trap: "Les deux attaques doivent exister après le coup. Vérifie les deux trajets jusqu’au roi.",
+  study: {"ref":"Réti – Tartakower · Vienne 1910","kind":"Partie classique","setup":["e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","g8f6","d1d3","e7e5","d4e5","d8a5","c1d2","a5e5","e1c1","f6e4","d3d8","e8d8"],"fen":"rnbk1b1r/pp3ppp/2p5/4q3/4n3/8/PPPB1PPP/2KR1BNR w - - 0 10","line":["d2g5","d8c7","g5d8"],"prompts":["Quitte la colonne d avec le fou en donnant aussi échec sur la diagonale.","Ramène le fou sur la case que protège la tour pour mater."],"notes":["Le fou g5 attaque d8 par f6 et e7. La tour d1 donne un second échec sur la colonne d. Seul un déplacement du roi peut parer les deux.","Le roi s’enfuit en c7. La tour d1 continue de contrôler d8.","Le fou d8 attaque c7 et la tour d1 protège le fou. Les pièces noires bouchent les autres issues du roi."],"san":["Fg5+","Rc7","Fd8#"],"replyFen":"rnb2b1r/ppk2ppp/2p5/4q1B1/4n3/8/PPP2PPP/2KR1BNR w - - 2 11"},
+  quiz: {"fen":"rnbk1b1r/pp3ppp/2p5/4q1B1/4n3/8/PPP2PPP/2KR1BNR b - - 1 10","prompt":"Quelles pièces donnent échec simultanément ?","choices":["Le fou g5 et la tour d1","Les deux tours","Le fou g5 et la dame blanche"],"correct":0},
+  application: {"fen":"rnbB1b1r/ppk2ppp/2p5/4q3/4n3/8/PPP2PPP/2KR1BNR b - - 3 11","prompt":"Quelle pièce interdit au roi c7 de prendre le fou d8 ?","choices":["La tour d1","Le cavalier g1","Le fou f1"],"correct":0},
+  rule: {"prompt":"Combien de pièces attaquent le roi dans un double échec ?","choices":["Trois obligatoirement","Une","Deux"],"correct":2,"explanation":"Une pièce se déplace en donnant échec et libère en même temps une autre attaque sur le roi. Il faut déplacer le roi pour échapper aux deux."},
+  caseQuiz: {"prompt":"Le roi reçoit un double échec. Quelle famille de coups peut le sauver ?","choices":["Une interposition avec la dame","Une prise par un pion","Un mouvement légal du roi"],"correct":2,"explanation":"Un mouvement du roi peut échapper aux deux attaques. Bloquer une seule ligne laisse l’autre échec actif."},
+  transfer: [{"fen":"r6r/pbp1pkb1/1pq3pp/8/3P2n1/2P2N2/PPQ3PP/R1B2RK1 w - - 0 18","prompt":"Trouve la fourchette de cavalier entre le roi et la dame.","answers":["f3e5"],"goal":"moves","explanation":"Le cavalier e5 donne échec au roi f7 et vise la dame c6. Depuis e5, il attaque aussi le cavalier g4.","source":"Fourchette royale · calcul de la reprise"},{"fen":"5rk1/p1p3p1/1R4Q1/2q1p2p/P4p1b/2PP1P2/2PB1nPN/5RK1 b - - 3 27","prompt":"Déplace le cavalier de f2 en h3 pour démasquer l’échec.","answers":["f2h3"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Deux pièces attaquent le roi. Seul un déplacement du roi peut répondre aux deux échecs à la fois.","source":"Lichess · Double échec"}]
+},
+{
+  id: "couloir",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Le mat du couloir",
+  theory: "Le mat du couloir exploite un roi bloqué sur sa dernière rangée, souvent par ses propres pions.",
+  method: "Repère les issues derrière le bouclier de pions. Fais entrer la tour sur la rangée du roi puis cherche une prise ou une interposition.",
+  trap: "Une case de fuite libre n’est utile que si aucune pièce ennemie ne la contrôle.",
+  study: {"ref":"Mat du couloir · huitième rangée","kind":"Position Lichess","setup":[],"fen":"6k1/1R3ppp/p7/3r4/5P2/1P6/1r2n1PP/4RK2 w - - 0 24","line":["b7b8","d5d8","b8d8"],"prompts":["Fais irruption sur la rangée du roi enfermé par ses trois pions.","Supprime le dernier écran en maintenant l’échec."],"notes":["Les pions f7, g7 et h7 ferment la sortie au roi g8. La tour b8 attaque horizontalement.","La tour d5 remonte en d8 pour faire écran.","La tour d8 coupe la rangée du fond. Aucun pion n’a laissé de case de fuite au roi et aucune pièce ne peut encore s’interposer."],"san":["Tb8+","Td8","Txd8#"],"replyFen":"1R1r2k1/5ppp/p7/8/5P2/1P6/1r2n1PP/4RK2 w - - 2 25"},
+  quiz: {"fen":"1R4k1/5ppp/p7/3r4/5P2/1P6/1r2n1PP/4RK2 b - - 1 24","prompt":"Quel détail rend cette intrusion dangereuse ?","choices":["Les trois pions devant le roi","Le roi blanc en f1","Le pion a6"],"correct":0},
+  application: {"fen":"3R2k1/5ppp/p7/8/5P2/1P6/1r2n1PP/4RK2 b - - 0 25","prompt":"Quelle défense vient de disparaître en d8 ?","choices":["La dernière interposition possible","Une fuite du roi en g7","Le grand roque"],"correct":0},
+  rule: {"prompt":"Qu’est-ce qui enferme typiquement le roi dans le mat du couloir ?","choices":["Une tour adverse derrière ses pions","Ses propres pions sur la rangée devant lui","Un cavalier allié au centre"],"correct":1,"explanation":"Des pions alliés devant le roi lui barrent la sortie. Une tour ou une dame qui attaque sur sa rangée peut alors l’y enfermer."},
+  caseQuiz: {"prompt":"Le roi noir est en g8 derrière f7, g7 et h7. Si h7 est libre et sûre après l’échec, que se passe-t-il ?","choices":["C’est un mat du couloir","C’est un pat","Le roi peut fuir en h7"],"correct":2,"explanation":"Une fuite légale suffit à empêcher le mat. Le roi doit quitter la rangée attaquée."},
+  transfer: [{"fen":"1r4k1/5p2/6pp/p1BbR3/p1pP4/2P5/P4PPP/6K1 b - - 3 31","prompt":"Donne échec avec la tour de b8 en b1.","answers":["b8b1"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Les pièces du défenseur enferment le roi. La tour écarte le dernier obstacle sur la rangée.","source":"Lichess · Mat du couloir"},{"fen":"3r3k/2R1R2p/5pp1/p7/5N2/8/1r5P/6K1 b - - 13 44","prompt":"Donne échec avec la tour de d8 en d1.","answers":["d8d1"],"goal":"moves","explanation":"Échec. Les Blancs doivent le parer. Les pièces du défenseur enferment le roi. La tour écarte le dernier obstacle sur la rangée.","source":"Lichess · Mat du couloir"}]
+},
+{
+  id: "mat-tour-ligne",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Vérifier la défense de la dernière rangée",
+  theory: "La dernière rangée est fragile lorsque le roi a peu de sorties et que ses défenseurs sont occupés ailleurs.",
+  method: "Repère les pièces qui peuvent bloquer ou capturer la tour. Si l’une d’elles disparaît, vérifie à nouveau la possibilité de mat.",
+  trap: "Un défenseur éloigné peut revenir sur la rangée arrière. Parcours-la entièrement avant de conclure.",
+  study: {"ref":"Dernière rangée · éliminer le défenseur","kind":"Position Lichess","setup":[],"fen":"6k1/1p1Rrppp/p1p2b2/2P5/8/1P5P/P2B2P1/5K2 w - - 2 28","line":["d7d8","e7e8","d8e8"],"prompts":["Entre en huitième rangée avec la tour sur la colonne d.","Capture la pièce interposée pour terminer le mat."],"notes":["Depuis d8, la tour vise g8. La tour noire e7 peut encore revenir en défense, il faut donc calculer un coup de plus.","La tour noire s’interpose en e8 entre l’attaquant et son roi.","Le roi g8 est trop loin pour reprendre en e8. Ses pions lui interdisent la septième rangée et la tour contrôle f8 et h8."],"san":["Td8+","Te8","Txe8#"],"replyFen":"3Rr1k1/1p3ppp/p1p2b2/2P5/8/1P5P/P2B2P1/5K2 w - - 4 29"},
+  quiz: {"fen":"3R2k1/1p2rppp/p1p2b2/2P5/8/1P5P/P2B2P1/5K2 b - - 3 28","prompt":"Pourquoi le premier échec n’est-il pas encore mat ?","choices":["Le roi peut prendre en d8","Le pion h7 peut intercepter la tour","La tour e7 peut revenir en e8"],"correct":2},
+  application: {"fen":"4R1k1/1p3ppp/p1p2b2/2P5/8/1P5P/P2B2P1/5K2 b - - 0 29","prompt":"Pourquoi le roi ne reprend-il pas en e8 ?","choices":["Deux colonnes le séparent de la tour","Il est forcé d’aller en g7","Il peut seulement se déplacer en diagonale"],"correct":0},
+  rule: {"prompt":"Qu’est-ce qu’une case de fuite ?","choices":["Une case non attaquée où le roi peut se déplacer légalement","Une case vide quelconque","Une case occupée par une pièce alliée"],"correct":0,"explanation":"Une case vide peut encore être attaquée. Imagine le roi sur la case envisagée et vérifie que l’adversaire ne l’y atteint pas."},
+  caseQuiz: {"prompt":"Une tour blanche en a8 donne échec au roi g8. Un défenseur peut se placer légalement en e8. Est-ce mat ?","choices":["Oui, le roi est au bord","Oui, seule une capture peut parer l’échec","Non, e8 coupe la ligne"],"correct":2,"explanation":"e8 se trouve entre a8 et g8. L’interposition donne une réponse légale."},
+  transfer: [{"fen":"1r4k1/1r3p2/bq4p1/4B1Pn/2pPP1N1/P4P2/P2Q4/KR5R b - - 0 28","prompt":"Prends la tour en b1 avec la dame de b6 en donnant échec.","answers":["b6b1"],"goal":"moves","explanation":"La prise en b1 élimine la tour adverse. Échec. Les Blancs doivent le parer. Depuis b1, la dame attaque la tour en h1 et le pion en a2. Attire ou élimine la pièce qui empêche la tour de mater sur la dernière rangée.","source":"Lichess · Dernière rangée"},{"fen":"2r4k/4Q1pp/pr1B4/5p2/3p4/1P5P/P2q1PP1/4R1K1 w - - 7 38","prompt":"Donne échec avec la dame de e7 en e8.","answers":["e7e8"],"goal":"moves","explanation":"Échec. Les Noirs doivent le parer. Depuis e8, la dame attaque la tour en c8. Attire ou élimine la pièce qui empêche la tour de mater sur la dernière rangée.","source":"Lichess · Dernière rangée"}]
+},
+{
+  id: "mat-tour-protegee",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Mat de tour à distance",
+  theory: "La tour peut mater de loin quand son roi retire toutes les sorties latérales du roi ennemi.",
+  method: "Regarde les cases que ton roi contrôle déjà. Donne échec sur la ligne de bord en restant hors de portée du roi adverse.",
+  trap: "Si la tour se place trop près, elle risque d’être capturée. Cherche une case éloignée sur la même ligne.",
+  study: {"ref":"Mat élémentaire · la barrière du roi","kind":"Position type","setup":[],"fen":"8/7k/5K2/8/8/8/8/R7 w - - 0 1","line":["f6f7","h7h8","a1h1"],"prompts":["Monte ton roi sur la septième rangée pour lui faire contrôler g8 et g7.","Sans quitter la première rangée, donne mat avec ta tour."],"notes":["En f7, le roi blanc interdit g8 et g7. La tour peut attaquer à distance sans risquer une prise immédiate.","Le roi noir se réfugie dans le coin h8. Il faut maintenant attaquer sur la colonne h.","La tour h1 attaque h8 en passant par h7. Le roi f7 ferme les deux sorties sur la colonne g."],"san":["Rf7","Rh8","Th1#"],"replyFen":"7k/5K2/8/8/8/8/8/R7 w - - 2 2"},
+  quiz: {"fen":"8/5K1k/8/8/8/8/8/R7 b - - 1 1","prompt":"Quelles cases ton roi vient-il de retirer au roi noir ?","choices":["h7 et h8","f5 et g5","g7 et g8"],"correct":2},
+  application: {"fen":"7k/5K2/8/8/8/8/8/7R b - - 3 2","prompt":"Qui empêche la fuite par h7 ?","choices":["Le roi f7","Le bord de l’échiquier","La tour h1"],"correct":2},
+  rule: {"prompt":"Quel rôle joue le roi allié dans ce mat à distance ?","choices":["Il contrôle les cases de fuite","Il donne lui-même échec au roi adverse","Il doit toujours protéger directement sa tour"],"correct":0,"explanation":"La tour donne échec de loin. Ton roi contrôle les cases qui permettraient au roi adverse de quitter la rangée ou la colonne attaquée."},
+  caseQuiz: {"prompt":"Roi noir en h8 et roi blanc en f7. Quelle colonne doit contrôler la tour blanche pour mater de loin ?","choices":["La colonne g","La colonne f","La colonne h"],"correct":2,"explanation":"Le roi blanc tient g8 et g7. La tour sur la colonne h donne échec et retire h7."},
+  transfer: [{"fen":"k7/8/8/1K6/8/8/8/5R2 w - - 0 1","prompt":"Place le roi sur b6 pour contrôler les cases de fuite.","answers":["b5b6"],"goal":"moves","explanation":"Depuis b6, cette pièce contrôle notamment a5 et b5. Le roi contrôle les sorties et la tour réalise le mat.","source":"Application · Mat de tour à distance"},{"fen":"k7/8/8/1K6/8/8/8/6R1 w - - 0 1","prompt":"Place le roi pour contrôler les cases de fuite.","answers":["b5b6"],"goal":"moves","explanation":"Depuis b6, cette pièce contrôle notamment a5 et b5. La tour et le roi coordonnent leurs contrôles.","source":"Application · Mat de tour à distance"}]
+},
+{
+  id: "mat-escaliers",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Mat en escalier",
+  theory: "Deux tours peuvent repousser le roi vers le bord en alternant leurs rôles. L’une coupe la fuite, l’autre donne échec.",
+  method: "Conserve la barrière sur l’avant-dernière rangée. Déplace la seconde tour sur la rangée du roi adverse.",
+  trap: "Si le roi menace une tour, déplace-la à distance sur la même ligne avant de reprendre l’escalier.",
+  study: {"ref":"Mat en escalier · deux tours","kind":"Position type","setup":[],"fen":"7k/8/8/R7/1R6/8/8/6K1 w - - 0 1","line":["a5a7","h8g8","b4b8"],"prompts":["Fais monter la tour a5 pour barrer la septième rangée.","Avec l’autre tour, attaque la rangée sur laquelle le roi est coincé."],"notes":["En a7, la tour interdit au roi toute descente sur la septième rangée. Elle n’a pas besoin de donner échec.","Le roi noir doit longer le bord jusqu’en g8.","La tour b8 attaque et la tour a7 garde la barrière. Chaque tour contrôle une rangée différente."],"san":["Ta7","Rg8","Tb8#"],"replyFen":"6k1/R7/8/8/1R6/8/8/6K1 w - - 2 2"},
+  quiz: {"fen":"7k/R7/8/8/1R6/8/8/6K1 b - - 1 1","prompt":"Quel est le rôle de la première tour ?","choices":["Donner échec en a7","Protéger directement le roi g1","Fermer une rangée sans donner échec"],"correct":2},
+  application: {"fen":"1R4k1/R7/8/8/8/8/8/6K1 b - - 3 2","prompt":"Pourquoi ne pas utiliser la tour a7 pour le dernier échec ?","choices":["Elle est clouée","Elle libérerait la septième rangée","Elle ne peut jamais aller en a8"],"correct":1},
+  rule: {"prompt":"Comment les tours se répartissent-elles les rôles dans l’escalier ?","choices":["Les deux restent alignées sur la même colonne","Une doit toujours rester sur sa rangée de départ","Une coupe les fuites, l’autre donne échec"],"correct":2,"explanation":"La première tour empêche le roi de revenir vers le centre. La seconde donne échec sur la ligne voisine, puis les rôles peuvent s’inverser."},
+  caseQuiz: {"prompt":"Une tour blanche en a7 contrôle la septième rangée. Le roi noir est en h8. Quel coup de la tour b1 donne mat si le trajet est libre et les rois éloignés de la tour ?","choices":["Tour en b6","Tour en b8","Tour en b7"],"correct":1,"explanation":"La tour a7 retire les fuites en g7 et h7. En b8, l’autre tour contrôle g8 et attaque h8."},
+  transfer: [{"fen":"7k/8/R7/8/8/8/8/1R5K w - - 0 1","prompt":"Avance la première tour sur l’avant-dernière rangée.","answers":["a6a7"],"goal":"moves","explanation":"Depuis a7, cette pièce contrôle notamment a1 et a2. Les deux tours travaillent sur des rangées voisines.","source":"Application · Mat en escalier"},{"fen":"k7/8/7R/8/8/8/8/K5R1 w - - 0 1","prompt":"Avance la première tour sur l’avant-dernière rangée.","answers":["h6h7"],"goal":"moves","explanation":"Depuis h7, cette pièce contrôle notamment h1 et h2. Les deux tours travaillent sur des rangées voisines.","source":"Application · Mat en escalier"}]
+},
+{
+  id: "mat-dame-face",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Mater avec la dame protégée par le roi",
+  theory: "Pour mater au contact, la dame ferme les voies de fuite tandis que son roi empêche sa capture.",
+  method: "Cherche une case voisine du roi adverse défendue par ton roi. Vérifie que la dame y contrôle toutes les sorties restantes.",
+  trap: "Une dame proche et sans soutien peut être prise. Une dame trop éloignée peut laisser une fuite.",
+  study: {"ref":"Mat de la dame · face au roi","kind":"Position type","setup":[],"fen":"7k/8/5K2/4Q3/8/8/8/8 w - - 0 1","line":["e5e7","h8g8","e7g7"],"prompts":["Monte la dame sur e7 pour retirer h7 sans faire pat.","Donne mat en plaçant la dame juste devant le roi noir."],"notes":["La dame e7 contrôle h7 et le roi f6 couvre g7. Le roi noir conserve une seule issue en g8.","Le roi joue en g8. Cherche une case où le toucher tout en restant protégée par ton roi.","La dame g7, protégée par le roi f6, contrôle f8, g8 et h8 ainsi que les deux sorties latérales."],"san":["De7","Rg8","Dg7#"],"replyFen":"6k1/4Q3/5K2/8/8/8/8/8 w - - 2 2"},
+  quiz: {"fen":"7k/4Q3/5K2/8/8/8/8/8 b - - 1 1","prompt":"Quelle case reste libre au roi noir après le premier coup ?","choices":["g7","g8","h7"],"correct":1},
+  application: {"fen":"6k1/6Q1/5K2/8/8/8/8/8 b - - 3 2","prompt":"Qu’est-ce qui protège la dame contre la capture ?","choices":["Le bord de l’échiquier","Sa propre diagonale","Le roi f6"],"correct":2},
+  rule: {"prompt":"Pourquoi placer le roi à proximité de la dame lors du mat au contact ?","choices":["Pour attaquer directement le roi ennemi avec son roi","Pour protéger la dame et limiter les fuites","Pour empêcher la dame de donner échec trop tôt"],"correct":1,"explanation":"Placée à côté du roi adverse, la dame risque d’être prise. Ton roi peut la défendre et fermer en même temps des cases de fuite."},
+  caseQuiz: {"prompt":"Roi blanc en g6, roi noir en h8 et dame blanche en g7. Pourquoi le roi noir ne peut-il pas prendre la dame ?","choices":["Le roi blanc protège g7","Un roi ne peut prendre une dame","La dame se protège elle-même"],"correct":0,"explanation":"Le roi blanc en g6 contrôle g7. Les deux rois ne pourraient pas s’y retrouver côte à côte."},
+  transfer: [{"fen":"7k/8/3Q1K2/8/8/8/8/8 w - - 0 1","prompt":"Place la dame sur l’avant-dernière rangée sans faire pat.","answers":["d6e7"],"goal":"moves","explanation":"Depuis e7, cette pièce contrôle e4 et e5 au centre. La dame est soutenue par le roi allié.","source":"Application · Mater avec la dame protégée par le roi"},{"fen":"7k/8/4QK2/8/8/8/8/8 w - - 0 1","prompt":"Place la dame sur l’avant-dernière rangée en laissant une fuite au roi.","answers":["e6e7"],"goal":"moves","explanation":"Depuis e7, cette pièce contrôle e4 et e5 au centre. Sans échec, il faut préserver un coup légal pour éviter le pat.","source":"Application · Mater avec la dame protégée par le roi"}]
+},
+{
+  id: "mat-promotion",
+  level: 2,
+  category: "tactics",
+  phase: "end",
+  title: "Promotion avec mat",
+  theory: "La pièce promue agit dès son apparition. Si le roi adverse est déjà enfermé, la promotion peut terminer la partie.",
+  method: "Teste une promotion en dame puis en tour. Compare les cases de fuite et regarde si les diagonales supplémentaires sont nécessaires.",
+  trap: "Une promotion qui donne échec ne fait mat que si le roi ne peut ni fuir ni éliminer l’attaque.",
+  study: {"ref":"Promotion et mat · roi dans le coin","kind":"Position type","setup":[],"fen":"k7/7p/1KP5/8/8/8/8/8 w - - 0 1","line":["c6c7","h7h6","c7c8q"],"prompts":["Amène le pion sur la septième rangée tout en contrôlant b8.","Promeus avec mat sur la huitième rangée."],"notes":["Le pion c7 ferme b8, le roi b6 couvre a7 et b7. Seul le pion h7 permet aux Noirs de jouer.","Le pion noir descend en h6. Le roi reste immobilisé en a8.","Une dame ou une tour en c8 donne mat. Le pion devenu pièce contrôle b8 et attaque le roi sur a8."],"san":["c7","h6","c8=D#"],"replyFen":"k7/2P5/1K5p/8/8/8/8/8 w - - 0 2"},
+  quiz: {"fen":"k7/2P4p/1K6/8/8/8/8/8 b - - 0 1","prompt":"Pourquoi n’y a-t-il pas pat après c7 ?","choices":["Les Noirs peuvent bouger le pion h7","Le roi peut prendre en b7","Le roi est en échec"],"correct":0},
+  application: {"fen":"k1Q5/8/1K5p/8/8/8/8/8 b - - 0 2","prompt":"Quelle autre promotion permet le même mat que la dame ?","choices":["Le fou","La tour","Le cavalier"],"correct":1},
+  rule: {"prompt":"Que peut faire le roi allié lors d’une promotion avec mat ?","choices":["Bloquer son propre pion sur la case de promotion","Contrôler les cases de fuite","Obliger à choisir une dame plutôt qu’une tour"],"correct":1,"explanation":"Une tour ou une dame nouvellement créée peut donner échec sur la dernière rangée. Ton roi doit alors empêcher le roi adverse de s’en éloigner."},
+  caseQuiz: {"prompt":"Le roi noir h8 ne peut pas descendre et la rangée est libre. Un pion blanc arrive en f8. Quelles promotions attaquent h8 ?","choices":["Fou et cavalier","Dame et fou","Dame et tour"],"correct":2,"explanation":"f8 et h8 partagent une rangée. Seules la tour et la dame agissent sur cette ligne."},
+  transfer: [{"fen":"7k/p7/5PK1/8/8/8/8/8 w - - 0 1","prompt":"Avance le pion sur l’avant-dernière rangée en laissant un coup de pion à l’adversaire.","answers":["f6f7"],"goal":"moves","explanation":"Depuis f7, cette pièce contrôle e8 et g8. Le roi soutient le mat par promotion.","source":"Application · Promotion avec mat"},{"fen":"8/8/8/8/8/5pk1/P7/7K b - - 0 1","prompt":"Avance le pion sur l’avant-dernière rangée en laissant un coup de pion à l’adversaire.","answers":["f3f2"],"goal":"moves","explanation":"Depuis f2, cette pièce contrôle e1 et g1. Le roi soutient le mat par promotion.","source":"Application · Promotion avec mat"}]
+},
+{
+  id: "developper-fou",
+  level: 2,
+  category: "open",
+  phase: "op",
+  title: "Développer le fou",
+  theory: "Un fou développé peut exercer une pression durable sans devoir capturer. Sa meilleure diagonale dépend de la structure centrale.",
+  method: "Depuis c4, le fou blanc vise f7 via d5 et e6. Sa sortie libère aussi la case f1 pour le petit roque.",
+  trap: "Le roi défend généralement f7 au début. Compte les attaquants avant tout sacrifice.",
+  study: {"ref":"Gambit Evans · préserver un fou actif","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","b2b4","c5b4","c2c3"],"fen":"r1bqk1nr/pppp1ppp/2n5/4p3/1bB1P3/2P2N2/P2P1PPP/RNBQK2R b KQkq - 0 5","line":["b4a5","d2d4","e5d4"],"prompts":["Ton fou b4 est attaqué. Recule-le sur la colonne a en conservant la diagonale vers e1.","Utilise le clouage pour prendre en d4 avec le pion e."],"notes":["Le fou a5 vise la diagonale a5–e1. Le pion c3 est encore sur son chemin.","Le pion d4 libère d2 et crée un duo de pions centraux. Le pion c3 est désormais cloué au roi blanc.","Le pion c3 ne peut pas reprendre immédiatement en d4 car le fou a5 attaquerait le roi e1. Le choix de retraite du fou a donc une conséquence concrète."],"san":["Fa5","d4","exd4"],"replyFen":"r1bqk1nr/pppp1ppp/2n5/b3p3/2BPP3/2P2N2/P4PPP/RNBQK2R b KQkq d3 0 6"},
+  quiz: {"fen":"r1bqk1nr/pppp1ppp/2n5/b3p3/2B1P3/2P2N2/P2P1PPP/RNBQK2R w KQkq - 1 6","prompt":"Quel pion coupe la diagonale du fou juste après sa retraite, en plus de d2 ?","choices":["Le pion d3","Le pion c3","Le pion b2"],"correct":1},
+  application: {"fen":"r1bqk1nr/pppp1ppp/2n5/b7/2BpP3/2P2N2/P4PPP/RNBQK2R w KQkq - 0 7","prompt":"Pourquoi la reprise cxd4 est-elle interdite maintenant ?","choices":["Le pion c3 ne peut pas prendre en diagonale","Le roi e1 serait exposé au fou a5","La dame noire protège d4"],"correct":1},
+  rule: {"prompt":"Quel pion quitte sa case au départ pour ouvrir le trajet de f1 vers c4 ?","choices":["Le pion d","Le pion e","Le pion g"],"correct":1,"explanation":"Pour aller de f1 à c4, le fou doit traverser e2 puis d3. Au départ, c’est le pion e2 qui ferme le passage."},
+  caseQuiz: {"prompt":"Un fou blanc est en c4. Quelle poussée noire peut couper sa diagonale vers f7 et l’attaquer ?","choices":["Le pion en d5","Le pion en a6","Le pion en h6"],"correct":0,"explanation":"Le pion d5 occupe la diagonale c4–d5–e6–f7 et attaque le fou c4."},
+  transfer: [{"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","prompt":"Place ton fou sur la diagonale de f7.","answers":["f1c4"],"goal":"moves","explanation":"Depuis c4, le fou attaque le pion en f7. Le fou en c4 attaque f7 et son départ a permis le roque.","source":"Application · Développer le fou"},{"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3","prompt":"Sors le fou c1 sur la colonne f.","answers":["c1f4"],"goal":"moves","explanation":"Depuis f4, le fou attaque le pion en c7. Le fou est développé avant que le pion e3 ne coupe son trajet.","source":"Application · Développer le fou"}]
+},
+{
+  id: "open-cavalier-proteger",
+  level: 2,
+  category: "open",
+  phase: "op",
+  title: "Développer une pièce en défendant",
+  theory: "Un coup de développement peut défendre un pion attaqué et préparer une poussée. Cherche une pièce encore sur sa case de départ.",
+  method: "Après e4 et la sortie du cavalier noir en f6, le pion e4 est attaqué. Depuis c3, le cavalier blanc protège e4 et contrôle d5.",
+  trap: "La case c3 sera occupée. Vérifie si ton plan nécessite d’abord de pousser le pion c.",
+  study: {"ref":"Espagnole · défense de e5","kind":"Ouverture","setup":["e2e4","e7e5","g1f3"],"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","line":["b8c6","f1b5","a7a6"],"prompts":["Développe ton cavalier dame pour soutenir le pion attaqué.","Avec le pion de la colonne a, demande au fou de choisir entre échange et retraite."],"notes":["Le cavalier c6 défend e5. Contrairement à un simple coup de pion, sa sortie active aussi une pièce.","Le fou b5 attaque maintenant le défenseur de e5. Le pion d7 se trouve encore entre le cavalier et le roi.","Le pion a6 attaque le fou b5. Le cavalier c6 reste en place pour défendre e5 jusqu’à la décision du fou."],"san":["Cc6","Fb5","a6"],"replyFen":"r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"},
+  quiz: {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","prompt":"Quel pion noir le cavalier c6 protège-t-il contre le cavalier f3 ?","choices":["d5","f7","e5"],"correct":2},
+  application: {"fen":"r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4","prompt":"Pourquoi le cavalier c6 n’est-il pas absolument cloué par le fou ?","choices":["Le roi a déjà roqué","Le pion d7 fait encore écran","Le fou attaque en ligne droite"],"correct":1},
+  rule: {"prompt":"Pourquoi défendre un pion en développant un cavalier ?","choices":["Le pion devient impossible à capturer","Le cavalier ne pourra plus être chassé","Un seul coup réalise deux objectifs"],"correct":2,"explanation":"Quand le cavalier arrive en c3, il défend e4 et quitte sa case initiale. Tu renforces le centre en développant une pièce."},
+  caseQuiz: {"prompt":"Un pion blanc en e4 est attaqué. Quel cavalier le défend directement ?","choices":["Un cavalier en f3","Un cavalier en d2","Un cavalier en c3"],"correct":2,"explanation":"c3 et e4 sont séparées de deux colonnes et d’une rangée. Le cavalier f3, lui, attaque e5."},
+  transfer: [{"fen":"rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2","prompt":"Protège e4 en sortant le cavalier de la dame.","answers":["b1c3"],"goal":"moves","explanation":"Depuis c3, le cavalier protège la dame en d1 et le pion en a2. Les deux pions centraux avancés sont appuyés par des pièces.","source":"Application · Développer une pièce en défendant"},{"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq d6 0 3","prompt":"Réponds à la contestation du centre par la capture.","answers":["e4d5"],"goal":"moves","explanation":"La prise en d5 élimine le pion adverse. Le développement prépare les échanges centraux.","source":"Application · Développer une pièce en défendant"}]
+},
+{
+  id: "open-tension-d4",
+  level: 2,
+  category: "open",
+  phase: "op",
+  title: "Choisir un échange central",
+  theory: "La tension centrale existe quand les pions peuvent se prendre et que chaque camp choisit le moment de l’échange.",
+  method: "Compare la position après la prise à celle où tu développes une pièce. Identifie la colonne libérée et le pion qui pourra reprendre.",
+  trap: "Résoudre trop vite la tension peut faciliter la sortie d’une pièce adverse. Calcule aussi la meilleure reprise ennemie.",
+  study: {"ref":"Gambit dame accepté","kind":"Ouverture","setup":["d2d4","d7d5","c2c4"],"fen":"rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3 0 2","line":["d5c4","g1f3","g8f6"],"prompts":["Résous la tension en capturant le pion offert sur l’aile dame.","Développe ton cavalier de l’aile roi pour combattre e4."],"notes":["Le pion de d5 arrive sur c4 et renonce au contrôle de e4. Le centre blanc peut gagner de l’espace.","Les Blancs développent le cavalier f3 pour contrôler e5 et défendre d4.","Le cavalier f6 contrôle e4. Les Noirs développent une pièce au lieu de consacrer tous leurs coups à garder le pion c4."],"san":["dxc4","Cf3","Cf6"],"replyFen":"rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq - 1 3"},
+  quiz: {"fen":"rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3","prompt":"Quelle case centrale le pion noir a-t-il cessé de contrôler ?","choices":["d4","e5","e4"],"correct":2},
+  application: {"fen":"rnbqkb1r/ppp1pppp/5n2/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4","prompt":"Quelle fonction le cavalier f6 reprend-il au pion d5 ?","choices":["Le contrôle de e4","La protection de c4","L’attaque de c2"],"correct":0},
+  rule: {"prompt":"Que signifie maintenir la tension entre deux pions qui se menacent ?","choices":["Laisser le choix de l’échange ouvert","Échanger les deux pions immédiatement","Avancer pour que la prise devienne impossible"],"correct":0,"explanation":"Des pions qui se menacent obligent les deux camps à tenir compte des captures possibles. Attendre peut permettre de mieux préparer une reprise."},
+  caseQuiz: {"prompt":"Un pion blanc est en d4 face à un pion noir en e5. Si les Blancs prennent en e5, quel changement est certain ?","choices":["Le pion blanc quitte la colonne d","La colonne d est entièrement ouverte","Les Blancs gagnent forcément un pion"],"correct":0,"explanation":"Le pion blanc se déplace en e5. La présence d’autres pions et la reprise éventuelle restent à vérifier."},
+  transfer: [{"fen":"rnbqkb1r/pppp1ppp/5n2/4p3/2PP4/8/PP2PPPP/RNBQKBNR w KQkq e6 0 3","prompt":"Accepte le pion central avec le pion d.","answers":["d4e5"],"goal":"moves","explanation":"La prise en e5 élimine le pion adverse. Depuis e5, le pion attaque le cavalier en f6. Le pion a gagné de l’espace, mais le cavalier adverse l’attaque déjà.","source":"Application · Choisir un échange central"},{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","prompt":"Place un pion au centre.","answers":["d2d4"],"goal":"moves","explanation":"Le pion franchit d3 en un seul coup. Le double pas est maintenant utilisé. Un échange de pions change la structure et les colonnes accessibles.","source":"Application · Choisir un échange central"}]
+},
+{
+  id: "recapture",
+  level: 2,
+  category: "tactics",
+  phase: "mid",
+  title: "Reprendre au centre avec le pion c",
+  theory: "Une reprise au centre change les lignes ouvertes et la protection des pions. Examine ce que chaque pièce ferait depuis la case de reprise.",
+  method: "Suppose que le pion noir vient de prendre en d4. Ton pion c3 peut le remplacer et se rapprocher du centre.",
+  trap: "Avant de reprendre, cherche un échec intermédiaire et vérifie que la pièce qui reprend ne laisse rien sans défense.",
+  study: {"ref":"Caro-Kann · chaîne symétrique","kind":"Ouverture","setup":["e2e4","c7c6","d2d4","d7d5","e4d5"],"fen":"rnbqkbnr/pp2pppp/2p5/3P4/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3","line":["c6d5","c2c4","g8f6"],"prompts":["Rétablis le pion central avec le pion de la colonne c.","Défends d5 avec un cavalier en développant l’aile roi."],"notes":["Le pion c6 reprend d5. La colonne c ne contient plus de pion noir et la dame n’a pas eu à sortir.","Avec c4, les Blancs lancent l’attaque Panov. Le pion d5 est à nouveau sous pression.","Le cavalier f6 ajoute une défense à d5. Les Noirs ont construit leur centre et sorti une pièce en deux coups."],"san":["cxd5","c4","Cf6"],"replyFen":"rnbqkbnr/pp2pppp/8/3p4/2PP4/8/PP3PPP/RNBQKBNR b KQkq c3 0 4"},
+  quiz: {"fen":"rnbqkbnr/pp2pppp/8/3p4/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 0 4","prompt":"Après la reprise, quelle colonne n’a plus de pion noir ?","choices":["d","e","c"],"correct":2},
+  application: {"fen":"rnbqkb1r/pp2pppp/5n2/3p4/2PP4/8/PP3PPP/RNBQKBNR w KQkq - 1 5","prompt":"Pourquoi le développement en f6 est-il utile contre c4 ?","choices":["Il capture immédiatement c4","Il renforce d5","Il défend le pion c6"],"correct":1},
+  rule: {"prompt":"Quand parle-t-on de reprise ?","choices":["Quand une pièce revient à sa case initiale","Quand on capture la pièce qui vient de prendre","Quand un pion bloque une colonne"],"correct":1,"explanation":"Après une prise, la pièce qui vient de capturer occupe une nouvelle case. Si tu la prends au coup suivant, tu effectues une reprise."},
+  caseQuiz: {"prompt":"Après c3 et d4, les Noirs jouent exd4. Où se retrouve le pion c si les Blancs jouent cxd4 ?","choices":["Sur d5","Sur d4","Sur c4"],"correct":1,"explanation":"Le pion c3 capture en diagonale sur d4. La colonne c ne contient alors plus ce pion blanc."},
+  transfer: [{"fen":"r1bqk2r/pppp1ppp/2n2n2/2b5/2BpP3/2P2N2/PP3PPP/RNBQK2R w KQkq - 0 6","prompt":"Reprends avec le pion c.","answers":["c3d4"],"goal":"moves","explanation":"La prise en d4 élimine le pion adverse. Depuis d4, le pion attaque le fou en c5. La reprise construit un centre de pions, mais elle permet un échec intermédiaire.","source":"Application · Reprendre au centre avec le pion c"},{"fen":"rnb1kbnr/pp2pppp/8/2pq4/8/2P5/PP1P1PPP/RNBQKBNR w KQkq - 0 4","prompt":"Avance ton pion d de deux cases.","answers":["d2d4"],"goal":"moves","explanation":"Le pion franchit d3 en un seul coup. Le double pas est maintenant utilisé. Depuis d4, le pion attaque le pion en c5. La reprise a libéré c3 pour ton cavalier.","source":"Application · Reprendre au centre avec le pion c"}]
+},
+{
+  id: "open-italienne",
+  level: 2,
+  category: "open",
+  phase: "op",
+  title: "Consolider le centre italien",
+  theory: "Dans l’Italienne, le fou c4 vise f7 et le cavalier f3 attaque e5. Le pion c peut préparer la poussée d4.",
+  method: "Visualise la suite c3, d4 puis, en cas de prise adverse en d4, la reprise avec le pion c. Le centre se reconstitue.",
+  trap: "Les Noirs peuvent attaquer e4 ou donner échec après l’échange. Vérifie le coup adverse avant d’exécuter ton plan.",
+  study: {"ref":"Italienne · centre sous pression","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","c2c3","g8f6"],"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5","line":["d2d4","e5d4","c3d4"],"prompts":["Construis un duo de pions centraux en attaquant le fou c5.","Rétablis les deux pions côte à côte en reprenant avec un pion."],"notes":["La poussée d4 attaque à la fois le fou c5 et le pion e5. Le pion c3 est prêt à reprendre.","Les Noirs choisissent l’échange central. Leur pion e5 se place en d4.","La reprise cxd4 rétablit le duo d4–e4 et attaque encore le fou c5. Les Noirs peuvent chercher un échec en b4."],"san":["d4","exd4","cxd4"],"replyFen":"r1bqk2r/pppp1ppp/2n2n2/2b5/2BpP3/2P2N2/PP3PPP/RNBQK2R w KQkq - 0 6"},
+  quiz: {"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R b KQkq d3 0 5","prompt":"À quoi servait le pion placé en c3 ?","choices":["À défendre e4 directement","À empêcher le petit roque noir","À reprendre en d4"],"correct":2},
+  application: {"fen":"r1bqk2r/pppp1ppp/2n2n2/2b5/2BPP3/5N2/PP3PPP/RNBQK2R b KQkq - 0 6","prompt":"Quel est le gain de temps après la reprise ?","choices":["Le pion d4 attaque le fou c5","Le roi noir est en échec","Le pion e4 attaque la dame"],"correct":0},
+  rule: {"prompt":"Quelle poussée centrale le coup c3 prépare-t-il dans l’Italienne ?","choices":["f4","d4","e5"],"correct":1,"explanation":"Depuis c3, le pion blanc contrôle d4. Si les Noirs prennent le futur pion d4, le pion c3 pourra souvent le remplacer."},
+  caseQuiz: {"prompt":"Après c3, d4 et la réponse noire exd4, quelle reprise réinstalle un pion blanc en d4 ?","choices":["cxd4","Cxd4","Dxd4"],"correct":0,"explanation":"La lettre minuscule c désigne le pion de la colonne c. C désigne un cavalier et D une dame."},
+  transfer: [{"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","prompt":"Prépare la poussée du pion dame avec le pion c.","answers":["c2c3"],"goal":"moves","explanation":"Depuis c3, cette pièce contrôle d4 au centre. Le pion c prépare puis soutient l’ouverture du centre.","source":"Application · Consolider le centre italien"},{"fen":"r1bqk1nr/ppp2ppp/2np4/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 0 5","prompt":"Conteste le centre avec ton pion dame.","answers":["d2d4"],"goal":"moves","explanation":"Le pion franchit d3 en un seul coup. Le double pas est maintenant utilisé. Depuis d4, le pion attaque le fou en c5 et le pion en e5. Le pion c soutient la reconstruction du centre.","source":"Application · Consolider le centre italien"}]
+},
+{
+  id: "open-londres",
+  level: 2,
+  category: "open",
+  phase: "op",
+  title: "Construire le système de Londres",
+  theory: "Dans le système de Londres, le fou de la dame sort souvent avant que les pions ne consolident le centre.",
+  method: "Une fois le fou en f4, le pion e3 soutient d4 et ouvre la diagonale du fou f1. Observe les deux effets du même coup.",
+  trap: "La sortie du fou c1 a laissé b2 moins protégé. Une attaque de dame sur ce pion peut changer l’ordre prévu.",
+  study: {"ref":"Système de Londres · sortir le fou","kind":"Ouverture","setup":["d2d4","d7d5","g1f3","g8f6"],"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3","line":["c1f4","e7e6","e2e3"],"prompts":["Sors le fou de la dame avant de fermer sa diagonale par e3.","Consolide d4 et ouvre la sortie du fou de l’aile roi."],"notes":["Depuis f4, le fou contrôle e5 et regarde vers c7. Il est déjà devant sa future chaîne de pions.","Les Noirs soutiennent d5 avec e6 et préparent le développement du fou f8.","Le pion e3 soutient d4 et protège aussi le fou f4. Il laisse le fou f1 libre de sortir."],"san":["Ff4","e6","e3"],"replyFen":"rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R w KQkq - 0 4"},
+  quiz: {"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R b KQkq - 3 3","prompt":"Quelle case centrale le fou f4 surveille-t-il ?","choices":["e5","e4","d5"],"correct":0},
+  application: {"fen":"rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R b KQkq - 0 4","prompt":"Quels deux éléments le pion e3 protège-t-il ?","choices":["Le pion d4 et le fou f4","Le roi e1 et le fou f1","Les cavaliers b1 et f3"],"correct":0},
+  rule: {"prompt":"Quel fou blanc se développe souvent en f4 dans le Londres ?","choices":["Le fou parti de f1","Le fou parti de c1","Celui qui protège le petit roque en g2"],"correct":1,"explanation":"Depuis c1, le fou blanc emprunte les cases d2 et e3 pour arriver en f4. Le développer avant e3 permet de le garder à l’extérieur de la chaîne."},
+  caseQuiz: {"prompt":"Après d4 et la sortie du fou en f4, quelle poussée soutient d4 et libère le fou f1 ?","choices":["c3","e3","g3"],"correct":1,"explanation":"c3 protège d4 sans ouvrir le chemin f1–e2. e3 accomplit les deux tâches."},
+  transfer: [{"fen":"rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2","prompt":"Sors le fou en f4 avant de fermer sa diagonale.","answers":["c1f4"],"goal":"moves","explanation":"Depuis f4, le fou attaque le pion en c7. Les pions c3 et e3 protègent d4. La case d2 reste accessible au cavalier.","source":"Application · Construire le système de Londres"},{"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3","prompt":"Consolide d4 avec le pion e.","answers":["e2e3"],"goal":"moves","explanation":"Depuis e3, le pion protège le pion en d4 et le fou en f4. L’ordre des coups permet de conserver le fou en dehors de la chaîne.","source":"Application · Construire le système de Londres"}]
+},
+{
+  id: "chaine",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Construire une chaîne de pions",
+  theory: "Une chaîne est un ensemble de pions qui se défendent en diagonale. Le dernier pion à l’arrière forme la base.",
+  method: "Remonte d’une diagonale depuis le pion avancé vers ton camp. Place un pion sur cette case pour pouvoir reprendre en cas de capture.",
+  trap: "Faire avancer la base d’une case de trop place les deux pions côte à côte et rompt leur protection mutuelle.",
+  study: {"ref":"Française · la chaîne de l’avance","kind":"Ouverture","setup":["e2e4","e7e6","d2d4","d7d5"],"fen":"rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq d6 0 3","line":["e4e5","c7c5","c2c3"],"prompts":["Gagne de l’espace en poussant le pion que d4 peut soutenir.","Allonge ta chaîne par l’arrière avec le pion c."],"notes":["Le pion e5 est la pointe de la chaîne. Le pion d4 le défend en diagonale.","Le pion c5 attaque d4, justement le soutien de e5.","Les pions c3, d4 et e5 se soutiennent de proche en proche. La nouvelle base c3 est la seule à ne pas être soutenue par un autre pion de la chaîne."],"san":["e5","c5","c3"],"replyFen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq c6 0 4"},
+  quiz: {"fen":"rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3","prompt":"Quel pion soutient la pointe e5 ?","choices":["Le pion d4","Le pion f2","Le pion c2"],"correct":0},
+  application: {"fen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4","prompt":"Quelle est la nouvelle base de la chaîne blanche ?","choices":["d4","c3","e5"],"correct":1},
+  rule: {"prompt":"Quelle est la base de la chaîne blanche d3 et e4 ?","choices":["Le pion e4","Le pion d3","Les deux se défendent mutuellement"],"correct":1,"explanation":"Le pion blanc en d3 protège le pion e4. Celui d’e4 ne peut pas protéger son voisin en arrière, ce qui fait de d3 la base."},
+  caseQuiz: {"prompt":"Les Blancs ont des pions en c3, d4 et e5. Quelle est la base de la chaîne ?","choices":["d4","c3","e5"],"correct":1,"explanation":"c3 soutient d4 et d4 soutient e5. Aucun des deux autres pions ne peut reprendre sur c3."},
+  transfer: [{"fen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq c6 0 4","prompt":"Ajoute une base à la chaîne qui se termine en e5.","answers":["c2c3"],"goal":"moves","explanation":"Depuis c3, le pion protège le pion en d4. c3 soutient d4, qui soutient e5. Le cavalier aide d4 à supporter la pression.","source":"Défense française · consolider"},{"fen":"rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq d6 0 3","prompt":"Avance le pion du roi pour l’appuyer sur d4.","answers":["e4e5"],"goal":"moves","explanation":"Depuis e5, cette pièce contrôle d6 et f6. La chaîne s’étend de c3 à e5. Le fou adverse est déjà sorti en f5.","source":"Caro-Kann · variante d’avance"}]
+},
+{
+  id: "rupture",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Créer une rupture de pions",
+  theory: "Une rupture est une poussée de pion qui attaque une structure adverse afin de la modifier ou d’ouvrir une ligne.",
+  method: "Après la poussée, calcule trois scénarios. L’adversaire prend, avance ou attend. Repère la colonne qui s’ouvrira dans chaque cas.",
+  trap: "Un échange peut ouvrir une ligne vers ton propre roi. Vérifie quelles pièces profiteront du changement.",
+  study: {"ref":"Est-indienne · attaque sur l’aile roi","kind":"Ouverture","setup":["d2d4","g8f6","c2c4","g7g6","b1c3","f8g7","e2e4","d7d6","g1f3","e8g8","f1e2","e7e5","e1g1","b8c6","d4d5","c6e7","f3e1","f6d7","c1e3"],"fen":"r1bq1rk1/pppnnpbp/3p2p1/3Pp3/2P1P3/2N1B3/PP2BPPP/R2QNRK1 b - - 4 10","line":["f7f5","f2f3","f5f4"],"prompts":["Conteste e4 avec le pion de l’aile roi maintenant que la case f6 est libre.","Pousse encore le même pion pour attaquer le fou e3."],"notes":["Le pion f5 attaque e4. Le centre fermé par d5 et e5 permet aux Noirs de chercher du jeu sur une aile.","Le pion f3 soutient e4. Dans cette variante les Noirs choisissent de gagner de l’espace sans échanger.","En f4 le pion attaque le fou e3 et contrôle g3. Il a changé de fonction en passant de la rupture à la restriction."],"san":["f5","f3","f4"],"replyFen":"r1bq1rk1/pppnn1bp/3p2p1/3Ppp2/2P1P3/2N1BP2/PP2B1PP/R2QNRK1 b - - 0 11"},
+  quiz: {"fen":"r1bq1rk1/pppnn1bp/3p2p1/3Ppp2/2P1P3/2N1B3/PP2BPPP/R2QNRK1 w - f6 0 11","prompt":"Quel point blanc subit la rupture …f5 ?","choices":["d5","f2","e4"],"correct":2},
+  application: {"fen":"r1bq1rk1/pppnn1bp/3p2p1/3Pp3/2P1Pp2/2N1BP2/PP2B1PP/R2QNRK1 w - - 0 12","prompt":"Que gagne …f4 dans cette suite ?","choices":["Un temps sur le fou e3","Un échec sur le roi g1","La capture du pion e4"],"correct":0},
+  rule: {"prompt":"Que faut-il comparer au moment de proposer une rupture ?","choices":["Les captures, les poussées et le maintien de la tension","Uniquement la prise adverse immédiate","Seulement la possibilité d’un échange égal"],"correct":0,"explanation":"Une poussée de pion change les lignes disponibles. Avant de la jouer, imagine l’échange, l’avance du pion adverse et une réponse qui garde la tension."},
+  caseQuiz: {"prompt":"Un pion blanc arrive en c4 face à un pion noir en d5. Que change dxc4 ?","choices":["Le pion blanc se retrouve en d5","Les deux pions restent au centre","Le pion noir quitte la colonne d"],"correct":2,"explanation":"Le pion noir se déplace en diagonale de d5 à c4. Il faut alors évaluer la reprise éventuelle."},
+  transfer: [{"fen":"rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3","prompt":"Attaque la base de la chaîne d4–e5 avec le pion de la colonne c.","answers":["c7c5"],"goal":"moves","explanation":"Le pion d4 soutient e5. En l’attaquant par c5, les Noirs cherchent à fragiliser les deux pions à la fois.","source":"Française · pression sur la base"},{"fen":"r1bqkbnr/pp3ppp/2n1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R b KQkq - 2 5","prompt":"Conteste la tête de la chaîne blanche avec le pion f.","answers":["f7f6"],"goal":"moves","explanation":"Depuis f6, le pion attaque le pion en e5. Le levier f6 attaque e5. Le fou d7 libère le cavalier du clouage.","source":"Française · seconde rupture"}]
+},
+{
+  id: "strategy-attaque-base",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Attaquer la base d’une chaîne",
+  theory: "La base d’une chaîne soutient les autres pions sans être protégée par eux. Elle est souvent plus facile à attaquer que la tête.",
+  method: "Avec des pions noirs en d6 et e5, retrouve celui qui pourrait reprendre si tu prenais e5. C’est la première cible à étudier.",
+  trap: "Même sans soutien de pion, la base peut être défendue par le roi ou une pièce. Vérifie la reprise avant de capturer.",
+  study: {"ref":"Française · pression sur la base","kind":"Ouverture","setup":["e2e4","e7e6","d2d4","d7d5","e4e5"],"fen":"rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3","line":["c7c5","c2c3","b8c6"],"prompts":["Attaque la base de la chaîne d4–e5 avec le pion de la colonne c.","Ajoute une attaque de cavalier contre d4 en développant une pièce."],"notes":["Le pion d4 soutient e5. En l’attaquant par c5, les Noirs cherchent à fragiliser les deux pions à la fois.","Le pion c3 renforce d4. Les Blancs ont consolidé la chaîne par l’arrière.","Le cavalier c6 et le pion c5 visent d4. La dame peut aussi renforcer cette pression depuis b6."],"san":["c5","c3","Cc6"],"replyFen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4"},
+  quiz: {"fen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq c6 0 4","prompt":"Pourquoi choisir d4 plutôt que la pointe e5 ?","choices":["e5 est sur une case blanche","d4 soutient e5","d4 est le seul pion non défendu"],"correct":1},
+  application: {"fen":"r1bqkbnr/pp3ppp/2n1p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR w KQkq - 1 5","prompt":"Quel duo noir fait pression sur d4 ?","choices":["Le cavalier c6 et le pion c5","Le fou c8 et le roi e8","Les deux cavaliers"],"correct":0},
+  rule: {"prompt":"Dans une chaîne noire d6-e5, quel pion est à la base ?","choices":["e5","d6","e4"],"correct":1,"explanation":"Un pion noir en d6 attaque e5 et soutient le pion qui s’y trouve. Éliminer le pion d6 prive donc la tête de la chaîne d’un défenseur."},
+  caseQuiz: {"prompt":"Les Noirs ont des pions en c7, d6 et e5. Sur quelle cible concentrer la pression pour attaquer la base ?","choices":["e5","d6","c7"],"correct":2,"explanation":"c7 soutient d6 qui soutient e5. Le pion c7 n’est protégé par aucun autre membre de cette chaîne."},
+  transfer: [{"fen":"rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P4/5N2/PPP1BPPP/RNBQK2R b KQkq - 1 5","prompt":"Conteste la base de la chaîne avec le pion c.","answers":["c6c5"],"goal":"moves","explanation":"Depuis c5, le pion attaque le pion en d4. Le pion c5 et le cavalier c6 attaquent la même base. Le pion e5 dépend de sa stabilité.","source":"Caro-Kann · attaquer d4"},{"fen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq c6 0 4","prompt":"Ajoute une base à la chaîne qui se termine en e5.","answers":["c2c3"],"goal":"moves","explanation":"Depuis c3, le pion protège le pion en d4. c3 soutient d4, qui soutient e5. Le cavalier aide d4 à supporter la pression.","source":"Défense française · consolider"}]
+},
+{
+  id: "strategy-rupture-levier",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Levier contre une chaîne",
+  theory: "Un levier est un pion qui vient au contact de la chaîne adverse pour provoquer une décision. Il peut viser la tête ou la base.",
+  method: "Imagine la prise des deux côtés et le refus de l’échange. Cherche les lignes que tes pièces pourront utiliser après chaque réponse.",
+  trap: "Une poussée du pion f peut affaiblir ton roi. Vérifie les diagonales ouvertes vers lui avant de l’engager.",
+  study: {"ref":"Gambit dame refusé · rupture libératrice","kind":"Ouverture","setup":["d2d4","d7d5","c2c4","e7e6","b1c3","g8f6","c1g5","f8e7","e2e3","e8g8","g1f3","b8d7","a1c1","c7c6","f1d3","d5c4","d3c4","f6d5","g5e7","d8e7","e1g1","d5c3","c1c3"],"fen":"r1b2rk1/pp1nqppp/2p1p3/8/2BP4/2R1PN2/PP3PPP/3Q1RK1 b - - 0 12","line":["e6e5","d4e5","d7e5"],"prompts":["Fais avancer le pion e pour attaquer d4 et libérer le fou c8.","Reprends avec le cavalier qui gênait encore la sortie du fou c8."],"notes":["De e6 à e5, le pion vise d4 et quitte la diagonale du fou c8. Le cavalier d7 protège la poussée.","Le pion d4 prend en e5. La case d4 se vide et le pion e noir a disparu.","La reprise libère d7. Le fou c8 dispose de la diagonale jusqu’en h3, sous réserve des contrôles adverses."],"san":["e5","dxe5","Cxe5"],"replyFen":"r1b2rk1/pp1nqppp/2p5/4P3/2B5/2R1PN2/PP3PPP/3Q1RK1 b - - 0 13"},
+  quiz: {"fen":"r1b2rk1/pp1nqppp/2p5/4p3/2BP4/2R1PN2/PP3PPP/3Q1RK1 w - - 0 13","prompt":"Quelle pièce noire est placée pour reprendre en e5 ?","choices":["Le fou c8","Le cavalier d7","La tour f8"],"correct":1},
+  application: {"fen":"r1b2rk1/pp2qppp/2p5/4n3/2B5/2R1PN2/PP3PPP/3Q1RK1 w - - 0 14","prompt":"Quel bénéfice positionnel donne la reprise du cavalier ?","choices":["La dame blanche est perdue","La diagonale du fou c8 est dégagée","Le roi blanc est en échec"],"correct":1},
+  rule: {"prompt":"Pourquoi calculer la réponse à un levier de pion ?","choices":["L’adversaire est obligé de capturer","L’échange peut ouvrir une colonne vers ton roi","Une prise garantit toujours un pion passé"],"correct":1,"explanation":"Quand un pion reprend en diagonale, il quitte sa colonne. Si ton roi se trouve derrière, une tour adverse peut profiter de la ligne qui s’ouvre."},
+  caseQuiz: {"prompt":"Face aux pions noirs d5 et e4, quelle cible le pion blanc attaque-t-il depuis f3 ?","choices":["Le pion e4","Le pion d5","Les deux pions"],"correct":0,"explanation":"Le pion f3 attaque e4 et g4. La base d5 reste hors de son rayon."},
+  transfer: [{"fen":"rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P4/5N2/PPP1BPPP/RNBQK2R b KQkq - 1 5","prompt":"Conteste la base de la chaîne avec le pion c.","answers":["c6c5"],"goal":"moves","explanation":"Depuis c5, le pion attaque le pion en d4. Le pion c5 et le cavalier c6 attaquent la même base. Le pion e5 dépend de sa stabilité.","source":"Caro-Kann · attaquer d4"},{"fen":"r1bqkbnr/pp3ppp/2n1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R b KQkq - 2 5","prompt":"Conteste la tête de la chaîne blanche avec le pion f.","answers":["f7f6"],"goal":"moves","explanation":"Depuis f6, le pion attaque le pion en e5. Le levier f6 attaque e5. Le fou d7 libère le cavalier du clouage.","source":"Française · seconde rupture"}]
+},
+{
+  id: "strategy-majorite",
+  level: 3,
+  category: "strategy",
+  phase: "end",
+  title: "Mobiliser une majorité de pions",
+  theory: "Une majorité locale de pions peut créer un pion passé. L’objectif est de détourner le dernier pion adverse pour laisser passer son voisin.",
+  method: "Visualise la réponse de l’unique pion ennemi. Si tu provoques sa capture sur une autre colonne, lequel de tes pions pourra continuer ?",
+  trap: "Pousser les deux pions sans calcul peut les faire bloquer par un seul. Vérifie aussi le trajet du roi adverse.",
+  study: {"ref":"Espagnole d’échange · majorité à l’aile roi","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5c6","d7c6","d2d4","e5d4","d1d4","d8d4","f3d4","c8d7","e1g1","e8c8"],"fen":"2kr1bnr/1ppb1ppp/p1p5/8/3NP3/8/PPP2PPP/RNB2RK1 w - - 3 9","line":["f2f4","f8c5","c2c3"],"prompts":["Avance de deux cases le pion f pour accompagner e4 sur l’aile majoritaire.","Protège le cavalier d4 avec un pion de l’aile dame."],"notes":["Les Blancs ont quatre pions de e à h contre trois. Le pion f4 soutient une future poussée e5.","Le fou c5 cloue le cavalier d4 sur le roi g1. La majorité attendra le temps de consolider le centre.","Le pion c3 défend d4. Le projet de créer un pion passé à droite demeure, sans laisser tomber le cavalier."],"san":["f4","Fc5","c3"],"replyFen":"2kr2nr/1ppb1ppp/p1p5/2b5/3NPP2/8/PPP3PP/RNB2RK1 w - - 1 10"},
+  quiz: {"fen":"2kr1bnr/1ppb1ppp/p1p5/8/3NPP2/8/PPP3PP/RNB2RK1 b - f3 0 9","prompt":"Quel est le rapport des pions sur les colonnes e à h ?","choices":["Trois contre trois","Trois contre quatre","Quatre contre trois"],"correct":2},
+  application: {"fen":"2kr2nr/1ppb1ppp/p1p5/2b5/3NPP2/2P5/PP4PP/RNB2RK1 b - - 0 10","prompt":"Pourquoi interrompre la marche des pions de l’aile roi ?","choices":["Pour consolider le cavalier cloué","Pour capturer le fou c5 immédiatement","Pour échanger les dames"],"correct":0},
+  rule: {"prompt":"À quoi sert généralement une majorité de deux pions contre un sur une aile ?","choices":["Créer un pion passé en provoquant un échange","Obtenir immédiatement deux promotions","Empêcher ses propres pions de changer de colonne"],"correct":0,"explanation":"Un échange de pions peut laisser un pion sans adversaire devant lui. Vérifie que le pion restant aura bien une voie libre avant de proposer l’échange."},
+  caseQuiz: {"prompt":"Pions blancs a5 et b5, pion noir a6. Après la prise noire axb5, que devient le pion blanc a5 si aucun autre pion ne se trouve devant lui ?","choices":["Un pion doublé","Un pion passé","Un pion bloqué par b5"],"correct":1,"explanation":"La colonne a est dégagée et le pion noir en b5 ne peut plus atteindre le pion blanc qui avance vers a6."},
+  transfer: [{"fen":"2kr1b1r/1ppbnppp/p1p5/8/3NP3/2N5/PPP2PPP/R1B2RK1 w - - 5 10","prompt":"Lance la majorité de l’aile roi avec un double pas du pion f.","answers":["f2f4"],"goal":"moves","explanation":"Le pion franchit f3 en un seul coup. Le double pas est maintenant utilisé. Le bloc e4–f4 peut avancer avec l’aide des pions g et h. La menace sur le cavalier exigeait une réponse immédiate.","source":"Espagnole d’échange · majorité blanche"},{"fen":"4r1k1/5ppp/2p5/1p6/3P4/1P6/P1P2PPP/4R1K1 w - - 0 1","prompt":"Avance de deux cases ton pion le plus extérieur sur l’aile dame.","answers":["a2a4"],"goal":"moves","explanation":"Le pion franchit a3 en un seul coup. Le double pas est maintenant utilisé. Depuis a4, le pion attaque le pion en b5. Le seul pion noir de cette aile est désormais en c6. Il ne peut pas bloquer le pion a sur une colonne voisine.","source":"Majorité à l’aile dame · expansion"}]
+},
+{
+  id: "strategy-pion-isole",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Bloquer un pion isolé",
+  theory: "Un pion isolé n’a aucun pion allié sur les colonnes voisines. Un cavalier installé juste devant peut à la fois le bloquer et viser d’autres cases.",
+  method: "Repère le sens de marche du pion. Place ton cavalier sur sa prochaine case d’avance et vérifie comment l’adversaire pourrait l’en chasser.",
+  trap: "Une autre pièce peut attaquer le bloqueur. Le pion isolé peut aussi rester dangereux s’il parvient à avancer avec tempo.",
+  study: {"ref":"Attaque Panov · blocus du pion isolé","kind":"Ouverture","setup":["e2e4","c7c6","d2d4","d7d5","e4d5","c6d5","c2c4","g8f6","b1c3","e7e6","g1f3","f8b4","f1d3","e8g8","e1g1","d5c4","d3c4"],"fen":"rnbq1rk1/pp3ppp/4pn2/8/1bBP4/2N2N2/PP3PPP/R1BQ1RK1 b - - 0 9","line":["f6d5","d1d3","b8c6"],"prompts":["Installe le cavalier f6 juste devant le pion isolé blanc.","Développe le cavalier b8 en augmentant la pression sur le pion d4."],"notes":["Le pion d4 est privé de ses voisins des colonnes c et e. Un cavalier en d5 bloque sa marche sans craindre leur attaque.","La dame blanche se place en d3 pour soutenir d4 et viser h7.","Le cavalier d5 bloque le pion. Celui de c6 l’attaque. Les deux pièces ont des rôles complémentaires."],"san":["Cd5","Dd3","Cc6"],"replyFen":"rnbq1rk1/pp3ppp/4p3/3n4/1bBP4/2NQ1N2/PP3PPP/R1B2RK1 b - - 2 10"},
+  quiz: {"fen":"rnbq1rk1/pp3ppp/4p3/3n4/1bBP4/2N2N2/PP3PPP/R1BQ1RK1 w - - 1 10","prompt":"Pourquoi le pion d4 ne peut-il pas chasser le cavalier en d5 ?","choices":["Il ne prend pas vers l’avant","Il est cloué à sa dame","Il n’a pas encore roqué"],"correct":0},
+  application: {"fen":"r1bq1rk1/pp3ppp/2n1p3/3n4/1bBP4/2NQ1N2/PP3PPP/R1B2RK1 w - - 3 11","prompt":"Quel cavalier attaque le pion, au lieu de le bloquer ?","choices":["Le cavalier c6","Le cavalier d5","Aucun des deux"],"correct":0},
+  rule: {"prompt":"Pourquoi un pion est-il isolé ?","choices":["Il est toujours sur une colonne de bord","Il n’a aucun pion devant lui dans le camp adverse","Aucun pion allié sur les colonnes adjacentes"],"correct":2,"explanation":"Sans pion allié sur les colonnes voisines, le pion isolé ne pourra jamais être défendu par un autre pion. Une pièce devra parfois s’en charger."},
+  caseQuiz: {"prompt":"Un pion noir isolé est en d5. Quelle case un cavalier blanc doit-il occuper pour le bloquer directement ?","choices":["d4","d6","c4"],"correct":0,"explanation":"Le pion noir avance vers d4. Il ne peut pas prendre droit devant lui pour déloger le cavalier."},
+  transfer: [{"fen":"r1bq1rk1/pp2bppp/2n1pn2/8/2BP4/2N2N2/PP3PPP/R1BQ1RK1 w - - 3 10","prompt":"Active la tour du roque sur la colonne e ouverte par les échanges.","answers":["f1e1"],"goal":"moves","explanation":"Depuis e1, la tour attaque le pion en e6. Le pion d4 ne peut pas être soutenu par un autre pion. Il peut néanmoins appuyer une pièce active en e5.","source":"Gambit dame · blocus avec le cavalier"},{"fen":"rnbq1rk1/pp2bppp/4pn2/8/2BP4/2N2N2/PP3PPP/R1BQ1RK1 b - - 0 9","prompt":"Bloque le pion isolé avec le cavalier f6.","answers":["f6d5"],"goal":"moves","explanation":"Depuis d5, le cavalier attaque le cavalier en c3. La case d5 n’est plus attaquable par un pion blanc sur c4 ou e4. Le cavalier c6 met d4 sous pression.","source":"Panov · case de blocus"}]
+},
+{
+  id: "avant-poste",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Installer un cavalier en avant-poste",
+  theory: "Un avant-poste est une case avancée où une pièce peut rester active, souvent soutenue par un pion et difficile à chasser par les pions adverses.",
+  method: "Pour un cavalier en d5, examine les pions ennemis des colonnes c et e. Regarde ensuite quelles cibles le cavalier atteindra.",
+  trap: "Une case protégée reste fragile si un pion adverse peut avancer pour la contester.",
+  study: {"ref":"Sicilienne Sveshnikov · la case d5","kind":"Ouverture","setup":["e2e4","c7c5","g1f3","b8c6","d2d4","c5d4","f3d4","g8f6","b1c3","e7e5","d4b5","d7d6","c1g5","a7a6","b5a3","b7b5","g5f6","g7f6"],"fen":"r1bqkb1r/5p1p/p1np1p2/1p2p3/4P3/N1N5/PPP2PPP/R2QKB1R w KQkq - 0 10","line":["c3d5","f6f5","c2c3"],"prompts":["Installe le cavalier c3 sur la case que les pions c et e noirs ne peuvent plus chasser.","Libère c2 pour le cavalier a3 en avançant le pion c d’une case."],"notes":["Le pion noir c a disparu et le pion e5 ne peut plus attaquer d5. Le pion blanc e4 soutient le cavalier.","Avec …f5, les Noirs attaquent e4, le soutien de l’avant-poste. Ils cherchent du contre-jeu.","Le pion c3 ouvre le trajet a3–c2–e3. Depuis e3, ce cavalier pourra renforcer d5."],"san":["Cd5","f5","c3"],"replyFen":"r1bqkb1r/5p1p/p1np4/1p1Npp2/4P3/N7/PPP2PPP/R2QKB1R w KQkq - 0 11"},
+  quiz: {"fen":"r1bqkb1r/5p1p/p1np1p2/1p1Np3/4P3/N7/PPP2PPP/R2QKB1R b KQkq - 1 10","prompt":"Quel pion soutient directement le cavalier d5 ?","choices":["Le pion c2","Le pion d6","Le pion e4"],"correct":2},
+  application: {"fen":"r1bqkb1r/5p1p/p1np4/1p1Npp2/4P3/N1P5/PP3PPP/R2QKB1R b KQkq - 0 11","prompt":"À quoi sert c3 pour le cavalier a3 ?","choices":["Il défend a3","Il crée un échec en d4","Il libère c2"],"correct":2},
+  rule: {"prompt":"Pourquoi choisir un avant-poste protégé par un pion ?","choices":["Aucune pièce ne peut attaquer le cavalier","Une prise du cavalier peut être suivie d’une reprise","Le pion empêche toute attaque à distance"],"correct":1,"explanation":"Si ton cavalier est pris, le pion qui le défend peut reprendre et occuper à son tour la case avancée. Calcule aussi cette nouvelle structure."},
+  caseQuiz: {"prompt":"Quel pion noir pourrait directement chasser un cavalier blanc installé en d5 ?","choices":["Un pion en e6","Un pion en d6","Un pion en e4"],"correct":0,"explanation":"Le pion e6 attaque d5. Un pion en d6 bloque devant lui mais ne capture pas droit devant."},
+  transfer: [{"fen":"r1bqkbnr/5ppp/p1np4/1p2p3/4P3/N1N5/PPP2PPP/R1BQKB1R w KQkq b6 0 8","prompt":"Occupe en d5 la case qui n’est plus surveillée par les pions noirs.","answers":["c3d5"],"goal":"moves","explanation":"Depuis d5, cette pièce contrôle notamment c3 et e3. Un avant-poste doit être consolidé. Le clouage complique l’échange du cavalier installé.","source":"Défense sicilienne · le trou en d5"},{"fen":"r1bqk2r/5pbp/p1np4/1p1Npp2/4P3/N1P5/PP3PPP/R2QKB1R w KQkq - 1 12","prompt":"Élimine le pion qui attaque le soutien e4 en le capturant.","answers":["e4f5"],"goal":"moves","explanation":"La prise en f5 élimine le pion adverse. Le cavalier d5 ne peut pas être chassé par un pion c ou e. Le deuxième cavalier peut attaquer l’appui noir d6.","source":"Sicilienne · avant-poste"}]
+},
+{
+  id: "strategy-cavalier-recentraliser",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Recentrer un cavalier",
+  theory: "Un cavalier excentré contrôle souvent moins de cases. Cherche un itinéraire vers une case d’où il participera au jeu.",
+  method: "Depuis a5, compare les sauts vers le centre et vers la bande. Sur c4, le cavalier peut rejoindre plusieurs cases des deux ailes.",
+  trap: "La centralisation n’a de valeur que si la nouvelle case est sûre. Contrôle les attaques de pions en premier.",
+  study: {"ref":"Espagnole · manœuvre de Breyer","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5a4","g8f6","e1g1","f8e7","f1e1","b7b5","a4b3","d7d6","c2c3","e8g8","h2h3"],"fen":"r1bq1rk1/2p1bppp/p1np1n2/1p2p3/4P3/1BP2N1P/PP1P1PP1/RNBQR1K1 b - - 0 9","line":["c6b8","d2d4","b8d7"],"prompts":["Ramène le cavalier c6 à sa case initiale pour le diriger vers d7.","Replace le cavalier revenu en b8 pour qu’il défende e5."],"notes":["La retraite en b8 prépare d7 et libère la diagonale du fou qui pourra se placer en b7.","Les Blancs occupent d4 pendant la manœuvre. Un redéploiement coûte du temps.","Depuis d7 le cavalier soutient e5. Le fou c8 pourra rejoindre b7 sans être gêné par un cavalier en c6."],"san":["Cb8","d4","Cbd7"],"replyFen":"rnbq1rk1/2p1bppp/p2p1n2/1p2p3/3PP3/1BP2N1P/PP3PP1/RNBQR1K1 b - d3 0 10"},
+  quiz: {"fen":"rnbq1rk1/2p1bppp/p2p1n2/1p2p3/4P3/1BP2N1P/PP1P1PP1/RNBQR1K1 w - - 1 10","prompt":"Pourquoi accepter de revenir en b8 ?","choices":["Pour prendre e4 tout de suite","Pour défendre le roi par un échec","Pour gagner d7 et dégager c6"],"correct":2},
+  application: {"fen":"r1bq1rk1/2pnbppp/p2p1n2/1p2p3/3PP3/1BP2N1P/PP3PP1/RNBQR1K1 w - - 1 11","prompt":"Quel point le cavalier d7 soutient-il directement ?","choices":["d5","e5","f5"],"correct":1},
+  rule: {"prompt":"Quelle ressource gagne souvent un cavalier en quittant la bande ?","choices":["Plus de cases disponibles","La garantie de rester protégé","Une fourchette forcée"],"correct":0,"explanation":"Sur la bande, une partie des sauts sortirait de l’échiquier. Plus près du centre, le cavalier peut rejoindre davantage de cases sur les deux ailes."},
+  caseQuiz: {"prompt":"Sur un échiquier vide, combien de cases un cavalier contrôle-t-il depuis c4 ?","choices":["Six","Quatre","Huit"],"correct":2,"explanation":"Les huit sauts vont vers a3, a5, b2, b6, d2, d6, e3 et e5. Aucun ne sort du plateau."},
+  transfer: [{"fen":"r2q1rk1/1bpnbppp/p2p1n2/1p2p3/3PP3/1BP2N1P/PP1N1PP1/R1BQR1K1 w - - 3 12","prompt":"Dirige le cavalier d2 vers l’aile roi par f1.","answers":["d2f1"],"goal":"moves","explanation":"Depuis f1, cette pièce contrôle notamment d2 et h2. Le trajet d2–f1–g3 permet de rejoindre l’attaque sans déplacer le cavalier f3.","source":"Espagnole · circuit du cavalier"},{"fen":"r1bqkb1r/5p1p/p1np4/1p1Npp2/4P3/N7/PPP2PPP/R2QKB1R w KQkq - 0 11","prompt":"Prépare le retour du cavalier a3 en libérant c2.","answers":["c2c3"],"goal":"moves","explanation":"Depuis c3, cette pièce contrôle d4 au centre. En c2, le cavalier retrouve des routes vers e3 et b4.","source":"Sicilienne · retour du cavalier"}]
+},
+{
+  id: "strategy-fou-diagonale",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Activer un fou sur une diagonale",
+  theory: "La puissance du fou dépend des diagonales réellement ouvertes. Cherche une ligne qui aboutit à une cible ou à une case d’entrée.",
+  method: "Pars du roi ou d’un pion adverse et remonte les diagonales. Vérifie quelle intersection ton fou peut atteindre maintenant.",
+  trap: "Un seul pion de ta couleur peut réduire toute la portée du fou. Avant de le pousser, contrôle ce qu’il défendait.",
+  study: {"ref":"Catalane · la grande diagonale","kind":"Ouverture","setup":["d2d4","g8f6","c2c4","e7e6","g2g3","d7d5"],"fen":"rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/6P1/PP2PP1P/RNBQKBNR w KQkq d6 0 4","line":["f1g2","f8e7","g1f3"],"prompts":["Développe le fou sur la grande diagonale en visant le pion d5.","Développe le cavalier g1 vers le centre même s’il masque un instant la diagonale."],"notes":["Le fou g2 voit d5 par f3 et e4. Plus loin sur la même diagonale se trouvent b7 et la tour a8.","Le fou e7 prépare le petit roque noir. Les Blancs peuvent aussi préparer le leur.","Le cavalier f3 bloque momentanément le fou. Son prochain déplacement peut découvrir une pression sur d5."],"san":["Fg2","Fe7","Cf3"],"replyFen":"rnbqk2r/ppp1bppp/4pn2/3p4/2PP4/6P1/PP2PPBP/RNBQK1NR w KQkq - 2 5"},
+  quiz: {"fen":"rnbqkb1r/ppp2ppp/4pn2/3p4/2PP4/6P1/PP2PPBP/RNBQK1NR b KQkq - 1 4","prompt":"Quel pion le fou g2 vise-t-il immédiatement ?","choices":["b7","d5","e6"],"correct":1},
+  application: {"fen":"rnbqk2r/ppp1bppp/4pn2/3p4/2PP4/5NP1/PP2PPBP/RNBQK2R b KQkq - 3 5","prompt":"Quelle pièce blanche doit bouger pour rouvrir cette diagonale ?","choices":["Le cavalier f3","Le pion g3","La tour h1"],"correct":0},
+  rule: {"prompt":"Qu’est-ce qui rend une diagonale de fou active ?","choices":["La présence de son roi en bout de ligne","Une diagonale bloquée par ses propres pions","Un trajet dégagé vers des cases ou des cibles utiles"],"correct":2,"explanation":"Une longue diagonale est utile quand elle permet au fou de défendre une case importante ou de créer une menace. Cherche ce qui se trouve au bout."},
+  caseQuiz: {"prompt":"Un fou blanc en b5 vise le roi e8. Un pion blanc arrive en d7. Quel est l’effet sur le rayon du fou ?","choices":["Le pion coupe la diagonale","Le fou continue à attaquer à travers le pion","Le fou contrôle désormais e7"],"correct":0,"explanation":"Le rayon b5–c6–d7 s’arrête au pion d7. Un fou ne traverse aucune pièce."},
+  transfer: [{"fen":"rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3","prompt":"Installe le fou noir sur la grande diagonale derrière le pion g6.","answers":["f8g7"],"goal":"moves","explanation":"Le fou g7 regarde a1 mais son cavalier f6 limite encore sa portée.","source":"Défense est-indienne · fianchetto"},{"fen":"rnbqkb1r/ppp2ppp/5n2/3pp3/2P5/2N3P1/PP1PPP1P/R1BQKBNR w KQkq d6 0 4","prompt":"Ouvre la grande diagonale en échangeant le pion c contre le pion d.","answers":["c4d5"],"goal":"moves","explanation":"La prise en d5 élimine le pion adverse. Le fou g2 vise le cavalier d5. Vérifie les obstacles en f3 et e4.","source":"Ouverture anglaise · cases blanches"}]
+},
+{
+  id: "strategy-rooks-connected",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Connecter les tours",
+  theory: "Deux tours sont connectées lorsqu’elles se défendent mutuellement sur une ligne libre. Elles peuvent alors se relayer rapidement.",
+  method: "Cherche la dernière pièce qui gêne leur contact. Donne-lui une case utile au moment où elle libère la rangée.",
+  trap: "Une pièce qui s’intercale à nouveau interrompt le soutien. Vérifie la protection des tours après chaque transfert.",
+  study: {"ref":"Partie italienne · relier les tours","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1c4","f8c5","d2d3","d7d6","b1c3","g8f6","e1g1","e8g8","c1g5","h7h6","g5h4","c8e6","c4b3","a7a6"],"fen":"r2q1rk1/1pp2pp1/p1npbn1p/2b1p3/4P2B/1BNP1N2/PPP2PPP/R2Q1RK1 w - - 0 10","line":["d1e2","d8d7","a1d1"],"prompts":["Développe la dame en e2 pour libérer la dernière rangée.","Place la tour de l’aile dame derrière le pion d3."],"notes":["En quittant d1, la dame permet aux tours a1 et f1 de se protéger horizontalement. Aucune pièce ne les sépare.","Les Noirs placent aussi leur dame sur la deuxième rangée de leur camp. Le pion d3 peut recevoir un soutien.","La tour a1 vient en d1. Les deux tours restent reliées par e1 et la tour f1 peut agir sur l’autre aile."],"san":["De2","Dd7","Tad1"],"replyFen":"r4rk1/1ppq1pp1/p1npbn1p/2b1p3/4P2B/1BNP1N2/PPP1QPPP/R4RK1 w - - 2 11"},
+  quiz: {"fen":"r2q1rk1/1pp2pp1/p1npbn1p/2b1p3/4P2B/1BNP1N2/PPP1QPPP/R4RK1 b - - 1 10","prompt":"Quelle pièce empêchait les tours blanches de se défendre ?","choices":["Le fou b3","La dame d1","Le cavalier c3"],"correct":1},
+  application: {"fen":"r4rk1/1ppq1pp1/p1npbn1p/2b1p3/4P2B/1BNP1N2/PPP1QPPP/3R1RK1 b - - 3 11","prompt":"Quelle case sépare désormais les deux tours blanches ?","choices":["c1","d2","e1"],"correct":2},
+  rule: {"prompt":"À quelle condition deux tours alignées se défendent-elles directement ?","choices":["Aucune pièce entre elles","Un seul pion allié entre elles","Un fou allié entre elles"],"correct":0,"explanation":"Sur une ligne dégagée, chaque tour protège l’autre. Si une pièce s’intercale, cette protection directe disparaît."},
+  caseQuiz: {"prompt":"Deux tours sont en a1 et h1. Seul un fou allié en d1 les sépare. Quel coup les connecte en gardant les deux tours en place ?","choices":["Fou en e2","Tour en c1","Tour en e1"],"correct":0,"explanation":"Le départ du fou dégage toutes les cases de b1 à g1."},
+  transfer: [{"fen":"r1b2rk1/pp1nqppp/2p1p3/3n4/2BP4/2N1PN2/PP3PPP/R2Q1RK1 w - - 0 11","prompt":"Libère d1 en plaçant la dame sur la colonne c.","answers":["d1c2"],"goal":"moves","explanation":"Depuis c2, la dame attaque le pion en h7. La dame a quitté la première rangée. Les tours se protègent à travers e1.","source":"Gambit dame · dégager les tours"},{"fen":"r1bqr1k1/2pn1pb1/p2p1npp/1p2p3/3PP2B/1BP2NNP/PP3PP1/R2QR1K1 w - - 2 16","prompt":"Sors la dame en d2 pour connecter les tours.","answers":["d1d2"],"goal":"moves","explanation":"Depuis d2, la dame attaque le pion en h6. Toutes les pièces qui séparaient les tours ont bougé. Les deux tours peuvent se soutenir.","source":"Partie espagnole · activer les tours"}]
+},
+{
+  id: "colonne",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Occuper une colonne ouverte",
+  theory: "Une colonne ouverte ne contient aucun pion. Une tour peut s’en servir pour entrer dans le camp adverse.",
+  method: "Vérifie la colonne d de haut en bas. Cherche ensuite une case d’entrée que la tour pourra occuper sans être prise.",
+  trap: "Une colonne libre de pions peut contenir des pièces. L’accès à la septième rangée demande un second calcul.",
+  study: {"ref":"Espagnole d’échange · colonne d ouverte","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1b5","a7a6","b5c6","d7c6","d2d4","e5d4","d1d4","d8d4","f3d4","c8d7","e1g1","e8c8"],"fen":"2kr1bnr/1ppb1ppp/p1p5/8/3NP3/8/PPP2PPP/RNB2RK1 w - - 3 9","line":["f1d1","g8f6","b1c3"],"prompts":["Installe la tour issue du roque sur la colonne sans pion où se trouve le roi noir.","Défends e4 en sortant le cavalier de l’aile dame."],"notes":["Il n’y a plus de pion sur la colonne d. Le cavalier d4 limite encore la portée de la tour d1.","Les Noirs attaquent e4 avec leur cavalier f6. Exploiter la colonne ne suffit pas à défendre le centre.","Le cavalier c3 couvre e4. La colonne d reste ouverte, même si les pièces présentes empêchent la tour de la parcourir immédiatement."],"san":["Td1","Cf6","Cc3"],"replyFen":"2kr1b1r/1ppb1ppp/p1p2n2/8/3NP3/8/PPP2PPP/RNBR2K1 w - - 5 10"},
+  quiz: {"fen":"2kr1bnr/1ppb1ppp/p1p5/8/3NP3/8/PPP2PPP/RNBR2K1 b - - 4 9","prompt":"Pourquoi dit-on que la colonne d est ouverte ?","choices":["Aucun pion ne l’occupe","Aucune pièce ne l’occupe","Les dames sont échangées"],"correct":0},
+  application: {"fen":"2kr1b1r/1ppb1ppp/p1p2n2/8/3NP3/2N5/PPP2PPP/R1BR2K1 b - - 6 10","prompt":"Quelle pièce blanche limite encore la portée de la tour d1 ?","choices":["Le cavalier c3","Le cavalier d4","Le roi g1"],"correct":1},
+  rule: {"prompt":"Après avoir occupé une colonne ouverte, quelle suite prépares-tu ?","choices":["Une entrée sûre dans le camp adverse","Un échange de tours sans vérifier la reprise","Une poussée qui ferme la colonne sans créer de menace"],"correct":0,"explanation":"Une tour bien placée peut pénétrer sur une rangée adverse pour attaquer des pions de côté. Repère d’abord une case d’entrée que l’adversaire ne peut pas reprendre."},
+  caseQuiz: {"prompt":"Il reste un cavalier sur la colonne d, mais aucun pion. Comment la qualifier ?","choices":["Ouverte","Semi-ouverte","Fermée"],"correct":0,"explanation":"Les pions déterminent le type de colonne. Le cavalier peut gêner le trajet de la tour sans changer cette définition."},
+  transfer: [{"fen":"rnbq1rk1/ppp2ppp/3b1n2/3p4/3P4/3B1N2/PPP2PPP/RNBQ1RK1 w - - 6 7","prompt":"Occupe la colonne libérée par les pions e.","answers":["f1e1"],"goal":"moves","explanation":"Depuis e1, la tour protège la dame en d1. Les deux tours ont emprunté la même colonne. La reprise adverse comptera dans le bilan.","source":"Colonne e · échange central"},{"fen":"r3r1k1/ppp2ppp/2n1b3/4p3/4P3/2N1B3/PPP2PPP/3R1RK1 w - - 0 1","prompt":"Avec la tour d1, monte d’une case pour faire de la place à ta partenaire.","answers":["d1d2"],"goal":"moves","explanation":"La tour d2 reste sur la colonne sans pion et laisse d1 libre pour la seconde tour.","source":"Colonne d · doublement des tours"}]
+},
+{
+  id: "strategy-semi-open",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Exploiter une colonne semi-ouverte",
+  theory: "Une colonne semi-ouverte pour toi contient au moins un pion adverse mais aucun des tiens. Ce pion peut devenir une cible durable.",
+  method: "Repère le premier pion adverse sur cette colonne. Compare le nombre d’attaquants et de défenseurs avant d’y engager une tour.",
+  trap: "La pression a déjà de la valeur si elle immobilise une pièce adverse. Une prise immédiate peut perdre la tour.",
+  study: {"ref":"Sicilienne · pression sur la colonne c","kind":"Ouverture","setup":["e2e4","c7c5","g1f3","d7d6","d2d4","c5d4","f3d4","g8f6","b1c3","b8c6","f1e2","e7e6","e1g1","f8e7","c1e3","e8g8","f2f4","c8d7","g1h1"],"fen":"r2q1rk1/pp1bbppp/2nppn2/8/3NPP2/2N1B3/PPP1B1PP/R2Q1R1K b - - 2 10","line":["a8c8","d1e1","c6d4"],"prompts":["Place la tour a8 sur la colonne où les Noirs ont échangé leur pion contre le pion d adverse.","Avec le cavalier c6, prends le cavalier central qui peut être échangé."],"notes":["La colonne c est semi-ouverte pour les Noirs. Le pion blanc c2 y reste une cible potentielle derrière les cavaliers.","La dame blanche se dirige vers l’aile roi. Les Noirs peuvent dégager leur colonne en échangeant un cavalier.","La tour c8 voit désormais le cavalier c3. Derrière lui, le pion c2 rend la colonne semi-ouverte plutôt qu’ouverte."],"san":["Tc8","De1","Cxd4"],"replyFen":"2rq1rk1/pp1bbppp/2nppn2/8/3NPP2/2N1B3/PPP1B1PP/R3QR1K b - - 4 11"},
+  quiz: {"fen":"2rq1rk1/pp1bbppp/2nppn2/8/3NPP2/2N1B3/PPP1B1PP/R2Q1R1K w - - 3 11","prompt":"Quel pion donne à cette colonne son caractère semi-ouvert ?","choices":["Le pion blanc c2","Le pion noir c7","Le pion blanc d4"],"correct":0},
+  application: {"fen":"2rq1rk1/pp1bbppp/3ppn2/8/3nPP2/2N1B3/PPP1B1PP/R3QR1K w - - 0 12","prompt":"Quelle est maintenant la première pièce blanche sur la ligne de la tour ?","choices":["Le pion c2","Le cavalier c3","Le fou e3"],"correct":1},
+  rule: {"prompt":"Quelle structure rend la colonne c semi-ouverte pour les Blancs ?","choices":["Seulement un pion blanc sur cette colonne","Seulement un pion noir sur cette colonne","Aucun pion sur cette colonne"],"correct":1,"explanation":"Les Blancs n’ont plus de pion c et les Noirs en ont encore un. La tour blanche peut chercher à attaquer ce pion de face."},
+  caseQuiz: {"prompt":"Il reste uniquement un pion noir sur la colonne d. Pour quel camp la colonne est-elle semi-ouverte ?","choices":["Pour les Noirs","Pour les deux camps","Pour les Blancs"],"correct":2,"explanation":"Les Blancs n’ont plus de pion d et peuvent exercer une pression de face sur celui des Noirs."},
+  transfer: [{"fen":"r4rk1/1pqbbppp/p1nppn2/8/3NPP2/2N1B3/PPP1B1PP/3RQR1K b - - 6 12","prompt":"Place la tour de la colonne a derrière ta dame sur la colonne semi-ouverte.","answers":["a8c8"],"goal":"moves","explanation":"Depuis c8, la tour protège la dame en c7 et la tour en f8. La colonne c est dépourvue de pion noir. La dame et la tour y font face au cavalier c3.","source":"Sicilienne · pression latérale"},{"fen":"rnbq1rk1/ppp1bppp/4pn2/3p2B1/2PP4/2N1P3/PP3PPP/R2QKBNR w KQ - 1 6","prompt":"Sors le cavalier du roi vers le centre.","answers":["g1f3"],"goal":"moves","explanation":"Depuis f3, le cavalier protège le pion en h2 et le pion en d4. La colonne c ne sera semi-ouverte pour les Blancs qu’après la disparition de leur propre pion c.","source":"Gambit dame · colonne c"}]
+},
+{
+  id: "strategy-double-tour",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Doubler les tours sur une colonne",
+  theory: "Doubler les tours signifie les aligner sur une colonne. La tour arrière soutient celle qui tente de pénétrer dans le camp adverse.",
+  method: "Commence par dégager la case derrière la tour avancée. Place la seconde tour sur cette case puis cherche une cible plus haut.",
+  trap: "Les deux tours ne peuvent agir au-delà d’un obstacle qu’après son déplacement ou sa capture. Vérifie la sécurité de la première.",
+  study: {"ref":"Colonne d · doublement des tours","kind":"Position type","setup":[],"fen":"r3r1k1/ppp2ppp/2n1b3/4p3/4P3/2N1B3/PPP2PPP/3R1RK1 w - - 0 1","line":["d1d2","a7a6","f1d1"],"prompts":["Avec la tour d1, monte d’une case pour faire de la place à ta partenaire.","Achève le doublement avec la tour f1."],"notes":["La tour d2 reste sur la colonne sans pion et laisse d1 libre pour la seconde tour.","Les Noirs jouent a6. Rien ne s’interpose entre les tours et la colonne d reste ouverte.","La tour d1 défend celle de d2. Si la tour de tête avance sur la colonne, sa partenaire continuera à la soutenir tant que le chemin reste libre."],"san":["Td2","a6","Tfd1"],"replyFen":"r3r1k1/1pp2ppp/p1n1b3/4p3/4P3/2N1B3/PPPR1PPP/5RK1 w - - 0 2"},
+  quiz: {"fen":"r3r1k1/ppp2ppp/2n1b3/4p3/4P3/2N1B3/PPPR1PPP/5RK1 b - - 1 1","prompt":"Pourquoi faire monter la première tour ?","choices":["Pour défendre le pion d4","Pour libérer d1","Pour donner échec"],"correct":1},
+  application: {"fen":"r3r1k1/1pp2ppp/p1n1b3/4p3/4P3/2N1B3/PPPR1PPP/3R2K1 b - - 1 2","prompt":"Quelle tour soutient celle qui peut avancer vers d7 ?","choices":["La tour e8","La tour d1","La tour a8"],"correct":1},
+  rule: {"prompt":"Pourquoi doubler les tours face à une cible ?","choices":["Les deux tours peuvent sauter l’obstacle","La première tour ne peut plus être échangée","La tour arrière peut soutenir la capture de la première"],"correct":2,"explanation":"Quand la première tour prend la cible, la seconde la soutient depuis l’arrière si la ligne reste libre. Elle peut reprendre en cas d’échange."},
+  caseQuiz: {"prompt":"Tes tours sont en e1 et e2, la colonne est libre au-delà. Laquelle peut monter en e7 tout de suite ?","choices":["Celle de e1","Celle de e2","Les deux au choix"],"correct":1,"explanation":"La tour e2 bloque le trajet de e1. Une fois montée en e7, elle reste soutenue par la tour e1."},
+  transfer: [{"fen":"r2q1rk1/ppp2ppp/2nb1n2/3p4/3P4/2NB1N2/PPP2PPP/R3R1K1 w - - 0 1","prompt":"Monte ta tour active sur la deuxième rangée pour préparer le doublement.","answers":["e1e2"],"goal":"moves","explanation":"Depuis e2, la tour protège le pion en c2 et le pion en f2. Les tours sont en contact. Le fou d6 et le cavalier f6 restent à surveiller avant de pénétrer chez les Noirs.","source":"Doubler sur la colonne e"},{"fen":"2r2rk1/pp2qppp/3pbn2/4p3/4P3/3PBN2/PP2QPPP/2R2RK1 w - - 0 1","prompt":"Monte d’une case la tour qui fait face à la tour noire.","answers":["c1c2"],"goal":"moves","explanation":"Depuis c2, la tour attaque la tour en c8. La deuxième tour pourra reprendre si la première est échangée sur c8.","source":"Doubler sur la colonne c"}]
+},
+{
+  id: "tour-septieme",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Activer une tour sur la septième rangée",
+  theory: "Une tour sur l’avant-dernière rangée adverse peut menacer des pions de côté et couper le roi de la défense.",
+  method: "Cherche d’abord la voie d’entrée. Regarde ensuite le premier obstacle sur la rangée et ce qui deviendra accessible après sa capture.",
+  trap: "La tour ne traverse pas le premier pion. Vérifie que le roi adverse ne peut pas l’enfermer ou la prendre.",
+  study: {"ref":"Invasion de la septième rangée","kind":"Position Lichess","setup":[],"fen":"8/pb2kp2/1p5p/1B3Pp1/P5r1/8/3R2P1/6K1 w - - 0 33","line":["d2d7","e7f6","d7b7"],"prompts":["Donne échec avec la tour sur la rangée qui contient aussi le fou b7.","Profite de l’activité de la tour pour prendre le fou."],"notes":["En d7, la tour attaque e7 et b7. La septième rangée devient une route entre les deux ailes.","Le roi descend en f6 et laisse le fou sans protection sur la rangée.","Une tour entrée en septième peut cueillir les cibles latérales. Depuis b7, elle menace aussi le pion a7."],"san":["Td7+","Rf6","Txb7"],"replyFen":"8/pb1R1p2/1p3k1p/1B3Pp1/P5r1/8/6P1/6K1 w - - 2 34"},
+  quiz: {"fen":"8/pb1Rkp2/1p5p/1B3Pp1/P5r1/8/6P1/6K1 b - - 1 33","prompt":"Quelles cibles la tour vient-elle d’aligner ?","choices":["La tour g4 et le roi e7","Les pions b6 et a7","Le roi e7 et le fou b7"],"correct":2},
+  application: {"fen":"8/pR3p2/1p3k1p/1B3Pp1/P5r1/8/6P1/6K1 b - - 0 34","prompt":"Quelle cible voisine la tour peut-elle encore viser ?","choices":["Le pion a7","Le pion h6","Le roi f6"],"correct":0},
+  rule: {"prompt":"Pourquoi une tour sur la septième rangée est-elle souvent utile aux Blancs ?","choices":["Elle empêche toute poussée de pion noir","Elle peut attaquer les pions noirs de côté","Elle coupe forcément toutes les cases de fuite du roi"],"correct":1,"explanation":"Depuis la septième rangée, la tour attaque les pions restés sur leur case de départ et peut restreindre le roi noir sur la huitième."},
+  caseQuiz: {"prompt":"Une tour blanche en a7 voit deux pions noirs en b7 et f7. Lequel peut-elle prendre directement sur la rangée ?","choices":["Celui de f7","Celui de b7","Les deux au choix"],"correct":1,"explanation":"Le pion b7 est le premier obstacle. La tour ne peut atteindre f7 qu’une fois la ligne dégagée."},
+  transfer: [{"fen":"4R3/p2n2kp/2rN2p1/2P2p2/8/5P2/6PP/6K1 w - - 3 35","prompt":"Donne échec avec la tour de e8 en e7.","answers":["e8e7"],"goal":"moves","explanation":"Échec. Les Noirs doivent le parer. Depuis e7, la tour attaque le cavalier en d7. La septième rangée du camp attaquant correspond à la deuxième de l’adversaire. La tour y menace plusieurs cibles.","source":"Lichess · Invasion de la septième"},{"fen":"n3r1k1/3b1ppp/8/Bp5r/4PP2/P2B2P1/R4K1P/4R3 b - - 0 33","prompt":"Prends le pion en h2 avec la tour de h5 en donnant échec.","answers":["h5h2"],"goal":"moves","explanation":"La prise en h2 élimine le pion adverse. Échec. Les Blancs doivent le parer. La septième rangée du camp attaquant correspond à la deuxième de l’adversaire. La tour y menace plusieurs cibles.","source":"Lichess · Invasion de la septième"}]
+},
+{
+  id: "strategy-rook-lateral",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Transférer une tour vers l’autre aile",
+  theory: "Une tour peut changer d’aile en utilisant une rangée dégagée. Le transfert commence parfois par une montée avant le mouvement latéral.",
+  method: "Repère la colonne d’arrivée puis la rangée de passage. Vérifie le trajet et la sécurité de la case finale.",
+  trap: "Un transfert lent peut laisser ton roi sans défense. Cherche les échecs adverses à chaque étape.",
+  study: {"ref":"Lasker – Bauer · Amsterdam 1889","kind":"Partie classique","setup":["f2f4","d7d5","e2e3","g8f6","b2b3","e7e6","c1b2","f8e7","f1d3","b7b6","b1c3","c8b7","g1f3","b8d7","e1g1","e8g8","c3e2","c7c5","e2g3","d8c7","f3e5","d7e5","b2e5","c7c6","d1e2","a7a6","g3h5","f6h5","d3h7","g8h7","e2h5","h7g8","e5g7","g8g7","h5g4","g7h7"],"fen":"r4r2/1b2bp1k/ppq1p3/2pp4/5PQ1/1P2P3/P1PP2PP/R4RK1 w - - 2 19","line":["f1f3","e6e5","f3h3"],"prompts":["Fais monter la tour f1 de deux rangées pour la transférer vers le roi noir.","Fais glisser la tour vers l’aile roi avec échec."],"notes":["En f3, la tour a un passage libre vers h3 par g3. Le pion blanc f4 ne gêne plus le déplacement latéral.","La poussée …e5 ouvre la diagonale de la dame c6 vers h6. Les Noirs préparent une interposition.","En h3, la tour donne échec sur la colonne h. La dame noire peut s’interposer en h6, mais la tour pourra la prendre."],"san":["Tf3","e5","Th3+"],"replyFen":"r4r2/1b2bp1k/ppq5/2ppp3/5PQ1/1P2PR2/P1PP2PP/R5K1 w - - 0 20"},
+  quiz: {"fen":"r4r2/1b2bp1k/ppq1p3/2pp4/5PQ1/1P2PR2/P1PP2PP/R5K1 b - - 3 19","prompt":"Pourquoi monter la tour avant de la déplacer vers h3 ?","choices":["Le pion h2 a disparu","Le passage f3–g3–h3 est libre","Le roi g1 peut sauter par-dessus"],"correct":1},
+  application: {"fen":"r4r2/1b2bp1k/ppq5/2ppp3/5PQ1/1P2P2R/P1PP2PP/R5K1 b - - 1 20","prompt":"Quelle défense le coup …e5 a-t-il préparée ?","choices":["Le fou peut venir en h8","La tour a8 peut prendre en h3","La dame peut venir en h6"],"correct":2},
+  rule: {"prompt":"Quelle voie utilise la tour pour passer directement de l’aile dame à l’aile roi ?","choices":["Une colonne libre","Une rangée libre","Une diagonale libre"],"correct":1,"explanation":"La tour passe d’une colonne à l’autre par une rangée. Trouve une rangée libre, puis vérifie la sécurité de la case d’arrivée près du roi."},
+  caseQuiz: {"prompt":"La tour est en a4 et vise h4. Un pion allié occupe e4. Que dois-tu modifier ?","choices":["Défendre h4 une seconde fois","Libérer le trajet ou changer de rangée","Déplacer le roi adverse"],"correct":1,"explanation":"Le pion e4 coupe la ligne a4–h4. Même protégée, la case h4 est inaccessible en un coup."},
+  transfer: [{"fen":"r2q1rk1/ppp2ppp/2nbbn2/3p4/3P1P2/2NBPN2/PPP3PP/R1BQ1RK1 w - - 0 1","prompt":"Libère f3 en installant le cavalier au centre en e5.","answers":["f3e5"],"goal":"moves","explanation":"Depuis e5, le cavalier attaque le cavalier en c6 et le pion en f7. En f3, la tour peut passer en h3 en un coup. Le pion f4 a dégagé son trajet.","source":"Attaque de la tour · transfert par la troisième"},{"fen":"r2q1rk1/ppp2ppp/2nbbn2/3pN3/3P1P2/2NBP3/PPP3PP/R1BQ1RK1 w - - 0 1","prompt":"Amène la tour f1 sur la même rangée que le fou d3.","answers":["f1f3"],"goal":"moves","explanation":"Depuis f3, la tour protège le pion en e3 et le pion en f4. Le fou d3 et la tour h3 convergent sur h7. Le cavalier f6 reste un défenseur de cette case.","source":"Tour sur la troisième rangée"}]
+},
+{
+  id: "echanger-dames",
+  level: 3,
+  category: "strategy",
+  phase: "mid",
+  title: "Évaluer la finale après l’échange des dames",
+  theory: "Pour décider d’un échange de dames, visualise la finale après la reprise. Compte le matériel et compare les deux rois.",
+  method: "Ici, la dame adverse est défendue par le roi. Après la prise et la reprise, il ne reste que les rois.",
+  trap: "Un échange peut sauver une partie difficile ou faire disparaître ton avantage. Évalue le résultat concret avant de simplifier.",
+  study: {"ref":"Espagnole · passage en finale de Berlin","kind":"Ouverture","setup":["e2e4","e7e5","g1f3","b8c6","f1b5","g8f6","e1g1","f6e4","d2d4","e4d6","b5c6","d7c6","d4e5","d6f5"],"fen":"r1bqkb1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNBQ1RK1 w kq - 1 8","line":["d1d8","e8d8","b1c3"],"prompts":["Échange les dames avec échec sur la colonne ouverte.","Active ta dernière pièce mineure de l’aile dame en contrôlant d5."],"notes":["La dame prend en d8. La reprise du roi noir lui enlèvera le droit de roquer, mais avec les dames en moins son exposition est moins dangereuse.","Le roi reprend en d8. Les Noirs ont la paire de fous et deux pions sur la colonne c.","Le cavalier c3 se développe. Avant d’évaluer la finale, compare la paire de fous noire et la majorité blanche de quatre pions contre trois à l’aile roi."],"san":["Dxd8+","Rxd8","Cc3"],"replyFen":"r1bk1b1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNB2RK1 w - - 0 9"},
+  quiz: {"fen":"r1bQkb1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNB2RK1 b kq - 0 8","prompt":"Quel droit le roi noir va-t-il perdre en reprenant ?","choices":["Le droit de capturer","Le droit de roquer","Le droit de se déplacer en diagonale"],"correct":1},
+  application: {"fen":"r1bk1b1r/ppp2ppp/2p5/4Pn2/8/2N2N2/PPP2PPP/R1B2RK1 b - - 1 9","prompt":"Quelle compensation les Noirs conservent-ils pour leurs pions doublés ?","choices":["Une dame de plus","La paire de fous","Un pion passé en e5"],"correct":1},
+  rule: {"prompt":"Pour décider d’échanger les dames, quelle position mérite le plus d’attention ?","choices":["La position juste avant l’échange","La position juste après ma prise sans calculer la reprise","La position après la reprise adverse"],"correct":2,"explanation":"Après la reprise, regarde quels rois sont actifs, quels pions sont faibles et quelle pièce peut les atteindre. Ces détails déterminent l’intérêt de la finale."},
+  caseQuiz: {"prompt":"Il ne reste que les deux rois après un échange. Quel est le résultat ?","choices":["Nulle par position morte","Nulle seulement après cinquante coups","Gain pour le roi qui tient l’opposition"],"correct":0,"explanation":"Deux rois seuls ne peuvent jamais se mater. Aucune attente supplémentaire n’est nécessaire."},
+  transfer: [{"fen":"r1bqkbnr/1pp2ppp/p1p5/8/3pP3/5N2/PPP2PPP/RNBQK2R w KQkq - 0 6","prompt":"Reprends le pion avec la dame en proposant son échange.","answers":["d1d4"],"goal":"moves","explanation":"La prise en d4 élimine le pion adverse. Depuis d4, la dame attaque le pion en g7 et la dame en d8. Les deux camps ont sept pions. Les deux pions noirs de la colonne c rendent leur majorité moins mobile.","source":"Espagnole · échange central"},{"fen":"rnbqkb1r/ppp2ppp/5n2/4p3/4P3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 5","prompt":"Échange les dames sur d8 en ôtant le droit de roquer au roi noir.","answers":["d1d8"],"goal":"moves","explanation":"La prise en d8 élimine la dame adverse. Échec. Les Noirs doivent le parer. Depuis d8, la dame attaque le cavalier en f6 et le pion en c7. Le roi noir doit reprendre en d8. Les Blancs peuvent maintenant profiter du pion e5 sans défense.","source":"Défense Philidor · échange précoce"}]
+},
+{
+  id: "roi-actif",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Activer le roi en finale",
+  theory: "En finale, un roi actif peut défendre un pion, gagner une case ou empêcher l’entrée du roi adverse.",
+  method: "Compare deux trajets de même longueur. Une diagonale peut à la fois te rapprocher du centre et placer ton roi près du pion.",
+  trap: "Avant d’activer le roi, vérifie les échecs possibles et le temps disponible face aux pions adverses.",
+  study: {"ref":"Finale de pions · le roi se centralise","kind":"Position type","setup":[],"fen":"6k1/5ppp/8/8/8/8/5PPP/6K1 w - - 0 1","line":["g1f1","g8f8","f1e2"],"prompts":["Rapproche le roi du centre sans déplacer un pion, par la première rangée.","Passe sur la deuxième rangée en te rapprochant de la colonne d."],"notes":["En f1, le roi blanc gagne un pas vers e2. Sans dames ni tours, il peut s’avancer pour soutenir ses pions.","Les Noirs imitent la marche du roi. Il faut profiter de chaque temps.","Depuis e2, le roi vise d3 ou e3. Les pions encore sur leurs cases initiales conservent le choix entre un et deux pas."],"san":["Rf1","Rf8","Re2"],"replyFen":"5k2/5ppp/8/8/8/8/5PPP/5K2 w - - 2 2"},
+  quiz: {"fen":"6k1/5ppp/8/8/8/8/5PPP/5K2 b - - 1 1","prompt":"Pourquoi sortir le roi avant de pousser un pion ?","choices":["Pour le rapprocher de la zone de combat","Pour obtenir un roque tardif","Pour donner échec en f1"],"correct":0},
+  application: {"fen":"5k2/5ppp/8/8/8/8/4KPPP/8 b - - 3 2","prompt":"Quel choix les pions de la deuxième rangée ont-ils conservé ?","choices":["Le droit de reculer","Le droit de capturer en ligne droite","Un pas ou deux si le trajet est libre"],"correct":2},
+  rule: {"prompt":"Comment ton roi peut-il aider l’avance d’un pion ?","choices":["En contrôlant sa prochaine case","En occupant durablement sa case de promotion","En quittant le secteur avant de vérifier la défense"],"correct":0,"explanation":"Placé près de la prochaine case du pion, ton roi peut la défendre et empêcher le roi adverse de s’y installer."},
+  caseQuiz: {"prompt":"Roi blanc en e2 et pion blanc en d4. Quel pas protège directement le pion ?","choices":["Roi en d2","Roi en f3","Roi en d3"],"correct":2,"explanation":"En d3 le roi touche d4. Depuis d2 ou f3, il reste au moins deux cases à parcourir sur un axe."},
+  transfer: [{"fen":"8/8/6k1/8/3P4/8/4K3/8 w - - 0 1","prompt":"Rapproche le roi du pion allié.","answers":["e2d3"],"goal":"moves","explanation":"Depuis d3, le roi protège le pion en d4. Le roi actif facilite l’avancée de son pion.","source":"Application · Activer le roi en finale"},{"fen":"7k/8/8/4P3/8/4K3/7P/8 w - - 0 1","prompt":"Rapproche ton roi de son pion.","answers":["e3e4"],"goal":"moves","explanation":"Depuis e4, le roi protège le pion en e5. Le roi peut accompagner un pion en contrôlant les cases clés.","source":"Application · Activer le roi en finale"}]
+},
+{
+  id: "opposition",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Prendre l’opposition directe",
+  theory: "Dans l’opposition directe, les rois se font face sur une même colonne ou rangée, séparés par une case. Le camp qui doit jouer peut devoir céder du terrain.",
+  method: "Aligne ton roi avec celui de l’adversaire et laisse-lui le trait. S’il s’écarte, cherche une entrée du côté qu’il abandonne.",
+  trap: "Un coup de pion disponible peut transférer l’obligation de bouger. Vérifie les temps de réserve.",
+  study: {"ref":"Roi et pion contre roi · opposition directe","kind":"Position type","setup":[],"fen":"8/4k3/8/8/4K3/4P3/8/8 w - - 0 1","line":["e4e5","e7d7","e5f6"],"prompts":["Place les rois face à face avec une seule case entre eux.","Contourne le roi par l’aile qu’il vient de libérer."],"notes":["Les rois e5 et e7 se disputent e6. Comme les Noirs ont le trait, leur roi doit céder du terrain.","En allant en d7, le roi noir laisse la case f6 au roi blanc.","Le roi f6 a gagné la sixième rangée devant son pion. Il pourra escorter celui-ci en gardant le roi adverse à distance."],"san":["Re5","Rd7","Rf6"],"replyFen":"8/3k4/8/4K3/8/4P3/8/8 w - - 2 2"},
+  quiz: {"fen":"8/4k3/8/4K3/8/4P3/8/8 b - - 1 1","prompt":"Quelle case les deux rois se disputent-ils juste après le premier coup ?","choices":["e5","e6","d7"],"correct":1},
+  application: {"fen":"8/3k4/5K2/8/8/4P3/8/8 b - - 3 2","prompt":"Pourquoi le roi a-t-il choisi f6 après …Rd7 ?","choices":["Le roi noir a abandonné f6","Le pion blanc est déjà en f5","Le roi blanc doit rester derrière le pion"],"correct":0},
+  rule: {"prompt":"Entre deux rois en opposition directe sur une colonne, combien de cases restent vides ?","choices":["Deux","Trois","Une"],"correct":2,"explanation":"Avec les rois en e4 et e6, seule la case e5 les sépare. Aucun roi ne peut entrer en e5 tant que l’autre reste en place."},
+  caseQuiz: {"prompt":"Le roi blanc est en e4 et le roi noir en e6. Les Noirs jouent et seul leur roi peut bouger. Qui tient l’opposition ?","choices":["Les Noirs","Les Blancs","Aucun des deux"],"correct":1,"explanation":"La case e5 sépare les rois. Le roi noir doit céder la ligne ou reculer."},
+  transfer: [{"fen":"8/8/4k3/8/8/4K3/P7/8 w - - 0 1","prompt":"Prends l’opposition directe.","answers":["e3e4"],"goal":"moves","explanation":"Depuis e4, cette pièce contrôle d4 et d5 et e5 au centre. L’opposition est un moyen de gagner du terrain, pas une fin en soi.","source":"Application · Prendre l’opposition directe"},{"fen":"4k3/8/8/8/8/8/P7/4K3 w - - 0 1","prompt":"Prends l’opposition distante sur la même colonne.","answers":["e1e2"],"goal":"moves","explanation":"Depuis e2, cette pièce contrôle notamment d1 et e1. L’opposition distante peut préparer une opposition directe.","source":"Application · Prendre l’opposition directe"}]
+},
+{
+  id: "end-opposition-distante",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Opposition distante",
+  theory: "L’opposition distante place les deux rois sur une même ligne avec un nombre impair de cases entre eux. Son intérêt est de préparer un passage ou une opposition plus proche.",
+  method: "Compte les cases strictement entre les rois. Cherche un coup qui laisse cinq ou trois cases d’écart entre eux et donne le trait à l’adversaire.",
+  trap: "Des pions ou des obstacles modifient les trajets. La parité seule ne garantit aucun gain.",
+  study: {"ref":"Opposition distante · réduire l’écart","kind":"Position type","setup":[],"fen":"4k3/p7/8/8/8/8/P2K4/8 w - - 0 1","line":["d2e2","e8d7","e2d3"],"prompts":["Mets ton roi sur la colonne du roi noir en restant sur la deuxième rangée.","Réaligne les rois avec trois cases vides entre eux."],"notes":["Entre e2 et e8, cinq cases sont libres. Ce nombre impair correspond à l’opposition distante quand l’autre camp a le trait.","Les Noirs avancent en d7. Il est possible de retrouver le même rapport en se rapprochant.","Les rois d3 et d7 sont séparés par d4, d5 et d6. Le trait est de nouveau aux Noirs. Les coups de pion restent à compter."],"san":["Re2","Rd7","Rd3"],"replyFen":"8/p2k4/8/8/8/8/P3K3/8 w - - 2 2"},
+  quiz: {"fen":"4k3/p7/8/8/8/8/P3K3/8 b - - 1 1","prompt":"Combien de cases séparent les deux rois sur la colonne e ?","choices":["Quatre","Cinq","Six"],"correct":1},
+  application: {"fen":"8/p2k4/8/8/8/3K4/P7/8 b - - 3 2","prompt":"Quel signe de l’opposition distante retrouve-t-on ?","choices":["Deux cases vides et le trait aux Blancs","Les rois se touchent","Trois cases vides et le trait aux Noirs"],"correct":2},
+  rule: {"prompt":"Combien de cases peuvent séparer deux rois en opposition distante sur une colonne ?","choices":["Deux ou quatre","Une seulement","Trois ou cinq"],"correct":2,"explanation":"Avec des rois en e2 et e6, trois cases les séparent. En e2 et e8, il y en a cinq. Un trajet libre peut permettre de passer à l’opposition directe."},
+  caseQuiz: {"prompt":"Rois en e2 et e8, aux Noirs de jouer. Combien de cases sont strictement entre les deux rois ?","choices":["Six","Sept","Cinq"],"correct":2,"explanation":"Il faut compter e3, e4, e5, e6 et e7. Les cases occupées par les rois sont exclues."},
+  transfer: [{"fen":"4k3/8/8/8/8/8/7P/4K3 w - - 0 1","prompt":"Laisse cinq cases entre les rois.","answers":["e1e2"],"goal":"moves","explanation":"Depuis e2, cette pièce contrôle notamment d1 et e1. L’opposition est passée de distante à directe sans perdre le trait favorable.","source":"Application · Opposition distante"},{"fen":"3k4/8/8/8/8/8/7P/3K4 w - - 0 1","prompt":"Prends l’opposition distante sur la même colonne.","answers":["d1d2"],"goal":"moves","explanation":"Depuis d2, cette pièce contrôle notamment c1 et d1. L’opposition distante peut préparer une opposition directe.","source":"Application · Opposition distante"}]
+},
+{
+  id: "pion-passe",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Faire avancer un pion passé",
+  theory: "Un pion est passé si aucun pion adverse ne peut le bloquer ou le capturer depuis sa colonne ou une colonne voisine devant lui.",
+  method: "Compte ses pas jusqu’à la dernière rangée. Compare ce nombre au trajet du roi ennemi vers la case de promotion.",
+  trap: "Un pion passé peut encore être arrêté par le roi ou une pièce. Regarde aussi les échecs adverses.",
+  study: {"ref":"Étude de Saavedra · le pion passé","kind":"Étude classique","setup":[],"fen":"8/8/1KP5/3r4/8/8/8/k7 w - - 0 1","line":["c6c7","d5d6","b6b5"],"prompts":["Amène ton pion passé à une case de la promotion.","Descends d’une rangée en restant sur la colonne b, hors de la colonne du pion."],"notes":["En c7, le pion soutenu par le roi b6 menace de devenir une pièce dès le prochain coup.","La tour d6 donne échec latéralement. Le pion doit attendre que le roi sorte de la ligne.","En b5, le roi quitte l’échec. La tour noire doit poursuivre ses échecs ou trouver un autre moyen de surveiller c8."],"san":["c7","Td6+","Rb5"],"replyFen":"8/2P5/1K1r4/8/8/8/8/k7 w - - 1 2"},
+  quiz: {"fen":"8/2P5/1K6/3r4/8/8/8/k7 b - - 0 1","prompt":"Quelle menace contraint les Noirs à agir ?","choices":["Un échec de pion en b7","La prise de la tour d5","La promotion en c8"],"correct":2},
+  application: {"fen":"8/2P5/3r4/1K6/8/8/8/k7 b - - 2 2","prompt":"Pourquoi ne pas avoir poussé immédiatement en c8 ?","choices":["Le roi blanc devait sortir de l’échec","La tour occupait c8","Le pion a déjà fait un double pas"],"correct":0},
+  rule: {"prompt":"Un pion passé peut encore être arrêté. Par qui ?","choices":["Seulement un pion sur la même colonne","Un roi qui rejoint sa trajectoire à temps","Seulement un autre pion passé"],"correct":1,"explanation":"Un pion passé a échappé aux pions adverses. Compare encore les coups nécessaires pour promouvoir au temps que mettra le roi à le rejoindre."},
+  caseQuiz: {"prompt":"Un pion blanc est en e5. Quel pion noir suffit à lui enlever le statut de pion passé ?","choices":["Un pion en d4","Un pion en c6","Un pion en d6"],"correct":2,"explanation":"Le pion d6 est devant lui sur une colonne voisine et attaque e5. Le pion d4 est déjà dépassé."},
+  transfer: [{"fen":"k7/8/p7/4P3/8/8/8/7K w - - 0 1","prompt":"Avance le pion passé e.","answers":["e5e6"],"goal":"moves","explanation":"Depuis e6, cette pièce contrôle d7 et f7. Calcule le nombre de temps nécessaires à la promotion.","source":"Application · Faire avancer un pion passé"},{"fen":"7k/8/8/4P3/8/4K3/8/8 w - - 0 1","prompt":"Rapproche ton roi de son pion.","answers":["e3e4"],"goal":"moves","explanation":"Depuis e4, le roi protège le pion en e5. Le roi peut accompagner un pion en contrôlant les cases clés.","source":"Application · Faire avancer un pion passé"}]
+},
+{
+  id: "pion-protege",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Soutenir un pion passé",
+  theory: "Un pion passé protégé est défendu par un autre pion de son camp. Le roi adverse ne peut pas le capturer si sa case reste défendue.",
+  method: "Repère le pion le plus avancé. Avance son voisin jusqu’à ce qu’il contrôle la case du premier.",
+  trap: "Pousser le pion de tête peut le faire sortir de cette protection. Regarde quelle case l’autre pion défendra ensuite.",
+  study: {"ref":"Le pion passé protégé · chaîne d4–e5","kind":"Position type","setup":[],"fen":"8/5k2/8/4P3/3P4/8/1K6/8 w - - 0 1","line":["b2c3","f7e6","c3d3"],"prompts":["Amène le roi au contact du pion qui sert de base à la chaîne.","Garde le soutien de d4 en te rapprochant de la colonne e sur la troisième rangée."],"notes":["Le roi c3 défend d4. Le pion d4 protège e5 sans avoir besoin du roi blanc à côté de lui.","Le roi noir vient bloquer en e6. Il ne peut pas prendre e5 tant que d4 le garde.","Le roi d3 protège d4. Si le pion d4 avançait sans précaution, il cesserait de défendre e5."],"san":["Rc3","Re6","Rd3"],"replyFen":"8/8/4k3/4P3/3P4/2K5/8/8 w - - 2 2"},
+  quiz: {"fen":"8/5k2/8/4P3/3P4/2K5/8/8 b - - 1 1","prompt":"Qui protège directement le pion le plus avancé ?","choices":["Le roi c3","Le pion d4","Le roi noir f7"],"correct":1},
+  application: {"fen":"8/8/4k3/4P3/3P4/3K4/8/8 b - - 3 2","prompt":"Quel risque présenterait une poussée prématurée de d4 en d5 ?","choices":["Le roi blanc serait en échec","Le pion e5 perdrait son soutien","Le pion e5 reculerait"],"correct":1},
+  rule: {"prompt":"Quel soutien définit un pion passé protégé ?","choices":["Celui du seul roi","Celui d’une tour seule derrière lui","Celui d’un autre pion allié"],"correct":2,"explanation":"Le pion situé en retrait défend le pion passé en diagonale. Le roi adverse ne peut donc pas prendre le pion avancé tant que cette protection subsiste."},
+  caseQuiz: {"prompt":"Deux pions blancs sont en d4 et e5. Si le pion e avance en e6, quelle poussée rétablit le soutien ?","choices":["d6","d5","e7"],"correct":1,"explanation":"Depuis d5, le pion blanc attaque e6. Des pions côte à côte ne se protègent pas directement."},
+  transfer: [{"fen":"k7/8/8/4P3/8/3P4/8/7K w - - 0 1","prompt":"Défends ton pion e en avançant son voisin.","answers":["d3d4"],"goal":"moves","explanation":"Depuis d4, le pion protège le pion en e5. Les pions côte à côte ne se protègent pas. La dernière poussée restaure le soutien.","source":"Application · Soutenir un pion passé"},{"fen":"7k/8/8/3P4/8/4P3/8/K7 w - - 0 1","prompt":"Protège le pion d5 avec son voisin.","answers":["e3e4"],"goal":"moves","explanation":"Depuis e4, le pion protège le pion en d5. Le pion e5 protège d6. Le roi adverse ne peut pas prendre le pion de tête.","source":"Application · Soutenir un pion passé"}]
+},
+{
+  id: "end-roi-escorte",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Escorter un pion avec le roi",
+  theory: "Le roi peut escorter un pion en contrôlant sa case actuelle ou la prochaine. Alterne leurs déplacements selon la distance du défenseur.",
+  method: "Vérifie si une poussée immédiate laisse le pion à portée du roi ennemi. Un pas latéral du roi allié peut préparer une avancée protégée.",
+  trap: "Le roi placé derrière son pion protège parfois la case actuelle mais pas la suivante. Recalcule après chaque pas.",
+  study: {"ref":"Roi et pion · escorte sur la sixième rangée","kind":"Position type","setup":[],"fen":"6k1/8/8/4PK2/8/8/8/8 w - - 0 1","line":["f5f6","g8f8","e5e6"],"prompts":["Passe devant le pion en gardant le contact avec lui sur la colonne f.","Avance le pion sur la case protégée par ton roi."],"notes":["Le roi f6 protège à la fois e5 et la prochaine case e6. Il interdit aussi au roi adverse d’entrer en e7.","Le roi noir arrive en f8. Ton roi a déjà sécurisé l’étape suivante.","Le pion e6 est couvert par le roi f6. C’est le roi qui a préparé cette avancée en prenant de l’espace."],"san":["Rf6","Rf8","e6"],"replyFen":"5k2/8/5K2/4P3/8/8/8/8 w - - 2 2"},
+  quiz: {"fen":"6k1/8/5K2/4P3/8/8/8/8 b - - 1 1","prompt":"Quelle case le roi vient-il de sécuriser pour son pion ?","choices":["e8","d7","e6"],"correct":2},
+  application: {"fen":"5k2/8/4PK2/8/8/8/8/8 b - - 0 2","prompt":"Pourquoi le roi noir ne peut-il pas occuper e7 maintenant ?","choices":["Le pion e6 attaque droit devant lui","Le roi blanc f6 contrôle e7","Il est obligé de reculer"],"correct":1},
+  rule: {"prompt":"Que cherche le roi qui escorte son pion ?","choices":["Rester systématiquement derrière lui","Contrôler la route du pion","Occuper le coin de promotion jusqu’au dernier coup"],"correct":1,"explanation":"Le roi peut empêcher le défenseur de s’installer sur la route du pion. Prépare la prochaine poussée en prenant le contrôle de sa case d’arrivée."},
+  caseQuiz: {"prompt":"Roi blanc en e4 et pion blanc en e5. Quel déplacement du roi soutiendrait aussi la prochaine poussée en e6 ?","choices":["Roi en d4","Roi en f3","Roi en d5"],"correct":2,"explanation":"En d5, le roi blanc contrôle e5 et e6. Il escorte le pion sans bloquer sa marche."},
+  transfer: [{"fen":"7k/8/8/4P3/8/4K3/8/8 w - - 0 1","prompt":"Rapproche ton roi en ligne droite.","answers":["e3e4"],"goal":"moves","explanation":"Depuis e4, le roi protège le pion en e5. Le pas diagonal a permis au roi de contrôler la prochaine case du pion.","source":"Application · Escorter un pion avec le roi"},{"fen":"7k/8/8/8/4K3/4P3/8/8 w - - 0 1","prompt":"Place le roi devant son pion.","answers":["e4e5"],"goal":"moves","explanation":"Depuis e5, cette pièce contrôle d4 et e4 et d5 au centre. Le roi ouvre la voie au pion.","source":"Application · Escorter un pion avec le roi"}]
+},
+{
+  id: "end-roi-devant",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Placer le roi devant son pion",
+  theory: "En finale de pions, le roi peut ouvrir le passage en occupant une case clé devant son pion. Il limite ainsi l’approche du défenseur.",
+  method: "Pour un pion blanc en e3 sans autre pion, les cases d5, e5 et f5 sont des objectifs importants. Cherche si ton roi peut en atteindre une.",
+  trap: "La règle des cases clés change près de la promotion et pour les pions de tour. Ne pousse pas par automatisme.",
+  study: {"ref":"Cases clés · roi devant le pion","kind":"Position type","setup":[],"fen":"4k3/8/8/8/3K4/4P3/8/8 w - - 0 1","line":["d4e5","e8d7","e5f6"],"prompts":["Atteins la case clé située deux rangées devant ton pion e3.","Entre sur la sixième rangée du côté opposé au roi noir."],"notes":["Depuis e5, le roi tient e6 et protège les voies d’entrée sur les deux ailes. Le pion dispose encore de temps de réserve.","Le défenseur se rapproche par d7. Il abandonne le passage de droite.","Le roi f6 contrôle e7. Le pion pourra progresser derrière lui sans lui barrer la route."],"san":["Re5","Rd7","Rf6"],"replyFen":"8/3k4/8/4K3/8/4P3/8/8 w - - 2 2"},
+  quiz: {"fen":"4k3/8/8/4K3/8/4P3/8/8 b - - 1 1","prompt":"À quelle distance du pion e3 se trouve la case clé e5 ?","choices":["Deux rangées","Une rangée","Trois rangées"],"correct":0},
+  application: {"fen":"8/3k4/5K2/8/8/4P3/8/8 b - - 3 2","prompt":"Quel rôle joue le roi installé devant le pion ?","choices":["Il interdit l’accès à e7","Il transforme le pion sur e6","Il doit attendre une capture"],"correct":0},
+  rule: {"prompt":"Pourquoi placer le roi devant son pion passé ?","choices":["Pour empêcher définitivement le pion d’avancer","Pour contrôler les cases d’entrée","Pour libérer la route du roi adverse"],"correct":1,"explanation":"Si le roi atteint une case clé devant le pion, il peut écarter le roi adverse. Pousser le pion trop tôt risque de lui fermer cet accès."},
+  caseQuiz: {"prompt":"Un pion blanc est en e3. Quelle case se trouve deux rangées devant lui sur sa colonne ?","choices":["e5","e4","d5"],"correct":0,"explanation":"e4 se trouve à une rangée. En e5 le roi peut préparer le passage tout en laissant au pion de la place."},
+  transfer: [{"fen":"7k/8/8/8/4K3/4P3/8/8 w - - 0 1","prompt":"Avance le roi de deux rangées devant le pion.","answers":["e4e5"],"goal":"moves","explanation":"Depuis e5, cette pièce contrôle d4 et e4 et d5 au centre. Le roi fait écran devant le pion et prépare sa marche.","source":"Application · Placer le roi devant son pion"},{"fen":"k7/8/8/8/3K4/3P4/8/8 w - - 0 1","prompt":"Place le roi devant son pion.","answers":["d4d5"],"goal":"moves","explanation":"Depuis d5, cette pièce contrôle d4 et e4 et e5 au centre. Le roi ouvre la voie au pion.","source":"Application · Placer le roi devant son pion"}]
+},
+{
+  id: "end-carre-pion",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Entrer dans le carré du pion",
+  theory: "Trace un carré dont le côté va du pion à sa case de promotion. Un roi qui peut y entrer à temps rattrape un pion seul. Dans l’étude de Réti, la menace de soutenir son propre pion fait gagner le temps nécessaire.",
+  method: "Un pion noir en b4 a trois coups jusqu’à b1. Son carré s’étend jusqu’à la colonne e. Le roi en f2 peut encore y entrer si c’est son tour.",
+  trap: "Un premier double pas, une case contrôlée ou un roi qui protège la promotion peuvent changer le calcul. Joue la course jusqu’au bout.",
+  study: {"ref":"Étude de Réti · 1921","kind":"Étude classique","setup":[],"fen":"7K/8/k1P5/7p/8/8/8/8 w - - 0 1","line":["h8g7","h5h4","g7f6"],"prompts":["Avance en diagonale vers ton pion c6 et vers le pion noir à la fois.","Continue la même diagonale pour garder les deux possibilités."],"notes":["Le roi g7 se rapproche de la colonne c et de la rangée du pion h5. Une poursuite verticale n’aiderait pas le pion c6.","Les Noirs poussent h4. Le roi blanc conserve deux buts au lieu de choisir immédiatement.","Depuis f6, le roi peut se rapprocher de c6 si le pion noir file, ou courir vers le carré du pion h si le roi adverse perd un temps."],"san":["Rg7","h4","Rf6"],"replyFen":"8/6K1/k1P5/8/7p/8/8/8 w - - 0 2"},
+  quiz: {"fen":"8/6K1/k1P5/7p/8/8/8/8 b - - 1 1","prompt":"Quel avantage la diagonale apporte-t-elle au roi de Réti ?","choices":["Il gagne deux coups par tour","Il bloque déjà h5","Il se rapproche des deux pions"],"correct":2},
+  application: {"fen":"8/8/k1P2K2/8/7p/8/8/8 b - - 1 2","prompt":"Quels choix le roi conserve-t-il en f6 ?","choices":["Prendre les deux pions immédiatement","Escorter c6 ou rattraper le pion h","Promouvoir en c7"],"correct":1},
+  rule: {"prompt":"Le roi est juste en dehors du carré d’un pion. Quelle donnée vérifier en premier ?","choices":["Le camp qui doit jouer","La couleur de la case de promotion","La valeur de la pièce choisie après promotion"],"correct":0,"explanation":"Quand le roi joue en premier, il peut parfois entrer immédiatement dans le carré. Si le pion avance avant lui, le carré rétrécit d’une colonne."},
+  caseQuiz: {"prompt":"Pion noir en b4, roi blanc en f2. Si les Noirs jouent b3 les premiers sur un trajet dégagé, le roi peut-il encore rattraper ce pion sans aide ?","choices":["Oui, en jouant tout de suite en e3","Non, il lui manque un temps","Oui, en passant par f1"],"correct":1,"explanation":"Après b3, le carré s’arrête à la colonne d. Le roi ne peut atteindre que la colonne e en un coup."},
+  transfer: [{"fen":"8/8/8/8/6p1/8/2K5/k7 w - - 0 1","prompt":"Entre dans le carré en diagonale vers le pion.","answers":["c2d3"],"goal":"moves","explanation":"Depuis d3, cette pièce contrôle d4 et e4 au centre. Si le pion promeut en g1, le roi le prend immédiatement.","source":"Application · Entrer dans le carré du pion"},{"fen":"8/8/8/8/1p6/8/5K2/7k w - - 0 1","prompt":"Rapproche le roi du trajet du pion.","answers":["f2e3"],"goal":"moves","explanation":"Depuis e3, cette pièce contrôle d4 et e4 au centre. Le roi atteint le carré à temps.","source":"Application · Entrer dans le carré du pion"}]
+},
+{
+  id: "pion-exterieur",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Détourner le roi avec un pion éloigné",
+  theory: "Un pion passé éloigné oblige souvent le roi ennemi à choisir entre deux ailes. Il peut aussi courir seul à la promotion.",
+  method: "Compare les pas du pion au trajet diagonal le plus court du roi adverse. S’il part à sa poursuite, vérifie l’accès de ton roi à l’autre aile.",
+  trap: "Un pion de bord n’a qu’une colonne voisine. Si le roi adverse atteint le coin, le gain peut disparaître.",
+  study: {"ref":"Majorité éloignée · le pion de diversion","kind":"Position type","setup":[],"fen":"8/8/2k4p/8/P4Kp1/8/7P/8 w - - 0 1","line":["a4a5","c6b5","f4g4"],"prompts":["Pousse le pion passé le plus éloigné des pions de l’aile roi.","Profite du détour du roi pour capturer le pion g avec ton roi."],"notes":["Le pion a5 menace de filer vers a8. Le roi noir doit surveiller une aile très éloignée de ses pions g4 et h6.","Le roi vient en b5 pour arrêter le pion a. Pendant ce détour, les pions de l’autre aile manquent de soutien.","Le pion a a attiré le roi en b5. Le roi blanc prend g4 pendant que le roi adverse se trouve à plusieurs colonnes."],"san":["a5","Rb5","Rxg4"],"replyFen":"8/8/7p/Pk6/5Kp1/8/7P/8 w - - 1 2"},
+  quiz: {"fen":"8/8/2k4p/P7/5Kp1/8/7P/8 b - - 0 1","prompt":"Pourquoi avancer le pion a avant d’agir à droite ?","choices":["Pour défendre h2","Pour donner échec au roi c6","Pour attirer le roi loin de ses pions"],"correct":2},
+  application: {"fen":"8/8/7p/Pk6/6K1/8/7P/8 b - - 0 2","prompt":"Quelle pièce blanche exploite la diversion ?","choices":["Le pion h2","Le roi blanc","Le pion a5 en prenant b6"],"correct":1},
+  rule: {"prompt":"Quel est le but d’un pion passé éloigné lorsque le roi adverse peut le rattraper ?","choices":["Forcer la promotion dans tous les cas","Attirer le roi loin d’une seconde cible","Maintenir le roi adverse au centre"],"correct":1,"explanation":"En allant arrêter un pion de bord, le roi adverse s’éloigne de l’autre aile. Ton roi peut en profiter pour attaquer les pions laissés seuls."},
+  caseQuiz: {"prompt":"Pion blanc en a5, trajet libre. Combien de coups lui faut-il pour obtenir une dame ?","choices":["Trois","Deux","Quatre"],"correct":0,"explanation":"Il avance en a6, en a7 puis en a8. Le troisième coup inclut la promotion."},
+  transfer: [{"fen":"8/6k1/8/P7/8/4P3/4K3/8 w - - 0 1","prompt":"Avance le pion extérieur éloigné.","answers":["a5a6"],"goal":"moves","explanation":"Depuis a6, cette pièce contrôle b7. Un pion extérieur peut être une menace éloignée de l’autre secteur.","source":"Application · Détourner le roi avec un pion éloigné"},{"fen":"8/1k6/8/7P/8/3P4/3K4/8 w - - 0 1","prompt":"Avance le pion extérieur éloigné.","answers":["h5h6"],"goal":"moves","explanation":"Depuis h6, cette pièce contrôle g7. Un pion extérieur peut être une menace éloignée de l’autre secteur.","source":"Application · Détourner le roi avec un pion éloigné"}]
+},
+{
+  id: "end-pion-course",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Calculer la course aux promotions",
+  theory: "Dans une course de pions, compte les coups de chaque camp puis vérifie si la première promotion donne échec. Cet échec peut retarder la seconde.",
+  method: "Après la promotion, cherche si la nouvelle dame peut capturer le pion adverse, contrôler sa case d’arrivée ou continuer par un échec.",
+  trap: "Arriver premier ne garantit pas la victoire. Imagine aussi une promotion adverse avec échec ou une prise de ta nouvelle pièce.",
+  study: {"ref":"Course de pions · le tempo d’échec","kind":"Position type","setup":[],"fen":"7k/8/1P6/8/8/6p1/8/2K5 w - - 0 1","line":["b6b7","g3g2","b7b8q"],"prompts":["Avance ton pion vers la promotion et compte les pas des deux camps.","Choisis la promotion la plus puissante qui donne échec sur la huitième rangée."],"notes":["Après b7, il manque un pas aux Blancs. Les Noirs ont encore besoin de g2 puis de g1.","Le pion arrive en g2. Les deux pions sont sur leur avant-dernière rangée, mais les Blancs jouent.","La dame b8 attaque h8. Le pion g2 devra attendre une réponse à cet échec, ce qui change le calcul de la course."],"san":["b7","g2","b8=D+"],"replyFen":"7k/1P6/8/8/8/8/6p1/2K5 w - - 0 2"},
+  quiz: {"fen":"7k/1P6/8/8/8/6p1/8/2K5 b - - 0 1","prompt":"Combien de poussées manquent aux Noirs juste après b7 ?","choices":["Deux","Une","Trois"],"correct":0},
+  application: {"fen":"1Q5k/8/8/8/8/8/6p1/2K5 b - - 0 2","prompt":"Pourquoi les Noirs ne peuvent-ils pas répondre par une promotion immédiate ?","choices":["Le pion g2 est bloqué par le roi blanc","Le pion g2 n’est plus sur l’échiquier","Le roi h8 est en échec"],"correct":2},
+  rule: {"prompt":"Pourquoi une promotion avec échec fait-elle souvent gagner un temps ?","choices":["Elle donne le droit de rejouer immédiatement","Elle retire le droit de promotion adverse","Elle impose une parade avant une autre menace"],"correct":2,"explanation":"Le camp en échec doit parer la menace dès son prochain coup. Sa propre promotion peut attendre, sauf si elle supprime aussi l’échec."},
+  caseQuiz: {"prompt":"Les deux pions sont à une case de la promotion. Ta dame apparaît avec échec. Que doit faire l’adversaire ?","choices":["Toujours promouvoir immédiatement","Parer l’échec, éventuellement en promouvant si cela le neutralise","Toujours déplacer son roi"],"correct":1,"explanation":"La réponse doit supprimer l’échec. Une promotion adverse ne convient que si elle y parvient."},
+  transfer: [{"fen":"k7/6P1/8/8/8/8/p7/7K w - - 0 1","prompt":"Fais la promotion du pion avant celui de l’adversaire.","answers":["g7g8q"],"goal":"moves","explanation":"Le pion devient dame. Échec. Les Noirs doivent le parer. Depuis g8, la dame attaque le pion en a2. Une promotion avec échec donne un tempo pour arrêter l’autre pion.","source":"Application · Calculer la course aux promotions"},{"fen":"7k/1P6/8/8/8/8/6p1/K7 w - - 0 1","prompt":"Fais la promotion du pion en dame avec échec.","answers":["b7b8q"],"goal":"moves","explanation":"Le pion devient dame. Échec. Les Noirs doivent le parer. Le roi doit à nouveau parer l’échec. La dame se rapproche du pion à arrêter.","source":"Application · Calculer la course aux promotions"}]
+},
+{
+  id: "end-promotion-choix",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Sous-promotion avec échec",
+  theory: "La sous-promotion en cavalier permet un échec impossible à la dame. Il faut ensuite comparer ce que gagne réellement cet échec.",
+  method: "Une fois le pion arrivé en e8, le cavalier peut attaquer le roi f6. D’autres promotions peuvent être meilleures si le saut ne rapporte rien.",
+  trap: "Un échec spectaculaire peut mener à une nulle alors qu’une dame gagnerait. Ici, on travaille la géométrie du saut.",
+  study: {"ref":"Promotion tactique · fourchette royale","kind":"Position type","setup":[],"fen":"8/P1q5/1k6/8/8/8/7P/7K w - - 0 1","line":["a7a8n","b6b5","a8c7"],"prompts":["Transforme le pion en donnant échec et en attaquant aussi la dame c7.","Prends la dame en donnant un nouvel échec."],"notes":["Un cavalier a8 attaque b6 et c7. Une dame en a8 n’attaquerait pas le roi b6 et laisserait aux Noirs le temps de répondre.","Le roi descend en b5. La dame c7 reste attaquée.","Le cavalier prend c7 et attaque b5. Le choix de la pièce s’explique par les cases contrôlées dès sa création."],"san":["a8=C+","Rb5","Cxc7+"],"replyFen":"N7/2q5/8/1k6/8/8/7P/7K w - - 1 2"},
+  quiz: {"fen":"N7/2q5/1k6/8/8/8/7P/7K b - - 0 1","prompt":"Pourquoi la promotion habituelle en dame était-elle moins précise pour cette fourchette ?","choices":["Elle ne donne pas échec au roi b6","Elle est interdite sur a8","Elle laisse le pion sur a7"],"correct":0},
+  application: {"fen":"8/2N5/8/1k6/8/8/7P/7K b - - 0 2","prompt":"Quelle cible le cavalier c7 attaque-t-il encore ?","choices":["Le roi h1","Le roi b5","La case c8"],"correct":1},
+  rule: {"prompt":"Quand choisir une sous-promotion en partie ?","choices":["Chaque fois qu’elle donne échec","Quand la suite calculée donne un meilleur résultat","Chaque fois que les dames ont été échangées"],"correct":1,"explanation":"Compare les quatre promotions en calculant la réponse adverse. Un cavalier peut donner un échec inaccessible à la dame et une tour peut éviter un pat."},
+  caseQuiz: {"prompt":"Pion blanc e7, roi noir f6 et dame noire c7. Quelle promotion attaque les deux pièces à la fois ?","choices":["Dame en e8","Tour en e8","Cavalier en e8"],"correct":2,"explanation":"Depuis e8, le cavalier atteint f6 et c7. La réponse à l’échec peut laisser la dame en prise."},
+  transfer: [{"fen":"8/p3P3/5k2/8/8/8/8/7K w - - 0 1","prompt":"Choisis un cavalier pour la promotion pour donner échec.","answers":["e7e8n"],"goal":"moves","explanation":"Le pion devient cavalier. Échec. Les Noirs doivent le parer. Le saut donne échec dès la promotion. Ce motif illustre une possibilité, sans assurer le gain.","source":"Application · Sous-promotion avec échec"},{"fen":"8/3P3p/2k5/8/8/8/8/K7 w - - 0 1","prompt":"Choisis un cavalier pour la promotion pour donner échec.","answers":["d7d8n"],"goal":"moves","explanation":"Le pion devient cavalier. Échec. Les Noirs doivent le parer. Le saut donne échec dès la promotion. Ce motif illustre une possibilité, sans assurer le gain.","source":"Application · Sous-promotion avec échec"}]
+},
+{
+  id: "tour-derriere",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Maintenir le soutien de la tour",
+  theory: "La tour derrière son pion passé peut le défendre sur plusieurs cases successives sans devoir bouger.",
+  method: "Vise la colonne du pion depuis l’arrière. Imagine deux poussées de suite et vérifie que le rayon de la tour reste libre.",
+  trap: "Si ton roi s’intercale sur cette colonne, la tour ne protège plus le pion au-delà de lui.",
+  study: {"ref":"Principe de Tarrasch · derrière le pion passé","kind":"Position type","setup":[],"fen":"6k1/5pp1/8/P7/8/5K2/5PP1/4R3 w - - 0 1","line":["e1a1","g8f8","a5a6"],"prompts":["Place ta tour derrière le pion passé de la colonne a.","Avance le pion sans rompre la protection de la tour."],"notes":["La tour a1 protège le pion a5 à distance. Plus le pion avance, plus la tour gagne d’espace sur la colonne.","Le roi noir s’approche du centre. Le trajet sur la colonne a reste libre.","En a6 le pion est toujours défendu depuis a1. Aucune autre pièce ne s’est placée entre eux."],"san":["Ta1","Rf8","a6"],"replyFen":"5k2/5pp1/8/P7/8/5K2/5PP1/R7 w - - 2 2"},
+  quiz: {"fen":"6k1/5pp1/8/P7/8/5K2/5PP1/R7 b - - 1 1","prompt":"Quelle est la première pièce blanche sur la ligne de la tour vers a8 ?","choices":["Le roi f3","Le pion a5","Le pion f2"],"correct":1},
+  application: {"fen":"5k2/5pp1/P7/8/8/5K2/5PP1/R7 b - - 0 2","prompt":"Pourquoi la tour n’a-t-elle pas besoin de suivre le pion case par case ?","choices":["Le pion ne peut plus être pris","Elle protège les cases en diagonale","Sa portée s’allonge sur la colonne libre"],"correct":2},
+  rule: {"prompt":"La tour reste derrière le pion qui avance. Que se passe-t-il si la ligne reste libre ?","choices":["Elle doit avancer d’autant pour le défendre","Elle défend encore le pion","Elle cesse de le défendre dès qu’ils ne sont plus voisins"],"correct":1,"explanation":"En avançant, le pion libère sa case de départ. La tour continue donc de le défendre sur la même colonne tant qu’aucune pièce ne s’interpose."},
+  caseQuiz: {"prompt":"Tour blanche en e1, pion blanc en e6. Quel placement du roi blanc coupe le soutien de la tour ?","choices":["Roi en d5","Roi en f5","Roi en e4"],"correct":2,"explanation":"e4 se trouve exactement entre e1 et e6. Toute pièce placée sur ce segment interrompt la protection."},
+  transfer: [{"fen":"2k5/8/8/4P3/8/8/8/R6K w - - 0 1","prompt":"Place la tour derrière le pion passé.","answers":["a1e1"],"goal":"moves","explanation":"Depuis e1, la tour protège le pion en e5. La tour garde le pion sous protection en restant derrière.","source":"Application · Maintenir le soutien de la tour"},{"fen":"5k2/8/8/3P4/8/8/8/K6R w - - 0 1","prompt":"Place la tour derrière le pion passé.","answers":["h1d1"],"goal":"moves","explanation":"Depuis d1, la tour protège le pion en d5. La tour garde le pion sous protection en restant derrière.","source":"Application · Maintenir le soutien de la tour"}]
+},
+{
+  id: "v5-tour-pion-passe",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Construire un pont avec la tour",
+  theory: "Dans la position de Lucena, le roi est devant son propre pion. La tour peut se placer entre le roi et les échecs adverses pour libérer la case de promotion.",
+  method: "Éloigne le roi adverse, puis place ta tour sur la quatrième rangée. Fais sortir ton roi et prépare une interposition avec la tour pour arrêter les échecs.",
+  trap: "Si ton roi sort trop tôt, la tour adverse peut le poursuivre. Prépare un abri avant de quitter la case de promotion.",
+  study: {"ref":"Position de Lucena · construire le pont","kind":"Étude classique","setup":[],"fen":"3K4/3P1k2/8/8/8/8/4R3/2r5 w - - 0 1","line":["e2f2","f7g6","f2f4"],"prompts":["Éloigne le roi noir par un échec sur la colonne f.","Prépare un écran en plaçant ta tour sur la quatrième rangée."],"notes":["La tour f2 donne échec au roi f7. Le pion d7 est prêt à promouvoir, mais le roi blanc bloque encore d8.","Le roi s’éloigne en g6. Pour sortir de d8, il faut prévoir les futurs échecs de la tour noire.","Depuis f4, la tour pourra se glisser en d4 quand le roi se sera avancé sous les échecs. Cet écran est le pont de Lucena."],"san":["Tf2+","Rg6","Tf4"],"replyFen":"3K4/3P4/6k1/8/8/8/5R2/2r5 w - - 2 2"},
+  quiz: {"fen":"3K4/3P1k2/8/8/8/8/5R2/2r5 b - - 1 1","prompt":"Qu’est-ce qui empêche encore la promotion du pion d7 ?","choices":["Le roi noir occupe d8","La tour noire est en d7","Son propre roi occupe d8"],"correct":2},
+  application: {"fen":"3K4/3P4/6k1/8/5R2/8/8/2r5 b - - 3 2","prompt":"Pourquoi la quatrième rangée est-elle importante ici ?","choices":["La tour donne déjà mat","La tour pourra couvrir le roi en d4","Le pion peut reculer vers la tour"],"correct":1},
+  rule: {"prompt":"Dans la position de Lucena, pourquoi le pion blanc ne peut-il pas encore faire dame ?","choices":["Son roi occupe la case de promotion","Le pion est encore sur sa case initiale","Une tour interdit toute promotion"],"correct":0,"explanation":"Le roi occupe d8. Il doit sortir tout en gardant un abri contre les échecs.","hint":"Observe la case située juste devant le pion d7."},
+  caseQuiz: {"prompt":"Que fera la tour blanche quand son roi sera poursuivi par des échecs ?","choices":["Elle sacrifiera le pion","Elle s’interposera entre le roi et la tour adverse","Elle restera derrière le roi noir"],"correct":1,"explanation":"La tour forme un écran, le « pont », pour que son roi se libère et permette la promotion.","hint":"Quelle pièce peut arrêter un échec en coupant sa trajectoire ?"},
+  transfer: [{"fen":"7k/8/4P3/8/8/8/8/R5K1 w - - 0 1","prompt":"Place ta tour derrière ton pion e.","answers":["a1e1"],"goal":"moves","explanation":"Depuis e1, la tour protège le pion en e6. Soutenir le pion puis le faire avancer.","source":"Application · Préparer les deux derniers pas du pion"},{"fen":"7k/8/3P4/8/8/8/8/R5K1 w - - 0 1","prompt":"Place la tour derrière ton pion d.","answers":["a1d1"],"goal":"moves","explanation":"Depuis d1, la tour protège le pion en d6. Illustrer le même principe sur une autre colonne.","source":"Application · Préparer les deux derniers pas du pion"}]
+},
+{
+  id: "end-tour-coupe",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Couper le roi avec la défense de Philidor",
+  theory: "Face à un pion soutenu par son roi, la tour défend la sixième rangée pour empêcher le roi de progresser. Après la poussée du pion, elle peut donner des échecs par-derrière.",
+  method: "Garde le roi devant le pion ennemi. Maintiens la barrière avec la tour, puis change de rangée quand le pion avance et ne peut plus abriter son roi.",
+  trap: "Donner des échecs trop tôt laisse au roi adverse la possibilité de se cacher devant son pion.",
+  study: {"ref":"Position de Philidor · barrière sur la sixième","kind":"Étude classique","setup":[],"fen":"4k3/7R/1r6/4PK2/8/8/8/8 b - - 0 1","line":["b6a6","e5e6","a6a1"],"prompts":["Garde la tour sur la sixième rangée et éloigne-la du roi blanc jusqu’au bord de l’aile dame.","Descends sur la première rangée pour préparer les échecs par-derrière."],"notes":["La tour a6 contrôle les cases d6, e6 et f6. Le roi blanc ne peut pas franchir cette ligne tant que le pion reste en e5.","En avançant en e6, le pion obstrue la sixième rangée. Il ne pourra plus offrir au roi le même abri contre les échecs arrière.","La tour a1 peut donner des échecs à distance, par exemple …Tf1+ si le roi reste en f5. Le changement de plan suit la poussée du pion."],"san":["Ta6","e6","Ta1"],"replyFen":"4k3/7R/r3P3/5K2/8/8/8/8 b - - 0 2"},
+  quiz: {"fen":"4k3/7R/r7/4PK2/8/8/8/8 w - - 1 2","prompt":"Quelle pièce la barrière de la sixième empêche-t-elle d’avancer librement ?","choices":["Le roi noir","Le roi blanc","La tour h7"],"correct":1},
+  application: {"fen":"4k3/7R/4P3/5K2/8/8/8/r7 w - - 1 3","prompt":"À quel moment faut-il envisager les échecs arrière ?","choices":["Avant toute poussée du pion","Quand le pion arrive en e6","Une fois la dame apparue"],"correct":1},
+  rule: {"prompt":"Comment la tour coupe-t-elle le roi à distance ?","choices":["En restant toujours sur sa case de départ","En tenant une ligne qu’il ne peut pas traverser","En donnant obligatoirement échec à chaque coup"],"correct":1,"explanation":"Une tour qui contrôle toute une rangée force le roi à rester de l’autre côté tant qu’il ne peut ni s’abriter derrière un obstacle ni la prendre."},
+  caseQuiz: {"prompt":"Une tour blanche est en a5 et le roi noir en e7. Quelle case sur la colonne e la tour interdit-elle si la cinquième rangée est libre ?","choices":["e6","e5","e7"],"correct":1,"explanation":"La tour attaque e5 sur toute la largeur du plateau. e6 reste du côté du roi noir."},
+  transfer: [{"fen":"4k3/8/8/8/8/8/8/R3K3 w - - 0 1","prompt":"Coupe le roi adverse sur la cinquième rangée de ton camp.","answers":["a1a5"],"goal":"moves","explanation":"Depuis a5, cette pièce contrôle d5 et e5 au centre. La tour restreint le roi adverse. Ton roi vient en renfort.","source":"Application · Couper le roi adverse"},{"fen":"3k4/8/8/8/8/8/8/1R2K3 w - - 0 1","prompt":"Place la tour sur la cinquième rangée de ton camp.","answers":["b1b5"],"goal":"moves","explanation":"Depuis b5, cette pièce contrôle d5 et e5 au centre. La tour contrôle la ligne tandis que le roi gagne du terrain.","source":"Application · Couper le roi adverse"}]
+},
+{
+  id: "end-tour-vs-pion",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Tour contre pion avancé",
+  theory: "Pour arrêter un pion avancé avec une tour, contrôle d’abord la case de promotion. Choisis ensuite entre blocage, prise et échecs à distance.",
+  method: "Depuis la première rangée, place la tour sur la colonne du pion. Si le roi adverse reste loin, tu pourras prendre le pion sans perdre ta tour.",
+  trap: "Une prise précipitée d’un pion défendu peut coûter la tour. Examine les cases contrôlées par le roi adverse.",
+  study: {"ref":"Tour contre pion · retour par l’arrière","kind":"Position type","setup":[],"fen":"R7/8/8/K7/8/8/1p4k1/8 w - - 0 1","line":["a8g8","g2f2","g8b8"],"prompts":["Commence par mettre le roi noir en échec sur sa colonne.","Place la tour derrière le pion b2 depuis la huitième rangée."],"notes":["La tour g8 donne échec au roi g2. Pendant ce temps, le pion noir ne peut pas se transformer.","Le roi part en f2. La tour peut se replacer sur la colonne du pion.","La tour b8 contrôle b1 à travers la colonne dès que le pion avance. Sur …b1=D, Txb1 élimine la nouvelle dame."],"san":["Tg8+","Rf2","Tb8"],"replyFen":"6R1/8/8/K7/8/8/1p3k2/8 w - - 2 2"},
+  quiz: {"fen":"6R1/8/8/K7/8/8/1p4k1/8 b - - 1 1","prompt":"Qu’apporte l’échec sur la colonne g ?","choices":["La disparition du pion b2","Un temps pour replacer la tour","Une case de promotion supplémentaire"],"correct":1},
+  application: {"fen":"1R6/8/8/K7/8/8/1p3k2/8 b - - 3 2","prompt":"Que répond la tour à la promotion en b1 ?","choices":["Elle doit donner échec en f8","Elle capture la nouvelle pièce sur b1","Elle ne peut plus intervenir"],"correct":1},
+  rule: {"prompt":"Où une tour peut-elle bloquer un pion avancé ?","choices":["Sur une colonne voisine sans viser son trajet","Sur sa trajectoire, devant lui","Sur une diagonale sans contrôler sa colonne"],"correct":1,"explanation":"Une tour placée devant un pion l’empêche d’avancer car le pion ne prend pas tout droit. Vérifie si le roi adverse peut venir chasser la tour."},
+  caseQuiz: {"prompt":"Tour blanche d1 et pion noir d2 protégé par le roi noir e3. Que risque la tour après Txd2 si aucun Blanc ne protège d2 ?","choices":["Le roi noir peut la reprendre","Le pion peut encore promouvoir","Le roi noir est obligé de reculer"],"correct":0,"explanation":"Le roi e3 contrôle d2 en diagonale. Il peut y prendre une tour sans défense si son roi reste en sécurité."},
+  transfer: [{"fen":"7k/8/8/8/8/3p4/8/R6K w - - 0 1","prompt":"Place la tour devant le pion, sur sa colonne.","answers":["a1d1"],"goal":"moves","explanation":"Depuis d1, la tour attaque le pion en d3. Bloquer puis capturer est une autre manière de stopper un pion.","source":"Application · Tour contre pion avancé"},{"fen":"7k/8/8/8/8/3p4/P7/R6K w - - 0 1","prompt":"Bloque le pion en plaçant la tour devant lui.","answers":["a1d1"],"goal":"moves","explanation":"Depuis d1, la tour attaque le pion en d3. Une tour peut bloquer le pion puis le prendre.","source":"Application · Tour contre pion avancé"}]
+},
+{
+  id: "end-maitrise-pat",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Distinguer le mat du pat",
+  theory: "Le pat survient quand le camp au trait n’a aucun coup légal et que son roi n’est pas en échec. Il peut transformer un gain en nulle.",
+  method: "Dans une finale de dame, compte les cases de fuite après le coup envisagé. Si elles disparaissent toutes, vérifie que le roi est attaqué ou qu’un autre coup légal existe.",
+  trap: "Le roi adverse peut être immobilisé alors qu’un pion adverse peut encore avancer. Il faut examiner tout le camp au trait.",
+  study: {"ref":"Dame contre roi · éviter le pat","kind":"Position type","setup":[],"fen":"k7/4Q3/2K5/8/8/8/8/8 w - - 0 1","line":["e7d7","a8b8","d7b7"],"prompts":["Rapproche la dame d’une case du roi noir sur sa rangée, en laissant b8 libre.","Donne un échec protégé juste devant le roi noir."],"notes":["La dame d7 coupe a7 et le roi c6 contrôle b7. Si la dame avait choisi c7, elle aurait aussi fermé b8 sans donner échec.","Le roi est obligé de venir en b8. Le roi blanc protège déjà b7.","La dame b7 donne échec et ferme les issues. Contrairement au pat, le roi est directement attaqué et ne peut pas prendre la dame."],"san":["Dd7","Rb8","Db7#"],"replyFen":"1k6/3Q4/2K5/8/8/8/8/8 w - - 2 2"},
+  quiz: {"fen":"k7/3Q4/2K5/8/8/8/8/8 b - - 1 1","prompt":"Pourquoi la dame en c7 aurait-elle annulé la partie ?","choices":["Elle aurait été prise par le roi","Elle aurait fait pat","Elle aurait donné un échec perpétuel"],"correct":1},
+  application: {"fen":"1k6/1Q6/2K5/8/8/8/8/8 b - - 3 2","prompt":"Quelle différence décisive sépare la position finale du pat ?","choices":["Le roi n’a aucune fuite","Les Noirs n’ont plus de pion","Le roi subit un échec"],"correct":2},
+  rule: {"prompt":"Le roi est hors d’échec et son camp n’a plus aucun coup légal. Comment la partie se termine-t-elle ?","choices":["Nulle par pat","Défaite du roi immobilisé","Victoire du camp qui a la dame"],"correct":0,"explanation":"Pour confirmer le pat, vérifie d’abord que le roi est hors d’échec, puis que son camp ne dispose d’aucun coup légal, même avec un pion."},
+  caseQuiz: {"prompt":"Roi noir seul en h8, roi blanc g6 et dame blanche f7. Aux Noirs de jouer, quel est le résultat ?","choices":["Pat","Échec et mat","Le roi peut jouer en g8"],"correct":0,"explanation":"La dame contrôle g8 et g7, le roi blanc contrôle h7 et g7. Aucune pièce blanche ne donne échec en h8."},
+  transfer: [{"fen":"7k/8/2Q2K2/8/8/8/8/8 w - - 0 1","prompt":"Avance la dame d’une case sur sa colonne en laissant une issue au roi.","answers":["c6c7"],"goal":"moves","explanation":"Depuis c7, cette pièce contrôle e5 au centre. Sans échec, il faut préserver un coup légal pour éviter le pat.","source":"Application · Distinguer le mat du pat"},{"fen":"k7/8/2KQ4/8/8/8/8/8 w - - 0 1","prompt":"Place la dame sur l’avant-dernière rangée en laissant une fuite au roi.","answers":["d6d7"],"goal":"moves","explanation":"Depuis d7, cette pièce contrôle d4 et d5 au centre. Sans échec, il faut préserver un coup légal pour éviter le pat.","source":"Application · Distinguer le mat du pat"}]
+},
+{
+  id: "end-mat-coordination",
+  level: 3,
+  category: "end",
+  phase: "end",
+  title: "Coordonner roi et tour au bord",
+  theory: "Pour mater avec roi et tour, le roi allié ferme les issues vers l’intérieur et la tour attaque la ligne de bord.",
+  method: "Quand le roi ennemi est au bord, cherche une position où ton roi contrôle les cases de fuite de la rangée voisine. Garde la tour à distance.",
+  trap: "Une tour qui donne échec trop tôt peut laisser le roi s’échapper vers le centre. Termine d’abord le travail du roi.",
+  study: {"ref":"Mat de tour · opposition au bord","kind":"Position type","setup":[],"fen":"7r/8/8/8/8/2k5/K7/8 b - - 0 1","line":["c3c2","a2a1","h8a8"],"prompts":["Fais descendre le roi noir sur la deuxième rangée pour verrouiller b1 et b2.","Fais glisser ta tour sur la huitième rangée pour mater depuis la colonne a."],"notes":["Le roi c2 retire b1, b2 et b3 au roi blanc. Cette barrière permet à la tour de rester loin du danger.","Les Blancs choisissent le coin a1. La colonne a est maintenant le chemin de l’échec décisif.","La tour a8 attaque le roi et surveille a2. Le roi c2 ferme b1 et b2. Les deux pièces noires se répartissent toutes les sorties."],"san":["Rc2","Ra1","Ta8#"],"replyFen":"7r/8/8/8/8/8/2k5/K7 b - - 2 2"},
+  quiz: {"fen":"7r/8/8/8/8/8/K1k5/8 w - - 1 2","prompt":"Quel rôle le roi c2 joue-t-il avant le mat ?","choices":["Il contrôle les cases de fuite sur la colonne b","Il donne lui-même échec","Il bloque la tour h8"],"correct":0},
+  application: {"fen":"r7/8/8/8/8/8/2k5/K7 w - - 3 3","prompt":"Qui ferme la case a2 dans la position de mat ?","choices":["Le roi c2","La tour a8","Le roi blanc lui-même"],"correct":1},
+  rule: {"prompt":"Quel travail revient au roi dans un mat de roi et tour ?","choices":["Donner seul l’échec final","Fermer les sorties vers le centre","Rester systématiquement derrière la tour"],"correct":1,"explanation":"La tour contrôle la ligne où se trouve le roi adverse. Ton roi doit lui retirer les cases voisines par lesquelles il pourrait quitter le bord."},
+  caseQuiz: {"prompt":"Roi noir en a8 et roi blanc en b6. Quelles sorties sont déjà fermées par le roi blanc ?","choices":["a7 et b8","a7 et b7","b7 et b8"],"correct":1,"explanation":"Le roi blanc contrôle a7 et b7. La tour doit attaquer a8 tout en retirant b8."},
+  transfer: [{"fen":"k7/8/8/1K6/8/8/8/4R3 w - - 0 1","prompt":"Enferme le roi en plaçant ton roi en b6.","answers":["b5b6"],"goal":"moves","explanation":"Depuis b6, cette pièce contrôle notamment a5 et b5. Le roi retire les cases a7, b7 et c7. La tour ferme la rangée du fond.","source":"Application · Coordonner roi et tour au bord"},{"fen":"7k/8/8/6K1/8/8/8/2R5 w - - 0 1","prompt":"Approche ton roi en g6.","answers":["g5g6"],"goal":"moves","explanation":"Depuis g6, cette pièce contrôle notamment f5 et g5. Les sorties f7, g7 et h7 sont contrôlées par le roi.","source":"Application · Coordonner roi et tour au bord"}]
+}
 ];
+// Comparaisons facultatives et suites longues, sans effet sur la note.
+const comparisons={
+  "pion-double": {"title":"Et avec un seul pas ?","line":["e2e3","e7e5","e3e4"],"notes":["Le pion s’arrête en e3. Il a quitté sa case de départ et perdu le droit d’avancer de deux cases.","Les Noirs atteignent e5 dès leur premier coup.","Il a fallu deux tours aux Blancs pour atteindre e4. Les Noirs ont désormais le trait."]},
+  "fou-regles": {"title":"À quoi sert le pion c3 ?","line":["f1c4","f8c5","c2c3","g8f6","d2d4","e5d4","c3d4"],"notes":["Le fou se développe en visant f7.","Les Noirs font de même et visent f2.","Le pion c3 soutient la case d4. Observe ce rôle après les échanges.","Le cavalier attaque e4.","Le pion d4 attaque à la fois le fou c5 et le pion e5.","Le pion e5 prend en d4 et fait disparaître le premier pion blanc.","Le pion qui était en c3 reprend en d4. Les Blancs ont deux pions côte à côte au centre."]},
+  "cavalier-capture": {"title":"Et si la dame reprend ?","line":["d1d4","b8c6","d4d1"],"notes":["La dame récupère le pion. Elle devient une cible au milieu de l’échiquier.","Le cavalier se développe en attaquant la dame.","Ce retour de la dame est une possibilité. Les Noirs ont sorti une pièce tandis que les Blancs ont dû jouer la dame deux fois."]},
+  "en-passant": {"title":"Et si j’attends un coup ?","line":["d2d4","c7c5","g1f3"],"notes":["Les Blancs occupent le centre au lieu de prendre le pion d5 en passant.","Le pion c5 attaque maintenant d4. Le double pas de d7 à d5 n’est déjà plus le dernier coup.","Le cavalier protège d4. Le pion e5 ne peut plus prendre en d6 en passant."]},
+  "promotion": {"title":"Et si je choisis une tour ?","line":["a7a8r","h8h7","a8g8","h7g8"],"notes":["La tour donne échec sur la huitième rangée, comme une dame.","Le roi s’éloigne. Le pion noir est à une case de la promotion.","La tour ne peut pas prendre le pion sur la diagonale a8–g2. En g8, elle est maintenant à portée du roi noir.","Le roi noir capture la tour. La promotion en dame aurait permis de prendre le pion sur la diagonale sans exposer la dame."]},
+  "promotion-tour": {"title":"Pourquoi la dame fait-elle pat ?","line":["c7c8q","d4c4","c8c4"],"notes":["La nouvelle dame menace le mat. Observe aussi la diagonale c4–a2.","La tour donne échec pour attirer la dame en c4.","Le roi c2 interdit b1 et b2. La dame c4 ferme a2 sans attaquer a1. C’est pat. La tour promue aurait laissé a2 libre."]},
+  "promotion-fou": {"title":"Et si je choisis une dame ?","line":["a7a8q","b7f7","e8f7"],"notes":["La nouvelle dame contrôle toute la huitième rangée, jusqu’en h8.","La dame noire s’offre en f7 avec échec.","Après la reprise, h8 est fermé. Le roi noir n’est pas en échec et son camp ne peut plus jouer. C’est pat."]},
+  "promotion-cavalier": {"title":"Et si le pion devient dame ?","line":["f2g1q","d1d8","e8d8"],"notes":["La promotion en dame ne donne pas échec au roi e2. Le trait passe aux Blancs.","Les Blancs profitent de ce temps pour prendre la dame noire avec échec.","Le roi doit reprendre dans cette suite et perd le droit de roquer. Le cavalier en g1 aurait imposé une réponse immédiate au roi blanc."]},
+  "mat": {"title":"Comment éviter le mat du berger ?","line":["f1c4","g7g6","h5f3","g8f6"],"notes":["Le fou et la dame attaquent f7. Il faut prendre cette menace au sérieux.","Le pion g6 coupe la diagonale h5–f7 et attaque la dame.","Depuis f3, la dame vise de nouveau f7, cette fois par la colonne f.","Le cavalier en f6 coupe cette ligne. En changeant l’ordre de leurs coups, les Noirs ont évité le mat."]},
+  "clouage-relatif": {"title":"Que se passe-t-il si le fou prend la dame ?","line":["b1c3","g7g6","f3e5","g4d1","c4f7","e8e7","c3d5"],"notes":["Le cavalier c3 prépare le saut vers d5.","La diagonale du fou g4 reste ouverte.","Le cavalier quitte f3 et laisse sa dame en prise. Compte maintenant les attaques sur f7.","Le fou prend la dame. Il fallait vérifier les échecs des Blancs avant d’accepter ce cadeau.","Le fou attaque le roi et le cavalier e5 le protège en f7.","Le roi est obligé de se placer en e7.","Le cavalier venu de c3 attaque e7. Les deux cavaliers et le fou interdisent toute défense."]},
+  "mat-promotion": {"title":"Une tour suffit-elle ?","line":["c6c7","h7h6","c7c8r"],"notes":["Le pion est prêt à se transformer. Le roi blanc couvre a7 et b7.","La poussée du pion h ne crée pas de fuite pour le roi noir.","La tour contrôle la huitième rangée et donne mat. Le jeu accepte aussi cette solution."]},
+  "strategy-rook-lateral": {"title":"Comment l’attaque de Lasker continue-t-elle ?","line":["f1f3","e6e5","f3h3","c6h6","h3h6","h7h6","g4d7"],"notes":["La tour se prépare à attaquer sur la colonne h.","Le pion e6 libère la sixième rangée pour la dame noire.","La tour arrive en h3 et donne échec.","La dame peut désormais venir de c6 à h6 pour couvrir le roi.","La tour prend la dame avec échec.","Le roi reprend la tour. L’attaque va changer de direction.","La dame blanche attaque simultanément les deux fous en b7 et e7. L’attaque du roi se transforme en gain de matériel."]},
+  "end-carre-pion": {"title":"Et si les Noirs courent à la dame ?","line":["h8g7","h5h4","g7f6","h4h3","f6e7","h3h2","c6c7","h2h1q","c7c8q"],"notes":["La diagonale permet au roi de poursuivre deux buts.","Les Noirs choisissent la course.","Le roi reste à portée des deux actions.","Le pion h approche. La poursuite seule ne suffit plus.","Le roi se rapproche de la future case de promotion et menace de soutenir la poussée du pion c.","Les Noirs sont à un pas de faire dame.","Le pion blanc approche de c8. Le roi noir a6 est trop loin pour l’arrêter.","Les Noirs font dame mais ne donnent pas échec. Les Blancs peuvent jouer.","Le pion blanc devient lui aussi une dame, avec échec sur la diagonale c8–a6. La menace de promotion a sauvé la position."]},
+  "v5-tour-pion-passe": {"title":"Comment le pont arrête-t-il les échecs ?","line":["e2f2","f7g6","f2f4","g6g5","d8e7","c1e1","e7d6","e1d1","d6e6","d1e1","e6d5","e1d1","f4d4"],"notes":["La tour éloigne le roi adverse.","Le roi quitte la colonne f.","La tour se prépare à servir d’écran sur la quatrième rangée.","Le roi noir attaque la tour. Les Blancs vont utiliser les échecs adverses pour construire leur abri.","Le roi libère la case de promotion.","La tour commence à poursuivre le roi blanc.","Le roi se rapproche de la quatrième rangée sans abandonner son pion.","La tour noire donne encore échec.","Le roi garde le pion sous sa protection.","Les échecs continuent sur la colonne e.","Le roi atteint enfin la case d5, juste au-dessus du futur pont.","Un nouvel échec arrive sur la colonne d.","La tour f4 s’interpose en d4. Le roi d5 la protège. Si elle est prise, le roi reprend et le pion est prêt à faire dame."]},
+  "end-tour-coupe": {"title":"Comment défendre après la poussée ?","line":["b6a6","e5e6","a6a1","e6e7","a1f1","f5g6","f1g1","g6f6","g1f1"],"notes":["La tour coupe le roi sur la sixième rangée.","Le pion avance et prive son roi d’un abri.","La tour rejoint la première rangée, loin du roi blanc.","Le pion approche du but, mais le roi noir occupe toujours e8.","La tour commence les échecs par-derrière.","Le roi blanc tente de fuir vers la colonne g.","La tour suit le roi à distance.","Le roi revient en f6 pour rester au contact du pion.","L’échec recommence. Le pion e7 ne peut plus protéger son roi des échecs arrière."]},
+  "end-maitrise-pat": {"title":"Et si la dame va en c7 ?","line":["e7c7"],"notes":["Les cases a7 et b7 sont interdites, et la dame ferme aussi b8. Le roi a8 n’est pas en échec. C’est un pat immédiat."]}
+};
+// Une seule source pour la démonstration, les coups à jouer, les questions et l’examen.
+// Les deux instantanés de question sont pris après les coups 1 et 3, côté élève.
+for(const l of lessons){
+ const s=l.study;
+ if(comparisons[l.id])s.comparison=comparisons[l.id];
+ s.goal=s.notes[2];
+ if(!l.tasks)l.tasks=[0,2].map((ply,i)=>({
+  fen:i?s.replyFen:s.fen,prompt:s.prompts[i],answers:[s.line[ply]],
+  goal:s.san[ply].endsWith('#')?'mate':'moves',explanation:s.notes[ply],
+  source:s.ref,context:i?s.san.slice(0,2).join(' · ')+' — '+s.notes[1]:''
+ }));
+ for(const [i,q] of [l.quiz,l.application].entries()){
+  Object.assign(q,{type:'study',source:s.ref,last:s.line[2*i],orientation:s.fen.split(' ')[1],
+   position:'Après '+s.san.slice(0,2*i+1).join(' · '),hint:s.prompts[i],explanation:s.notes[2*i]});
+ }
+}
 // Les niveaux sont des recommandations pédagogiques, pas des seuils certifiés.
 function suggestedLevel(elo){return Number.isFinite(elo)&&elo>=1500?3:Number.isFinite(elo)&&elo>=1000?2:1;}
 function recommend(progress={},elo=null,focus={}){
@@ -5189,7 +1711,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 function catalog(progress={},filters={}){
  const q=norm(filters.query), chosen=lessons.filter(l=>{
  const p=progress[l.id],status=p?.best===3?'done':p?.attempts?'review':'new';
- return (!filters.level||filters.level==='all'||String(l.level)===String(filters.level))&&(!filters.category||filters.category==='all'||l.category===filters.category)&&(!filters.status||filters.status==='all'||status===filters.status)&&(!q||norm(l.title+' '+categories[l.category]+' '+l.theory+' '+l.method+' '+l.trap).includes(q));
+ return (!filters.level||filters.level==='all'||String(l.level)===String(filters.level))&&(!filters.category||filters.category==='all'||l.category===filters.category)&&(!filters.status||filters.status==='all'||status===filters.status)&&(!q||norm(l.title+' '+l.study.ref+' '+categories[l.category]+' '+l.theory+' '+l.method+' '+l.trap).includes(q));
  });
  return [1,2,3].map(level=>({level,groups:Object.entries(categories).map(([id,label])=>({id,label,lessons:chosen.filter(l=>l.level===level&&l.category===id)})).filter(g=>g.lessons.length)})).filter(g=>g.groups.length);
 }

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="10.0.1">
+<meta name="chess-coach-version" content="11.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#131515">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=10.0.1" as="style">
+<link rel="preload" href="navigation.css?v=11.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -850,7 +850,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     </details>
     </div>
     <h3 class="list-heading">Tous les cours</h3>
-    <label class="ac-search"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><input id="acSearch" type="search" aria-label="Rechercher un cours" placeholder="Rechercher un cours"></label>
+    <label class="ac-search"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><input id="acSearch" type="search" aria-label="Rechercher un cours" placeholder="Cours, ouverture ou joueur"></label>
     <div class="ac-filters" id="acFilters" role="group" aria-label="Parcours"><button data-level="all" aria-pressed="true">Tous</button><button data-level="1" aria-pressed="false">Débutant</button><button data-level="2" aria-pressed="false">Intermédiaire</button><button data-level="3" aria-pressed="false">Avancé</button></div>
     <details class="card ui-disclosure" id="acMore" data-full-open><summary>Thème et progression</summary><div class="ac-control-grid">
       <label>Thème<select id="acCategory"><option value="all">Tous les thèmes</option><option value="rules">Règles et déplacements</option><option value="open">Ouvertures</option><option value="tactics">Tactique</option><option value="strategy">Stratégie</option><option value="end">Finales</option></select></label>
@@ -864,9 +864,10 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <div class="ac-theory">
       <div id="acTopic" class="small"></div>
       <h3 id="acTitle" tabindex="-1"></h3>
+      <p id="acModel" class="hide"></p>
       <p id="acTheory"></p>
       <div class="ac-study-actions" id="acStudy">
-        <button id="acSee" class="btn sm sec" type="button" aria-controls="acDemo" aria-expanded="false">Voir un exemple</button>
+        <button id="acSee" class="btn sm sec" type="button" aria-controls="acDemo" aria-expanded="false">Voir la leçon</button>
         <details id="acNote">
           <summary>Comment réfléchir</summary>
           <div class="ac-method">
@@ -878,7 +879,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       </div>
     </div>
     <div id="acDemo" class="card hide">
-      <div class="ac-board-wrap"><div class="board-toolbar"><span class="board-turn" id="acDemoBoardTurn"></span><span class="small mut">Exemple sans note</span></div>
+      <div class="ac-board-wrap"><div class="board-toolbar"><span class="board-turn" id="acDemoBoardTurn"></span><span class="small mut">Leçon commentée</span></div>
         <div class="bwrap"><div id="acDemoBoard"></div></div>
       </div>
       <div class="ac-demo-copy">
@@ -886,12 +887,18 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <h4 id="acIntent"></h4>
         <div id="acCaption" aria-live="polite"></div>
         <div class="ac-lesson-tools"><button id="acPrevMove" class="btn sm sec" type="button">Précédent</button><button id="acNextMove" class="btn sm" type="button">Voir le coup</button></div>
+        <button id="acCompare" type="button" class="btn sm sec hide" aria-pressed="false"></button>
+        <button id="acOrigin" class="btn sm sec hide" type="button" aria-haspopup="dialog">Rejouer les coups précédents</button>
         <button id="acPlay" class="btn sm ghost" type="button">Revenir à l’exercice</button>
       </div>
     </div>
     <div class="card" id="acPractice">
       <div class="ac-progress"><span class="small mut" id="acStepLabel"></span><b id="acScore"></b></div><div id="acStepBar" class="ac-step" aria-hidden="true"></div>
-      <p class="ac-question" id="acQuestion" tabindex="-1"></p>
+      <div class="ac-instruction">
+        <p id="acScene"></p>
+        <p id="acSituation"></p>
+        <p class="ac-question" id="acQuestion" tabindex="-1"></p>
+      </div>
       <div class="ac-board-wrap" id="acBoardWrap"><div class="board-toolbar"><span class="board-turn" id="acBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ac" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="acBoard"></div></div></div>
       <div id="acQuiz" class="ac-quiz hide"></div>
       <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
@@ -1140,18 +1147,18 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=10.0.1">
+<link rel="stylesheet" href="navigation.css?v=11.0.0">
 <script src="chess.js"></script>
 <script src="data.js"></script>
-<script src="core.js?v=10.0.1"></script>
-<script src="academy.js"></script>
-<script src="academy-deep.js"></script>
+<script src="core.js?v=11.0.0"></script>
+<script src="academy.js?v=11.0.0"></script>
+<script src="academy-deep.js?v=11.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=10.0.1"></script>
-<script src="social-api.js?v=10.0.1"></script>
-<script src="backup.js?v=10.0.1"></script>
-<script src="auth-gate.js?v=10.0.1"></script>
+<script src="social-config.js?v=11.0.0"></script>
+<script src="social-api.js?v=11.0.0"></script>
+<script src="backup.js?v=11.0.0"></script>
+<script src="auth-gate.js?v=11.0.0"></script>
 </body>
 </html>

@@ -173,6 +173,30 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  assert.equal(app.boards().ana.quality,'book');const reviewRun=app.eng.run,depths=[];app.eng.run=(fen,opt,...rest)=>{if(opt.key==='rev')depths.push(opt.depth);return reviewRun.call(app.eng,fen,opt,...rest);};get('anaReviewDepth').value='15';await get('anaReview').onclick();assert.ok(depths.length>=2&&depths.every(d=>d===15));app.eng.run=reviewRun;get('anaReviewDepth').value='12';assert.match(get('anaQuality').textContent,/indice pédagogique/);assert.equal(get('rewardXP').textContent,'10 XP au total');assert.match(get('anaLesson').innerHTML,/Meilleur coup proposé/);
  get('acCategory').value='all';get('acStatus').value='all';app.go('academy');assert.equal(get('acProgress').textContent,'0 / 103');assert.match(get('acList').innerHTML,/<details class="card ui-disclosure ac-group" data-level="1">/);get('acSearch').value='centre';get('acSearch').oninput();assert.match(get('acList').innerHTML,/data-level="1" open/);get('acClear').onclick();assert.match(get('acList').innerHTML,/Contrôler le centre/);
  const xpBefore=st.rewards.total,eloBefore=st.pzElo;
+ // Petit écran, deux démonstrations indépendantes de la tentative en cours.
+ ctx.window.innerWidth=360;
+ app.acStart('promotion-tour');
+ const refFen=app.academyState().c.fen();
+ get('acSee').onclick();get('acCompare').onclick();
+ for(let i=0;i<3;i++)get('acNextMove').onclick();
+ assert.match(get('acCaption').textContent,/pat/);
+ assert.equal(app.academyState().c.fen(),refFen);
+ get('acCompare').onclick();get('acNextMove').onclick();
+ assert.match(get('acCaption').textContent,/tour/);
+ get('acPlay').onclick();
+ assert.equal(app.academyState().score,0);assert.ok(app.academyState().independent);
+ app.acStart('tour-echecs');
+ get('acSee').onclick();get('acOrigin').onclick();
+ assert.match(get('whyLabel').textContent,/e4/);
+ get('whyNext').onclick();assert.match(get('whyLabel').textContent,/e5/);
+ get('genClose').onclick();get('acPlay').onclick();
+ app.acMove(C.uciObj('b3b8'));app.acNext();
+ assert.match(get('acSituation').textContent,/libère d7/);
+ app.acMove(C.uciObj('d1d8'));app.acNext();
+ assert.match(get('acSituation').textContent,/Db8/);
+ assert.equal(app.boards().ac.o.canMove(),false);assert.equal(app.boards().ac.orient,'w');
+ assert.equal(app.boards().ac.last.to,'b8');
+ delete ctx.window.innerWidth;
  app.acStart('centre');app.acNext();assert.equal(app.academyState().step,0);
  const firstFen=app.academyState().c.fen();
  get('acSee').onclick();assert.equal(app.boards().ac.o.canMove(),false);get('acNextMove').onclick();
@@ -181,7 +205,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  assert.equal(app.boards().ac.o.canMove(),true);assert.equal(app.academyState().independent,true);
  app.acMove(C.uciObj('g1f3'));assert.equal(app.academyState().score,0);
  app.acMove(C.uciObj('e2e4'));get('acNext').onclick();get('acHint').onclick();app.acMove(C.uciObj('e7e5'));get('acNext').onclick();
- const finishDeep=()=>{while(!app.academyState().finished){const a=app.academyState(),s=a.steps[a.step];if(!a.answered){if(s.kind==='quiz'){if(s.quiz.fen){assert.equal(app.boards().ac.c.fen(),new Chess(s.quiz.fen).fen());assert.equal(app.boards().ac.o.canMove(),false);assert.equal(app.boards().ac.orient,s.quiz.fen.split(' ')[1]);}app.acAnswer(s.quiz.correct);}else if(s.kind==='sequence'){while(!a.answered)app.acMove(C.uciObj(s.line[a.ply]));}else app.acMove(C.uciObj(s.task.answers[0]));}app.acNext();}};
+ const finishDeep=()=>{while(!app.academyState().finished){const a=app.academyState(),s=a.steps[a.step];if(!a.answered){if(s.kind==='quiz'){if(s.quiz.fen){assert.equal(app.boards().ac.c.fen(),new Chess(s.quiz.fen).fen());assert.equal(app.boards().ac.o.canMove(),false);assert.equal(app.boards().ac.orient,s.quiz.orientation||s.quiz.fen.split(' ')[1]);}app.acAnswer(s.quiz.correct);}else if(s.kind==='sequence'){while(!a.answered)app.acMove(C.uciObj(s.line[a.ply]));}else app.acMove(C.uciObj(s.task.answers[0]));}app.acNext();}};
  app.acAnswer(0);get('acNext').onclick();finishDeep();assert.equal(st.academyDeep.centre.best,10);assert.equal(st.academy.centre.best,2);assert.equal(C.trophyFor(st,'lesson','centre').rank,1);assert.match(get('acResultTitle').textContent,/Cours terminé/);
  const beforeRetry=JSON.stringify([st.academy,st.academyDeep,st.trophies]);
  get('acRetryMissed').onclick();assert.equal(app.academyState().steps.length,2);
@@ -201,7 +225,7 @@ test('Démarrage et navigation dans les dix écrans avec DOM simulé',async()=>{
  // Answer exactly one wrong QCM; all other questions right. Only the first answer counts.
  for(let i=0;i<10;i++){const q=exam.questions[i];assert.equal(exam.step,i);
   if(q.kind==='board'){app.acMove(C.uciObj(q.task.answers[0]));app.acMove(C.uciObj(q.task.answers[0]));}
-  else {app.acAnswer(i===1?(q.quiz.correct+1)%3:q.quiz.correct);app.acAnswer(q.quiz.correct);}
+  else {assert.equal(app.boards().ac.c.fen(),q.quiz.fen);assert.equal(app.boards().ac.o.canMove(),false);assert.equal(app.boards().ac.orient,q.quiz.orientation);app.acAnswer(i===1?(q.quiz.correct+1)%3:q.quiz.correct);app.acAnswer(q.quiz.correct);}
   app.acNext();
  }
  assert.equal(exam.finished,true);assert.equal(exam.score,9);assert.equal(st.academyExams[1].best,9);assert.match(get('acResultTitle').textContent,/réussi/);assert.match(get('acExamCorrections').innerHTML,/Correction des 10 questions/);
@@ -598,7 +622,7 @@ test('Académie : 103 cours, 206 positions valides et non terminales, 103 QCM et
  }
 });
 test('Académie : accepter tous les mats légaux et refuser un coup légal hors consigne',()=>{
- const t=A.lessons.find(l=>l.id==='mat').tasks[0],c=new Chess(t.fen);let n=0;
+ const t=A.lessons.find(l=>l.id==='mat-promotion').tasks[1],c=new Chess(t.fen);let n=0;
  for(const m of c.moves({verbose:true})){const u=m.from+m.to+(m.promotion||'');const x=new Chess(t.fen);x.move(m);assert.equal(A.evaluate(Chess,t,u),x.in_checkmate());if(x.in_checkmate())n++;}
  assert.ok(n>1);assert.equal(A.evaluate(Chess,A.lessons.find(l=>l.id==='centre').tasks[0],'g1f3'),false);assert.equal(A.evaluate(Chess,A.lessons.find(l=>l.id==='centre').tasks[0],'d2d4'),true);
 });
@@ -690,7 +714,7 @@ test('V5.4 : navigation principale en cinq destinations et feuille de style loca
  assert.deepEqual(destinations,['home','train','coach','progress','account']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/const RELEASE='10\.0\.1'/);assert.match(read('sw.js'),/const CACHE=PREFIX\+'v'\+RELEASE/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/const RELEASE='11\.0\.0'/);assert.match(read('sw.js'),/const CACHE=PREFIX\+'v'\+RELEASE/);
  assert.match(read('sw.js'),/'knight\.webp'/);assert.ok(fs.existsSync(path.join(root,'knight.webp')));
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
@@ -1072,7 +1096,7 @@ test('Cours · deux questions originales et quatre questions sur échiquier dont
   const moves=q.filter(x=>x.quiz.type==='choice');
   assert.equal(moves.length,2);
   for(const [i,p] of moves.entries()){
-   const t=l.tasks[i];assert.equal(p.quiz.fen,t.fen);assert.ok(p.quiz.prompt.includes(t.prompt));
+   const t=l.transfer[i];assert.equal(p.quiz.fen,t.fen);assert.ok(p.quiz.prompt.includes(t.prompt));
    assert.equal(p.quiz.candidates.length,3);
    for(const [j,u] of p.quiz.candidates.entries()){
     assert.ok(new Chess(t.fen).move(C.uciObj(u)),l.id+' '+u);

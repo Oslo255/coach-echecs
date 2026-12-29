@@ -5,10 +5,11 @@
 const byId=id=>document.getElementById(id);
 const panel=byId('check'),action=byId('action'),open=byId('open');
 const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href;
+const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='10.0.1',entry='./?v='+release;
-open.href=entry+(analysis?'#ana':home?'#home':'#open');
+const release='11.0.0',entry='./?v='+release;
+open.href=entry+(academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
 function show(state,label,title,message,button,handle){
@@ -28,7 +29,7 @@ function retry(){
 }
 function available(){
  if(home)return show('ready','À jour','Chess Coach '+release+' est prêt',
-  'Retrouve le défi du jour sur l’accueil et règle ta semaine avec le bouton Modifier.');
+  'Les 103 cours sont prêts. Dans Cours, choisis une leçon et touche « Voir la leçon » pour suivre la position coup par coup.');
  show('ready','Disponible ici','Les explications sont prêtes',
   analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
@@ -43,6 +44,7 @@ async function hasGuide(signal){
  };
  const html=await read(entry);
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
+ if(!html.includes('id="acScene"')||!html.includes('src="academy-deep.js?v='+release+'"'))return false;
  if(!html.includes('id="uiSearch"')||!html.includes('href="navigation.css?v='+release+'"'))return false;
  if(!html.includes('id="anaWhatIf"')||!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
  const [guide,auth]=await Promise.all([read('move-guide.js'),read('auth-gate.js?v='+release)]);

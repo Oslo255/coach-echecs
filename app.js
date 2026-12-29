@@ -926,7 +926,7 @@ function searchEntries() {
   if (!ana.vs) add('Coller une partie ou une position','ana','Analyse','importation FEN PGN',()=>{navigate('ana');$('anaPaste').click();});
   for (const lesson of A.lessons) {
     const detail='Cours · '+AC_LEVELS[lesson.level]+' · '+A.categories[lesson.category];
-    add(lesson.title,'academy',detail,'leçon',()=>{
+    add(lesson.title,'academy',detail,'leçon '+lesson.study.ref,()=>{
       if (ac && !ac.finished && (ac.mode==='exam' || ac.lesson?.id!==lesson.id) &&
           !confirm('Ouvrir ce cours mettra fin à l’exercice en cours. Continuer ?')) return;
       navigate('academy');
@@ -4232,7 +4232,7 @@ function renderAcademy(){
  const filtered=acFilter!=='all'||$('acCategory').value!=='all'||$('acStatus').value!=='all'||!!$('acSearch').value.trim();
  $('acReset').classList.toggle('hide',!filtered);
  $('acCount').textContent=count?count+' leçon'+(count!==1?'s':'')+' sur '+A.lessons.length:'Aucun cours trouvé.';
- $('acList').innerHTML=groups.map(g=>`<details class="card ui-disclosure ac-group" data-level="${g.level}"${PREF.uiMode==='full'||filtered||expanded.has(String(g.level))?' open':''}><summary>${AC_LEVELS[g.level]} · ${g.groups.reduce((n,c)=>n+c.lessons.length,0)} leçons</summary>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acDeep()[l.id],legacy=acProgress()[l.id];return `<button class="ac-card ${p?.best===D.TOTAL?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-state">${p?.best===D.TOTAL?'✓ Approfondi · 12/12':p?'À revoir · '+p.best+'/12':legacy?.best===3?'✓ Déjà validé · parcours approfondi à faire':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</details>`).join('')||'<p class="small mut">Essaie un autre mot ou efface les filtres.</p>';
+ $('acList').innerHTML=groups.map(g=>`<details class="card ui-disclosure ac-group" data-level="${g.level}"${PREF.uiMode==='full'||filtered||expanded.has(String(g.level))?' open':''}><summary>${AC_LEVELS[g.level]} · ${g.groups.reduce((n,c)=>n+c.lessons.length,0)} leçons</summary>${g.groups.map(c=>`<div class="ac-category"><h4>${esc(c.label)}</h4><div class="ac-category-grid">${c.lessons.map(l=>{const p=acDeep()[l.id],legacy=acProgress()[l.id];return `<button class="ac-card ${p?.best===D.TOTAL?'passed':''}" data-lesson="${l.id}"><b>${esc(l.title)}${trophyBadge('lesson',l.id)}</b><span class="ac-ref">${esc(l.study.ref)}</span><span class="ac-state">${p?.best===D.TOTAL?'✓ Approfondi · 12/12':p?'À revoir · '+p.best+'/12':legacy?.best===3?'✓ Déjà validé · parcours approfondi à faire':'À découvrir'}</span></button>`;}).join('')}</div></div>`).join('')}</details>`).join('')||'<p class="small mut">Essaie un autre mot ou efface les filtres.</p>';
 
 }
 // Une démonstration a son propre échiquier et ne modifie ni la position jouée, ni la note.
@@ -4246,12 +4246,12 @@ function acStart(id,missed=null){
  const lesson=A.lessons.find(l=>l.id===id);if(!lesson)return;
  const full=D.course(lesson,Chess),indices=missed?.length?[...new Set(missed)].filter(i=>full[i]):full.map((_,i)=>i);
  if(!indices.length)return;
- ac={lesson,indices,steps:indices.map(i=>full[i]),demoLine:full[3],review:!!missed,missed:[],step:0,score:0,finished:false};
+ ac={lesson,indices,steps:indices.map(i=>full[i]),demoLine:lesson.study,review:!!missed,missed:[],step:0,score:0,finished:false};
  $('acNote').open=false;
  resetBoardSize();acPrepare();renderAcademy();window.scrollTo(0,0);
 }
 function acPrepare(){
- Object.assign(ac,{ply:0,last:null,grade:null,replying:false,hints:0,independent:true,answered:false,feedback:'',feedbackKind:'info',wrong:[],example:false});
+ Object.assign(ac,{ply:0,last:null,grade:null,replying:false,hints:0,independent:true,answered:false,feedback:'',feedbackKind:'info',wrong:[],example:false,otherMate:false});
  const s=ac.steps[ac.step],fen=s.fen||s.task?.fen||s.quiz?.fen;
  ac.c=fen?new Chess(fen):null;
 }
@@ -4260,22 +4260,37 @@ function acFeedback(kind,msg){
  setFb('acFeedback',kind,esc(msg));$('acFeedback').classList.add('ac-feedback');
 }
 function acDemo(){
- const seq=ac.demoLine,frames=ac.frames??=D.frames(Chess,seq),i=ac.frame,frame=frames[i-1];
+ const study=ac.demoLine,alternative=study.comparison;
+ const seq=ac.compare?{...study,...alternative}:study;
+ const frames=ac.frames??=D.frames(Chess,seq),i=ac.frame,frame=frames[i-1];
+ $('acCompare').classList.toggle('hide',!alternative);
+ $('acCompare').textContent=ac.compare?'Retour à la suite principale':alternative?.title||'';
+ $('acCompare').setAttribute('aria-pressed',String(!!ac.compare));
  acDemoBoard??=new Board($('acDemoBoard'),{canMove:()=>false});
  acDemoBoard.flip(seq.fen.split(' ')[1]);
  acDemoBoard.setChess(new Chess(frame?.fen||seq.fen),frame?.m);
  if(i===0)acDemoBoard.arrows([uciObj(seq.line[0])]);
  $('acFrame').textContent=i?'Coup '+i+' sur '+frames.length:'Position de départ';
- $('acIntent').textContent=i?frame.intent:seq.prompts[0];
- $('acCaption').textContent=i?frame.caption+(i===frames.length?' '+seq.goal:''):'La flèche indique le premier coup. Imagine la réponse adverse avant de continuer.';
+ $('acIntent').textContent=ac.compare?alternative.title:(i?frame.intent:seq.prompts[0]);
+ $('acCaption').textContent=i?frame.caption:'Observe la flèche. Avant de jouer, imagine ce que l’adversaire pourrait répondre.';
+ $('acOrigin').classList.toggle('hide',!seq.setup?.length);
  $('acPrevMove').disabled=!i;$('acNextMove').textContent=i===frames.length?'Revoir du début':i?'Coup suivant':'Voir le coup';
 }
 function acToggleExample(){
  if(!ac||ac.mode==='exam'||ac.finished||ac.replying)return;
- ac.example=!ac.example;ac.frame=0;$('acNote').open=false;
+ ac.example=!ac.example;ac.compare=false;ac.frames=null;ac.frame=0;$('acNote').open=false;
  renderAcStep();acScroll(ac.example?'acDemo':'acPractice');
 }
 $('acSee').onclick=$('acPlay').onclick=acToggleExample;
+$('acCompare').onclick=()=>{
+ if(!ac?.example||!ac.demoLine.comparison)return;
+ ac.compare=!ac.compare;ac.frame=0;ac.frames=null;acDemo();acScroll('acDemo');
+};
+$('acOrigin').onclick=()=>{
+ if(!ac?.example||!ac.demoLine.setup?.length)return;
+ const seq=ac.demoLine,history=G.series(C.START,seq.setup,'exercise');
+ if(history.length)openMoveGuide(history,0,seq.fen.split(' ')[1]);
+};
 $('acPrevMove').onclick=()=>{if(ac?.example&&ac.frame>0){ac.frame--;acDemo();}};
 $('acNextMove').onclick=()=>{if(ac?.example){ac.frame=(ac.frame+1)%(ac.frames.length+1);acDemo();}};
 function acResult(){
@@ -4283,7 +4298,7 @@ function acResult(){
  $('acReview').classList.remove('hide');
  $('acResultTitle').textContent=ac.review?'Révision terminée':perfect?'Cours réussi !':'Cours terminé';
  $('acResultScore').textContent=ac.score+' / '+total+' sans aide';
- $('acTakeaway').textContent=ac.lesson.trap;
+ $('acTakeaway').textContent=ac.lesson.study.goal+' '+ac.lesson.trap;
  const n=ac.missed.length;
  $('acResultText').textContent=(ac.review?'Cette révision ne modifie pas ton meilleur score. ':perfect?'Tu as réussi chaque étape au premier essai. ':'')+
  (n?n+(n===1?' étape peut être retravaillée':' étapes peuvent être retravaillées')+' sans refaire tout le cours. ':'')+
@@ -4306,6 +4321,7 @@ function renderAcStep(){
  const exam=ac.mode==='exam';
  whyPanel('ac');
  $('acStudy').classList.toggle('hide',exam||ac.finished);
+ $('acModel').classList.toggle('hide',exam||ac.finished);
  $('acReview').classList.add('hide');
  $('acDemo').classList.toggle('hide',!ac.example);
  $('acTopic').textContent=exam?'Évaluation sans aide':A.categories[ac.lesson.category]+' · '+AC_LEVELS[ac.lesson.level]+(ac.review?' · Révision ciblée':'');
@@ -4313,9 +4329,10 @@ function renderAcStep(){
  $('acExamCorrections').classList.add('hide');$('acResultAgain').textContent='Refaire le cours';
  const l=ac.lesson,step=ac.steps[ac.step],total=ac.steps.length,seq=step.kind==='sequence',board=step.kind!=='quiz',q=step.quiz;
  $('acTitle').textContent=l.title;$('acTheory').textContent=l.theory;
+ $('acModel').textContent=l.study.kind+' · '+l.study.ref;
  $('acMethod').textContent=l.method;$('acTrap').textContent=l.trap;
  $('acSee').disabled=!!ac.replying;
- $('acSee').textContent=ac.example?'Fermer l’exemple':'Voir un exemple';
+ $('acSee').textContent=ac.example?'Fermer la leçon':'Voir la leçon';
  $('acSee').setAttribute('aria-expanded',String(!!ac.example));
  $('acPractice').classList.toggle('hide',ac.finished||ac.example);$('acResult').classList.toggle('hide',!ac.finished);
  if(ac.finished)return acResult();
@@ -4325,22 +4342,22 @@ function renderAcStep(){
  $('acStepLabel').textContent=segment+' · '+(ac.step+1)+' sur '+total+(seq?' · Coup '+turn+'/'+Math.ceil(step.line.length/2):'');
  $('acScore').textContent=ac.score+' / '+total;
  $('acStepBar').innerHTML=ac.indices.map((n,i)=>'<i class="'+(ac.missed.includes(n)?'retry':i<=ac.step?'on':'')+'"></i>').join('');
- $('acQuestion').textContent=seq?(ac.answered?step.goal:step.prompts[Math.floor(ac.ply/2)]):board?step.task.prompt:q.prompt;
+ const source=step.task?.source||step.ref||q?.source;
+ $('acScene').textContent=source===l.study.ref&&phase===0?'À toi de jouer':source||(seq?'Variante d’entraînement':'Question de cours');
+ $('acSituation').textContent=step.task?.context||q?.position||'';
+ $('acQuestion').textContent=seq?(ac.answered?(ac.otherMate?'Autre mat trouvé':step.goal):step.prompts[Math.floor(ac.ply/2)]):board?step.task.prompt:q.prompt;
  $('acBoardWrap').classList.toggle('hide',!board&&!q?.fen);$('acQuiz').classList.toggle('hide',board);
  $('acHint').classList.toggle('hide',ac.answered);$('acHint').disabled=ac.answered;
  $('acHint').textContent=ac.hints?(board?'Montrer le coup':'Afficher la réponse'):'Indice';
  $('acNext').disabled=!ac.answered;$('acNext').textContent=ac.step===total-1?'Voir le bilan':'Continuer';
  if(board||q.fen){
-  acBoard.flip((step.fen||step.task?.fen||q.fen).split(' ')[1]);
+  acBoard.flip(q?.orientation||(step.fen||step.task?.fen||q.fen).split(' ')[1]);
   if(q?.fen&&ac.answered&&q.move){
    const c=new Chess(q.fen);let last=c.move(uciObj(q.move));
-   if(q.reply)last=c.move(uciObj(q.reply));
    acBoard.setChess(c,last);
-   if(q.type==='crossed')acBoard.arrows([{from:last.from,to:q.choices[q.correct]}]);
-   if(q.type==='vision')acBoard.arrows([{from:last.to,to:q.choices[q.correct]}]);
    $('acBoardTurn').textContent='Position après le coup';
   }else{
-   acBoard.setChess(ac.c,ac.last,ac.grade);
+   acBoard.setChess(ac.c,ac.last||(q?.last?uciObj(q.last):null),ac.grade,!!q?.last);
    if(q?.fen)$('acBoardTurn').textContent='Observe sans déplacer les pièces';
    else if(ac.answered)$('acBoardTurn').textContent=ac.c.in_checkmate()?'Échec et mat':'Coup réussi';
   }
@@ -4352,7 +4369,7 @@ function renderAcStep(){
  if(!board)acShowQuiz(q);
  const guidance=seq?'Suis cette variante. En partie, d’autres coups sont possibles.':board?
   (l.id==='pion-double'?'Touche le pion, puis la case où tu veux le placer.':'Joue le coup sur l’échiquier.')+' Un indice retire le point de cette étape.':
-  q.fen?(q.type==='choice'?'Compare les trois coups proposés, puis choisis une réponse.':'Imagine la position après le coup, puis choisis une réponse.'):'Choisis une réponse. Tu peux te corriger.';
+  q.fen?(q.type==='choice'?'Compare les trois coups proposés, puis choisis une réponse.':'Observe la position obtenue et choisis la réponse qui explique le coup.'):'Choisis une réponse. Tu peux te corriger.';
  acFeedback(ac.feedbackKind||'info',ac.feedback||guidance);
 }
 function acComplete(msg){
@@ -4367,17 +4384,18 @@ function acError(step,mv){
  ac.independent=false;acBoard.render();acBoard.reject(m.to);
  const seq=step.kind==='sequence',expected=seq?step.line[ac.ply]:step.task.answers[0];
  let why;
- if(!seq&&ac.lesson.id==='pion-double'&&m.piece==='p')why='Ton pion avance d’une seule case. Il part de sa case initiale et le chemin est libre. Jusqu’où peut-il aller en un coup ?';
+ if(!seq&&ac.lesson.id==='pion-double'&&m.from===expected.slice(0,2)&&m.piece==='p')why='Ton pion avance d’une seule case. Il part de sa case initiale et le chemin est libre. Jusqu’où peut-il aller en un coup ?';
  else if(c.in_stalemate())why='Tu obtiens un pat. L’adversaire ne peut plus jouer mais son roi n’est pas attaqué.';
  else if(step.task?.goal==='mate'){
   const escape=c.moves({verbose:true})[0];
   why=c.in_check()&&escape?'L’échec laisse une réponse possible. Essaie de retirer la fuite ou la défense par '+D.describe(escape)+'.':'Le roi adverse reste hors d’échec. Cherche une attaque directe.';
  }else if(c.in_checkmate())why='Tu as trouvé un mat. Pour travailler ce thème, essaie aussi la suite demandée.';
  else if(seq)why='Ton coup est légal. Pour suivre cet exemple, observe la pièce en '+expected.slice(0,2)+'. '+step.prompts[ac.ply/2];
+ else if(m.promotion&&ac.lesson.study.comparison?.line[0]===uci)why=ac.lesson.study.comparison.notes[0]+' Dans « Voir la leçon », tu peux essayer cette suite.';
  else if(m.promotion)why='Ta promotion en '+({q:'dame',b:'fou',r:'tour',n:'cavalier'})[m.promotion]+' est légale. Compare les déplacements des quatre pièces.';
  else if(ac.lesson.id==='centre')why='Tu dois occuper une case centrale avec un pion. Compare les déplacements des pions des colonnes d et e.';
- else if(ac.lesson.id==='developpement'&&m.piece==='n')why='Ce cavalier se développe, mais combien de cases parmi d4, e4, d5 et e5 contrôle-t-il depuis '+m.to+' ? Cherche un saut qui en couvre deux.';
- else if(['fourchette','fork-fou','fork-tour','fork-pion','fork-cavalier-b','double-attaque'].includes(ac.lesson.id)&&m.from===expected.slice(0,2)){
+ else if(ac.lesson.id==='developpement'&&m.piece==='n'&&m.from===expected.slice(0,2))why='Ce cavalier se développe, mais combien de cases parmi d4, e4, d5 et e5 contrôle-t-il depuis '+m.to+' ? Cherche un saut qui en couvre deux.';
+ else if(['fourchette','fork-fou','fork-tour','fork-pion','fork-cavalier-b','double-attaque'].includes(ac.lesson.id)&&ac.indices[ac.step]===0&&m.from===expected.slice(0,2)){
   const victims=D.targets(c,m.to).filter(s=>c.get(s)?.color===c.turn());
   why='Depuis '+m.to+', ta pièce '+(victims.length?'attaque '+victims.join(' et '):'ne menace aucune pièce adverse')+'. Cherche la case qui menace les deux cibles demandées à la fois.';
  }
@@ -4404,6 +4422,7 @@ function acMove(mv,interactive=false){
    const reply=ac.c.move(uciObj(step.line[ac.ply++]));
    ac.last=reply;ac.grade=null;
    ac.feedback='Tu as joué '+C.frenchSan(m.san)+'. '+(reply.color==='w'?'Les Blancs':'Les Noirs')+' répondent avec '+(reply.piece==='q'||reply.piece==='r'?'la ':'le ')+D.describe(reply)+'.';
+   if(step.notes)ac.feedback+=' '+step.notes[ac.ply-1];
    ac.feedbackKind='ok';renderAcStep();
   };
   if(!interactive)return replyMove();
@@ -4414,9 +4433,10 @@ function acMove(mv,interactive=false){
   acFeedback('ok',C.frenchSan(m.san)+' · Coup validé.');
   return sleep(PREF.motion==='rapide'?215:365).then(replyMove);
  }
- const effect=!seq&&ac.lesson.id==='pion-double'?'':D.impact(ac.c,m);
- const explanation=seq||ac.c.in_checkmate()?'':step.task.explanation;
- acComplete(C.frenchSan(m.san)+' · '+[effect,explanation].filter(Boolean).join(' '));
+ const expected=seq?step.line[ac.ply-1]:step.task.answers[0];
+ ac.otherMate=ac.c.in_checkmate()&&expected!==uci;
+ const feedback=ac.otherMate?'Tu as trouvé un autre mat. '+D.impact(ac.c,m):seq?D.impact(ac.c,m):step.task.explanation;
+ acComplete(C.frenchSan(m.san)+' · '+feedback);
  $('acBoardTurn').textContent=ac.c.in_checkmate()?'Échec et mat':'Coup réussi';
 }
 function acAnswer(i){
@@ -4427,9 +4447,7 @@ function acAnswer(i){
  if(i!==q.correct){
   ac.independent=false;ac.wrong.push(i);acShowQuiz(q);
   let reason=q.hint||q.explanation;
-  if(q.type==='crossed')reason='Le pion reste sur la même colonne. '+q.hint;
-  if(q.type==='vision')reason='La pièce arrivée en '+q.move.slice(2,4)+' ne contrôle pas '+q.choices[i]+'. '+q.hint;
-  if(q.type==='reply')reason='Après ce coup, rejoindre '+q.choices[i]+' depuis '+q.reply.slice(0,2)+' serait illégal. '+q.hint;
+  if(q.type==='study')reason='Regarde à nouveau la position. '+q.explanation;
   if(q.type==='choice'){
    const c=new Chess(q.fen),m=c.move(uciObj(q.candidates[i]));
    reason=C.frenchSan(m.san)+' est légal. '+D.impact(c,m)+' Compare cet effet au but demandé.';
@@ -4489,7 +4507,7 @@ function acExamStart(level){
 }
 function renderAcExam(){
  const q=ac.questions[ac.step],board=q.kind==='board';
- if(!board&&expandedButton)resetBoardSize();
+ if(!board&&!q.quiz?.fen&&expandedButton)resetBoardSize();
  $('acTitle').textContent='Examen · '+AC_LEVELS[ac.level];
  $('acTheory').textContent='10 questions sans aide. La première réponse compte, et les corrections sont révélées à la fin. Réussite à partir de 8/10.';
  $('acPractice').classList.toggle('hide',ac.finished);$('acResult').classList.toggle('hide',!ac.finished);
@@ -4504,11 +4522,20 @@ function renderAcExam(){
  $('acStepLabel').textContent=(ac.step+1)+' / 10 · '+(board?'Position à jouer':'Question');
  $('acScore').textContent=ac.results.length+' / 10 répondues';
  $('acStepBar').innerHTML=Array.from({length:10},(_,i)=>'<i class="'+(i<=ac.step?'on':'')+'"></i>').join('');
+ $('acScene').textContent=board?'Coup à jouer':'Position à observer';
+ $('acSituation').textContent=q.quiz?.position||'';
  $('acQuestion').textContent=board?q.task.prompt:q.quiz.prompt;
- $('acBoardWrap').classList.toggle('hide',!board);$('acQuiz').classList.toggle('hide',board);
+ $('acBoardWrap').classList.toggle('hide',!board&&!q.quiz?.fen);$('acQuiz').classList.toggle('hide',board);
  $('acHint').classList.add('hide');$('acHint').disabled=true;$('acNext').disabled=!ac.answered;$('acNext').textContent=ac.step===9?'Voir mon résultat':'Continuer';
  if(board){acBoard.flip(q.task.fen.split(' ')[1]);acBoard.setChess(ac.c,ac.answered?ac.last:null);}
- else $('acQuiz').innerHTML=q.quiz.choices.map((x,i)=>'<button data-answer="'+i+'"'+(ac.answered?' disabled':'')+'>'+esc(x)+'</button>').join('');
+ else {
+  if(q.quiz.fen){
+   acBoard.flip(q.quiz.orientation||q.quiz.fen.split(' ')[1]);
+   acBoard.setChess(new Chess(q.quiz.fen),q.quiz.last?uciObj(q.quiz.last):null,null,true);
+   $('acBoardTurn').textContent='Observe sans déplacer les pièces';
+  }
+  $('acQuiz').innerHTML=q.quiz.choices.map((x,i)=>'<button data-answer="'+i+'"'+(ac.answered?' disabled':'')+'>'+esc(x)+'</button>').join('');
+ }
  setFb('acFeedback','info',ac.answered?'Réponse enregistrée. Correction à la fin.':'Réponds sans aide. Seule ta première réponse compte.');$('acFeedback').classList.add('ac-feedback');
 }
 function acExamMove(mv){
