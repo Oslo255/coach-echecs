@@ -52,16 +52,37 @@ function selectedContext(fen){
  const ply=Number(selected?.dataset?.i);
  if(!Number.isInteger(ply)||ply<1)return {fen};
  const buttons=Array.from(document.querySelectorAll('#anaMoves button[data-i]')).sort((a,b)=>Number(a.dataset.i)-Number(b.dataset.i));
- const game=new Chess(C.START);let previous=null,played=null;
+ const game=new Chess(C.START);let previous=null,played=null;const moves=[];
  for(const button of buttons){
   const n=Number(button.dataset.i);if(n>ply)break;
   if(n===ply)previous=new Chess(game.fen());
   const move=game.move(sanFromButton(button));
   if(!move)return {fen};
+  moves.push(move.san);
   if(n===ply)played=move;
  }
  if(game.fen()!==fen||!previous||!played)return {fen};
- return {fen,previousFen:previous.fen(),move:played};
+ return {fen,previousFen:previous.fen(),move:played,moves};
+}
+function personalOpeningLine(context,fen){
+ const moves=context?.moves;
+ if(!Array.isArray(moves)||!moves.length)return null;
+ const side=fen.split(' ')[1],key=side==='w'?'w':moves[0]==='e4'?'be4':moves[0]==='d4'?'bd4':null;
+ if(!key)return null;
+ let state=null;
+ try{state=C.createStore(localStorage).get('state',null);}catch{}
+ const lines=state?.myRep?.[key]?.lines||[];
+ for(const entry of lines){
+  const line=String(entry?.[1]||'').trim().split(/\s+/).filter(Boolean);
+  if(line.length<=moves.length||!moves.every((san,i)=>line[i]===san))continue;
+  const c=new Chess(fen),uci=[];
+  for(const san of line.slice(moves.length,moves.length+4)){
+   const move=c.move(san);if(!move)break;
+   uci.push(move.from+move.to+(move.promotion||''));
+  }
+  if(uci.length)return {uci};
+ }
+ return null;
 }
 function intentFor(question,forced){
  if(forced&&forced!=='auto')return forced;
@@ -70,8 +91,8 @@ function intentFor(question,forced){
  if(/meilleur|best|quoi jouer|quel coup|prochain coup|conseil/.test(q))return 'best';
  if(/pourquoi|erreur|gaffe|mauvais|explique|comprendre|coup joue|mon coup/.test(q))return 'mistake';
  if(/finale|endgame|promotion/.test(q))return 'ending';
- if(/menace|tactique|attaque|capture|defendre|proteger|piece en prise/.test(q))return 'threat';
- if(/plan|strategie|pression|ameliorer/.test(q))return 'plan';
+ if(/menace|tactique|attaque|danger|capture|prendre|prise|defendre|proteger|protege|piece en prise/.test(q))return 'threat';
+ if(/plan|strategie|pression|ameliorer|comment jouer|que jouer|jouer maintenant|aide moi/.test(q))return 'plan';
  return 'unknown';
 }
 function setAnswer(status,answer){
@@ -224,11 +245,13 @@ async function ask(forced='auto',question=''){
  const result=await engineAnalysis(fen,16);
  if(id!==requestId)return;
  if(!result){setAnswer('Analyse Stockfish indisponible.','Vérifie que le moteur est prêt, puis réessaie.');return;}
- const board=new Chess(fen),best=board.move(C.uciObj(result.best));
+ const phase=C.phaseOf(fen),learned=intent==='opening'?personalOpeningLine(context,fen):null;
+ const line=learned?.uci?.length?learned.uci:result.pv;
+ const chosenUci=line?.[0]||result.best,board=new Chess(fen),best=board.move(C.uciObj(chosenUci));
  if(!best){setAnswer('Coup conseillé indisponible.','');return;}
- const phase=C.phaseOf(fen),note=G.describe(fen,result.best,phase);
+ const note=G.describe(fen,chosenUci,phase);
  const side=fen.split(' ')[1]==='w'?'les Blancs':'les Noirs';
- const facts=C.coachMoveFacts(Chess,fen,result.best,result.best,result.pv[1]||null,phase);
+ const facts=C.coachMoveFacts(Chess,fen,chosenUci,chosenUci,line?.[1]||null,phase);
  const parts=[];
  if(intent==='opening'){
   if(phase!=='op')parts.push('La position affichée a déjà dépassé l’ouverture.');
@@ -236,7 +259,8 @@ async function ask(forced='auto',question=''){
    const played=G.describe(context.previousFen,context.move);
    if(played)parts.push('Ton dernier coup, '+C.frenchSan(context.move.san)+' : '+noteText(played));
   }
-  parts.push('Pour continuer, Stockfish recommande '+C.frenchSan(best.san)+'.');
+  parts.push(learned?'Ta ligne personnelle correspond aux coups joués. Je te recommande '+C.frenchSan(best.san)+'.':
+   'Pour continuer, Stockfish recommande '+C.frenchSan(best.san)+'.');
  }else if(intent==='threat'){
   parts.push('Au trait, '+side+' jouent. Le coup conseillé est '+C.frenchSan(best.san)+'.');
   const threats=[...(facts?.threats||[]),note?.risk].filter(Boolean);
@@ -249,7 +273,7 @@ async function ask(forced='auto',question=''){
   parts.push('Plan proposé : jouer '+C.frenchSan(best.san)+' puis suivre la suite calculée.');
  }else parts.push('Au trait, '+side+' jouent. Stockfish recommande '+C.frenchSan(best.san)+'.');
  if(noteText(note))parts.push(noteText(note));
- if(result.pv.length>1)parts.push('Suite calculée : '+pvText(fen,result.pv,4));
+ if(line?.length>1)parts.push((learned?'Suite de ton répertoire : ':'Suite calculée : ')+pvText(fen,line,4));
  setAnswer('Analyse terminée · profondeur '+result.depth+'.',parts.join('\n\n'));
 }
 function bind(){
