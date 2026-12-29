@@ -323,6 +323,23 @@ globalThis.attachChessMentor(function(api){
   if(/pourquoi|explique|idee|comprendre|ce coup/.test(q))return 'why';
   return 'unknown';
  }
+ function parseQuestion(fen,raw){
+  const pos={fen,over:new Chess(fen).game_over()},c=new Chess(fen),q=normal(raw),sq=q.match(/\b([a-h][1-8])\b/)?.[1];
+  if(sq&&/qui |quelle piece|controle|protege|defend|attaque |case /.test(q)&&!/si je|jouer|je joue|prendre/.test(q)){
+   const arrows=[];
+   for(const f of 'abcdefgh')for(let r=1;r<=8;r++){
+    const from=f+r,p=c.get(from);
+    if(p&&globalThis.CoachAcademyDeep.targets(c,from).includes(sq))arrows.push({from,to:sq,color:p.color===c.turn()?'#00966b':'#c64848'});
+   }
+   return {square:squareAdvice(pos,sq),arrows};
+  }
+  if(/prendre|capture|puis je prend|je prends/.test(q)&&!/me prendre|peut il|menace|adversaire|risque/.test(q)){
+   return sq?{moves:c.moves({verbose:true}).filter(m=>m.captured&&m.to===sq)}:{kind:'take'};
+  }
+  const req=proposal(raw);if(req)return {moves:candidates(c,req)};
+  const key=intent(q);
+  return {kind:({why:'last',mistake:'last',opening:'plan',next:'plan'})[key]||key};
+ }
  function squareAdvice(pos,square){
   const c=new Chess(pos.fen),piece=c.get(square),from={w:[],b:[]};
   const targets=globalThis.CoachAcademyDeep.targets;
@@ -536,7 +553,7 @@ globalThis.attachChessMentor(function(api){
   const result=book||savedLine(pos)||await calculate(pos,job,null,16);
   valid(job);
   const line=steps(pos.fen,result?.pv),[first,second,third]=line;
-  const danger=kind==='threat'?(c.in_check()?'Le roi des '+camp(side)+' est en échec. Il faut le protéger immédiatement.':exposure(c)):'';
+  const danger=kind==='threat'?C.positionThreat(Chess,pos.fen)?.text||(c.in_check()?'Le roi des '+camp(side)+' est en échec. Il faut le protéger immédiatement.':exposure(c)):'';
   if(!first)return {title:trait(side),lead:danger||unavailable(pos),action:danger?unavailable(pos):''};
   const build=level=>{
    const simple=level==='beginner',deep=level==='advanced';
@@ -558,7 +575,7 @@ globalThis.attachChessMentor(function(api){
 
  // Une seule discussion par position. Aucun texte saisi n'est persisté.
  const css=document.createElement('link');
- css.rel='stylesheet';css.href='coach-ai.css?v=11.0.0';document.head.append(css);
+ css.rel='stylesheet';css.href='coach-ai.css?v=12.0.0';document.head.append(css);
  const card=node('section','card mc-panel hide');card.id='coachAiCard';
  const header=node('div','mc-head'),title=node('h3','panel-title','Coach IA'),badge=node('span','mc-tag');
  title.id='coachAiTitle';card.setAttribute('aria-labelledby',title.id);
@@ -762,6 +779,16 @@ globalThis.attachChessMentor(function(api){
  }
  async function respond(pos,q,forced,options,job){
   const words=normal(q),kind=forced||intent(words);
+  if(!forced&&/prendre|je prends|capture/.test(words)&&!pos.over){
+   const parsed=parseQuestion(pos.fen,q);
+   if(parsed.kind==='take'||parsed.moves){
+    const moves=parsed.moves||new Chess(pos.fen).moves({verbose:true}).filter(m=>m.captured);
+    if(!moves.length)return {title:'Prise impossible',lead:'Il n’y a aucune capture légale correspondante pour le camp au trait.'};
+    if(moves.length===1)return compare(pos,job,{from:moves[0].from,to:moves[0].to,prom:moves[0].promotion},previous);
+    return {title:'Quelle prise veux-tu vérifier ?',lead:'Choisis une prise pour comparer ses conséquences.',choiceBase:pos,
+     choices:moves.map(m=>({from:m.from,to:m.to,prom:m.promotion,label:C.frenchSan(m.san)}))};
+   }
+  }
   const request=options?.request||(!forced?proposal(q):null);
   const sq=words.match(/\b([a-h][1-8])\b/);
   if(!forced&&sq&&/qui |vis[eé]|control|protege|defend|attaque|menac|en prise|quelle piece|case/.test(words)&&!/si je|si (?:les|il|elle)|et si|je joue|jouer|apres/.test(words))return squareAdvice(pos,sq[1]);
@@ -838,6 +865,6 @@ globalThis.attachChessMentor(function(api){
   }finally{if(job===serial)setThinking(false);}
  }
  $('anaOn').addEventListener('change',()=>onBoard());
- return {onBoard,leave,pause,onSession,onTraining,onFinish,practiceAnswer,retryTip,hint,focusAnalysis};
+ return {onBoard,leave,pause,onSession,onTraining,onFinish,practiceAnswer,retryTip,hint,focusAnalysis,parseQuestion,pressure:exposure};
 });
 })();

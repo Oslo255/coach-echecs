@@ -1,6 +1,6 @@
 /* Chess Coach — cache versionné et limité à cette application */
 const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
-const RELEASE='11.0.0';
+const RELEASE='12.0.0';
 const CACHE=PREFIX+'v'+RELEASE+'-parcours';
 const CORE=['./','index.html','app.js','interface.css','obsidian.css','navigation.css','knights.svg','knight.webp','core.js','academy.js','academy-deep.js','move-guide.js','strategy.js','finals.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','amis.html','social.css','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','coach-ai.js','coach-ai.css'];
 const ENGINES=['stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'];

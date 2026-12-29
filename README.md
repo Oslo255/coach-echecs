@@ -2,9 +2,19 @@
 
 **Historique** — [navigation simplifiée en V5.4](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
-## Se repérer dans Chess Coach 10.0
+## Se repérer dans Chess Coach 12.0
 
-Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Depuis l’accueil, tu peux commencer ta séance du jour ou ouvrir directement les cours, les ouvertures, la tactique, le jeu, l’analyse et les finales.
+Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=12.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le jeu utilise le même adversaire Stockfish. Le menu **Autres activités et progression** donne accès aux raccourcis et à tes résultats.
+
+### Questions au coach
+
+Dans une analyse, un cours, une ouverture guidée, un problème, une finale ou un exercice du coach, touche **Question au coach**. Essaie un coup sur la copie du plateau ou écris « Et si je joue Cf3 ? », « Qui défend e4 ? » ou « Pourquoi ne pas prendre en d5 ? ». Les questions reconnues sont traitées sur ton appareil. Les boutons permettent aussi de choisir un sujet. Les flèches et les boutons de lecture servent à comparer les suites. **Retour à ma position** préserve la partie ou l’exercice. Une question ou un essai avant la résolution compte comme une aide. L’outil est désactivé pendant les examens, les défis chronométrés et le jeu contre Stockfish.
+
+### Bilan personnel
+
+Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=12.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
+
+Chaque ligne indique la part de tes coups évalués sans erreur ni gaffe. Un même coup peut relever de plusieurs catégories. Les prises, échecs et promotions signalent la tactique, les coups calmes de milieu de partie la stratégie et les mouvements du roi ou échecs subis ou permis la sécurité du roi. Ces indicateurs tiennent aussi compte du coup conseillé et de la réponse calculée. Le coach ne privilégie un thème que si au moins huit coups ont été évalués et si des erreurs apparaissent dans deux parties différentes. Les choix explicites de parcours, les séances en cours et les révisions échues restent prioritaires.
 
 La loupe en haut de la page ou **Ctrl + K** sur ordinateur (**⌘ + K** sur Mac) permet de retrouver une activité, un des 103 cours ou un réglage. Tu peux écrire sans accents. La recherche se fait sur ton appareil et ne consulte aucune partie privée.
 
@@ -44,9 +54,13 @@ Dans **Progression → Défis**, tout le monde reçoit le même problème jusqu�
 
 ## Apprendre avec les cours
 
-Les [103 cours](https://oslo255.github.io/coach-echecs/?v=11.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
+Les [103 cours](https://oslo255.github.io/coach-echecs/?v=12.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
 
-**Voir la leçon** ouvre un échiquier indépendant. Avance coup par coup, observe la réponse adverse et reviens à ton exercice. Pour 54 leçons, **Rejouer les coups précédents** permet de repartir du premier coup. Dans 16 leçons, un bouton propose une autre suite à explorer, par exemple la défense contre le mat du berger ou le piège du pat après une promotion. Ces démonstrations ne modifient pas le score.
+Une question d’observation précède les 12 étapes notées. Le cours te demande ensuite d’expliquer des coups et d’appliquer le plan sur une position différente. **Passer à l’exercice** permet d’aller directement à la pratique.
+
+À la fin du cours, une courte révision est prévue pour le lendemain. Dans **Cours**, retrouve les notions à revoir puis joue une autre position. Les intervalles passent de 1 à 3, 7, 14 puis 30 jours en cas de réussite sans aide. Une erreur ou une aide ramène la notion au lendemain. Le meilleur score du cours reste acquis.
+
+**Voir la leçon** ouvre un échiquier indépendant. Avance coup par coup, observe la réponse adverse et reviens à ton exercice. Pour 54 leçons, **Rejouer les coups précédents** permet de repartir du premier coup. Dans 16 leçons, un bouton propose une autre suite à explorer, par exemple la défense contre le mat du berger ou le piège du pat après une promotion. Pendant une révision programmée, consulter la démonstration compte comme une aide.
 
 Les 12 étapes de chaque cours comprennent deux coups à jouer, quatre suites guidées et six questions. Deux questions portent sur la position commentée, deux sur la règle ou le plan et deux sur un choix entre trois coups légaux. Les questions illustrées conservent le point de vue du joueur même après son coup. Les positions des examens sont accompagnées d’un échiquier en lecture seule pour les questions à choix multiple.
 

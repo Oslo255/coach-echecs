@@ -6,7 +6,7 @@ const lines={
 "pion-double": [
   {"ref":"Gambit dame","fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["d2d4","d7d5","c2c4"],"prompts":["Avance de deux cases le pion situé devant ta dame.","Attaque la base noire d5 avec le pion de la colonne voisine, côté dame."],"goal":"En c4, le pion conteste d5. Si les Noirs le prennent, leur pion quitte le centre.","notes":["Le pion d4 vise e5 et c5. Il ouvre la diagonale du fou c1.","Le pion noir d5 bloque le pion blanc et contrôle e4.","En c4, le pion conteste d5. Si les Noirs le prennent, leur pion quitte le centre."]},
   {"ref":"Défense sicilienne","fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1","line":["c7c5","g1f3","d7d6"],"prompts":["Conteste d4 en avançant le pion c de deux cases.","Avance le pion d d’une seule case pour ouvrir la diagonale du fou c8."],"goal":"Le premier déplacement peut aussi être d’une seule case. Le pion d6 contrôle e5."},
-  {"ref":"Gambit du roi","fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2","line":["f2f4","e5f4","g1f3"],"prompts":["Avance le pion f de deux cases pour attaquer e5.","Développe le cavalier du roi pour contrôler h4."],"goal":"Le pion f peut faire ce double pas, mais il expose davantage le roi. Les Blancs ont offert un pion pour accélérer le jeu."}
+  {"ref":"Anglaise · occuper le centre","fen":"rnbqkbnr/pppp1ppp/4p3/8/2P5/2N5/PP1PPPPP/R1BQKBNR b KQkq - 1 2","line":["d7d5","c4d5","e6d5"],"prompts":["Pousse le pion d de deux cases.","Reprends avec le pion e."],"goal":"Après les échanges, le pion venu de e6 occupe d5. Il contrôle c4 et e4."}
 ],
 "capture-pion": [
   {"ref":"Partie écossaise","fen":"r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq d3 0 3","line":["e5d4","f3d4","f8c5"],"prompts":["Prends le pion d4 avec le pion e5.","Attaque le cavalier qui a repris avec le fou du roi."],"goal":"Le pion a changé de colonne lors de la prise. La diagonale du fou f8 traverse à présent e7 et d6."},
@@ -101,7 +101,7 @@ const lines={
 "roque": [
   {"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","line":["e1g1","g8f6","d2d3","d7d6","b1c3"],"prompts":["Fais le petit roque.","Défends le pion e4 avec un pion voisin.","Développe ton dernier cavalier vers le centre."],"goal":"Le roque protège le roi. Les pions et le cavalier stabilisent le centre."},
   {"fen":"r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 3 9","line":["e1c1","c8d7","c1b1"],"prompts":["Roque du côté dame.","Rapproche ensuite le roi du coin pour libérer la colonne c."],"goal":"Le roi a quitté la colonne semi-ouverte sur laquelle une tour noire pourrait arriver."},
-  {"fen":"r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5","line":["e8g8","b1c3","d7d6"],"prompts":["Roque du même côté que les Blancs.","Soutiens le pion e5 avec le pion d."],"goal":"Le roi à l’abri permet de consacrer le coup suivant au centre."}
+  {"fen":"r1bqk2r/1ppp1ppp/p1n2n2/2b1p3/P1B1P3/3P1N2/1PP2PPP/RNBQ1RK1 b kq a3 0 6","line":["e8g8","b1c3","d7d6"],"prompts":["Roque du même côté que les Blancs.","Soutiens le pion e5 avec le pion d."],"goal":"Le roi à l’abri permet de consacrer le coup suivant au centre."}
 ],
 "en-passant": [
   {"ref":"Prise en passant · contre la Caro-Kann","fen":"rnbqkbnr/pp2pppp/2p5/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3","line":["e5d6","e7d6","d2d4"],"prompts":["Le pion d7 vient de franchir d6. Prends en passant.","Fais un double pas avec le pion d."],"goal":"Même si d6 était vide, la prise en passant a supprimé d5. Le pion e7 a ensuite repris en d6."},
@@ -131,27 +131,27 @@ const lines={
 "centre": [
   {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["e2e4","e7e5","g1f3","b8c6","d2d4"],"prompts":["Occupe le centre avec le pion du roi.","Développe ton cavalier en attaquant le pion central adverse.","Conteste directement le centre avec le pion dame."],"goal":"Occuper le centre puis le contester par un développement utile."},
   {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["d2d4","d7d5","g1f3","g8f6","c2c4"],"prompts":["Occupe le centre avec le pion dame.","Développe le cavalier du roi.","Propose un échange central avec le pion c."],"goal":"Le gambit dame illustre la pression sur le pion d."},
-  {"fen":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1","line":["e7e5","g1f3","b8c6","d2d4","e5d4"],"prompts":["Occupe le centre avec ton pion e.","Défends ce pion par un cavalier.","Prends le pion qui vient de contester ton centre."],"goal":"La reprise centrale ouvre des lignes. Le cavalier contrôle aussi d4."}
+  {"ref":"Partie ouverte · contre-jeu au centre","fen":"r1bqkbnr/pppppppp/2n5/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq e3 0 2","line":["e7e5","d2d4","e5d4"],"prompts":["Bloque le pion e4 avec le pion e.","Prends le pion qui conteste ton centre."],"goal":"Le pion e5 tenait d4. En prenant, il libère la colonne e et oblige les Blancs à choisir comment reprendre."}
 ],
 "developpement": [
   {"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2","line":["g1f3","b8c6","b1c3","g8f6","d2d4"],"prompts":["Développe le cavalier du roi en attaquant le pion central.","Sors l’autre cavalier vers le centre.","Ouvre le centre avec le pion dame."],"goal":"Les deux cavaliers développés soutiennent le jeu central."},
   {"fen":"rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2","line":["b1c3","e7e5","g1f3","b8c6","f1b5"],"prompts":["Développe le cavalier de la dame pour protéger le pion e.","Développe le cavalier du roi en attaquant le pion ennemi.","Sors le fou en visant le cavalier qui défend le centre."],"goal":"Développement et protection se combinent."},
-  {"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2","line":["b8c6","f1c4","g8f6"],"prompts":["Défends le pion attaqué avec ton cavalier dame.","Avec le second cavalier, attaque e4."],"goal":"Tu as développé deux pièces avec deux fonctions différentes."}
+  {"fen":"rnbqk1nr/pppp1ppp/8/2b1p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 3 3","line":["b8c6","f1c4","g8f6"],"prompts":["Défends le pion attaqué avec ton cavalier dame.","Avec le second cavalier, attaque e4."],"goal":"Tu as développé deux pièces avec deux fonctions différentes."}
 ],
 "open-fou-roi": [
   {"fen":"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2","line":["f1c4","g8f6","d2d3"],"prompts":["Vise le pion f7 avec ton fou.","Défends le pion menacé par un pas du pion d."],"goal":"Le pion e4 est protégé contre le cavalier f6."},
   {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["e2e4","e7e5","g1f3","b8c6","f1c4"],"prompts":["Libère la diagonale du fou du roi.","Développe le cavalier qui attaque le pion adverse.","Développe le fou sur la diagonale qui vise le pion f adverse."],"goal":"Le développement prépare le roque tout en créant des menaces."},
-  {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3","line":["f8c5","d2d3","d7d6"],"prompts":["Vise la diagonale de f2.","Soutiens ton pion e5 avec le pion d."],"goal":"La diagonale du fou c8 vient de s’ouvrir."}
+  {"fen":"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4","line":["f8c5","d2d3","d7d6"],"prompts":["Vise la diagonale de f2.","Soutiens ton pion e5 avec le pion d."],"goal":"La diagonale du fou c8 vient de s’ouvrir."}
 ],
 "open-pion-d": [
   {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["d2d4","d7d5","c2c4","e7e6","b1c3"],"prompts":["Occupe le centre avec le pion dame.","Conteste le pion central adverse avec le pion c.","Développe le cavalier de la dame."],"goal":"Le pion dame ouvre des possibilités de jeu central."},
   {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["d2d4","g8f6","g1f3","g7g6","c1f4"],"prompts":["Occupe d4.","Développe le cavalier qui défend ce pion.","Sors le fou de la dame en f4."],"goal":"Tu conserves le centre en développant une pièce de chaque aile."},
-  {"fen":"rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1","line":["d7d5","g1f3","g8f6","c1f4","e7e6"],"prompts":["Avance ton pion d de deux cases.","Ajoute un défenseur à d5 avec un cavalier.","Renforce d5 par un pion de la colonne e."],"goal":"Deux défenseurs se complètent en d5."}
+  {"fen":"rnbqkbnr/pp1ppppp/2p5/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq c3 0 2","line":["d7d5","g1f3","g8f6","c1f4","e7e6"],"prompts":["Avance ton pion d de deux cases.","Ajoute un défenseur à d5 avec un cavalier.","Renforce d5 par un pion de la colonne e."],"goal":"Deux défenseurs se complètent en d5."}
 ],
 "open-fou-dame": [
   {"fen":"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 2","line":["c1f4","c7c5","e2e3"],"prompts":["Place le fou de la dame en f4.","Protège d4 en libérant ton second fou."],"goal":"La chaîne est établie sans bloquer le fou de cases noires."},
   {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":["d2d4","d7d5","c1f4","g8f6","e2e3"],"prompts":["Joue le pion dame au centre.","Sors le fou de la dame avant de fermer sa diagonale.","Soutiens le pion dame avec le pion e."],"goal":"Le fou sort avant la formation de la chaîne de pions."},
-  {"fen":"rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq - 1 2","line":["c8f5","e2e3","e7e6"],"prompts":["Réponds au développement du fou par le même plan.","Prépare la sortie de l’autre fou avec le pion e."],"goal":"Les deux camps ont sorti leur fou de la dame hors de la chaîne."}
+  {"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/5N2/PPP1PPPP/RN1QKB1R b KQkq - 3 3","line":["c8f5","e2e3","e7e6"],"prompts":["Réponds au développement du fou par le même plan.","Prépare la sortie de l’autre fou avec le pion e."],"goal":"Les deux camps ont sorti leur fou de la dame hors de la chaîne."}
 ],
 "open-groque": [
   {"fen":"rnbq1rk1/pp2ppbp/3p1np1/8/3NP3/2N1BP2/PPP3PP/R2QKB1R w KQ - 1 8","line":["d1d2","b8c6","e1c1"],"prompts":["Libère d1 en reliant la dame au fou e3.","Effectue maintenant le grand roque."],"goal":"La dame est sortie du chemin. La tour rejoint la colonne d."},
@@ -226,7 +226,7 @@ const lines={
 "sauver-dame": [
   {"ref":"Scandinave · dame en a5","fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","line":["d5a5","d2d4","g8f6"],"prompts":["Sauve la dame sur la cinquième rangée en visant le roi blanc derrière le cavalier c3.","Développe le cavalier de l’aile roi qui contrôle d5."],"goal":"Le cavalier f6 contrôle d5. La dame conserve sa pression sur la diagonale a5–e1.","notes":["La dame va de d5 à a5 par c5 et b5. Elle regarde maintenant c3 par b4.","Après d4, le pion a quitté d2. Le cavalier c3 s’interpose désormais seul entre la dame a5 et le roi e1.","Le cavalier f6 contrôle d5. La dame conserve sa pression sur la diagonale a5–e1."]},
   {"ref":"Scandinave · retrait de la dame","fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","line":["d5d6","d2d4","g8f6"],"prompts":["Garde la dame sur la colonne d en la reculant d’une seule case.","Développe le cavalier g8 vers le centre."],"goal":"La dame se déplace en ligne droite. Elle reste proche du centre sans être attaquée par le cavalier c3."},
-  {"ref":"Scandinave · dame en d8","fen":"rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3","line":["d5d8","g1f3","c8g4"],"prompts":["Reviens sur la case de départ de la dame.","Cloue le cavalier f3 avec le fou de c8."],"goal":"La dame se met à l’abri et le fou développe une menace sur la dame blanche."}
+  {"ref":"Scandinave · dame en d8","fen":"rnb1kb1r/ppp1pppp/5n2/3q4/3P4/2N5/PPP2PPP/R1BQKBNR b KQkq - 2 4","line":["d5d8","g1f3","c8g4"],"prompts":["Reviens sur la case de départ de la dame.","Cloue le cavalier f3 avec le fou de c8."],"goal":"La dame se met à l’abri et le fou développe une menace sur la dame blanche."}
 ],
 "fourchette": [
   {"ref":"Tal – Donner, 1973","fen":"r1b1kb1r/pp3ppp/1q3n2/1N1P4/1n3Q2/2N5/PP2PPPP/R3KB1R w KQkq - 1 11","line":["b5c7","e8d7","c7a8"],"prompts":["Donne échec en attaquant aussi la tour a8 avec le cavalier b5.","Récolte la seconde cible de la fourchette."],"goal":"Le cavalier prend la tour a8. Il faudra ensuite lui chercher une sortie depuis le coin.","notes":["Le saut en c7 attaque e8 et a8. Aucune pièce ne peut s’interposer sur le trajet d’un cavalier.","Le roi quitte e8 pour d7. La tour a8 reste attaquée.","Le cavalier prend la tour a8. Il faudra ensuite lui chercher une sortie depuis le coin."]},
@@ -326,7 +326,7 @@ const lines={
 "developper-fou": [
   {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","line":["f1c4","f8c5","e1g1"],"prompts":["Place ton fou sur la diagonale de f7.","Utilise les cases libérées pour roquer côté roi."],"goal":"Le fou en c4 attaque f7 et son départ a permis le roque."},
   {"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3","line":["c1f4","e7e6","e2e3"],"prompts":["Sors le fou c1 sur la colonne f.","Soutiens d4 avec le pion e."],"goal":"Le fou est développé avant que le pion e3 ne coupe son trajet."},
-  {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3","line":["f8c5","c2c3","g8f6"],"prompts":["Sors le fou sur la diagonale de f2.","Développe le cavalier qui attaque e4."],"goal":"Tes deux pièces actives surveillent f2 et e4."}
+  {"fen":"r1bqkbnr/1ppp1ppp/p1n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 1 4","line":["f8c5","c2c3","g8f6"],"prompts":["Sors le fou sur la diagonale de f2.","Développe le cavalier qui attaque e4."],"goal":"Tes deux pièces actives surveillent f2 et e4."}
 ],
 "open-cavalier-proteger": [
   {"fen":"rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2","line":["b1c3","d7d6","d2d4"],"prompts":["Protège e4 en sortant le cavalier de la dame.","Profite du soutien de e4 pour occuper d4."],"goal":"Les deux pions centraux avancés sont appuyés par des pièces."},
@@ -346,12 +346,12 @@ const lines={
 "open-italienne": [
   {"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","line":["c2c3","g8f6","d2d4","e5d4","c3d4"],"prompts":["Prépare la poussée du pion dame avec le pion c.","Ouvre le centre avec le pion dame.","Reconstitue ton centre en reprenant avec le pion c."],"goal":"Le pion c prépare puis soutient l’ouverture du centre."},
   {"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","line":["c2c3","d7d6","d2d4","e5d4","c3d4"],"prompts":["Prépare d4 avec c3.","Conteste le centre avec ton pion dame.","Reprends avec le pion c."],"goal":"Le pion c soutient la reconstruction du centre."},
-  {"fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4","line":["g8f6","d2d4","e5d4","c3d4","c5b4"],"prompts":["Développe le cavalier en visant e4.","Accepte l’échange central avec ton pion e.","Profite du départ du pion c pour donner échec avec le fou."],"goal":"La reprise en d4 a libéré la diagonale b4–e1. Les Noirs gagnent un temps."}
+  {"fen":"r1bqk1nr/1ppp1ppp/p1n5/2b1p3/2B1P3/2P2N1P/PP1P1PP1/RNBQK2R b KQkq - 0 5","line":["g8f6","d2d4","e5d4","c3d4","c5b4"],"prompts":["Développe le cavalier en visant e4.","Accepte l’échange central avec ton pion e.","Profite du départ du pion c pour donner échec avec le fou."],"goal":"La reprise en d4 a libéré la diagonale b4–e1. Les Noirs gagnent un temps."}
 ],
 "open-londres": [
   {"fen":"rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2","line":["c1f4","d7d5","e2e3","c7c5","c2c3"],"prompts":["Sors le fou en f4 avant de fermer sa diagonale.","Ouvre le passage du fou f1 par un pas du pion e.","Réponds à la pression en d4 avec le pion c."],"goal":"Les pions c3 et e3 protègent d4. La case d2 reste accessible au cavalier."},
   {"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3","line":["e2e3","e7e6","g1f3","c7c5","c2c3"],"prompts":["Consolide d4 avec le pion e.","Sors le cavalier du roi en défendant d4.","Renforce d4 une dernière fois avec le pion c."],"goal":"L’ordre des coups permet de conserver le fou en dehors de la chaîne."},
-  {"fen":"rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/4P3/PPP2PPP/RN1QKBNR b KQkq - 0 3","line":["c7c5","c2c3","b8c6"],"prompts":["Conteste le centre blanc par une poussée du pion c.","Ajoute le cavalier de la dame à la pression sur d4."],"goal":"Face au Londres, le pion c5 et le cavalier c6 attaquent la chaîne."}
+  {"fen":"rnbqkb1r/ppp1pp1p/5np1/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R b KQkq - 1 4","line":["c7c5","c2c3","b8c6"],"prompts":["Conteste le centre blanc par une poussée du pion c.","Ajoute le cavalier de la dame à la pression sur d4."],"goal":"Face au Londres, le pion c5 et le cavalier c6 attaquent la chaîne."}
 ],
 "chaine": [
   {"ref":"Défense française · consolider","fen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq c6 0 4","line":["c2c3","b8c6","g1f3"],"prompts":["Ajoute une base à la chaîne qui se termine en e5.","Soutiens le pion d4 avec le cavalier du roi."],"goal":"c3 soutient d4, qui soutient e5. Le cavalier aide d4 à supporter la pression."},
@@ -366,7 +366,7 @@ const lines={
 "strategy-attaque-base": [
   {"ref":"Caro-Kann · attaquer d4","fen":"rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P4/5N2/PPP1BPPP/RNBQK2R b KQkq - 1 5","line":["c6c5","e1g1","b8c6"],"prompts":["Conteste la base de la chaîne avec le pion c.","Ajoute le cavalier de la dame à la pression sur d4."],"goal":"Le pion c5 et le cavalier c6 attaquent la même base. Le pion e5 dépend de sa stabilité."},
   {"ref":"Défense française · consolider","fen":"rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq c6 0 4","line":["c2c3","b8c6","g1f3"],"prompts":["Ajoute une base à la chaîne qui se termine en e5.","Soutiens le pion d4 avec le cavalier du roi."],"goal":"c3 soutient d4, qui soutient e5. Le cavalier aide d4 à supporter la pression."},
-  {"ref":"Française · seconde rupture","fen":"r1bqkbnr/pp3ppp/2n1p3/2ppP3/3P4/2P2N2/PP3PPP/RNBQKB1R b KQkq - 2 5","line":["f7f6","f1b5","c8d7"],"prompts":["Conteste la tête de la chaîne blanche avec le pion f.","Interpose le fou de la dame sur la diagonale du clouage."],"goal":"Le levier f6 attaque e5. Le fou d7 libère le cavalier du clouage."}
+  {"ref":"Française · seconde rupture","fen":"r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/P1P2N2/1P3PPP/RNBQKB1R b KQkq - 0 6","line":["f7f6","f1b5","c8d7"],"prompts":["Conteste la tête de la chaîne blanche avec le pion f.","Interpose le fou de la dame sur la diagonale du clouage."],"goal":"Le levier f6 attaque e5. Le fou d7 libère le cavalier du clouage."}
 ],
 "strategy-rupture-levier": [
   {"ref":"Caro-Kann · attaquer d4","fen":"rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P4/5N2/PPP1BPPP/RNBQK2R b KQkq - 1 5","line":["c6c5","e1g1","b8c6"],"prompts":["Conteste la base de la chaîne avec le pion c.","Ajoute le cavalier de la dame à la pression sur d4."],"goal":"Le pion c5 et le cavalier c6 attaquent la même base. Le pion e5 dépend de sa stabilité."},
@@ -431,7 +431,7 @@ const lines={
 "echanger-dames": [
   {"ref":"Espagnole · échange central","fen":"r1bqkbnr/1pp2ppp/p1p5/8/3pP3/5N2/PPP2PPP/RNBQK2R w KQkq - 0 6","line":["d1d4","d8d4","f3d4"],"prompts":["Reprends le pion avec la dame en proposant son échange.","Reprends la dame noire avec le cavalier."],"goal":"Les deux camps ont sept pions. Les deux pions noirs de la colonne c rendent leur majorité moins mobile."},
   {"ref":"Défense Philidor · échange précoce","fen":"rnbqkb1r/ppp2ppp/5n2/4p3/4P3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 5","line":["d1d8","e8d8","f3e5"],"prompts":["Échange les dames sur d8 en ôtant le droit de roquer au roi noir.","Prends le pion e5 après l’échange."],"goal":"Le roi noir doit reprendre en d8. Les Blancs peuvent maintenant profiter du pion e5 sans défense."},
-  {"ref":"Espagnole · finale de Berlin","fen":"r1bQkb1r/ppp2ppp/2p5/4Pn2/8/5N2/PPP2PPP/RNB2RK1 b kq - 0 8","line":["e8d8","b1c3","d8e8"],"prompts":["Reprends la dame en d8 avec le roi.","Ramène le roi sur sa case de départ."],"goal":"Même de retour en e8, le roi a déjà joué. Le droit de roquer est définitivement perdu.","notes":["La dame d8 donne échec, mais aucune pièce blanche ne protège d8. Le roi peut la prendre.","Les Blancs développent le cavalier b1 et renforcent leur contrôle de d5.","Même de retour en e8, le roi a déjà joué. Le droit de roquer est définitivement perdu."]}
+  {"ref":"Échange sur la colonne ouverte","fen":"rnbqkbnr/ppp2ppp/8/4p3/4P3/8/PPP2PPP/RNBQKBNR w KQkq - 0 4","line":["d1d8","e8d8","f1c4"],"prompts":["Échange les dames avec échec.","Développe ton fou f1 vers f7."],"goal":"Le roi noir ne peut plus roquer. Le fou vise f7 depuis c4, sans perdre de temps à poursuivre le roi."}
 ],
 "roi-actif": [
   {"fen":"8/8/6k1/8/3P4/8/4K3/8 w - - 0 1","line":["e2d3","g6f5","d3c4","f5e6","d4d5"],"prompts":["Rapproche le roi du pion allié.","Active le roi pour contrôler le centre.","Avance le pion soutenu par le roi."],"goal":"Le roi actif facilite l’avancée de son pion."},
@@ -611,5 +611,23 @@ function accepts(Chess,step,ply,fen,u){
  if(!c.move(asMove(step.line[ply]))||!c.in_checkmate())return false;
  c.undo();const m=c.move(asMove(u));return !!m&&asUci(m)===u&&c.in_checkmate();
 }
-return {TOTAL,course,mirrorFen,targets,describe,impact,frames,accepts};
+// Alterne les positions et les décisions après la réponse adverse.
+function memoryPositions(l,Chess){
+ const steps=course(l,Chess),seen=new Set(),pool=[];
+ for(const i of [7,3,5,9]){
+  const s=steps[i],framesSoFar=frames(Chess,s);
+  for(let ply=0;ply<s.line.length;ply+=2){
+   const fen=ply?framesSoFar[ply-1].fen:s.fen,key=fen.split(' ')[0];
+   if(seen.has(key))continue;
+   seen.add(key);
+   pool.push({...s,fen,line:s.line.slice(ply),notes:s.notes?.slice(ply),prompts:s.prompts.slice(ply/2),context:ply?'Après '+framesSoFar.slice(0,ply).map(f=>f.m.san).join(' · '):''});
+  }
+ }
+ return pool;
+}
+function memory(l,Chess,turn){
+ const pool=memoryPositions(l,Chess);
+ return pool[turn%pool.length];
+}
+return {TOTAL,course,memory,memoryPositions,mirrorFen,targets,describe,impact,frames,accepts};
 });

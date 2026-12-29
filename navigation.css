@@ -459,3 +459,75 @@ button.duel-quick{width:100%;margin-top:12px;border:1px solid rgba(201,169,100,.
   #acPractice:has(#acBoardWrap:not(.hide)) {grid-template-rows:auto auto auto auto auto auto 1fr}
   #acPractice #acBoardWrap {grid-row:1/8}
 }
+/* Accueil • la séance et deux accès directs */
+#v-home #dailyStart {max-width:100%;width:fit-content;white-space:normal;text-align:left;line-height:1.28}
+#v-home #dailyStart::after {flex:none}
+.home-actions {display:grid;align-self:stretch;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.home-actions button {
+ display:flex;align-items:center;text-align:left;gap:16px;min-width:0;min-height:96px;
+ padding:clamp(16px,2.4vw,25px);border:1px solid var(--line);border-radius:18px;
+ background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;white-space:normal;
+}
+.home-actions button svg {width:38px;height:38px;flex:none;stroke-width:1.5;stroke:var(--pri);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.home-actions :is(b,small) {display:block;overflow-wrap:anywhere}
+.home-actions b {font:500 clamp(1.25rem,2.1vw,1.52rem)/1.16 var(--title)}
+.home-actions small {font-size:.92rem;color:var(--mut);margin-top:5px}
+#homeMore {grid-column:1/-1}
+.home-secondary {display:flex;flex-direction:column;gap:16px;margin-top:12px}
+#homeMore .quick-block {height:auto;max-height:none}
+#homeMore .quick-grid {grid-template-rows:auto}
+@media(min-width:900px){
+ .home-actions {grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+ #homeMore .quick-grid {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ .home-actions {grid-template-columns:1fr;gap:10px}
+ .home-actions button {padding:14px;min-height:74px;border-radius:15px;gap:14px}
+ .home-actions button svg {width:30px;height:30px}
+ .home-actions small {font-size:.85rem;margin-top:3px}
+ #v-home #dailyStart {font-size:clamp(.84rem,3.8vw,.94rem)}
+}
+.lesson-memory h3,.skill-report h3 {font:500 1.52rem/1.2 var(--title);margin:0 0 8px}
+.lesson-memory .small,.skill-report p {line-height:1.5;margin:6px 0 12px}
+#skillRows {display:grid;gap:10px 24px;margin:12px 0 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,262px),1fr))}
+.skill-row {padding:10px 12px;background:var(--soft);border:1px solid var(--line);border-radius:13px}
+.skill-row.focus {background:var(--tint);border-color:var(--rule)}
+.skill-row div {display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.skill-row strong {color:var(--pri);font-variant-numeric:tabular-nums;white-space:nowrap}
+.skill-row .bar {display:block;height:6px;margin:9px 0 6px;border-radius:4px;background:var(--line)}
+.skill-row .bar i {display:block;height:100%;background:var(--pri);border-radius:inherit}
+.skill-row small {font-size:.82rem;color:var(--mut)}
+.skill-actions,#acMemoryList {display:flex;flex-wrap:wrap;gap:8px}
+.skill-actions button,#acMemoryList button {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#acMemoryList {max-height:270px;overflow:auto}
+.skill-report details {margin-top:14px}
+/* Le plateau d’analyse est indépendant du plateau de la leçon. */
+.desk-open {margin:8px 0;min-height:44px;white-space:normal;max-width:100%}
+#mGen.study-window .sheet {max-width:950px;max-height:calc(100dvh - var(--safe-t) - 12px)}
+.desk-layout {display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);align-items:start;gap:22px;margin-top:8px}
+.desk-play,.desk-talk {min-width:0}
+.desk-play .bwrap {min-width:0;max-width:min(100%,60dvh)}
+.desk-play .board-toolbar {display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.desk-layout .text-action {min-height:44px}
+.desk-nav,.desk-form {display:flex;align-items:center;justify-content:space-between;gap:7px;margin:10px 0}
+.desk-nav button,.desk-form button {min-height:44px;padding-inline:12px;white-space:normal}
+.desk-nav span {font-size:.82rem;text-align:center;color:var(--mut)}
+.desk-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.desk-choices:empty {display:none}
+.desk-choices button {font:600 .89rem/1.3 var(--sans);min-height:46px;color:var(--ink);border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:8px;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.desk-form input {min-width:0;min-height:46px;flex:1;font-size:1rem}
+#deskWarning {line-height:1.4;margin:0 0 12px}
+#deskAnswer {padding:15px;border-radius:13px;background:var(--tint);line-height:1.5;overflow-wrap:anywhere;margin:10px 0}
+#deskAnswer b {color:var(--pri)}
+#deskAnswer p {margin:6px 0 0}
+@media(hover:hover){
+ .home-actions button:hover,.desk-choices button:hover {background:var(--tint);border-color:var(--pri)}
+}
+@media(max-width:760px){
+ .desk-layout {grid-template-columns:1fr;gap:3px;margin-top:0}
+ .desk-play .bwrap {max-width:min(100%,max(238px,42dvh))}
+ #mGen.study-window .dialog-head {flex-wrap:wrap;gap:5px;padding-block:6px}
+ #mGen.study-window #genT {font-size:1.25rem}
+ #mGen.study-window #genClose {font-size:.83rem;white-space:normal;min-height:44px}
+ .desk-nav button,.desk-form button {padding-inline:9px;font-size:.85rem}
+}

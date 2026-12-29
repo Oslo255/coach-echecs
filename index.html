@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="11.0.0">
+<meta name="chess-coach-version" content="12.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#131515">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=11.0.0" as="style">
+<link rel="preload" href="navigation.css?v=12.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -139,10 +139,16 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <h2 id="dailyTitle">Ta séance du jour</h2>
         <p id="dailyStatus" aria-live="polite"></p>
         <div class="daily-meter" id="dailyMeter" aria-hidden="true"></div>
-        <button id="dailyStart" class="btn start-session">Commencer</button>
+        <button id="dailyStart" class="btn start-session">Continuer mon entraînement</button>
       </div>
       <details class="daily-detail ui-disclosure" id="dailyDetail"><summary><span id="dailySummary">Programme du jour</span><span id="dailyCount"></span></summary><div id="dailyTasks" class="daily-tasks"></div></details>
     </div>
+    <div class="home-actions">
+      <button id="homeAnalyse" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 12l3-4 3 2 2-3"/></svg><span><b>Analyser mes parties</b><small>Revoir les moments clés</small></span></button>
+      <button id="homePlay" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3v5l2 2v7l-2 2v2h14v-2l-2-2v-7l2-2V3h-3v3h-3V3h-2v3H8V3zM7 10h10M7 17h10"/></svg><span><b>Jouer contre le coach</b><small>Partie contre Stockfish</small></span></button>
+    </div>
+    <details class="card ui-disclosure" id="homeMore"><summary>Autres activités et progression</summary>
+    <div class="home-secondary">
     <div class="quick-block">
     <div class="quick-header"><h3>Accès rapide</h3>
       <button id="homeTrain" class="text-action">Tout voir <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
@@ -173,6 +179,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <span id="eloGoalLabel"></span><span id="eloGoalStatus"></span>
       <span class="bar" id="eloTrack" aria-hidden="true"><i id="eloFill"></i></span>
     </button>
+    </div>
+    </details>
   </div>
   <div data-pane="home/dashboard" hidden>
   <details class="card ui-disclosure" id="homeDetails" data-full-open><summary>Tableau de bord</summary>
@@ -458,6 +466,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         </div>
         <progress id="ogBar" value="0" max="5" aria-label="Mes coups joués"></progress>
         <div class="bwrap"><div id="ogBoard"></div></div>
+    <button type="button" class="btn sm sec desk-open" id="ogDesk" aria-haspopup="dialog">Question au coach</button>
       </div>
       <div class="og-coach">
         <div role="status" aria-live="polite" aria-atomic="true" id="ogStatus">
@@ -634,6 +643,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <div class="play" style="margin-top:14px">
     <div>
       <div class="board-toolbar"><span class="board-turn" id="pzBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="pz" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="pzBoard"></div></div>
+      <button type="button" class="btn sm sec desk-open" id="pzDesk" aria-haspopup="dialog">Question au coach</button>
       <div class="fb info board-feedback" id="pzFb" role="status" aria-live="polite"></div><div class="ctl">
         <button class="btn sec sm" id="pzHint">Indice</button>
         <button class="btn sec sm" id="pzSol">Solution</button>
@@ -657,6 +667,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <details class="card ui-disclosure" id="pzPersonalTools" data-full-open><summary>Créer des exercices à partir de mes parties</summary>
         <p class="small" style="margin:6px 0 10px">Stockfish relit tes dernières parties et transforme chaque grosse erreur en problème : tu rejoues la position et cherches le bon coup.</p>
         <div class="row"><button class="btn sm" id="pzGen">Analyser mes parties</button><button class="btn sm ghost hide" id="pzGenStop">Arrêter</button></div>
+        <button class="btn sm sec hide" type="button" id="pzBackReport">Voir mon bilan</button>
         <div class="small mut" id="pzGenTxt" style="margin-top:8px"></div>
         <div class="bar hide" id="pzGenBar" style="margin-top:6px"><i style="width:0"></i></div>
       </details>
@@ -699,7 +710,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="play">
       <div>
         <div class="board-toolbar"><span class="board-turn" id="egBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="eg" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="egBoard"></div></div>
-        <div id="efQuiz" class="card hide">
+        <button type="button" class="btn sm sec desk-open" id="egDesk" aria-haspopup="dialog">Question au coach</button>
+      <div id="efQuiz" class="card hide">
           <h4 id="efQuestion"></h4><div id="efChoices" class="ci-questions"></div><p id="efExplanation" class="small" role="status" aria-live="polite"></p>
           <button id="efNextQuestion" class="btn hide">Continuer</button>
         </div>
@@ -767,6 +779,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <button type="button" class="btn sm sec hide" id="anaCompare" aria-pressed="false" aria-controls="anaBoard anaCompareKey">Comparer</button>
         <div id="anaCompareKey" class="hide" role="status"><span id="anaComparePlayed"></span><span id="anaCompareBest"></span></div>
       </div>
+      <button type="button" class="btn sm sec desk-open" id="anaDesk" aria-haspopup="dialog">Question au coach</button>
       <div class="ana-explore hide" id="anaExplore">
         <button type="button" class="btn sm hide" id="anaCause" aria-haspopup="dialog">Pourquoi ce coup est-il mauvais ?</button>
         <button type="button" class="btn sm sec" id="anaWhatIf" aria-haspopup="dialog">Et si…</button>
@@ -833,6 +846,11 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <nav class="section-nav" aria-label="Pratique et réglages"></nav>
   <div class="sect-h"><h2>Cours</h2><span id="acTotal" class="small mut"></span></div>
   <div id="acCatalog">
+    <section class="card lesson-memory hide" id="acMemory" aria-labelledby="acMemoryCount">
+      <h3 id="acMemoryCount"></h3>
+      <p class="small mut">Une autre position pour chaque notion. Les réussites sans aide espacent les révisions de 1, 3, 7, 14 puis 30 jours.</p>
+      <div id="acMemoryList"></div>
+    </section>
     <div class="card ac-head"><div class="ac-lead"><div id="acLevel" class="small mut"></div><h3 id="acRecTitle"></h3><p id="acRecText" class="small mut"></p><button id="acRecGo" class="btn sm">Commencer</button></div><div class="ac-progress"><span class="small">Cours réussis sans aide</span><b id="acProgress"></b></div><div class="bar" role="progressbar" id="acProgressTrack" aria-label="Cours réussis sans aide" aria-valuemin="0" aria-valuemax="103" aria-valuenow="0"><i id="acProgressBar" style="width:0"></i></div></div>
     <div class="catalog-extras">
     <details class="card ac-path-card ui-disclosure" data-full-open>
@@ -902,7 +920,8 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div class="ac-board-wrap" id="acBoardWrap"><div class="board-toolbar"><span class="board-turn" id="acBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ac" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="acBoard"></div></div></div>
       <div id="acQuiz" class="ac-quiz hide"></div>
       <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
-      <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div><div id="acWhyCard" class="why-box hide"><div id="acWhyRead" class="why-read" aria-live="polite"></div><button id="acWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+      <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div><button type="button" class="btn sm sec desk-open" id="acDesk" aria-haspopup="dialog">Question au coach</button>
+      <div id="acWhyCard" class="why-box hide"><div id="acWhyRead" class="why-read" aria-live="polite"></div><button id="acWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
     </div>
     <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><div id="acReview" class="hide">
         <p id="acTakeaway"></p>
@@ -965,6 +984,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <p id="ciPositionInfo" class="small"></p>
     <div class="board-toolbar"><span class="board-turn" id="ciBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="ci" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div>
     <div class="bwrap ci-board-wrap"><div id="ciBoard"></div></div>
+    <button type="button" class="btn sm sec desk-open" id="ciDesk" aria-haspopup="dialog">Question au coach</button>
     <p class="small mut" id="ciLine"></p><p class="small" id="ciMoveExplain" aria-live="polite"></p>
     <div id="ciWhyCard" class="why-box hide"><div id="ciWhyRead" class="why-read" aria-live="polite"></div><button id="ciWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
     <div id="ciFeedback" class="fb info" role="status" aria-live="polite"></div>
@@ -1008,6 +1028,17 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     </div>
   </div>
   <div data-pane="coach/report" class="coach-report">
+  <section class="card skill-report" id="ciSkillReport" aria-labelledby="skillHeading">
+    <h3 id="skillHeading">Mes 50 dernières parties</h3>
+    <p class="small mut" id="skillCount"></p>
+    <p>Coups sans erreur majeure</p>
+    <div id="skillRows"></div>
+    <p class="small" id="skillPriority" aria-live="polite"></p>
+    <div class="skill-actions"><button class="btn hide" id="skillTrain"></button><button class="btn sec" id="skillAnalyze">Compléter le bilan</button></div>
+    <details class="ui-disclosure"><summary>Comment lire ces résultats ?</summary>
+    <p class="small">Le bilan porte sur tes 50 dernières parties terminées et importées, à partir de tes coups évalués. Une erreur ou une gaffe réduit le pourcentage. Une imprécision ne le réduit pas. Les anciennes analyses peuvent ne couvrir que l’ouverture et la finale.</p>
+    <p class="small">Les catégories se recoupent. Le coach repère les prises, échecs et promotions pour la tactique, les coups calmes de milieu de partie pour la stratégie et les déplacements du roi ou échecs subis ou permis pour sa sécurité. Il considère aussi le coup conseillé et la réponse calculée. Ces indicateurs servent à orienter les exercices.</p></details>
+  </section>
   <details class="card ui-disclosure" id="ciDiagnosticDetails" data-full-open><summary>Mon diagnostic</summary>
   <div class="ci-diagnostic" id="ciDiagnostic">
     <p id="ciDiagPriority" class="small"></p>
@@ -1147,18 +1178,18 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=11.0.0">
+<link rel="stylesheet" href="navigation.css?v=12.0.0">
 <script src="chess.js"></script>
 <script src="data.js"></script>
-<script src="core.js?v=11.0.0"></script>
-<script src="academy.js?v=11.0.0"></script>
-<script src="academy-deep.js?v=11.0.0"></script>
+<script src="core.js?v=12.0.0"></script>
+<script src="academy.js?v=12.0.0"></script>
+<script src="academy-deep.js?v=12.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=11.0.0"></script>
-<script src="social-api.js?v=11.0.0"></script>
-<script src="backup.js?v=11.0.0"></script>
-<script src="auth-gate.js?v=11.0.0"></script>
+<script src="social-config.js?v=12.0.0"></script>
+<script src="social-api.js?v=12.0.0"></script>
+<script src="backup.js?v=12.0.0"></script>
+<script src="auth-gate.js?v=12.0.0"></script>
 </body>
 </html>
