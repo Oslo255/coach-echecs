@@ -88,7 +88,7 @@ function intentFor(question,forced){
  if(forced&&forced!=='auto')return forced;
  const q=String(question||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  if(/ouverture|developp|centre|roque/.test(q))return 'opening';
- if(/meilleur|best|quoi jouer|quel coup|prochain coup|conseil/.test(q))return 'best';
+ if(/meilleur|best|quoi jouer|que jouer|quel coup|coup a jouer|prochain coup|jouer maintenant|conseil|aide moi/.test(q))return 'best';
  if(/pourquoi|erreur|gaffe|mauvais|explique|comprendre|coup joue|mon coup/.test(q))return 'mistake';
  if(/finale|endgame|promotion/.test(q))return 'ending';
  if(/menace|tactique|attaque|danger|capture|prendre|prise|defendre|proteger|protege|piece en prise/.test(q))return 'threat';
@@ -245,7 +245,7 @@ async function ask(forced='auto',question=''){
  const result=await engineAnalysis(fen,16);
  if(id!==requestId)return;
  if(!result){setAnswer('Analyse Stockfish indisponible.','Vérifie que le moteur est prêt, puis réessaie.');return;}
- const phase=C.phaseOf(fen),learned=intent==='opening'?personalOpeningLine(context,fen):null;
+ const phase=C.phaseOf(fen),learned=intent==='opening'&&phase==='op'?personalOpeningLine(context,fen):null;
  const line=learned?.uci?.length?learned.uci:result.pv;
  const chosenUci=line?.[0]||result.best,board=new Chess(fen),best=board.move(C.uciObj(chosenUci));
  if(!best){setAnswer('Coup conseillé indisponible.','');return;}
