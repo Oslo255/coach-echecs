@@ -1,9 +1,17 @@
 /* Chess Coach — cache versionné et limité à cette application */
 const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PREFIX+'v10.0-parcours';
+const RELEASE='10.0.1';
+const CACHE=PREFIX+'v'+RELEASE+'-parcours';
 const CORE=['./','index.html','app.js','interface.css','obsidian.css','navigation.css','knights.svg','knight.webp','core.js','academy.js','academy-deep.js','move-guide.js','strategy.js','finals.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','amis.html','social.css','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','coach-ai.js','coach-ai.css'];
 const ENGINES=['stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js'];
-const abs=p=>new URL(p,self.registration.scope).href;
+// Le premier chargement et le cache hors connexion demandent le même lot de fichiers.
+// Les paramètres de connexion ne sont jamais utilisés comme clés de cache.
+const versioned=new Set(['./','index.html','amis.html','confidentialite.html','navigation.css','core.js','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','app.js','coach-ai.js','coach-ai.css'].map(p=>new URL(p,self.registration.scope).pathname));
+const abs=p=>{
+ const url=new URL(p,self.registration.scope);
+ if(versioned.has(url.pathname))url.search='?v='+RELEASE;
+ return url.href;
+};
 const assetSet=new Set([...CORE,...ENGINES].map(abs));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(abs(p),{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
@@ -12,6 +20,7 @@ self.addEventListener('fetch',e=>{
  if(req.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;
  if(req.mode==='navigate'){e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(req,{ignoreSearch:true});if(cached)return cached;try{return await fetch(req);}catch{return new Response('Page indisponible hors connexion.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}})());return;}
  const key=abs(u.pathname);if(!assetSet.has(key))return;
+ if(versioned.has(u.pathname)&&u.searchParams.has('v')&&u.searchParams.get('v')!==RELEASE)return;
  e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(key);if(cached)return cached;try{const res=await fetch(req);if(res.ok)await c.put(key,res.clone());return res;}catch{return new Response('Ressource indisponible hors connexion.',{status:503});}})());
 });
 self.addEventListener('message',e=>{

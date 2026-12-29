@@ -63,7 +63,7 @@ async function helpEmail(mode){
  finally{setBusy(false);}
 }
 function entryStyle(){
- return el('style', '#entryGate .entry-auth{display:grid;gap:8px;margin:18px 0;text-align:left}#entryGate .entry-auth label{font-weight:600}#entryGate .entry-auth input{width:100%;font-size:16px;color:var(--ink);box-sizing:border-box;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}#entryGate .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#entryGate .entry-actions button{margin:0;padding:10px 8px}#entryGate #entryAuthStatus[data-error=true]{color:var(--acc)}#entryGate .entry-help{display:flex;flex-flow:row wrap;justify-content:center;gap:4px}#entryGate .entry-help button{font-size:.92em;min-height:44px;background:transparent;color:var(--pri);border:none;margin:0;padding:6px 9px;text-decoration:underline}#entryGate #entryAuthStatus:empty{display:none}#entryGate #entryGoogle{margin-top:10px}');
+ return el('style', '#entryGate .entry-auth{display:grid;gap:8px;margin:18px 0;text-align:left}#entryGate .entry-auth label{font-weight:600}#entryGate .entry-auth input{width:100%;font-size:16px;color:var(--ink);box-sizing:border-box;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}#entryGate .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#entryGate .entry-actions button{margin:0;padding:10px 8px}#entryGate #entryAuthStatus[data-error=true]{color:var(--acc)}#entryGate .entry-help{display:flex;flex-flow:row wrap;justify-content:center;gap:4px}#entryGate .entry-help button{font-size:.92em;min-height:44px;background:transparent;color:var(--pri);border:none;margin:0;padding:6px 9px;text-decoration:underline}#entryGate #entryAuthStatus:empty{display:none}#entryGate #entryGoogle{display:block;width:100%;margin:12px auto}#entryGate a{padding:10px 6px;font-size:.88rem;margin:0 3px;border:0;background:none;text-decoration:underline}');
 }
 function recoveryForm(client){
  root.dataset.coachEntry='login';
@@ -106,6 +106,7 @@ function showAuth(client,message=''){
  const status=el('p',message);status.id='entryAuthStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const google=el('button','Continuer avec Google');google.id='entryGoogle';google.type='button';
  const privacy=el('a','Confidentialité');privacy.href='confidentialite.html';
+ const update=el('a','Vérifier la mise à jour');update.href='mise-a-jour.html?v=10.0.1';
  form.append(emailLabel,email,passLabel,password,actions);
  form.addEventListener('submit',e=>{e.preventDefault();authenticate('signin');});
  signUp.onclick=()=>authenticate('signup');
@@ -117,7 +118,7 @@ function showAuth(client,message=''){
  const help=el('div',undefined,'entry-help'),forgot=el('button','Mot de passe oublié ?'),again=el('button','Renvoyer la confirmation');
  forgot.id='entryRecover';again.id='entryResend';forgot.type=again.type='button';
  forgot.onclick=()=>helpEmail('recover');again.onclick=()=>helpEmail('resend');help.append(forgot,again);
- gate.append(style,img,title,intro,form,help,status,google,privacy);
+ gate.append(style,img,title,intro,form,help,status,google,privacy,update);
 }
 async function authenticate(mode){
  if(busy||!authClient)return;
@@ -140,8 +141,8 @@ function launch(client){
  if(started)return;started=true;root.dataset.coachEntry='ready';
  window.addEventListener('storage',e=>{if(e.key===client.sessionKey&&!client.sameLogin(e.newValue))location.reload();});
  if(globalThis.CHESS_COACH_PRIVATE_BACKUPS===true)globalThis.privateBackupRpc=args=>client.rpc('backup',args);
- const script=document.createElement('script');script.src='app.js';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
- script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
+ const script=document.createElement('script');script.src='app.js?v=10.0.1';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
+ script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js?v=10.0.1';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
  document.body.append(script);
 }
 async function check(){

@@ -7,7 +7,8 @@ const panel=byId('check'),action=byId('action'),open=byId('open');
 const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href;
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-open.href=analysis?'./#ana':home?'./#home':'./#open';
+const release='10.0.1',entry='./?v='+release;
+open.href=entry+(analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
 function show(state,label,title,message,button,handle){
@@ -26,8 +27,8 @@ function retry(){
   'Vérifier à nouveau',check);
 }
 function available(){
- if(home)return show('ready','À jour','Ta nouvelle interface est prête',
-  'Les six activités sont sur l’accueil. Touche la loupe pour trouver un cours ou un réglage.');
+ if(home)return show('ready','À jour','Chess Coach '+release+' est prêt',
+  'Retrouve le défi du jour sur l’accueil et règle ta semaine avec le bouton Modifier.');
  show('ready','Disponible ici','Les explications sont prêtes',
   analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
@@ -40,10 +41,12 @@ async function hasGuide(signal){
   if(!r.ok||r.redirected)throw Error('Ressource indisponible');
   return r.text();
  };
- const html=await read('./');
- if(!html.includes('id="uiSearch"')||!html.includes('href="navigation.css"'))return false;
+ const html=await read(entry);
+ if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
+ if(!html.includes('id="uiSearch"')||!html.includes('href="navigation.css?v='+release+'"'))return false;
  if(!html.includes('id="anaWhatIf"')||!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
- return (await read('move-guide.js')).includes('function explainMistake(');
+ const [guide,auth]=await Promise.all([read('move-guide.js'),read('auth-gate.js?v='+release)]);
+ return guide.includes('function explainMistake(')&&auth.includes('entryRecover')&&auth.includes('entryResend');
 }
 const ours=r=>r?.scope===root&&(!r.active||r.active.scriptURL===workerURL);
 function offer(reg){
