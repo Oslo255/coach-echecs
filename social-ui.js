@@ -10,7 +10,7 @@ let storage=null,flowStorage=null;try{storage=localStorage;}catch{}try{flowStora
 const client=api.createClient(globalThis.COACH_SOCIAL_CONFIG,{storage,flowStorage});
 const entryKey='coach_login_entry_v1',returnKey='coach_login_return_v1';
 let entryMode=false;
-try{if(new URL(location.href).searchParams.get('entry')==='1')storage?.setItem(entryKey,'1');entryMode=storage?.getItem(entryKey)==='1';}catch{}
+try{if(new URL(location.href).searchParams.get('entry')==='1')flowStorage?.setItem(entryKey,'1');entryMode=flowStorage?.getItem(entryKey)==='1';}catch{}
 if(entryMode){
  $('socialTitle').textContent="Chess Coach";
  $('loginTitle').textContent="Bienvenue !";
@@ -18,7 +18,7 @@ if(entryMode){
  show('backHome',false);document.body.classList.add('entry-mode');
 }
 function enterCoach(){
- let hash='#home';try{const saved=storage?.getItem(returnKey);if(/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(saved||''))hash=saved;storage?.removeItem(entryKey);storage?.removeItem(returnKey);}catch{}
+ let hash='#home';try{const saved=flowStorage?.getItem(returnKey);if(/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(saved||''))hash=saved;flowStorage?.removeItem(entryKey);flowStorage?.removeItem(returnKey);}catch{}
  location.replace('./'+hash);
 }
 let busy=false,snapshot=null,local=null;
