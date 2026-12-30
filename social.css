@@ -118,3 +118,7 @@ a:focus-visible,button:focus-visible,input:focus-visible {outline:3px solid var(
  #socialDashboard .stats {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:355px) {.friend-links a {flex-basis:42%}}
+
+#socialDashboard,#accountActions,#profileSetup,#loginPanel {font-size:1rem}
+#socialDashboard :is(input,button),#accountActions button {font-size:max(16px,.96rem)}
+#socialDashboard .friend-links a {min-width:0;white-space:normal;overflow-wrap:anywhere}

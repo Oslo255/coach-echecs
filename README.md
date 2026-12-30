@@ -2,15 +2,29 @@
 
 **Historique** — [navigation simplifiée en V5.4](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
-## Se repérer dans Chess Coach 13.0
+## Se repérer dans Chess Coach 14.0
 
-Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=13.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le menu **Tous les exercices et mes progrès** donne accès aux raccourcis et à tes résultats.
+Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=14.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le menu **Tous les exercices et mes progrès** donne accès aux raccourcis et à tes résultats.
 
 Pour commencer, connecte-toi à Chess Coach ou choisis **Créer un compte**. Le pseudo Chess.com est facultatif pour le premier programme. Si tu veux importer tes parties, tu pourras le renseigner plus tard depuis **Profil**.
 
-Dans **Pratique**, le bouton **Reprendre** apparaît pendant un cours, une séance ou une partie contre Stockfish. La séance du coach est sauvegardée sur cet appareil. Pour garder une partie ou un cours en cours, laisse la page ouverte. Sur téléphone, touche **Activités** au-dessus de l’échiquier pour changer d’exercice. Sur ordinateur, les activités sont directement visibles dans la barre de navigation.
+Dans **Pratique**, le bouton **Reprendre** apparaît pendant un cours, une séance ou une partie contre Stockfish. Tu peux fermer l’application et reprendre sur le même appareil, dans le même navigateur et avec le même compte. Sur téléphone, touche **Activités** au-dessus de l’échiquier pour changer d’exercice. Sur ordinateur, les activités sont directement visibles dans la barre de navigation.
 
 En mode simple, ouvre **L’idée du cours** pour relire la méthode et le piège à éviter. Pendant une séance, **Poser une question** ouvre le dialogue du coach. **Tester un coup sur une copie** permet d’explorer une autre suite sans modifier la position de l’exercice.
+
+### Sur téléphone
+
+Touche **Plus → Taille du texte** pour choisir 100 %, 110 %, 120 % ou 135 %. L’aperçu change immédiatement. Dans la même rubrique, choisis **Main gauche** ou **Main droite** pour placer **Plus** du côté de ton pouce. Tu trouveras aussi ces options dans **Profil → Réglages → Apparence et lisibilité**.
+
+- Pour retrouver ton plateau dans une page longue, touche **Plus → Échiquier**.
+- Pour régler les mouvements, va dans **Profil → Réglages → Échiquier et commandes**. La réduction des animations de ton téléphone reste prioritaire.
+- La barre de chargement affiche le nombre de positions traitées pendant une revue. Au démarrage, elle précise quel moteur se charge.
+
+### Fermer puis reprendre
+
+L’application conserve localement la partie contre Stockfish ou l’analyse en cours, ainsi que l’étape du cours ou de l’examen. Elle conserve aussi la position du dernier exercice ouvert dans les ouvertures guidées, les problèmes tactiques, les finales et les séances du coach. Le bouton **Reprendre** apparaît dans **Accueil** ou **Pratique**. Une partie contre Stockfish rouverte sur son échiquier attend ta confirmation avant de continuer.
+
+Le chronomètre d’un défi continue pendant ton absence. Une démonstration de cours conserve le coup affiché. Les calculs du moteur, les simulations temporaires, les fenêtres de dialogue et les outils avancés de la bibliothèque d’ouvertures ne sont pas enregistrés. La reprise utilise le stockage local du navigateur. Elle reste séparée des sauvegardes de progression et disparaît si tu effaces ces données. Seules les activités commencées ou poursuivies avec cette version peuvent être retrouvées.
 
 ### Questions au coach
 
@@ -18,7 +32,7 @@ Dans une analyse, un cours, une ouverture guidée, un problème, une finale ou u
 
 ### Bilan personnel
 
-Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=13.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
+Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=14.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
 
 Chaque ligne indique la part de tes coups évalués sans erreur ni gaffe. Un même coup peut relever de plusieurs catégories. Les prises, échecs et promotions signalent la tactique, les coups calmes de milieu de partie la stratégie et les mouvements du roi ou échecs subis ou permis la sécurité du roi. Ces indicateurs tiennent aussi compte du coup conseillé et de la réponse calculée. Le coach ne privilégie un thème que si au moins huit coups ont été évalués et si des erreurs apparaissent dans deux parties différentes. Les choix explicites de parcours, les séances en cours et les révisions échues restent prioritaires.
 
@@ -36,7 +50,7 @@ Pendant les exercices, **Son** coupe ou réactive le son des pièces et **Échiq
 
 Chaque rubrique a une adresse que tu peux garder en favori, par exemple `#home/week` pour ton planning. Les boutons Précédent et Suivant du navigateur permettent de retrouver les rubriques visitées. Au clavier, utilise les flèches dans une barre de navigation puis Entrée pour ouvrir la rubrique choisie.
 
-Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Pratique** ou **Progrès → Parties** pour continuer dans la même page. Les parties enregistrées sont accessibles depuis **Progrès → Parties**.
+Si tu changes d’onglet pendant une partie contre Stockfish, le jeu se met en pause. Choisis **Reprendre** depuis l’accueil, **Pratique** ou **Progrès → Parties** pour continuer la partie. Les parties enregistrées sont accessibles depuis **Progrès → Parties**.
 
 Les sous-onglets indiquent la rubrique en cours. Sur les écrans assez hauts, ils restent accessibles pendant le défilement en taille de texte standard. Tu peux te déplacer avec les flèches gauche et droite, puis ouvrir une rubrique avec Entrée. Un second appui sur la rubrique active remonte en haut de la page.
 
@@ -60,7 +74,7 @@ Dans **Progrès → Défis**, tout le monde reçoit le même problème jusqu’�
 
 ## Apprendre avec les cours
 
-Les [103 cours](https://oslo255.github.io/coach-echecs/?v=13.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
+Les [103 cours](https://oslo255.github.io/coach-echecs/?v=14.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
 
 Une question d’observation précède les 12 étapes notées. Le cours te demande ensuite d’expliquer des coups et d’appliquer le plan sur une position différente. **Passer à l’exercice** permet d’aller directement à la pratique.
 

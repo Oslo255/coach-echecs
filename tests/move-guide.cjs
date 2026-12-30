@@ -170,11 +170,11 @@ test('Mise à jour · différencier une ancienne version des explications et le 
    vm.runInNewContext(source('mise-a-jour.js'),{
     document:{getElementById:get},location:{href:root+'mise-a-jour.html'+route,hash:route},
     window:{addEventListener(){}},navigator:{},AbortController,URL,setTimeout,clearTimeout,
-    fetch:async url=>({ok:true,text:async()=>url===root+'?v=13.0.0'?old?html.replace('id="anaWhatIf"',''):html:url.includes('auth-gate.js')?source('auth-gate.js'):source('move-guide.js')})
+    fetch:async url=>({ok:true,text:async()=>url===root+'?v=14.0.0'?old?html.replace('id="anaWhatIf"',''):html:url.includes('auth-gate.js')?source('auth-gate.js'):source('move-guide.js')})
    });
    await new Promise(resolve=>setImmediate(resolve));
    assert.equal(get('check').dataset.state,old?'retry':'ready');
-   assert.equal(get('open').href,'./?v=13.0.0'+route);
+   assert.equal(get('open').href,'./?v=14.0.0'+route);
   }
  }
 });

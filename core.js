@@ -3,7 +3,7 @@
 'use strict';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const defaults=()=>({pzElo:1200,pzDone:{},pzRun:0,mine:[],reviewed:{},rep:{},repSel:null,egDone:{},days:{},lastDay:null,streak:0,pzReview:{},attempts:[],coachReviews:[],rewards:rewardDefaults(),achievements:achievementDefaults(),academy:{},academyDeep:{},lessonMemory:{},academyPath:{level:'auto',category:'auto'},academyExams:{},trophies:{},trainingGames:[],coachGoals:coachGoalDefaults(),coachPractice:{},coachBadges:{},coachSession:null,coachPracticeLog:[],openingMixed:{stats:{},branches:{}},strategy:{},finalCourse:{lessons:{},exams:{}},tactical:tacticalDefaults(),openingLab:openingLabDefaults(),dailyActivity:{},duels:{},openingDepth:{target:0,records:{}}});
-const prefDefaults=()=>({board:'bois',sound:true,soundStyle:'bois',volume:'normal',anim:true,motion:'souple',coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false,accent:'forest',pieces:'classic',dashboard:'balanced',statsPeriod:'30',uiMode:'simple',coachLevel:'auto',coachVoice:false});
+const prefDefaults=()=>({board:'bois',sound:true,soundStyle:'bois',volume:'normal',anim:true,motion:'souple',coords:true,theme:'auto',boardSize:'standard',contrast:false,targets:true,lastMove:true,largeText:false,textSize:'100',hand:'right',accent:'forest',pieces:'classic',dashboard:'balanced',statsPeriod:'30',uiMode:'simple',coachLevel:'auto',coachVoice:false});
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=(x,max=1000)=>typeof x==='string'&&x.length<=max;
 const number=(x,min=0,max=1e12)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
@@ -274,6 +274,7 @@ function legalLine(Chess,fen,moves,uci=false){try{const c=new Chess();if(!c.load
 function validGame(g,Chess){return isObj(g)&&safeGameId(g.id)&&text(g.w,200)&&g.w.trim()&&text(g.b,200)&&g.b.trim()&&number(g.we,0,5000)&&number(g.be,0,5000)&&['1-0','0-1','1/2-1/2','*'].includes(g.r)&&['d','t','tc','eco','on','url','term'].every(k=>text(g[k],4000))&&Array.isArray(g.m)&&g.m.length<=1500&&legalLine(Chess,START,g.m)&&(!g.ck||(Array.isArray(g.ck)&&g.ck.length===2&&g.ck.every(x=>x===null||number(x))));}
 function plain(x,depth=0){if(depth>14)throw Error('structure trop profonde');if(x===null||typeof x==='boolean'||typeof x==='string'||(typeof x==='number'&&Number.isFinite(x)))return; if(!x||typeof x!=='object')throw Error('type invalide');for(const k of Object.keys(x)){if(['__proto__','constructor','prototype'].includes(k))throw Error('clé interdite');plain(x[k],depth+1);}}
 const prefChoices={
+ textSize:['100','110','120','135'],hand:['left','right'],
  volume:['bas','normal','haut'],soundStyle:['bois','feutre'],motion:['souple','rapide'],
  board:['bois','noyer','vert','bleu','gris','sauge','ardoise','ivoire','ocean','lavande','sable','graphite'],
  theme:['auto','light','dark'],boardSize:['standard','compact','large'],
@@ -281,7 +282,12 @@ const prefChoices={
  dashboard:['balanced','learning','coach'],statsPeriod:['7','30','90'],uiMode:['simple','full'],coachLevel:['auto','beginner','intermediate','advanced']
 };
 function prefValue(k,v){return Object.hasOwn(prefChoices,k)?prefChoices[k].includes(v):typeof v==='boolean';}
-function validPref(pref){return Object.fromEntries(Object.entries(prefDefaults()).map(([k,v])=>[k,prefValue(k,pref?.[k])?pref[k]:v]));}
+function validPref(pref){
+ const result=Object.fromEntries(Object.entries(prefDefaults()).map(([k,v])=>[k,prefValue(k,pref?.[k])?pref[k]:v]));
+ if(pref?.textSize==null&&pref?.largeText===true)result.textSize='120';
+ result.largeText=Number(result.textSize)>=120;
+ return result;
+}
 function dashboardOrder(mode){
  return mode==='coach'?['dashCoach','weekPanel','dashTraining','dashQuick']:mode==='learning'?['dashQuick','dashTraining','dashCoach','weekPanel']:['dashTraining','dashQuick','dashCoach','weekPanel'];
 }
@@ -290,7 +296,8 @@ function validateBackup(d,Chess){
  plain(d);
  const p=d.profile;if(p!==null&&(!isObj(p)||!text(p.user,100)||!['elo','open','tac','end'].includes(p.goal)||![15,30,45,60,90,120].includes(p.time)||!(p.target==null||number(p.target,400,3000))))throw Error('profil invalide');
  if(d.pref!=null&&!isObj(d.pref))throw Error('préférences invalides');
- const pref=Object.assign(prefDefaults(),d.pref||{});if(!Object.keys(prefDefaults()).every(k=>prefValue(k,pref[k])))throw Error('préférences invalides');
+ const pref=Object.assign(prefDefaults(),d.pref||{});
+ if(d.pref?.textSize==null&&pref.largeText===true)pref.textSize='120';if(!Object.keys(prefDefaults()).every(k=>prefValue(k,pref[k])))throw Error('préférences invalides');
  const state=Object.assign(defaults(),d.state), games=d.games||[];
  if(!Array.isArray(games)||games.length>10000||!games.every(g=>validGame(g,Chess))||new Set(games.map(g=>g.id)).size!==games.length)throw Error('parties invalides');
  for(const k of ['pzElo','pzRun','streak'])if(!number(state[k]))throw Error('statistiques invalides');
@@ -358,7 +365,7 @@ function createStore(ls,onError=()=>{},onSaved=null){
   removeCheckpoint(user){return attempt(()=>{check();ls.removeItem(key(REC,user));return true;});},
   recoveries(){return list(REC);},
   isCurrent(){return attempt(()=>{check();return true;});},
-  reset(){return attempt(()=>{check();const keys=[];for(let i=0;i<ls.length;i++)keys.push(ls.key(i));for(const k of keys)if(k===KEY||legacy.includes(k.slice(3))&&k.startsWith('cc_')||k.startsWith(ARCH)||k.startsWith(REC))ls.removeItem(k);expected=stamp();return true;});}
+  reset(){return attempt(()=>{check();const keys=[];for(let i=0;i<ls.length;i++)keys.push(ls.key(i));for(const k of keys)if(k===KEY||legacy.includes(k.slice(3))&&k.startsWith('cc_')||k.startsWith(ARCH)||k.startsWith(REC)||k.startsWith('cc_resume_v1:'))ls.removeItem(k);expected=stamp();return true;});}
  };
 }
 function asBackup(bundle,date=new Date().toISOString()){

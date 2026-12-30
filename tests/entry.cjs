@@ -16,24 +16,24 @@ async function simulate({session=true,profile=true,online=true,verified=false,de
 }
 test('Visiteur et session rejetée ouvrent le formulaire de connexion sans charger les parties',async()=>{
  for(const option of [{session:false},{deny:true}]){
-  const x=await simulate(option);assert.equal(x.root.dataset.coachEntry,'login');assert.ok(x.nodes.entryRecover&&x.nodes.entryResend&&x.nodes.entryGoogle);assert.ok(!x.calls.some(call=>call.startsWith('load:app.js?v=13.0.0')));
+  const x=await simulate(option);assert.equal(x.root.dataset.coachEntry,'login');assert.ok(x.nodes.entryRecover&&x.nodes.entryResend&&x.nodes.entryGoogle);assert.ok(!x.calls.some(call=>call.startsWith('load:app.js?v=14.0.0')));
  }
 });
 test('Compte valide : RPC avant lancement du programme',async()=>{
- const x=await simulate();assert.deepEqual(x.calls,['rpc:snapshot','verified','load:app.js?v=13.0.0']);assert.equal(x.root.dataset.coachEntry,'ready');x.sandbox.pageShow({persisted:true});assert.equal(x.calls.at(-1),'reload');
+ const x=await simulate();assert.deepEqual(x.calls,['rpc:snapshot','verified','load:app.js?v=14.0.0']);assert.equal(x.root.dataset.coachEntry,'ready');x.sandbox.pageShow({persisted:true});assert.equal(x.calls.at(-1),'reload');
 });
 test('Le pseudo social reste facultatif pour entrer dans le coach',async()=>{
- const x=await simulate({profile:false});assert.deepEqual(x.calls,['rpc:snapshot','verified','load:app.js?v=13.0.0']);
+ const x=await simulate({profile:false});assert.deepEqual(x.calls,['rpc:snapshot','verified','load:app.js?v=14.0.0']);
 });
 test('Hors ligne, seule une session vérifiée non expirée donne accès au coach',async()=>{
- const x=await simulate({online:false,verified:true});assert.deepEqual(x.calls,['load:app.js?v=13.0.0']);
+ const x=await simulate({online:false,verified:true});assert.deepEqual(x.calls,['load:app.js?v=14.0.0']);
  const y=await simulate({online:false,verified:false});assert.deepEqual(y.calls,[]);assert.ok(y.nodes.entryGate.children.some(n=>n.textContent.includes('Internet')));
 });
 test('HTML : interface fermée par défaut, app.js non exécuté avant validation, callback Google inchangé',()=>{
  const html=read('index.html'),social=read('social-ui.js'),sw=read('sw.js');
  assert.match(html,/html:not\(\[data-coach-entry="ready"\]\) body> :not\(#entryGate\)/);
  assert.ok(!html.includes('<script src="app.js"></script>'));
- assert.match(html,/<script src="auth-gate.js\?v=13\.0\.0"><\/script>/);
+ assert.match(html,/<script src="auth-gate.js\?v=14\.0\.0"><\/script>/);
  assert.match(social,/flowStorage\?\.setItem\(entryKey,'1'\)/);
  assert.match(social,/location\.replace\('\.\/'\+hash\)/);
  assert.match(social,/new URL\(location.pathname,location.origin\)/);
@@ -54,7 +54,7 @@ test('Le navigateur et le cache hors connexion utilisent tous deux la même vers
   caches:{open:async()=>({addAll:async requests=>paths.push(...requests.map(x=>x.url)),match:async key=>{seen.push(key);return paths.includes(key)?{ok:true}:null;}})}};
  vm.runInNewContext(read('sw.js'),ctx);
  let pending;handlers.install({waitUntil:p=>pending=p});await pending;
- const version='?v=13.0.0';
+ const version='?v=14.0.0';
  const assets=['academy.js','academy-deep.js','app.js','coach-ai.js','coach-ai.css','core.js','auth-gate.js','social-config.js','social-api.js','backup.js','social-ui.js','navigation.css','social.css'];
  const files=['index.html','amis.html','auth-gate.js','coach-ai.js'].map(read).join('\n');
  for(const name of assets){

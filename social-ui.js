@@ -7,6 +7,10 @@ function status(message='',error=false){$('socialStatus').textContent=message;$(
 $('retryConfig').onclick=()=>location.reload();
 const conf=api.config(globalThis.COACH_SOCIAL_CONFIG);if(!conf){show('notConfigured',true);return;}
 let storage=null,flowStorage=null;try{storage=localStorage;}catch{}try{flowStorage=sessionStorage;}catch{}if(!storage)storage=flowStorage;
+try{
+ const pref=C.validPref(C.createStore(storage,()=>{}).get('pref',{}));
+ document.documentElement.style.fontSize=pref.textSize+'%';
+}catch{}
 const client=api.createClient(globalThis.COACH_SOCIAL_CONFIG,{storage,flowStorage});
 const entryKey='coach_login_entry_v1',returnKey='coach_login_return_v1';
 let entryMode=false;

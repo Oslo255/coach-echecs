@@ -181,3 +181,15 @@ test('Notation française à l’écran, notation internationale pour l’export
  assert.equal(old.sound,false);assert.equal(old.anim,false);assert.equal(old.board,'sauge');
  assert.equal(old.motion,'souple');assert.equal(old.volume,'normal');
 });
+test('Interface mobile · durée liée à la distance, capture en fin de trajet et vitesse rapide',()=>{
+ const {board:b,sprites,PREF}=fixture();
+ const m={from:'a1',to:'a2',piece:'r',color:'w'};
+ const short=b.animateStep({m,back:false});b.finishFlight();
+ const long=b.animateStep({m:{...m,to:'a8',captured:'p'},back:false});
+ assert.ok(long>short&&long<=300);const [capture,move]=sprites.slice(-2);
+ assert.equal(capture.duration,move.duration);assert.equal(capture.frames[1].opacity,1);
+ assert.equal(capture.frames.at(-1).opacity,0);assert.equal(move.frames.at(-1).offset,1);b.finishFlight();
+ PREF.motion='rapide';assert.ok(b.animateStep({m,back:false})<short);b.finishFlight();
+ const castle=b.animateStep({m:{color:'w',from:'e1',to:'g1',flags:'k',piece:'k'},back:false});
+ assert.ok(sprites.slice(-2).every(s=>s.duration===castle));b.finishFlight();assert.equal(b.flights.size,0);
+});

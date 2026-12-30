@@ -96,7 +96,7 @@ function createClient(raw,{fetcher=globalThis.fetch,storage=null,flowStorage=sto
   }
   return refreshing;
  }
- return {hasSession:()=>!!session,
+ return {hasSession:()=>!!session,localPlayerId:()=>session?.uid||null,
   sessionKey:key,
   sameLogin(raw){
    try{const s=JSON.parse(raw);return validSession(s)&&!!session&&(s.refresh_token===session.refresh_token||!!session.uid&&s.uid===session.uid);}catch{return false;}

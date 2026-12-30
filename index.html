@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="13.0.0">
+<meta name="chess-coach-version" content="14.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#101615">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=13.0.0" as="style">
+<link rel="preload" href="navigation.css?v=14.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -91,6 +91,11 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
 
 <div id="storageWarning" class="storage-warning hide" role="alert">La progression n’a pas pu être enregistrée. Exporte ta sauvegarde dans les réglages avant de fermer l’application.</div>
 <main id="mainContent" tabindex="-1">
+<div id="workMeter" hidden>
+  <div class="work-row"><span id="workLabel" role="status" aria-live="polite"></span><span id="workCount"></span></div>
+  <progress id="workProgress" aria-label="Chargement"></progress>
+</div>
+<p class="mobile-notice hide" id="mobileNotice" role="status"></p>
 <!-- ======== ACCUEIL ======== -->
 <style>
 .hero{background:#121212;color:#fff;border-radius:20px;padding:20px;display:grid;gap:14px;margin-bottom:18px}
@@ -133,6 +138,11 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button type="button" data-route="home/dashboard">Détails</button>
   </nav>
   <div data-pane="home" class="home-today">
+    <button id="homeResume" class="hide" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg>
+      <span><strong id="resumeTitle"></strong><small id="resumeDetail"></small></span>
+      <b>Reprendre</b>
+    </button>
     <div class="daily-card" aria-labelledby="dailyTitle">
       <div class="daily-feature">
         <span id="dailyKicker"></span>
@@ -1094,6 +1104,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
   <button type="button" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 14-4Z"/><path d="M9 10h6m-6 4h3"/></svg><span>Coach</span></button>
   <button type="button" data-v="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 19h16M8 15v-3m4 3V9m4 6V5"/></svg><span>Progrès</span></button>
   <button type="button" data-v="account"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg><span>Profil</span></button>
+  <button type="button" id="thumbMenu" aria-label="Plus de raccourcis" aria-haspopup="dialog" aria-controls="mGen"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Plus</span></button>
 </nav>
 
 <!-- ======== FENÊTRES ======== -->
@@ -1198,18 +1209,18 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=13.0.0">
+<link rel="stylesheet" href="navigation.css?v=14.0.0">
 <script src="chess.js"></script>
 <script src="data.js"></script>
-<script src="core.js?v=13.0.0"></script>
-<script src="academy.js?v=13.0.0"></script>
-<script src="academy-deep.js?v=13.0.0"></script>
+<script src="core.js?v=14.0.0"></script>
+<script src="academy.js?v=14.0.0"></script>
+<script src="academy-deep.js?v=14.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=13.0.0"></script>
-<script src="social-api.js?v=13.0.0"></script>
-<script src="backup.js?v=13.0.0"></script>
-<script src="auth-gate.js?v=13.0.0"></script>
+<script src="social-config.js?v=14.0.0"></script>
+<script src="social-api.js?v=14.0.0"></script>
+<script src="backup.js?v=14.0.0"></script>
+<script src="auth-gate.js?v=14.0.0"></script>
 </body>
 </html>
