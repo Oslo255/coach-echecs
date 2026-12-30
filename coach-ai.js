@@ -575,7 +575,7 @@ globalThis.attachChessMentor(function(api){
 
  // Une seule discussion par position. Aucun texte saisi n'est persisté.
  const css=document.createElement('link');
- css.rel='stylesheet';css.href='coach-ai.css?v=14.0.0';document.head.append(css);
+ css.rel='stylesheet';css.href='coach-ai.css?v=15.0.0';document.head.append(css);
  const card=node('section','card mc-panel hide');card.id='coachAiCard';
  const header=node('div','mc-head'),title=node('h3','panel-title','Coach IA'),badge=node('span','mc-tag');
  title.id='coachAiTitle';card.setAttribute('aria-labelledby',title.id);
@@ -778,6 +778,7 @@ globalThis.attachChessMentor(function(api){
    action:habit[topic],extra:next?'Tu as une séance à reprendre.':'',train:topic};
  }
  async function respond(pos,q,forced,options,job){
+  if(!forced&&api.personal){const answer=api.personal(q);if(answer)return answer;}
   const words=normal(q),kind=forced||intent(words);
   if(!forced&&/prendre|je prends|capture/.test(words)&&!pos.over){
    const parsed=parseQuestion(pos.fen,q);

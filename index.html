@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="14.0.0">
+<meta name="chess-coach-version" content="15.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#101615">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=14.0.0" as="style">
+<link rel="preload" href="navigation.css?v=15.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -316,6 +316,8 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div id="trophyList" class="trophy-grid"></div><button id="trophyMore" class="btn sec hide">Voir plus de trophées</button>
   </div>
   <div class="card reward-panel progress-panel" data-pane="progress/goals">
+    <div class="lab-row lab-invite"><div><h3>Entre amis</h3><span class="mut small">Duels en direct · Classement de la semaine</span></div>
+    <button class="btn sm" id="arenaShow">Duels</button></div>
     <section class="duel-card" aria-labelledby="duelHeader">
       <div class="duel-head"><h3 id="duelHeader">Défi du jour</h3><span id="duelDate" class="small"></span></div>
       <p class="small" id="duelGoal"></p>
@@ -503,7 +505,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
             <label class="field" for="ogDepth">Longueur de l’exercice
               <select id="ogDepth"></select>
             </label>
-            <p class="small mut" id="ogProfile"></p>
+            <button type="button" class="btn sec sm" id="ogGap">Trouver une réponse manquante</button><p class="small mut" id="ogProfile"></p>
             <button type="button" class="btn ghost" id="ogLibrary" aria-controls="opLegacy">Bibliothèque et outils avancés</button>
           </div>
         </details>
@@ -954,7 +956,40 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <button type="button" data-route="coach">Séance</button>
     <button type="button" data-route="coach/strategy">Stratégie</button>
     <button type="button" data-route="coach/report">Bilan</button>
+    <button type="button" data-route="coach/lab">Conseils</button>
   </nav>
+  <div data-pane="coach/lab" id="labHub" hidden>
+    <section class="card lab-goal">
+     <div class="lab-row"><h3 id="labElo">Mon objectif</h3><button type="button" id="labEdit" class="btn sm sec">Modifier</button></div>
+     <p id="labGap"></p>
+     <div class="lab-meter"><span id="labMeter"></span></div>
+     <p class="small mut" id="labPace"></p>
+     <button class="text-action" id="labWeek">Voir ma semaine →</button>
+    </section>
+    <section class="card lab-chat">
+     <h3>Parle au coach</h3>
+     <p class="small mut">À partir de tes parties terminées et de tes entraînements. La conversation reste sur cet appareil.</p>
+     <div role="log" aria-live="polite" id="labLog"></div>
+     <form id="labForm">
+      <input id="labQ" aria-label="Ta question au coach" autocomplete="off" placeholder="Pourquoi je stagne ?" maxlength="280" required>
+      <button class="btn sm" type="submit" aria-label="Envoyer ma question">Envoyer</button>
+     </form>
+     <div class="lab-suggest">
+      <button data-ask="Quelles erreurs ai-je répétées depuis un mois ?">Mes erreurs</button>
+      <button data-ask="Quel était mon meilleur plan ?">Mon plan</button>
+      <button data-ask="Comment gérer mon temps en blitz ?">Mon temps</button>
+      <button type="button" class="hide" id="labClear">Effacer</button>
+     </div>
+    </section>
+    <div id="labTools" class="lab-tools">
+     <button id="labScout"><b>Préparer un match</b><span>Étudier un adversaire</span></button>
+     <button id="labCompare"><b>À mon niveau</b><span>Comparer mes parties</span></button>
+     <button id="labClock"><b>Ma pendule</b><span>Temps et erreurs</span></button>
+     <button id="labLine"><b>Mon ouverture</b><span>Une réponse à travailler</span></button>
+     <button id="labPlay"><b>Adversaires</b><span>Choisir un style de jeu</span></button>
+     <button id="labArena"><b>Défier un ami</b><span>Duels et championnat</span></button>
+    </div>
+  </div>
   <div data-pane="coach" class="coach-work">
   <div class="card ci-session" id="ciSessionCard" tabindex="-1">
     <h3>Ma séance</h3><span class="session-choice" id="sessionChoice"></span>
@@ -1057,6 +1092,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <div id="skillRows"></div>
     <p class="small" id="skillPriority" aria-live="polite"></p>
     <div class="skill-actions"><button class="btn hide" id="skillTrain"></button><button class="btn sec" id="skillAnalyze">Compléter le bilan</button></div>
+    <div class="lab-suggest"><button id="labCompareReport">Comparer à mon niveau</button><button id="labClockReport">Analyser ma pendule</button></div>
     <details class="ui-disclosure"><summary>Comment lire ces résultats ?</summary>
     <p class="small">Le bilan porte sur tes 50 dernières parties terminées et importées, à partir de tes coups évalués. Une erreur ou une gaffe réduit le pourcentage. Une imprécision ne le réduit pas. Les anciennes analyses peuvent ne couvrir que l’ouverture et la finale.</p>
     <p class="small">Les catégories se recoupent. Le coach repère les prises, échecs et promotions pour la tactique, les coups calmes de milieu de partie pour la stratégie et les déplacements du roi ou échecs subis ou permis pour sa sécurité. Il considère aussi le coup conseillé et la réponse calculée. Ces indicateurs servent à orienter les exercices.</p></details>
@@ -1209,18 +1245,22 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=14.0.0">
+<link rel="stylesheet" href="navigation.css?v=15.0.0">
+<link rel="stylesheet" href="training-lab.css?v=15.0.0">
 <script src="chess.js"></script>
+<script src="training-lab.js?v=15.0.0"></script>
+<script src="training-view.js?v=15.0.0"></script>
+<script src="arena.js?v=15.0.0"></script>
 <script src="data.js"></script>
-<script src="core.js?v=14.0.0"></script>
-<script src="academy.js?v=14.0.0"></script>
-<script src="academy-deep.js?v=14.0.0"></script>
+<script src="core.js?v=15.0.0"></script>
+<script src="academy.js?v=15.0.0"></script>
+<script src="academy-deep.js?v=15.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=14.0.0"></script>
-<script src="social-api.js?v=14.0.0"></script>
-<script src="backup.js?v=14.0.0"></script>
-<script src="auth-gate.js?v=14.0.0"></script>
+<script src="social-config.js?v=15.0.0"></script>
+<script src="social-api.js?v=15.0.0"></script>
+<script src="backup.js?v=15.0.0"></script>
+<script src="auth-gate.js?v=15.0.0"></script>
 </body>
 </html>

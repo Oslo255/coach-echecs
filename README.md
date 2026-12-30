@@ -2,9 +2,24 @@
 
 **Historique** — [navigation simplifiée en V5.4](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
-## Se repérer dans Chess Coach 14.0
+## Entraînement personnalisé dans Chess Coach 15.0
 
-Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=14.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le menu **Tous les exercices et mes progrès** donne accès aux raccourcis et à tes résultats.
+Dans [Coach → Conseils](https://oslo255.github.io/coach-echecs/?v=15.0.0#coach/lab), les outils utilisent les parties terminées et le profil sélectionné. Toutes les fonctions sont accessibles sans paiement.
+
+- **Modifier** règle le niveau sans import, le classement visé, la durée et les jours d’entraînement. Les parties importées ou le compte lié donnent la priorité à la cadence principale. Le planning varie avec les résultats de la semaine précédente. Les paliers de 50 points sont des repères, sans promesse de gain.
+- **Parle au coach** accepte des questions courantes en français. Essaie « Quelles erreurs depuis un mois ? », « Quel plan au coup 14 ? » ou « Et si je joue Cf3 ? ». Les réponses reposent sur les statistiques, les règles pédagogiques et Stockfish local. Le dernier exemple reste disponible pour la question suivante. Pour une autre position, utilise le plateau d’analyse. Il n’y a pas d’appel à un modèle de langage distant.
+- **À mon niveau** compare les coups évalués des deux camps, dans les mêmes parties. Les deux classements doivent être à 100 points ou moins du classement actuel. Lance l’analyse proposée pour compléter les anciennes revues par groupes de dix. Les pourcentages des adversaires nécessitent au moins trois adversaires et huit coups par camp dans la catégorie. Cette sélection personnelle ne représente pas tous les joueurs d’un classement.
+- **Préparer un match** charge jusqu’à trois mois disponibles de parties publiques Chess.com ou lit un PGN local. Choisis ta couleur, étudie les préférences adverses, travaille une suite ou joue la position. Le coach n’ajoute pas les parties de cette recherche à ton historique. Chess Coach est indépendant de Chess.com.
+- **Ma pendule** estime les durées à partir des annotations %clk des PGN, en tenant compte de l’incrément. Sans horodatage par coup, réimporte les parties. Les séries donnent 10 secondes en bullet, 20 en blitz et 45 en rapide par position. Le temps continue après fermeture.
+- **Mon ouverture** repère le premier écart adverse dans les huit premiers coups. Les lignes sorties du répertoire avant le coup adverse sont ignorées. Une seule suite est proposée. Rejoue-la sans aide pour l’inscrire dans tes révisions. Les délais passent à 1, 3, 7, 14 puis 30 jours.
+- **Adversaires** propose les profils actif, défensif, stratégique et imprévisible, un style adapté au niveau et le moteur classique. Le choix se fait parmi cinq coups calculés par Stockfish. Le style adapté tient compte des erreurs d’adversaires proches quand la catégorie dispose d’au moins 24 coups adverses et trois adversaires. Les niveaux sont indicatifs.
+- **Défier un ami** ouvre le même salon que [Progrès → Défis → Duels](https://oslo255.github.io/coach-echecs/?v=15.0.0#progress/goals). Les deux comptes choisissent un pseudo et deviennent amis dans Mes amis. Ouvrez le salon tous les deux. Choisissez une durée et un niveau, puis acceptez le défi. Le chrono démarre cinq secondes après acceptation. Une fermeture ne suspend pas le temps. Le serveur compare le premier coup proposé à la solution de référence de chaque problème. En cas de coup non retenu, le coup attendu est indiqué. Les duels comptent pour un championnat entre amis du lundi au dimanche, heure de Paris. Les résultats restent ludiques et ne modifient aucun classement officiel.
+
+Les duels utilisent la migration [arena-v15.sql](supabase/arena-v15.sql) après la création des profils sociaux. Les positions proviennent de la sélection de problèmes Lichess intégrée. Le [test transactionnel](supabase/arena-test.sql) utilise trois profils fictifs et annule ses ajouts à la fin.
+
+## Se repérer dans Chess Coach 15.0
+
+Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=15.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le menu **Tous les exercices et mes progrès** donne accès aux raccourcis et à tes résultats.
 
 Pour commencer, connecte-toi à Chess Coach ou choisis **Créer un compte**. Le pseudo Chess.com est facultatif pour le premier programme. Si tu veux importer tes parties, tu pourras le renseigner plus tard depuis **Profil**.
 
@@ -32,7 +47,7 @@ Dans une analyse, un cours, une ouverture guidée, un problème, une finale ou u
 
 ### Bilan personnel
 
-Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=14.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
+Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=15.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
 
 Chaque ligne indique la part de tes coups évalués sans erreur ni gaffe. Un même coup peut relever de plusieurs catégories. Les prises, échecs et promotions signalent la tactique, les coups calmes de milieu de partie la stratégie et les mouvements du roi ou échecs subis ou permis la sécurité du roi. Ces indicateurs tiennent aussi compte du coup conseillé et de la réponse calculée. Le coach ne privilégie un thème que si au moins huit coups ont été évalués et si des erreurs apparaissent dans deux parties différentes. Les choix explicites de parcours, les séances en cours et les révisions échues restent prioritaires.
 
@@ -74,7 +89,7 @@ Dans **Progrès → Défis**, tout le monde reçoit le même problème jusqu’�
 
 ## Apprendre avec les cours
 
-Les [103 cours](https://oslo255.github.io/coach-echecs/?v=14.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
+Les [103 cours](https://oslo255.github.io/coach-echecs/?v=15.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
 
 Une question d’observation précède les 12 étapes notées. Le cours te demande ensuite d’expliquer des coups et d’appliquer le plan sur une position différente. **Passer à l’exercice** permet d’aller directement à la pratique.
 

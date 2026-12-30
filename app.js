@@ -11,7 +11,8 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /* ---------- Stockage local ---------- */
 const C = CoachCore;
 const G = CoachMoveGuide(Chess,C,CoachAcademyDeep);
-let mentor=null;
+let mentor=null,labView=null,arenaView=null,comparisonBatch=null;
+const lab=globalThis.TrainingLab;
 let storageWarning = false, privateBackup=null;
 let local;try{local=localStorage;}catch(e){local={getItem(){throw Error('Stockage local indisponible');},setItem(){throw Error('Stockage local indisponible');}};}
 const store = C.createStore(local, (err) => {
@@ -690,7 +691,8 @@ function parsePGN(txt) {
     const result = ['1-0','0-1','1/2-1/2','*'].includes(H.Result) ? H.Result : (body.match(/(?:1-0|0-1|1\/2-1\/2|\*)\s*$/)?.[0].trim() || '*');
     const wl = clk.length >= 2 ? (clk.length % 2 ? clk[clk.length - 1] : clk[clk.length - 2]) : null, bl = clk.length >= 2 ? (clk.length % 2 ? clk[clk.length - 2] : clk[clk.length - 1]) : null;
     const bounded=x=>String(x||'').slice(0,4000),rating=x=>Number.isFinite(+x)&&+x>=0&&+x<=5000?+x:0,clock=x=>Number.isFinite(x)&&x>=0&&x<=1e12?x:null;
-    out.push({id:C.importedGameId(H.Link,[H.Date,H.White,H.Black,H.EndTime,normalized.join(' ')]),w:H.White,b:H.Black,we:rating(H.WhiteElo),be:rating(H.BlackElo),r:result,d:bounded(H.UTCDate||H.Date).replace(/\./g,'-'),t:bounded(H.EndTime||H.UTCTime),tc:bounded(H.TimeControl),eco:bounded(H.ECO),on:bounded(eco),url:bounded(H.Link),term:bounded(H.Termination),ck:[clock(wl),clock(bl)],m:normalized});
+    const clocks=globalThis.TrainingLab?.clocks(ch,normalized);
+    out.push({id:C.importedGameId(H.Link,[H.Date,H.White,H.Black,H.EndTime,normalized.join(' ')]),w:H.White,b:H.Black,we:rating(H.WhiteElo),be:rating(H.BlackElo),r:result,d:bounded(H.UTCDate||H.Date).replace(/\./g,'-'),t:bounded(H.EndTime||H.UTCTime),tc:bounded(H.TimeControl),eco:bounded(H.ECO),on:bounded(eco),url:bounded(H.Link),term:bounded(H.Termination),...(clocks?{clocks}:{}),ck:[clock(wl),clock(bl)],m:normalized});
   }
   return out;
 }
@@ -769,7 +771,7 @@ function ratings() {
   if (main && !out[main].n) main = ['rapid', 'blitz', 'bullet', 'daily'].find(k => out[k]) || main;
   return { all: out, main };
 }
-const mainElo = () => { const r = ratings(); return r.main ? r.all[r.main].elo : null; };
+const mainElo = () => { const r = ratings(); return (r.main&&r.all[r.main].elo)||profile?.baseElo||null; };
 
 /* ---------- Répertoire : choix selon tes parties ---------- */
 function openingStats() {
@@ -805,7 +807,7 @@ function why(k) {
 
 /* ---------- Plan du jour ---------- */
 const GOALS = [['elo', 'Gagner des points Elo'], ['open', 'Mieux jouer mes ouvertures'], ['tac', 'Progresser en tactique'], ['end', 'Maîtriser les finales']];
-const TIMES = [15, 30, 45, 60, 90, 120];
+const TIMES = [15, 20, 30, 45, 60, 90, 120];
 function plan() { return C.plan(profile,S); }
 /* ---------- Navigation ---------- */
 let view = 'home', currentRoute = '', dashboardDay = '';
@@ -813,7 +815,7 @@ const activities = [
   ['open','Ouvertures'], ['academy','Cours'], ['puz','Tactique'], ['end','Finales'], ['ana','Analyse']
 ];
 const routes = new Set([
-  'home','home/week','home/dashboard','train','coach','coach/strategy','coach/report',
+  'home','home/week','home/dashboard','train','coach','coach/strategy','coach/report','coach/lab',
   'progress','progress/path','progress/games','progress/goals','progress/awards','account', ...activities.map(([id])=>id)
 ]);
 
@@ -837,6 +839,7 @@ const sectionIcons = {
   'home/dashboard': 'M3 4h7v9H3zM14 4h7v5h-7zM3 17h7v3H3zM14 13h7v7h-7z',
   coach: 'M3 6q0-2 2-2h14q2 0 2 2v9q0 2-2 2H9l-5 4v-4q-1 0-1-2ZM8 9h8m-8 4h4',
   'coach/strategy': 'M3 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0Zm1-12 5 5m0-5L4 9m11 7 5 5m0-5-5 5M9 15c7-1 2-10 11-10m-3-3 3 3-3 3',
+  'coach/lab':'M4 4h16v12H9l-5 4zM8 8h8M8 12h5',
   'coach/report': 'M9 5H6q-2 0-2 2v12q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-3M9 3h6v4H9zM8 12h8m-8 4h5',
   progress: 'M2 12h5l3-8 4 16 3-8h5',
   'progress/path': 'M7 5h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h9M7 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm14 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
@@ -906,6 +909,7 @@ function go(route, restore=false) {
     else history.pushState(null, '', '#' + route);
   }
   currentRoute = route;
+  labView?.route(route);
   if(v==='coach')mobile.resumeExtra(route);
   if(route==='home')mobile.render();
   mobile.soon();
@@ -978,7 +982,7 @@ function searchEntries() {
     ['home','Accueil','aujourd hui programme'],['home/week','Semaine','planning objectifs calendrier'],
     ['home/dashboard','Synthèse','tableau de bord statistiques'],['train','Entraînement','pratique tous les exercices activités'],
     ['coach','Mon coach','séance corriger mes erreurs'],['coach/strategy','Stratégie','attaque défense plans'],
-    ['coach/report','Bilan du coach','diagnostic'],['progress','Ma progression','activité statistiques elo'],
+    ['coach/report','Bilan du coach','diagnostic'],['coach/lab','Conseils du coach','adversaire duel elo pendule préparation temps comparer discussion'],['progress','Ma progression','activité statistiques elo'],
     ['progress/path','Mon parcours','compétences niveaux'],['progress/games','Mes parties','historique statistiques'],
     ['progress/goals','Défis','xp missions défi du jour amis'],['progress/awards','Trophées','récompenses badges'],
     ['account','Mon profil','compte amis google connexion déconnexion paramètres']
@@ -1812,6 +1816,13 @@ function ogStart(side=ogSide,replay=null,recall=false,recovered=null){
   (p.target?'La longueur choisie vaut aussi dans la bibliothèque.':'Tu commences par 5 coups, puis tu progresses jusqu’à '+C.recommendedOpeningDepth(p.elo)+' coups selon ton niveau.');
  og={...p,plan,c:new Chess(),prefix:[],last:null,helped:false,done:false,busy:false,
      learning:!recall&&!plan.record,editing:false,extra:false,owner:S};
+ if(!recovered&&plan.novelty){
+  for(const san of plan.moves.slice(0,plan.offset)){
+   const m=og.c.move(san);if(!m)return ogError(og,'Position non disponible.');
+   og.last=m;og.prefix.push(m.san);
+  }
+  $('ogProfile').textContent='Ta ligne personnalisée commence après '+og.prefix.map(C.frenchSan).join(' ')+'.';
+ }
  if(recovered){
   Object.assign(og,{c:recovered.c,last:recovered.last,prefix:plan.moves.slice(0,recovered.ply),
    helped:recovered.helped,learning:recovered.learning,keepHint:recovered.revealed});
@@ -1885,6 +1896,19 @@ function ogFinish(s){
  mobile.soon();
  if(s.done||s!==og||s.owner!==S)return;
  s.done=true;ogBoard.arrows([]);
+ if(s.plan.novelty&&!s.extra){
+  let keep=!s.learning&&!s.helped;
+  if(keep){
+   const key=s.side+' '+s.plan.moves.slice(0,s.plan.offset).join(' ');
+   const old=S.gapPractice||{},hits=(Number(old[key]?.hits)||0)+1;
+   S.gapPractice=Object.fromEntries([...Object.entries(old).filter(([k])=>k!==key).slice(-59),
+    [key,{hits,due:Date.now()+[1,3,7,14,30][Math.min(4,hits-1)]*86400000,moves:s.plan.moves}]]);
+   if(!saveDaily('ln')){S.gapPractice=old;keep=false;}
+  }
+  s.repeat=!keep;$('ogNext').textContent=keep?'Continuer':'Rejouer sans aide';
+  ogStatus(s,keep?'Réponse retrouvée !':'À toi de mémoriser',keep?'Continue ton répertoire ou révise cette réponse plus tard.':'Retrouve cette suite sans flèche pour programmer sa révision.');openingIdeas(s);
+  return;
+ }
  if(s.extra){
   $('ogNext').textContent='Reprendre mon ouverture';
   ogStatus(s,'Bien joué !','Tu as travaillé une position hors du répertoire. Ta séance habituelle reste inchangée.');openingIdeas(s);
@@ -2736,9 +2760,9 @@ function tcStop(reset=true){
  clearTimeout(tcTimer);tcTimer=null;tcSession=null;++pzRequest;eng.cancel('pzAlt');
  pz={...pz,p:null,done:false,lock:false};tcRender();if(reset&&view==='puz')pzInit();
 }
-async function tcStart(mode,timed=false){
+async function tcStart(mode,timed=false,seconds=90){
  if(!['mix','combo','review'].includes(mode))return;
- tcStop(false);++pzRequest;eng.cancel('pzAlt');const current={mode,timed:!!timed,total:5,target:Math.max(600,Math.min(3000,Math.round(S.pzElo))),seen:[],results:[],deadline:0};
+ tcStop(false);++pzRequest;eng.cancel('pzAlt');const current={mode,timed:!!timed,seconds:[10,20,45,90].includes(seconds)?seconds:90,total:5,target:Math.max(600,Math.min(3000,Math.round(S.pzElo))),seen:[],results:[],deadline:0};
  tcSession=current;$('tcMenu').open=true;pz={...pz,src:'base',th:'all',p:null};tcRender();
  await loadPuzzleDb();if(tcSession!==current||view!=='puz')return;
  current.pool=tcPool();
@@ -2780,7 +2804,7 @@ async function tcNext(){
  s.seen.push(p.key);s.deadline=0;s.loading=true;$('pzNext').textContent='Passer';
  await pzNext({...p,tactical:true});s.loading=false;
  if(tcSession!==s||!pz.p?.tactical||pz.p.key!==p.key)return;
- if(s.timed){s.deadline=Date.now()+90000;tcTick(s,pz);mobile.soon();}
+ if(s.timed){s.deadline=Date.now()+(s.seconds||90)*1000;tcTick(s,pz);mobile.soon();}
  tcRender();
 }
 $('tcStart').onclick=()=>tcStart($('tcMode').value||'mix',$('tcTimed').checked);
@@ -2825,7 +2849,15 @@ function rememberCoach(g,R){
   S.coachReviews=(S.coachReviews||[]).filter(x=>x.id!==g.id);
   let source='pgn';try{const u=new URL(g.url);if(u.protocol==='https:'&&['chess.com','www.chess.com'].includes(u.hostname)&&/^\/game\/(live|daily)\//.test(u.pathname))source='chesscom';}catch{}
   const diagnostic=C.coachGameDiagnosis(Chess,R,me,source);
-  S.coachReviews.push({id:g.id,at:Date.now(),side:me,...summary,diagnostic,skills:C.gameSkills(Chess,R,me)});
+  const marks=R.coach||C.analyseMoves(R),errors=[];
+  let advantage=false;
+  marks.forEach((v,i)=>{
+    if(R.mvs[i].color!==me||v.k==='unknown')return;
+    if(v.k==='mistake'||v.k==='blunder')errors.push(i);
+    if(i>=16&&evNum(R.ev[i])*(me==='w'?1:-1)>=200)advantage=true;
+  });
+  S.coachReviews.push({id:g.id,at:Date.now(),side:me,...summary,diagnostic,skills:C.gameSkills(Chess,R,me),
+   peer:C.gameSkills(Chess,R,me==='w'?'b':'w'),errors,advantage});
   S.coachReviews=S.coachReviews.slice(-100);
 }
 function nonPawn(fen) { const V = { q: 9, r: 5, b: 3, n: 3 }; let t = 0; for (const ch of fen.split(' ')[0]) { const v = V[ch.toLowerCase()]; if (v) t += v; } return t; }
@@ -2872,7 +2904,8 @@ $('pzGen').onclick = async () => {
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
   const knownDetails=new Set((S.coachReviews||[]).filter(r=>r.diagnostic&&r.skills).map(r=>r.id));
-  const mg = refreshDetails?C.recentPersonal(myGames()).filter(g=>!knownDetails.has(g.id)):myGames().filter(g=>!S.reviewed[g.id]).slice(-10).reverse();
+  const mg = comparisonBatch || (refreshDetails?C.recentPersonal(myGames()).filter(g=>!knownDetails.has(g.id)):myGames().filter(g=>!S.reviewed[g.id]).slice(-10).reverse());
+  comparisonBatch=null;
   if (!mg.length) { $('pzGenTxt').textContent = games.length ? 'Toutes tes parties récentes sont déjà analysées.' : 'Importe tes parties depuis Profil pour analyser tes erreurs.'; if (!games.length) openOnb(2); return; }
   genStop = false; reviewBusy=true; $('pzGen').disabled = true; $('pzGenStop').classList.remove('hide'); $('pzGenBar').classList.remove('hide');
   let made = 0,interrupted=false;
@@ -3084,7 +3117,23 @@ async function anaVsReply(){
  const session=ana,vs=ana.vs;if(!vs||vs.paused)return;
  const c=anaChess();if(C.trainingOutcome(c))return vsFinish();if(c.turn()===vs.user){ana.vsBusy=false;anaRefresh();return;}
  const fen=c.fen(),ticket=vs.ticket;ana.vsBusy=true;anaRefresh();
- let r;try{r=await eng.run(fen,{movetime:500,skill:vs.skill,key:'vs',position:vsPosition(),urgent:true});}catch{}
+ let r;
+ const personality=lab?.styleKey(vs.style)||'classic',styled=personality!=='classic';
+ const thinkStart=Date.now();
+ try{
+  r=await eng.run(fen,{movetime:styled?350:500,skill:styled?20:vs.skill,multipv:styled?5:1,key:'vs',position:vsPosition(),urgent:true});
+  if(r&&styled&&vsCurrent(session,vs,ticket)){
+   const thinking=400+Math.round(Math.random()*(c.in_check()?580:ana.idx<8?510:1100));
+   await sleep(Math.max(0,thinking-(Date.now()-thinkStart)));
+   if(!vsCurrent(session,vs,ticket))return;
+   if(personality==='auto'&&!vs.model){
+    vs.model=lab.peerModel(myGames(),userName(),S.coachReviews,tcCat,ratings().main,mainElo());
+   }
+   const model=vs.model?.[C.phaseOf(fen)];
+   r.best=lab.pickMove(Chess,fen,r.lines,r.best,personality,vs.skill,Math.random,false,model);
+
+  }
+ }catch{}
  if(!vsCurrent(session,vs,ticket))return;
  const m=r&&C.validUci(r.best)&&anaChess().fen()===fen?c.move(uciObj(r.best)):null;
  ana.vsBusy=false;
@@ -3109,17 +3158,17 @@ function vsFinish(reason){
  const vs=ana.vs;if(!vs)return;
  const c=anaChess(),terminal=C.trainingOutcome(c);
  const outcome=terminal||(reason==='resign'?{result:vs.user==='w'?'0-1':'1-0',reason:'resign'}:{result:'*',reason:'abandon'});
- const g={id:vs.id,at:Date.now(),start:ana.start,m:ana.mv.map(m=>m.san),side:vs.user,skill:vs.skill,mode:vs.mode,...outcome};
+ const g={id:vs.id,at:Date.now(),start:ana.start,m:ana.mv.map(m=>m.san),side:vs.user,skill:vs.skill,mode:vs.mode,style:vs.style||'classic',...outcome};
  vs.ticket++;ana.vs=null;ana.vsBusy=false;vsCancel();
  if((g.m.length||g.reason==='resign')&&C.recordTraining(S,g,Chess)){ana.trainingId=g.id;save();}else ana.trainingId=null;
  renderTrainingHome();anaRefresh();
 }
-function vsStart(start,user,skill,mode){
+function vsStart(start,user,skill,mode,style="classic"){
  const c=new Chess();if(!C.safeFen(Chess,start)||!c.load(start)||C.trainingOutcome(c))return toast('Choisis une position non terminée.');
  if(!eng.ok)return toast('Le moteur n’est pas prêt.');
  if(reviewBusy)return toast('Attends la fin de la revue.');
  if(ana.vs)vsFinish('abandon');vsCancel();
- ana={start,mv:[],idx:0,rev:null,game:null,vs:{id:'training-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),user,skill,mode,paused:false,ticket:0,advice:mode==='guided'?'Compare les échecs, captures et menaces avant de jouer.':'',},vsBusy:false};
+ ana={start,mv:[],idx:0,rev:null,game:null,vs:{id:'training-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),user,skill,mode,style:lab?.styleKey(style)||"classic",paused:false,ticket:0,advice:mode==='guided'?'Compare les échecs, captures et menaces avant de jouer.':'',},vsBusy:false};
  $('anaRev').classList.add('hide');anaBoard.flip(user);anaRefresh();if(c.turn()!==user)return anaVsReply();
 }
 function vsResultText(g){return g.result==='*'?'Interrompu':g.result==='1/2-1/2'?'Nulle':g.result===(g.side==='w'?'1-0':'0-1')?'Victoire':'Défaite';}
@@ -3137,7 +3186,7 @@ function renderVsPanel(){
  $('anaEngineCard').classList.toggle('hide',!!vs);
  for(const id of ['anaFirst','anaPrev','anaNext','anaLast','anaReview','anaGames','anaNew','anaPaste','vsHistory'])$(id).disabled=!!vs;
  $('vsControls').classList.toggle('hide',!vs);$('vsReview').classList.toggle('hide',!!vs||!g||!g.m.length);$('vsReview').disabled=reviewBusy;
- if(vs){$('vsTitle').textContent='Partie d’entraînement';$('vsLevel').textContent=VS_LEVELS[vs.skill]+' · '+(vs.mode==='guided'?'Guidé':'Sans aide');
+ if(vs){$('vsTitle').textContent='Partie d’entraînement';$('vsLevel').textContent=(lab&&vs.style&&vs.style!=='classic'?lab.styles[vs.style]+' · ':'')+VS_LEVELS[vs.skill]+' · '+(vs.mode==='guided'?'Guidé':'Sans aide');
   $('vsStatus').textContent=vs.paused?'En pause':ana.vsBusy?'Stockfish calcule…':anaChess().turn()===vs.user?'À toi de jouer':'Stockfish joue';
   $('vsAdvice').textContent=vs.advice||'';$('vsHint').disabled=vs.paused||ana.vsBusy||vs.mode!=='guided'||anaChess().turn()!==vs.user;$('vsPause').textContent=vs.paused?'Reprendre':'Pause';$('vsReviewInfo').textContent='';}
  else if(g){$('vsTitle').textContent='Bilan d’entraînement';$('vsLevel').textContent=VS_LEVELS[g.skill];$('vsStatus').textContent=vsResultText(g)+' · '+VS_REASONS[g.reason];$('vsAdvice').textContent=g.m.length+' demi-coups · '+(g.side==='w'?'Blancs':'Noirs');$('vsReviewInfo').textContent=g.review?'Indice pédagogique '+g.review.quality+'/100 · '+g.review.major+' erreur(s) majeure(s) sur '+g.review.n+' coups évalués.':'Lance la revue pour obtenir tes corrections personnelles.';}
@@ -3538,8 +3587,16 @@ $('anaVs').onclick=()=>{
  if(ana.vs){showGen('Arrêter l’entraînement ?', '<p>Les coups joués seront conservés sans résultat de victoire ou défaite.</p><button id="vsStop" class="btn">Arrêter et enregistrer</button>');$('vsStop').onclick=()=>{closeGen();vsFinish('abandon');};return;}
  if(reviewBusy)return toast('Attends la fin de la revue.');
  const current=anaChess().fen();
- showGen('Jouer contre Stockfish',`<div class="field"><label for="vsStartPos">Position de départ</label><select id="vsStartPos"><option value="initial">Position initiale</option><option value="current">Position affichée</option></select></div><div class="field"><label for="vsColor">Ta couleur</label><select id="vsColor"><option value="w">Blancs</option><option value="b">Noirs</option></select></div><div class="field"><label for="vsDifficulty">Difficulté indicative</label><select id="vsDifficulty">${Object.entries(VS_LEVELS).map(([v,l])=>`<option value="${v}"${v==='5'?' selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label for="vsMode">Mode</label><select id="vsMode"><option value="guided">Guidé (conseils et évaluation des coups)</option><option value="free">Sans aide pendant la partie</option></select></div><p class="small mut">Une partie depuis la position affichée démarre un nouvel historique. Aucun Elo Chess.com n’est modifié.</p><button class="btn" id="vsGo" style="width:100%">Commencer</button>`);
- $('vsGo').onclick=()=>{const start=$('vsStartPos').value==='current'?current:START,user=$('vsColor').value==='b'?'b':'w',skill=Number($('vsDifficulty').value),mode=$('vsMode').value==='free'?'free':'guided';closeGen();vsStart(start,user,Object.hasOwn(VS_LEVELS,skill)?skill:5,mode);};
+ showGen('Jouer contre Stockfish',`<div class="field"><label for="vsStartPos">Position de départ</label><select id="vsStartPos"><option value="initial">Position initiale</option><option value="current">Position affichée</option></select></div><div class="field"><label for="vsColor">Ta couleur</label><select id="vsColor"><option value="w">Blancs</option><option value="b">Noirs</option></select></div><div class="field"><label for="vsStyle">Style de jeu</label><select id="vsStyle">${Object.entries(lab?.styles||{classic:'Stockfish classique'}).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')}</select><p class="small mut" id="vsAbout"></p></div><div class="field"><label for="vsDifficulty">Difficulté indicative</label><select id="vsDifficulty">${Object.entries(VS_LEVELS).map(([v,l])=>`<option value="${v}"${v==='5'?' selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label for="vsMode">Mode</label><select id="vsMode"><option value="guided">Guidé (conseils et évaluation des coups)</option><option value="free">Sans aide pendant la partie</option></select></div><p class="small mut">Une partie depuis la position affichée démarre un nouvel historique. Aucun Elo Chess.com n’est modifié.</p><button class="btn" id="vsGo" style="width:100%">Commencer</button>`);
+ if(lab){
+  $('vsDifficulty').value=String(lab.skillFor(mainElo()));
+  const describe=()=>{
+   const descriptions={classic:'Le moteur joue au niveau choisi.',auto:'Le niveau de départ suit ton Elo. Avec assez de parties analysées, le moteur s’inspire des erreurs de tes adversaires de niveau proche, selon la phase de jeu.',attack:'Privilégie les échecs et les attaques sur ton roi.',defense:'Recherche les échanges et la sécurité de son roi.',plan:'Privilégie la mise en jeu des pièces et le contrôle du centre.',surprise:'Varie ses réponses parmi les coups envisagés par le moteur.'};
+   $('vsAbout').textContent=descriptions[$('vsStyle').value];
+  };
+  $('vsStyle').onchange=describe;describe();
+ }
+ $('vsGo').onclick=()=>{const start=$('vsStartPos').value==='current'?current:START,user=$('vsColor').value==='b'?'b':'w',skill=Number($('vsDifficulty').value),mode=$('vsMode').value==='free'?'free':'guided',style=$('vsStyle')?.value;closeGen();vsStart(start,user,Object.hasOwn(VS_LEVELS,skill)?skill:5,mode,style);};
 };
 /* Les exemples se jouent dans une fenêtre indépendante. On ne touche jamais
    à la position, au trait, aux compteurs ou aux indices de la partie. */
@@ -4119,6 +4176,8 @@ async function deskAsk(t,kind,raw=''){
  let fen=t.c.fen(),move=kind==='try'?raw:null;
  const c=new Chess(fen);
  if(kind==='text'){
+  const advice=labView?.personal(raw);
+  if(advice)return deskReply(advice.title,advice.lead);
   const parsed=mentor?.parseQuestion(fen,raw);
   if(!parsed)return deskReply('Question sur la position','Tu peux utiliser les boutons ou jouer ton idée sur le plateau.');
   if(parsed.square){
@@ -4198,13 +4257,14 @@ for(const key of ['ana','ci','ac','og','eg','pz'])$(key+'Desk').onclick=()=>open
 /* ---------- Fenêtres ---------- */
 let genReturnFocus=null;
 function showGen(t, html) {
- deskClose();
+ arenaView?.stop();labView?.leaveDialog();deskClose();
  if(experiment)disposeExperiment();
  if($('mGen').classList.contains('hide'))genReturnFocus=document.activeElement;
  $('mGen').querySelector?.('.sheet')?.scrollTo?.(0,0);
  $('genT').textContent=t;$('genB').innerHTML=html;$('genB').onclick=null;$('mGen').classList.remove('hide');$('genT').focus?.({preventScroll:true});
 }
 function closeGen() {
+ arenaView?.stop();labView?.leaveDialog();
  const resumeDesk=studyDesk?.key==='ana';deskClose();
  if(resumeDesk&&view==='ana'&&!ana.vs&&!document.hidden)anaEval(anaChess());
  const prev=disposeExperiment();
@@ -4305,7 +4365,7 @@ function saveProfile() {
   if(user.length>100||(!user&&(onb.creating||onb.importing||profile?.user))){
    $('onbExtras').open=true;$('onbNotice').textContent='Indique ton pseudo Chess.com pour continuer.';$('fUser').focus?.();return false;
   }
-  const next={user,time:onb.time,goal:onb.goal,target:t>=400&&t<=3000?t:null};
+  const next={user,time:onb.time,goal:onb.goal,baseElo:profile?.user===user?(profile?.baseElo??null):null,target:t>=400&&t<=3000?t:null};
   if((profile?.user&&C.userKey(profile.user)!==C.userKey(user))||(!profile?.user&&user&&(onb.creating||store.hasArchive(user)))){
     if(!canChangeProfile())return false;
     if(!confirm('Changer de joueur ? La progression actuelle sera conservée séparément sur cet appareil.'))return false;
@@ -5377,23 +5437,27 @@ $('weekPanel').addEventListener('click',e=>{
 function openCoachGoals(){
  const g=C.coachGoals(S.coachGoals);
  showGen('Mes objectifs hebdomadaires',`<div class="week-profile">
- <label class="field">Temps par séance<select id="weekTime">${[15,30,45,60,90,120].map(t=>'<option value="'+t+'" '+(t===(profile?.time||30)?'selected':'')+'>'+t+' min</option>').join('')}</select></label>
+ <label class="field">Temps par séance<select id="weekTime">${[15,20,30,45,60,90,120].map(t=>'<option value="'+t+'" '+(t===(profile?.time||30)?'selected':'')+'>'+t+' min</option>').join('')}</select></label>
+ <label class="field">Elo actuel sans import<input id="weekStartElo" type="number" inputmode="numeric" min="100" max="3200" placeholder="Ex. 1500" value="${esc(profile?.baseElo??'')}"></label>
  <label class="field">Objectif Elo (facultatif)<input id="weekTarget" type="number" inputmode="numeric" min="400" max="3000" placeholder="Ex. 1600" value="${esc(profile?.target??'')}"></label></div>
- <p class="small mut">Ces réglages mettent aussi à jour ton profil.</p><fieldset class="field week-field"><legend>Jours planifiés</legend><div class="week-checks">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" id="weekDay${d}" ${g.days.includes(d)?'checked':''}> ${COACH_DAY[d]}</label>`).join('')}</div></fieldset><div class="field"><label for="weekFocus">Priorité</label><select id="weekFocus">${[['auto','Automatique'],['op','Ouvertures'],['mid','Milieu de partie'],['end','Finales']].map(([v,n])=>`<option value="${v}" ${g.focus===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="week-goal-inputs">${Object.keys(COACH_NAMES).map(k=>`<div class="field"><label for="weekGoal${k}">${COACH_NAMES[k]} / semaine</label><input id="weekGoal${k}" type="number" min="0" max="200" step="1" value="${g[k]}" inputmode="numeric"></div>`).join('')}</div><p class="tiny mut">0 = pas d’objectif pour cette activité. La rotation des activités s’adapte au nombre de jours choisis. Les modifications s’appliquent à la semaine en cours.</p><div class="row"><button id="weekSave" class="btn">Enregistrer</button><button id="weekReset" class="btn sec">Valeurs par défaut</button></div><p id="weekMsg" role="status" class="small"></p>`);
+ <p class="small mut">Le classement importé est prioritaire. Sans import, saisis ton niveau actuel pour adapter les séances.</p><fieldset class="field week-field"><legend>Jours planifiés</legend><div class="week-checks">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" id="weekDay${d}" ${g.days.includes(d)?'checked':''}> ${COACH_DAY[d]}</label>`).join('')}</div></fieldset><div class="field"><label for="weekFocus">Priorité</label><select id="weekFocus">${[['auto','Automatique'],['op','Ouvertures'],['mid','Milieu de partie'],['end','Finales']].map(([v,n])=>`<option value="${v}" ${g.focus===v?'selected':''}>${n}</option>`).join('')}</select></div><div class="week-goal-inputs">${Object.keys(COACH_NAMES).map(k=>`<div class="field"><label for="weekGoal${k}">${COACH_NAMES[k]} / semaine</label><input id="weekGoal${k}" type="number" min="0" max="200" step="1" value="${g[k]}" inputmode="numeric"></div>`).join('')}</div><p class="tiny mut">0 = pas d’objectif pour cette activité. La rotation des activités s’adapte au nombre de jours choisis. Les modifications s’appliquent à la semaine en cours.</p><div class="row"><button id="weekSave" class="btn">Enregistrer</button><button id="weekReset" class="btn sec">Valeurs par défaut</button></div><p id="weekMsg" role="status" class="small"></p>`);
  const fill=x=>{for(let d=0;d<7;d++)$('weekDay'+d).checked=x.days.includes(d);$('weekFocus').value=x.focus;for(const k of Object.keys(COACH_NAMES))$('weekGoal'+k).value=x[k];};
  $('weekTime').value=String(profile?.time||30);$('weekTarget').value=String(profile?.target??'');
- $('weekReset').onclick=()=>{fill(C.coachGoalDefaults());$('weekTime').value='30';$('weekTarget').value='';};
+ $('weekReset').onclick=()=>{$('weekStartElo').value='';fill(C.coachGoalDefaults());$('weekTime').value='30';$('weekTarget').value='';};
  $('weekSave').onclick=()=>{
   const days=[0,1,2,3,4,5,6].filter(d=>$('weekDay'+d).checked),next={days,focus:$('weekFocus').value};
   for(const k of Object.keys(COACH_NAMES)){const input=$('weekGoal'+k).value;next[k]=String(input).trim()===''?NaN:Number(input);}
   if(!C.validCoachGoals(next)){$('weekMsg').textContent='Choisis au moins un jour et des objectifs entiers entre 0 et 200.';return;}
   const time=Number($('weekTime').value),v=$('weekTarget').value.trim(),target=v===''?null:Number(v);
-  if(![15,30,45,60,90,120].includes(time)||$('weekTarget').validity?.badInput||target!==null&&(!Number.isInteger(target)||target<400||target>3000)){$('weekMsg').textContent='Vérifie la durée et saisis un objectif entier entre 400 et 3 000 Elo, ou laisse le champ vide.';return;}
-  const updated={...(profile||{user:'',goal:'elo'}),time,target};
+  if(![15,20,30,45,60,90,120].includes(time)||$('weekTarget').validity?.badInput||target!==null&&(!Number.isInteger(target)||target<400||target>3000)){$('weekMsg').textContent='Vérifie la durée et saisis un objectif entier entre 400 et 3 000 Elo, ou laisse le champ vide.';return;}
+  const current=$('weekStartElo')?.value?.trim(),baseElo=current?Number(current):null;
+  if($('weekStartElo')?.validity?.badInput||baseElo!==null&&(!Number.isInteger(baseElo)||baseElo<100||baseElo>3200)){$('weekMsg').textContent='Indique un Elo actuel entre 100 et 3 200.';return;}
+  const updated={...(profile||{user:'',goal:'elo'}),time,target,baseElo};
+
   const bundle={...currentBundle(),profile:updated,state:{...S,coachGoals:C.coachGoals(next)}};
   if(!store.replace(bundle)){$('weekMsg').textContent='Enregistrement impossible. Réessaie.';return;}
   profile=updated;S.coachGoals=bundle.state.coachGoals;privateBackup?.changed();
-  closeGen();renderHome();toast('Objectifs enregistrés');
+  closeGen();renderHome();labView?.route(currentRoute);toast('Objectifs enregistrés');
  };
 }
 $('weekEdit').onclick=openCoachGoals;
@@ -5927,7 +5991,7 @@ if(globalThis.privateBackupRpc&&globalThis.ChessCoachBackup){
 globalThis.attachChessMentor = create => {
  delete globalThis.attachChessMentor;
  const api={
-  Chess,C,G,level:ciLevel,speak:ciSay,quiet:ciSilence,diagram:openMoveGuide,
+  Chess,C,G,level:ciLevel,speak:ciSay,quiet:ciSilence,diagram:openMoveGuide,personal:q=>labView?.personal(q),
   orientation:()=>anaBoard.orient,predict:predictionBoard,
   position(current){
    if(view!=='ana'||ana.vs||ana.comparing||experiment)return null;
@@ -6006,7 +6070,7 @@ function draftBoard(start,moves,limit=1500){
 function gameDraft(){
  const v=ana.vs;
  if(!v&&(!ana.mv.length&&ana.start===START||ana.trainingId&&ana.idx===ana.mv.length))return null;
- const vs=v?{id:v.id,user:v.user,mode:v.mode,skill:v.skill}:null;
+ const vs=v?{id:v.id,user:v.user,mode:v.mode,skill:v.skill,style:v.style}:null;
  return {vs,start:ana.start,moves:ana.mv.map(deskUci),idx:ana.idx,orientation:anaBoard.orient,
   gameId:ana.game?.id,trainingId:ana.trainingId};
 }
@@ -6020,7 +6084,7 @@ function restoreGameDraft(raw){
   if(!/^training-[a-z0-9-]+$/.test(draftText(id,100))||!['w','b'].includes(user)||
     ![0,5,10,15,20].includes(skill)||!['guided','free'].includes(mode)||
     mv.length!==raw.idx||mv.length>=1500||C.trainingOutcome(board.c)||trainingList().some(g=>g.id===id))return false;
-  vs={id,user,skill,mode,ticket:0,paused:true,advice:'Position retrouvée. Reprends la partie quand tu veux.'};
+  vs={id,user,skill,mode,style:lab?.styleKey(raw.vs.style)||"classic",ticket:0,paused:true,advice:'Position retrouvée. Reprends la partie quand tu veux.'};
  }
  const same=g=>g&&g.m?.length===mv.length&&g.m.every((m,i)=>m===mv[i].san);
  const game=!vs&&raw.gameId&&games.find(g=>g.id===raw.gameId&&same(g));
@@ -6116,7 +6180,7 @@ function examResponse(q,input,c){
 }
 function extraDraft(){
  if(view==='open'&&og&&!og.done&&!og.editing&&!og.extra&&og.prefix.length<og.plan.moves.length){
-  return {route:'open',side:og.side,line:og.plan.moves,ply:og.prefix.length,helped:!!og.helped,learning:!!og.learning,revealed:!!og.revealed};
+  return {route:'open',side:og.side,line:og.plan.moves,offset:og.plan.novelty?og.plan.offset:null,ply:og.prefix.length,helped:!!og.helped,learning:!!og.learning,revealed:!!og.revealed};
  }
  if(view==='end'&&eg.d&&!eg.over){
   return {route:'end',id:eg.d.id,mode:eg.mode,moves:draftMoves(eg.c),assisted:!!eg.assisted,
@@ -6132,7 +6196,7 @@ function extraDraft(){
   let session=null;
   if(tcSession&&p.tactical){
    const {mode,timed,total,target,seen,results,deadline,unsaved}=tcSession;
-   session={mode,timed,total,target,seen,results,deadline,unsaved,between:pz.done};
+   session={mode,timed,total,target,seen,results,deadline,unsaved,seconds:tcSession.seconds,between:pz.done};
   }
   return {route:'puz',session,src:p.key.startsWith('m')?'mine':pz.src,mode:pzMode,theme:pz.th,phase:pz.minePhase,filter:pz.mineMode,
    key:p.key,start:p.fen0||p.fen,pre:p.pre,moves:p.moves,replay:!!p.replay,
@@ -6150,9 +6214,11 @@ function restoreOpening(raw){
  const {side,line,ply}=raw;
  if(!['w','b'].includes(side)||!Array.isArray(line)||line.length>100||!draftInt(ply,line.length-1))return false;
  const profile=ogProfile(side),source=profile.routes.find(r=>line.every((m,i)=>r.moves[i]===m));
- if(!source)return false;
+ const novelty=Number.isInteger(raw.offset)&&raw.offset>=1&&raw.offset<=16&&raw.offset<=ply&&line.length>raw.offset&&line.length<=raw.offset+5&&
+  (raw.offset%2===0?'w':'b')===side&&(line.length-raw.offset)%2===1&&C.legalLine(Chess,C.START,line);
+ if(!source&&!novelty)return false;
  const key=C.guidedKey(side,line),record=S.openingDepth.records[key];
- const plan={key,moves:line,side,theory:source.theory,personal:source.personal,actual:Math.ceil(line.length/2),record,due:record?.due<=Date.now()};
+ const plan={key,moves:line,side,theory:source?.theory||0,personal:source?.personal,novelty,offset:novelty?raw.offset:undefined,actual:Math.ceil(line.length/2),record,due:record?.due<=Date.now()};
  const c=new Chess();let last=null;
  for(const san of line.slice(0,ply)){last=c.move(san);if(!last)return false;}
  ogStart(side,plan,!raw.learning,{c,last,ply,helped:!!raw.helped,learning:!!raw.learning,revealed:!!raw.revealed});
@@ -6204,7 +6270,7 @@ function tacticalSnapshot(s,key){
     s.results.some(r=>!['clean','assisted','skip','timeout'].includes(r))||!Array.isArray(s.seen)||
     s.seen.length!==s.results.length+(s.between?0:1)||s.seen.at(-1)!==key||
     s.seen.some(k=>!draftText(k,4100))||new Set(s.seen).size!==s.seen.length)return null;
- return {mode:s.mode,timed:!!s.timed,total:s.total,target:s.target,seen:s.seen,results:s.results,
+ return {mode:s.mode,timed:!!s.timed,seconds:[10,20,45,90].includes(s.seconds)?s.seconds:90,total:s.total,target:s.target,seen:s.seen,results:s.results,
   deadline:s.timed&&!s.between?Math.min(Date.now()+90000,Number(s.deadline)||Date.now()):0,unsaved:!!s.unsaved};
 }
 function activateTactics(session,between){
@@ -6356,6 +6422,53 @@ addEventListener('pagehide',mobile.write);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mobile.write();});
 document.addEventListener('click',mobile.soon);
 document.addEventListener('change',mobile.soon);
+
+// Passer uniquement les données du profil courant aux modules d'entraînement.
+if(lab&&globalThis.createTrainingView){
+ const stopReview=()=>{
+  if(ana.vs||reviewBusy){toast('Termine la partie ou la revue en cours avant de changer de position.');return true;}
+  return false;
+ };
+ const context=()=>({games:myGames(),user:userName(),state:S,profile,cadence:ratings().main||'rapid',elo:mainElo()});
+ labView=globalThis.createTrainingView({
+  $,C,Chess,G,eng,esc,get:context,category:tcCat,showGen,closeGen,toast,go:navigate,
+  fetch:ccGet,parse:parsePGN,edit:openCoachGoals,opening:ogProfile,own:()=>ogSide,say:ciSay,
+  importGames(){closeGen();openOnb(2);},
+  play(){navigate('ana');if(!ana.vs)$('anaVs').click();else toast('Tu as une partie en cours.');},
+  analyze(batch){
+   if(!eng.ok||reviewBusy)return toast('Attends que le moteur soit disponible.');
+   if(!batch.length)return;
+   closeGen();comparisonBatch=batch;
+   try{$('ciDiagAnalyze').onclick();}finally{comparisonBatch=null;}
+  },
+  sprint(seconds){
+   if(tcSession){closeGen();navigate('puz');return toast('Termine ou arrête la série en cours.');}
+   closeGen();navigate('puz');return tcStart('mix',true,seconds);
+  },
+  position(g,i,q){
+   if(stopReview()||!games.includes(g))return;
+   closeGen();navigate('ana');anaLoadGame(g);ana.idx=i;anaRefresh();
+   if(q){openDesk('ana');if(studyDesk){$('deskText').value=q;deskAsk(studyDesk,'text',q);}}
+  },
+  guide(side,moves,offset,recall){
+   closeGen();navigate('open');
+   const plan=moves?{key:C.guidedKey(side,moves),moves,side,theory:offset,actual:Math.ceil(moves.length/2),novelty:true,offset}:null;
+   ogStart(side,plan,recall);ogReturnToBoard();
+  },
+  spar(prefix,own){
+   if(stopReview())return;
+   if(!eng.ok)return toast('Attends le chargement du moteur.');
+   const c=new Chess();for(const m of prefix)if(!c.move(m))return toast('Suite incomplète.');
+   if(c.game_over()||c.turn()!==own)return toast('Cette position ne permet pas de continuer.');
+   closeGen();navigate('ana');vsStart(c.fen(),own,lab.skillFor(mainElo()),'guided','auto');
+  }
+ });
+}
+if(globalThis.createFriendArena){
+ arenaView=globalThis.createFriendArena({$,esc,showGen,closeGen,Chess,C,toast,makeBoard(el,opts){
+  const board=new Board(el,opts);allBoards.delete(board);return board;
+ }});
+}
 
 function start(snap) {
   mergeMyRep();migrateTrophies();if(C.advanceAchievements(S).events.length)saveAchievements(false);

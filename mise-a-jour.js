@@ -8,7 +8,7 @@ const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='14.0.0',entry='./?v='+release;
+const release='15.0.0',entry='./?v='+release;
 open.href=entry+(academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
@@ -29,7 +29,7 @@ function retry(){
 }
 function available(){
  if(home)return show('ready','À jour','Chess Coach '+release+' est prêt',
-  'Retrouve ta partie ou ton cours dans Accueil ou Pratique. Sur téléphone, touche Plus puis Taille du texte pour agrandir les caractères et choisir le côté de tes raccourcis.');
+  'Ouvre Coach puis Conseils pour préparer un match, poser une question et travailler tes ouvertures. Les duels entre amis se trouvent dans Progrès puis Défis.');
  show('ready','Disponible ici','Les explications sont prêtes',
   analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
@@ -44,6 +44,7 @@ async function hasGuide(signal){
  };
  const html=await read(entry);
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
+ if(!html.includes('id="labHub"')||!html.includes('id="arenaShow"')||!['arena.js','training-view.js','training-lab.js','training-lab.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="homeResume"')||!html.includes('id="thumbMenu"')||!html.includes('id="workMeter"'))return false;
  if(!html.includes('id="trainResume"')||!html.includes('id="homeAnalyse"')||!html.includes('id="acScene"')||!html.includes('src="academy-deep.js?v='+release+'"'))return false;
  if(!html.includes('id="uiSearch"')||!html.includes('href="navigation.css?v='+release+'"'))return false;
