@@ -5,11 +5,12 @@
 const byId=id=>document.getElementById(id);
 const panel=byId('check'),action=byId('action'),open=byId('open');
 const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href;
+const prof=location.hash==='#coach/prof';
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='15.0.0',entry='./?v='+release;
-open.href=entry+(academy?'#academy':analysis?'#ana':home?'#home':'#open');
+const release='16.0.0',entry='./?v='+release;
+open.href=entry+(prof?'#coach/prof':academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
 function show(state,label,title,message,button,handle){
@@ -20,7 +21,7 @@ function show(state,label,title,message,button,handle){
  action.hidden=!button;
  action.textContent=button||'';
  action.onclick=handle||null;
- open.textContent=state==='waiting'?'Plus tard, ouvrir Chess Coach':analysis?'Ouvrir l’analyse':home?'Ouvrir Chess Coach':'Ouvrir mon échiquier';
+ open.textContent=state==='waiting'?'Plus tard, ouvrir Chess Coach':prof?'Ouvrir mon cours particulier':analysis?'Ouvrir l’analyse':home?'Ouvrir Chess Coach':'Ouvrir mon échiquier';
 }
 function retry(){
  show('retry','Vérification incomplète','Réessaie dans un instant',
@@ -29,7 +30,7 @@ function retry(){
 }
 function available(){
  if(home)return show('ready','À jour','Chess Coach '+release+' est prêt',
-  'Ouvre Coach puis Conseils pour préparer un match, poser une question et travailler tes ouvertures. Les duels entre amis se trouvent dans Progrès puis Défis.');
+  'Ouvre Mon cours particulier sur l’accueil ou va dans Coach puis Prof. Le prof te fait observer, jouer et expliquer ton coup avant de te proposer une autre position.');
  show('ready','Disponible ici','Les explications sont prêtes',
   analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
@@ -44,12 +45,15 @@ async function hasGuide(signal){
  };
  const html=await read(entry);
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
+ if(!html.includes('id="profRoom"')||!html.includes('id="homeProf"')||!['professor.js','professor-view.js','professor.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="labHub"')||!html.includes('id="arenaShow"')||!['arena.js','training-view.js','training-lab.js','training-lab.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="homeResume"')||!html.includes('id="thumbMenu"')||!html.includes('id="workMeter"'))return false;
  if(!html.includes('id="trainResume"')||!html.includes('id="homeAnalyse"')||!html.includes('id="acScene"')||!html.includes('src="academy-deep.js?v='+release+'"'))return false;
  if(!html.includes('id="uiSearch"')||!html.includes('href="navigation.css?v='+release+'"'))return false;
  if(!html.includes('id="anaWhatIf"')||!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
- const [guide,auth]=await Promise.all([read('move-guide.js'),read('auth-gate.js?v='+release)]);
+ const [guide,auth,prof,screen,style]=await Promise.all([read('move-guide.js'),read('auth-gate.js?v='+release),
+  read('professor.js?v='+release),read('professor-view.js?v='+release),read('professor.css?v='+release)]);
+ if(!prof.includes('createProfessor=')||!screen.includes('createProfessorView=')||!style.includes('#profRoom'))return false;
  return guide.includes('function explainMistake(')&&auth.includes('entryModeNew')&&auth.includes('entryRecover')&&auth.includes('entryResend');
 }
 const ours=r=>r?.scope===root&&(!r.active||r.active.scriptURL===workerURL);

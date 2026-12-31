@@ -11,7 +11,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /* ---------- Stockage local ---------- */
 const C = CoachCore;
 const G = CoachMoveGuide(Chess,C,CoachAcademyDeep);
-let mentor=null,labView=null,arenaView=null,comparisonBatch=null;
+let mentor=null,professor=null,labView=null,arenaView=null,comparisonBatch=null;
 const lab=globalThis.TrainingLab;
 let storageWarning = false, privateBackup=null;
 let local;try{local=localStorage;}catch(e){local={getItem(){throw Error('Stockage local indisponible');},setItem(){throw Error('Stockage local indisponible');}};}
@@ -23,6 +23,7 @@ let profile = store.get('profile', null);
 let games = store.get('games', []).filter(g => g && typeof g.w === 'string' && typeof g.b === 'string' && Array.isArray(g.m));
 let S = Object.assign(C.defaults(), store.get('state', {}));
 S.coachGoals=C.coachGoals(S.coachGoals);
+if(!C.validClassroom(S.classroom))S.classroom=C.defaults().classroom;
 S.pzReview=S.pzReview||{};S.attempts=Array.isArray(S.attempts)?S.attempts:[];
 for(const [key,value] of Object.entries(S.pzDone||{}))if(value===2&&!S.pzReview[key])S.pzReview[key]={box:0,due:0};
 const save = () => store.set('state', S);
@@ -815,7 +816,7 @@ const activities = [
   ['open','Ouvertures'], ['academy','Cours'], ['puz','Tactique'], ['end','Finales'], ['ana','Analyse']
 ];
 const routes = new Set([
-  'home','home/week','home/dashboard','train','coach','coach/strategy','coach/report','coach/lab',
+  'home','home/week','home/dashboard','train','coach','coach/prof','coach/strategy','coach/report','coach/lab',
   'progress','progress/path','progress/games','progress/goals','progress/awards','account', ...activities.map(([id])=>id)
 ]);
 
@@ -838,6 +839,7 @@ const sectionIcons = {
   'home/week': 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1',
   'home/dashboard': 'M3 4h7v9H3zM14 4h7v5h-7zM3 17h7v3H3zM14 13h7v7h-7z',
   coach: 'M3 6q0-2 2-2h14q2 0 2 2v9q0 2-2 2H9l-5 4v-4q-1 0-1-2ZM8 9h8m-8 4h4',
+  'coach/prof':'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14M5 9h4m-4 4h3m7-4h4m-4 4h3',
   'coach/strategy': 'M3 16a3 3 0 1 0 6 0 3 3 0 1 0-6 0Zm1-12 5 5m0-5L4 9m11 7 5 5m0-5-5 5M9 15c7-1 2-10 11-10m-3-3 3 3-3 3',
   'coach/lab':'M4 4h16v12H9l-5 4zM8 8h8M8 12h5',
   'coach/report': 'M9 5H6q-2 0-2 2v12q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-3M9 3h6v4H9zM8 12h8m-8 4h5',
@@ -910,6 +912,7 @@ function go(route, restore=false) {
   }
   currentRoute = route;
   labView?.route(route);
+  professor?.route(route);
   if(v==='coach')mobile.resumeExtra(route);
   if(route==='home')mobile.render();
   mobile.soon();
@@ -981,6 +984,7 @@ function searchEntries() {
   for (const [route,label,keywords] of [
     ['home','Accueil','aujourd hui programme'],['home/week','Semaine','planning objectifs calendrier'],
     ['home/dashboard','Synthèse','tableau de bord statistiques'],['train','Entraînement','pratique tous les exercices activités'],
+    ['coach/prof','Mon cours particulier','prof professeur apprendre explications comprendre réviser carnet'],
     ['coach','Mon coach','séance corriger mes erreurs'],['coach/strategy','Stratégie','attaque défense plans'],
     ['coach/report','Bilan du coach','diagnostic'],['coach/lab','Conseils du coach','adversaire duel elo pendule préparation temps comparer discussion'],['progress','Ma progression','activité statistiques elo'],
     ['progress/path','Mon parcours','compétences niveaux'],['progress/games','Mes parties','historique statistiques'],
@@ -3368,7 +3372,8 @@ function renderReviewFocus(){
     <button class="coach-focus-row" data-focus="${i+1}"><b>${number} ${esc(C.frenchSan(san))}</b><span>${esc(COACH_MOVE_NAMES[kind])} · −${Math.round(row.loss)} points</span><span aria-hidden="true">→</span></button>
     ${alternative?`<div><details><summary>Meilleur coup</summary><b>${esc(pvSan(fen,[mark.best]))}</b></details>
     <button type="button" class="btn sm sec" data-show-error="${i}" aria-haspopup="dialog">Comprendre</button>
-    <button type="button" class="btn sm" data-replay="${i}" aria-label="Rejouer le coup ${number} ${esc(C.frenchSan(san))} avec le coach">Rejouer</button></div>`:''}</article>`;
+    <button type="button" class="btn sm" data-replay="${i}" aria-label="Rejouer le coup ${number} ${esc(C.frenchSan(san))} avec le coach">Rejouer</button>
+    ${professor&&mark.before>mark.after?`<button type="button" class="btn sm sec" data-prof-error="${i}">Étudier avec le prof</button>`:''}</div>`:''}</article>`;
  }).join('');
 }
 $('anaFocus').addEventListener('click',e=>{
@@ -3376,6 +3381,9 @@ $('anaFocus').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.showError!==undefined){
   openExperiment('demo',Number(b.dataset.showError));
+ }else if(b.dataset.profError!==undefined&&professor){
+  const i=Number(b.dataset.profError),ctx=coachContext(i);
+  if(ctx){const p=ensureCoachCorrection(ctx,i);if(p)professor.correction(p);}
  }else if(b.dataset.replay!==undefined){
   const i=Number(b.dataset.replay),ctx=coachContext(i);
   if(ctx)ciOpenFromAnalysis(ctx,i);
@@ -4079,6 +4087,7 @@ function deskSource(key){
   ana:()=>view==='ana'&&!ana.comparing&&anaBoard,
   ac:()=>view==='academy'&&ac&&ac.mode!=='exam'&&!ac.replying&&!ac.finished&&!ac.reflecting&&(ac.example?acDemoBoard:ac.steps[ac.step].kind!=='quiz'&&acBoard),
   ci:()=>view==='coach'&&ci&&!ci.lock&&ciBoard,
+  prof:()=>professor?.source(),
   og:()=>view==='open'&&og&&!og.busy&&!og.editing&&ogBoard,
   pz:()=>view==='puz'&&pz.p&&!pz.lock&&pz.mode!=='exam'&&!tcSession?.timed&&pzBoard,
   eg:()=>view==='end'&&eg.d&&!eg.lock&&eg.mode!=='exam'&&!eg.quizActive&&egBoard
@@ -4109,7 +4118,7 @@ function openDesk(key){
  const src=deskSource(key);
  if(!src){toast('Disponible en entraînement libre, hors examen, partie ou calcul en cours.');return;}
  if(key==='ana'){mentor?.pause();cancelLiveAnalysis();}
- const free=key==='ana'||key==='ac'&&(ac.example||ac.answered)||key==='ci'&&ci.done||key==='og'&&og.done||key==='pz'&&pz.done||key==='eg'&&eg.over;
+ const free=key==='ana'||key==='prof'&&professor?.free()||key==='ac'&&(ac.example||ac.answered)||key==='ci'&&ci.done||key==='og'&&og.done||key==='pz'&&pz.done||key==='eg'&&eg.over;
  showGen('Question au coach',`
  <div class="desk-layout">
   <div class="desk-play"><div class="board-toolbar"><span class="board-turn" id="deskBoardTurn"></span><button class="text-action" id="deskReset">Position de départ</button></div>
@@ -4165,6 +4174,7 @@ function deskAssist(t){
  t.helped=true;
  if(t.key==='ac'&&ac&&!ac.answered)ac.independent=false;
  if(t.key==='ci'&&ci)ci.assisted=true;
+ if(t.key==='prof')professor?.help();
  if(t.key==='eg'&&eg)eg.assisted=true;
  if(t.key==='og'&&og)og.helped=true;
  if(t.key==='pz'&&pz&&!pz.failed&&!pz.done)$('pzHint').onclick();
@@ -6423,6 +6433,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)mobile.writ
 document.addEventListener('click',mobile.soon);
 document.addEventListener('change',mobile.soon);
 
+// Le cours particulier garde son propre état. Une séance classique, un cours
+// de l'Académie ou une partie en pause restent à leur place.
+if(globalThis.createProfessor&&globalThis.createProfessorView){
+ professor=globalThis.createProfessorView({
+  $,C,D,A,G,Chess,eng,esc,get:()=>S,routeNow:()=>currentRoute,go:navigate,
+  makeBoard:(el,o)=>new Board(el,o),diagram:strategyDiagram,
+  level:()=>({beginner:1,intermediate:2,advanced:3})[ciLevel()],priority:ciPriority,
+  say:ciSay,silence:ciSilence,desk:()=>openDesk('prof'),toast,save,finish:()=>saveDaily('coach')
+ });
+ $('acProf').onclick=()=>{if(ac?.lesson&&ac.mode!=='exam'&&!ac.finished)professor.teach(ac.lesson.id);};
+}
 // Passer uniquement les données du profil courant aux modules d'entraînement.
 if(lab&&globalThis.createTrainingView){
  const stopReview=()=>{
@@ -6433,6 +6454,7 @@ if(lab&&globalThis.createTrainingView){
  labView=globalThis.createTrainingView({
   $,C,Chess,G,eng,esc,get:context,category:tcCat,showGen,closeGen,toast,go:navigate,
   fetch:ccGet,parse:parsePGN,edit:openCoachGoals,opening:ogProfile,own:()=>ogSide,say:ciSay,
+  lesson:(q,previous)=>professor?.question(q,previous),
   importGames(){closeGen();openOnb(2);},
   play(){navigate('ana');if(!ana.vs)$('anaVs').click();else toast('Tu as une partie en cours.');},
   analyze(batch){

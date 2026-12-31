@@ -1,0 +1,86 @@
+/* Le même plateau et les mêmes choix de lecture que dans le reste de Chess Coach. */
+#profRoom [hidden],#profRoom[hidden] {display:none!important}
+#profRoom {display:grid;gap:14px;min-width:0;line-height:1.55;overflow-wrap:anywhere}
+#profRoom .card {margin:0;padding:clamp(14px,2.7vw,28px);min-width:0}
+#profRoom :is(h3,p) {margin:0}
+#profRoom h3 {font:500 clamp(1.6rem,3vw,2.15rem)/1.17 var(--title);letter-spacing:-.02em}
+#profRoom button {min-height:44px;white-space:normal;line-height:1.35}
+#profRoom .prof-kicker {color:var(--pri);font-size:.92rem;font-weight:650;letter-spacing:.015em}
+#profIntro {display:grid;align-items:center;gap:24px;background:linear-gradient(115deg,var(--tint),var(--panel) 76%);border:1px solid var(--rule)}
+.prof-welcome,#profFinish,.prof-teach {display:grid;gap:14px;align-content:start;min-width:0;grid-template-columns:minmax(0,1fr)}
+#profRoom .prof-preview {text-align:center;max-width:272px;width:100%;margin:auto;color:var(--mut);font-size:.87rem}
+#profDiagram {display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:12px;overflow:hidden;margin-bottom:10px;box-shadow:0 6px 24px #0003}
+#profDiagram span {display:grid;place-items:center;min-width:0;aspect-ratio:1}
+#profDiagram span.dark {background:var(--dk,#9b7458)}
+#profDiagram {background:var(--lt,#eed6ac)}
+#profDiagram svg {display:block;width:94%;height:auto;max-height:100%}
+#profSettings {border-top:1px solid var(--line);margin:0;padding:0}
+#profRoom summary {cursor:pointer;font-weight:600;min-height:44px;line-height:1.45;padding:11px 0}
+#profRoom #profBook {padding-block:6px}
+#profSettings label {display:grid;gap:6px;margin:6px 0 13px;font-size:.94rem}
+#profSettings select {width:100%;min-width:0;max-width:100%;font-size:1rem;height:46px}
+#profClass {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;scroll-margin-top:12px}
+.prof-head,.prof-row,#profSkills div {display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
+.prof-head,.prof-track {grid-column:1/-1}
+.prof-track {display:flex;gap:5px}
+.prof-track i {height:5px;border-radius:2px;flex:1;background:var(--line)}
+.prof-track i.past {background:var(--ok)}
+.prof-track i.now {background:var(--pri)}
+#profPause {padding:0;color:var(--pri);font-size:.95rem}
+.prof-board {min-width:0;display:grid;gap:9px;justify-items:center;grid-template-columns:minmax(0,1fr)}
+.prof-board .prof-row {width:100%}
+.prof-board .bwrap {margin:0;min-width:0;width:100%}
+#profRoom #profRef {text-align:center;font-size:.86rem}
+#profRoom #profQuestion {font:600 1.14rem/1.45 var(--sans);letter-spacing:0}
+#profRoom #profContext {color:var(--mut);font-size:.95rem}
+#profChoices {display:grid;gap:8px;counter-reset:q}
+#profChoices button {display:flex;align-items:center;text-align:left;gap:10px;padding:10px;font-size:1rem}
+#profChoices button::before {counter-increment:q;content:counter(q,upper-alpha);display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--tint);color:var(--pri);font-size:.85rem}
+#profChoices button[aria-disabled=true] {border-style:dashed;color:var(--mut)}
+#profRoom :is(#profContext,#profChoices,#profFeedback,#profHelpStatus):empty {display:none}
+#profRoom #profFeedback,.prof-memo {background:var(--tint);padding:13px 15px;border-left:3px solid var(--pri);border-radius:0 12px 12px 0}
+#profFeedback b {display:block;color:var(--pri);margin-bottom:4px}
+#profRoom #profFeedback[data-tone=ok] {border-color:var(--ok)}
+#profFeedback[data-tone=ok] b,#profSkills b.ok {color:var(--ok)}
+#profFeedback button {display:block;color:var(--pri);text-align:left;padding:5px 0 0}
+.prof-commands {display:flex;gap:8px;flex-wrap:wrap}
+.prof-commands button {flex:1 1 9rem}
+.prof-commands #profDesk,.prof-commands #profNext {flex:1 1 100%}
+#profSkills div,#profList button {padding:10px 0;border-bottom:1px solid var(--line)}
+#profSkills b {color:var(--pri);font-weight:550}
+#profList button {display:grid;text-align:left;border-radius:0;width:100%;color:var(--ink);gap:4px}
+#profList span {font-size:.92rem;color:var(--mut)}
+#profFinish {width:min(100%,760px);justify-self:center}
+#profRoom #profDue {color:var(--pri)}
+@media(min-width:761px){
+ #profIntro {grid-template-columns:minmax(0,1.35fr) minmax(210px,.92fr)}
+ :root:not(.large-text) #profClass {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px 28px}
+ :root:not(.large-text) .prof-teach {padding-top:27px}
+}
+@media(min-width:601px) and (max-width:899px){
+ #homeProf {grid-column:1/-1}
+}
+@media(min-width:900px){
+ #v-home .home-actions {grid-template-rows:repeat(3,1fr)}
+ #v-home .home-actions button {min-height:94px;padding-block:12px}
+}
+@media(max-width:760px){
+ #profRoom .prof-preview {display:none}
+ #profRoom #profClass {padding:10px 12px;gap:8px}
+ #profRoom .prof-board {gap:5px}
+ #profRoom #profRef {font-size:.78rem}
+ .prof-teach {gap:10px}
+ #profRoom .prof-board .bwrap {max-width:min(100%,max(238px,45svh),var(--board-max,480px))}
+ #profRoom #profQuestion {font-size:1.04rem}
+ :root:not(.large-text) #v-coach .subnav button {flex:1 0 auto;font-size:clamp(.76rem,3.2vw,.9rem);padding-inline:3px}
+}
+@media(max-width:369px){
+ :root:not(.large-text) #v-coach .subnav button {flex:1 1 28%;font-size:.88rem}
+}
+
+#profBoard .sq.prof-target {cursor:pointer;outline:3px dashed #9f4111;outline-offset:-4px;box-shadow:inset 0 0 0 5px #fff3cc}
+#profBoard .sq.prof-picked {outline:4px solid #006941;outline-offset:-5px;box-shadow:inset 0 0 0 7px #c2ffdb;background:#86dda5}
+#profPoint {display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+#profMode {justify-self:start;color:var(--pri);text-align:left;padding:4px 0}
+#profClass :is(#profNext,#profFeedback,#profHint) {scroll-margin-bottom:100px}
+#profFeedback p {padding-top:12px}

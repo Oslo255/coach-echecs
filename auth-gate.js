@@ -125,7 +125,7 @@ function showAuth(client,message=''){
  const status=el('p',message);status.id='entryAuthStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const google=el('button','Continuer avec Google');google.id='entryGoogle';google.type='button';google.setAttribute('aria-label','Continuer avec Google');
  const privacy=el('a','Confidentialité');privacy.href='confidentialite.html';
- const update=el('a','Vérifier la mise à jour');update.href='mise-a-jour.html?v=15.0.0';
+ const update=el('a','Vérifier la mise à jour');update.href='mise-a-jour.html?v=16.0.0';
  let mode='signin';
  function selectMode(next){
   const signup=next==='signup';mode=next;
@@ -145,7 +145,7 @@ function showAuth(client,message=''){
  form.addEventListener('submit',e=>{e.preventDefault();authenticate(mode,()=>selectMode('signin'));});
  google.onclick=async()=>{
   if(busy)return;setBusy(true);setAuthStatus('Ouverture de Google…');
-  try{const hash=location.hash,allowed=/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(hash)?hash:'#home';flowStorage?.setItem('coach_login_entry_v1','1');flowStorage?.setItem('coach_login_return_v1',allowed);const target=await client.startGoogle(new URL('amis.html',location.href).href);location.assign(target);}
+  try{const hash=location.hash,allowed=/^#(home(?:\/(?:week|dashboard))?|train|open|puz|end|ana|academy|coach(?:\/(?:strategy|report|lab|prof))?|progress(?:\/(?:games|goals|awards|path))?|account)$/.test(hash)?hash:'#home';flowStorage?.setItem('coach_login_entry_v1','1');flowStorage?.setItem('coach_login_return_v1',allowed);const target=await client.startGoogle(new URL('amis.html',location.href).href);location.assign(target);}
   catch(e){setAuthStatus(authMessage(e,'signin'),true);setBusy(false);}
  };
  const help=el('div',undefined,'entry-help'),forgot=el('button','Mot de passe oublié ?'),again=el('button','Renvoyer la confirmation');
@@ -182,8 +182,8 @@ function launch(client){
  globalThis.chessCoachLocalId=client.localPlayerId?.()||null;
  window.addEventListener('storage',e=>{if(e.key===client.sessionKey&&!client.sameLogin(e.newValue))location.reload();});
  if(globalThis.CHESS_COACH_PRIVATE_BACKUPS===true)globalThis.privateBackupRpc=args=>client.rpc('backup',args);
- const script=document.createElement('script');script.src='app.js?v=15.0.0';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
- script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js?v=15.0.0';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
+ const script=document.createElement('script');script.src='app.js?v=16.0.0';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
+ script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js?v=16.0.0';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
  document.body.append(script);
 }
 async function check(){

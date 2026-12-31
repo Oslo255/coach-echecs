@@ -300,6 +300,8 @@ root.createTrainingView=function(api){
   const q=L.norm(raw);if(!q)return;
   const id=++serial,owner=get().state;
   eng.cancel('lab-chat');$('labLog').querySelectorAll('[data-loading]').forEach(x=>x.remove());
+  const course=api.lesson?.(raw,last?.lesson);
+  if(course)return post(raw,course);
   const follow=last,advice=personal(raw,follow?.topic);
   if(advice)return post(raw,advice);
   const boardQuestion=/plan|position|partie|gaffe|coup|perdu|perdant|gagner|meilleur|mat |menac|erreur|si je|si [a-h]|pourquoi ce|pourquoi ca|donne moi un exemple|montre moi|explique moi|que jouer|suite|variante/.test(q);

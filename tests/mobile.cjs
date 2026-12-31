@@ -17,9 +17,9 @@ async function boot(ls,hash,uid="player-one"){
  }
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeDetails'),get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools'),get('opOptions'),get('tcMenu')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
  const listeners={};const loc={hash,protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({performance,setInterval,clearInterval,document:doc,window:{scrollTo(){},innerWidth:390},chessCoachLocalId:uid,location:loc,history:{replaceState(a,b,v){loc.hash=v;},pushState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,CoachStrategy:ST,CoachFinals:EF,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>{return {ok:true,json:async()=>puzzles};},setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener:(k,fn)=>{const prev=listeners[k];listeners[k]=(...args)=>{prev?.(...args);fn(...args);};},URL,AbortController,confirm:()=>true});
- for(const file of ['training-lab.js','training-view.js','arena.js'])vm.runInContext(read(file),ctx);
+ for(const file of ['professor.js','professor-view.js','training-lab.js','training-view.js','arena.js'])vm.runInContext(read(file),ctx);
  vm.runInContext(read('data.js'),ctx);vm.runInContext(read('move-guide.js'),ctx);
-vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.app={go,eng,labView,arenaView,addGames,parsePGN,rememberCoach,closeGen,mobile,workMeter,tcStart,tcStop,tcNext,tcFinish,tc:()=>tcSession,strategyStart,strategyAnswer,strategyMove,strategyHint,strategy:()=>strategy,anaChess,anaMove,vsStart,vsPause,vsResume,vsFinish,ana:()=>ana,board:()=>anaBoard,acStart,acMove,acNext,acAnswer,acExamStart,ac:()=>ac,ogMove,og:()=>og,pzNext,pzMove,pz:()=>pz,egStart,efAnswer,efQuizNext,eg:()=>eg,ciSessionStart,ciSessionResume,ciHint,ciMove,ci:()=>ci,state:()=>S,profile:()=>profile};\n}'),ctx);
+vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.app={go,eng,professor,labView,arenaView,addGames,parsePGN,rememberCoach,closeGen,mobile,workMeter,tcStart,tcStop,tcNext,tcFinish,tc:()=>tcSession,strategyStart,strategyAnswer,strategyMove,strategyHint,strategy:()=>strategy,anaChess,anaMove,vsStart,vsPause,vsResume,vsFinish,ana:()=>ana,board:()=>anaBoard,acStart,acMove,acNext,acAnswer,acExamStart,ac:()=>ac,ogMove,og:()=>og,pzNext,pzMove,pz:()=>pz,egStart,efAnswer,efQuizNext,eg:()=>eg,ciSessionStart,ciSessionResume,ciHint,ciMove,ci:()=>ci,state:()=>S,profile:()=>profile};\n}'),ctx);
  const app=ctx.app;await app.eng.ready;
  return {app,get,ls,leave:()=>listeners.pagehide(),ctx};
 }
@@ -290,4 +290,138 @@ test('Diagnostic · seconde couleur analysée et sauvegarde des erreurs horodat�
  const state=x.app.state(),rev=state.coachReviews[0];
  assert.ok(rev.errors.includes(0));assert.equal(rev.peer.opening.n,3);
  assert.doesNotThrow(()=>C.validateBackup({app:'coach-echecs',v:2,state,profile:x.app.profile(),games:[g]},Chess));
+});
+const teacher=require('../professor.js')({Chess,A,D,C});
+const profEvent=(key,value)=>({target:{closest:()=>({dataset:{[key]:String(value)}})}});
+const option=(w,i)=>w.get('profChoices').onclick(profEvent('option',i));
+const touch=(w,sq)=>w.get('profBoard').onclick(profEvent('sq',sq));
+function answerProfessor(w){
+ const s=w.app.state(),active=s.classroom.active,step=teacher.build(active,s).steps[active.step];
+ if(step.quiz)return option(w,step.quiz.correct);
+ return w.app.professor.source().o.onMove(C.uciObj(step.expected));
+}
+test('Téléphone · cours du prof en entier, fourchette montrée sur deux cases, carnet et nouvelle position',async()=>{
+ const w=await boot(trainingAccount(),'#home'),s=w.app.state();
+ w.get('homeProf').click();assert.equal(w.ctx.location.hash,'#coach/prof');
+ assert.match(w.get('profTitle').textContent,/fourchette/i);w.get('profStart').click();
+ assert.equal(w.get('profClass').hidden,false);assert.equal(s.classroom.active.id,'fourchette');
+ assert.equal(w.get('profBoard').cells.length,64);
+ const first=teacher.build(s.classroom.active,s);
+ for(const [index,step] of first.steps.entries()){
+  assert.equal(s.classroom.active.step,index);
+  assert.equal(w.app.professor.source().c.fen(),step.fen);
+  assert.equal(w.app.professor.source().orient,step.side);
+  if(index===2){
+   touch(w,'e8');assert.equal(w.get('profValidate').disabled,true);
+   touch(w,'a8');assert.equal(w.get('profValidate').disabled,false);
+   w.get('profValidate').click();
+   assert.match(w.get('profFeedback').innerHTML,/e8 et a8/);
+  }else await answerProfessor(w);
+  assert.ok(s.classroom.active.answer);w.get('profNext').click();
+ }
+ assert.equal(s.classroom.active,null);
+ assert.equal(s.classroom.book.fourchette.box,1);assert.equal(s.classroom.book.fourchette.n,1);
+ assert.match(w.get('profEndText').textContent,/sans aide/);
+ assert.equal(w.get('profFinish').hidden,false);
+ w.get('profNext').click();assert.equal(s.classroom.book.fourchette.n,1);
+ assert.equal(Object.keys(s.academyDeep).length,0);assert.equal(s.pzElo,1200);
+ w.get('profAgain').click();
+ assert.notEqual(teacher.build(s.classroom.active,s).transfer.fen,first.transfer.fen);
+});
+test('Téléphone · une réponse erronée, un indice et un coup acquis survivent à la fermeture',async()=>{
+ const ls=trainingAccount(),w=await boot(ls,'#coach/prof');
+ w.get('profStart').click();const q=teacher.byId('fourchette').observation;
+ option(w,(q.correct+1)%3);assert.equal(w.app.state().classroom.active.hint,1);
+ option(w,q.correct);w.get('profNext').click();
+ w.get('profHint').click();w.get('profHint').click();w.leave();
+ const u=await boot(ls,'#home');
+ assert.match(u.get('homeProfTitle').textContent,/Reprendre/);
+ u.get('homeProf').click();u.get('profStart').click();
+ const a=u.app.state().classroom.active;
+ assert.equal(a.step,1);assert.equal(a.hint,2);assert.equal(a.helped.join(','),'see,choose');
+ assert.equal(u.app.professor.source().sel,'b5');
+ u.get('profHint').click();assert.equal(u.get('profShow').hidden,false);
+ u.get('profShow').click();u.leave();
+ const v=await boot(ls,'#coach/prof');v.get('profStart').click();
+ assert.equal(v.app.state().classroom.active.answer,'b5c7');
+ assert.equal(v.app.professor.source().c.fen(),teacher.byId('fourchette').quiz.fen);
+ assert.equal(v.get('profNext').hidden,false);
+});
+function profError(w){
+ const c=new Chess();for(const m of ['e4','e5','Qh5','Nc6','Bc4'])c.move(m);
+ const p={id:'case',src:'ta partie contre A',fen:c.fen(),moves:['g7g6'],rating:1500,coachPhase:'op',coachEvidence:{best:'g7g6',played:'g8f6',before:56,after:0,ply:6}};
+ w.app.state().mine.push(p);w.app.professor.correction(p);return p;
+}
+test('Téléphone · correction d’un vrai motif de mat, réplique, retour et distinction entre exemple et autre bon coup',async()=>{
+ const w=await boot(trainingAccount(),'#home'),p=profError(w),s=w.app.state();
+ assert.equal(s.classroom.active.id,'mat');
+ await answerProfessor(w);assert.match(w.get('profFeedback').innerHTML,/Dxf7#/);
+ w.get('profNext').click();assert.equal(w.app.professor.source().c.fen(),p.fen);
+ w.app.eng.run=async(fen,{searchmoves:[u]})=>({best:u,lines:[{d:14,pv:u==='g8f6'?[u,'h5f7']:[u],s:u==='g8f6'?{mate:1}:{cp:3}}]});
+ await w.app.professor.source().o.onMove(C.uciObj('g8f6'));
+ assert.ok(s.classroom.active.helped.includes('fix'));
+ assert.equal(s.classroom.active.answer,null);assert.match(w.get('profFeedback').innerHTML,/Dxf7#/);
+ w.get('profFeedback').onclick(profEvent('try','reply'));
+ assert.match(w.get('profFeedback').innerHTML,/mat/i);
+ w.get('profFeedback').onclick(profEvent('try','retry'));
+ assert.equal(w.app.professor.source().c.fen(),p.fen);
+ await w.app.professor.source().o.onMove(C.uciObj('d8e7'));
+ assert.equal(s.classroom.active.answer,'d8e7');
+ assert.match(w.get('profFeedback').innerHTML,/Autre solution/);
+ await w.get('profExplain').click();
+ assert.match(w.get('profFeedback').innerHTML,/Cf6 → Dxf7#/);
+ assert.match(w.get('profFeedback').innerHTML,/De7/);
+ assert.equal(w.app.professor.source().arr.length,2);
+ assert.equal(w.app.professor.source().arr[0].dash,true);
+ w.get('profNext').click();
+ while(s.classroom.active){await answerProfessor(w);assert.ok(s.classroom.active.answer);w.get('profNext').click();}
+ assert.equal(s.classroom.book.mat.box,0);assert.equal(s.coachPractice[teacher.keyOf(p)].last,'assisted');
+ assert.equal(s.coachPracticeLog.length,1);
+});
+test('Téléphone · variante de rechange sans moteur, retour possible et aucune erreur inventée',async()=>{
+ const w=await boot(trainingAccount(),'#home');profError(w);
+ await answerProfessor(w);w.get('profNext').click();
+ w.app.eng.ok=false;
+ await w.app.professor.source().o.onMove(C.uciObj('d8e7'));
+ assert.match(w.get('profFeedback').innerHTML,/ne peux pas départager/);
+ assert.equal(w.app.state().classroom.active.helped.length,0);
+ w.get('profFeedback').onclick(profEvent('try','retry'));
+ await answerProfessor(w);assert.equal(w.app.state().classroom.active.answer,'g7g6');
+});
+test('Téléphone · un calcul du prof interrompu ne valide rien après changement d’onglet',async()=>{
+ const w=await boot(trainingAccount(),'#home');profError(w);
+ await answerProfessor(w);w.get('profNext').click();
+ let finish;w.app.eng.run=()=>new Promise(r=>{finish=r;});
+ const pending=w.app.professor.source().o.onMove(C.uciObj('d8e7'));
+ w.app.go('coach/lab');finish({best:'d8e7',lines:[{d:14,pv:['d8e7'],s:{cp:3}}]});await pending;
+ assert.equal(w.app.state().classroom.active.answer,null);
+ w.app.go('coach/prof');w.get('profStart').click();
+ assert.ok(w.app.professor.source().can());
+});
+test('Téléphone · conseils en français et bouton du cours donnent accès au bon thème',async()=>{
+ const w=await boot(trainingAccount(),'#coach/lab');
+ w.get('labQ').value='Explique-moi le clouage';w.get('labForm').onsubmit({preventDefault(){}});
+ const bubble=w.get('labLog').childNodes.at(-1);assert.match(bubble.innerHTML,/Pratiquer avec le prof/);
+ bubble.querySelector('button').click();assert.equal(w.app.state().classroom.active.id,'clouage');
+ w.app.go('academy');w.app.acStart('opposition');w.get('acProf').click();assert.equal(w.app.state().classroom.active.id,'opposition');
+ assert.equal(w.app.ac().lesson.id,'opposition');
+});
+test('Téléphone · comparer les deux coups conserve le diagramme initial et compte comme une aide',async()=>{
+ const w=await boot(trainingAccount(),'#home'),p=profError(w);
+ await answerProfessor(w);w.get('profNext').click();w.app.eng.ok=false;
+ await w.app.professor.source().o.onMove(C.uciObj('g8f6'));
+ w.get('profFeedback').onclick(profEvent('try','compare'));
+ assert.match(w.get('profFeedback').innerHTML,/mat immédiat/);assert.match(w.get('profFeedback').innerHTML,/g6/);
+ assert.ok(w.app.state().classroom.active.helped.includes('fix'));
+ w.get('profFeedback').onclick(profEvent('try','retry'));
+ assert.equal(w.app.professor.source().c.fen(),p.fen);
+});
+test('Téléphone · le prof répond à une demande d’exemple et reprend la notion en cours',async()=>{
+ const w=await boot(trainingAccount(),'#coach/lab');
+ for(const q of ['Explique-moi la fourchette','Un exemple ?']){
+  w.get('labQ').value=q;w.get('labForm').onsubmit({preventDefault(){}});
+ }
+ const item=w.get('labLog').childNodes.at(-1);
+ assert.match(item.innerHTML,/cavalier c7/);
+ item.querySelector('button').click();assert.equal(w.app.state().classroom.active.id,'fourchette');
 });

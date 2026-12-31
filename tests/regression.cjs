@@ -741,7 +741,7 @@ test('V5.4 : navigation principale en cinq destinations et feuille de style loca
  assert.deepEqual(destinations,['home','train','coach','progress','account']);
  for(const v of destinations)assert.match(html,new RegExp('id="v-'+v+'"'));
  assert.match(html,/href="interface.css"/);assert.doesNotMatch(html,/fonts\.googleapis\.com/);
- assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/const RELEASE='15\.0\.0'/);assert.match(read('sw.js'),/const CACHE=PREFIX\+'v'\+RELEASE/);
+ assert.match(read('sw.js'),/'interface.css'/);assert.match(read('sw.js'),/const RELEASE='16\.0\.0'/);assert.match(read('sw.js'),/const CACHE=PREFIX\+'v'\+RELEASE/);
  assert.match(read('sw.js'),/'knight\.webp'/);assert.ok(fs.existsSync(path.join(root,'knight.webp')));
  const css=read('interface.css');for(const mode of ['compact','large','sauge','ardoise','ivoire'])assert.ok(css.includes(mode));
  assert.match(css,/prefers-reduced-motion/);assert.match(css,/no-targets/);assert.match(css,/no-last/);
