@@ -1148,3 +1148,35 @@ html[data-coach-entry="login"] body {
   :root:not(.static-board) .thumb-action:active {transform:scale(.977)}
 }
 @keyframes thumb-in {from {transform:translateY(24px);opacity:.2}to {transform:translateY(0);opacity:1}}
+
+/* Niveau en partie. Les quatre notes sont directement lisibles sans ouvrir de graphique. */
+#playerGrades {margin:0 0 14px;padding:clamp(14px,2.4vw,25px);min-width:0;line-height:1.5}
+#playerGrades [hidden] {display:none!important}
+#playerGrades h3,#playerGrades p {margin:0}
+#playerGrades p:not(:empty) {margin-block:10px}
+#playerGrades :is(.grade-heading,.grade-actions,.grade-sync) {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+#playerGrades :is(.grade-heading,.grade-sync) {justify-content:space-between}
+#gradePeriod {width:auto;min-width:0;max-width:100%;padding:8px 10px;font-size:1rem}
+#gradeRows {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-block:14px}
+.grade-cell {border:1px solid var(--line);border-radius:14px;padding:clamp(10px,1.5vw,16px);min-width:0;background:var(--soft);overflow-wrap:anywhere}
+.grade-cell h4 {margin:0;display:flex;align-items:center;gap:7px;line-height:1.35;font-size:1rem}
+.grade-cell .section-icon {display:block;width:19px;height:19px;flex:none;color:var(--pri)}
+.grade-score {display:flex;align-items:baseline;color:var(--mut);gap:5px;font-size:1rem;font-variant-numeric:tabular-nums}
+.grade-score b {font-weight:650;font-size:clamp(1.7rem,3.8vw,2.25rem);color:var(--ink);letter-spacing:-.03em}
+.grade-cell .bar {height:7px;display:block;margin:2px 0 10px}
+.grade-cell .bar i {background:var(--pri)}
+.grade-cell small {display:block;color:var(--mut);font-size:.875rem;line-height:1.4}
+.grade-cell .grade-delta {font-weight:600;color:var(--pri);margin-top:4px}
+#playerGrades summary {cursor:pointer;font-weight:600}
+#playerGrades ul {padding-inline-start:1.25em}
+#playerGrades li {margin-block:6px}
+#playerGrades .grade-sync {border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#gradeSyncStatus {flex:1 1 11rem;overflow-wrap:anywhere}
+#playerGrades :is(button,summary,select){min-height:44px}
+#gradeRefresh {color:var(--pri)}
+#gradeRefresh:disabled {color:var(--mut);cursor:wait}
+#skillRows .skill-row div {flex-wrap:wrap;gap:4px 8px}
+@media (max-width:800px){#gradeRows {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+:root.large-text #gradeRows {grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+@media (max-width:395px){.grade-cell .section-icon {display:none}#gradePeriod{width:100%}}
+@media (max-width:325px){#gradeRows {grid-template-columns:1fr}}

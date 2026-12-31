@@ -135,9 +135,9 @@ test('Prof · mise à jour et lien direct, y compris si un ancien cache ne conti
   const html=old?read('index.html').replace('professor-view.js','old.js'):read('index.html');
   vm.runInNewContext(read('mise-a-jour.js'),{document:{getElementById:get},location:{href:root+'mise-a-jour.html'+hash,hash},
    window:{addEventListener(){}},navigator:{},AbortController,URL,setTimeout,clearTimeout,
-   fetch:async url=>({ok:true,text:async()=>url===root+'?v=16.0.0'?html:read(url.slice(root.length).split('?')[0])})});
+   fetch:async url=>({ok:true,text:async()=>url===root+'?v=17.0.0'?html:read(url.slice(root.length).split('?')[0])})});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(get('check').dataset.state,old?'retry':'ready');
-  assert.equal(get('open').href,'./?v=16.0.0#coach/prof');
+  assert.equal(get('open').href,'./?v=17.0.0#coach/prof');
  }
 });

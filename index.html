@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="16.0.0">
+<meta name="chess-coach-version" content="17.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#101615">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=16.0.0" as="style">
+<link rel="preload" href="navigation.css?v=17.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -279,6 +279,41 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       <p class="tiny mut">Dès trois positions par thème, le score indique la part des positions réussies sans aide au dernier essai. Le tracé se complète après les six thèmes.</p>
     </div>
   </div>
+  <div role="region" class="card progress-panel player-grades" id="playerGrades" data-pane="progress" aria-labelledby="gradeHeading">
+    <div class="grade-heading">
+      <h3 id="gradeHeading">Mon niveau en partie</h3>
+      <select id="gradePeriod" aria-label="Parties récentes prises en compte">
+        <option value="10">10 dernières parties</option>
+        <option value="25">25 dernières parties</option>
+        <option value="50" selected>50 dernières parties</option>
+      </select>
+    </div>
+    <p id="gradeSample" class="small mut"></p>
+    <div id="gradeRows"></div>
+    <p class="small" id="gradeAdvice"></p>
+    <div class="grade-actions">
+      <button type="button" class="btn sm" id="gradeAnalyze">Analyser mes parties</button>
+      <button type="button" class="btn sm sec" id="gradeStop" hidden>Arrêter l’analyse</button>
+      <button type="button" class="btn sm sec" id="gradeReport">Bilan du coach</button>
+    </div>
+    <p id="gradeResult" class="small" role="status"></p>
+    <details class="week-details">
+      <summary>Comment sont calculées mes notes ?</summary>
+      <p>Pour chaque thème, le prof compte tes coups évalués par Stockfish. Si 17 coups sur 20 évitent une erreur ou une gaffe, ta note est de 8,5 sur 10. Les simples imprécisions ne retirent aucun point.</p>
+      <ul>
+        <li><b>Ouvertures</b> · les 12 premiers coups de chaque camp, sauf si la finale a déjà commencé.</li>
+        <li><b>Tactique</b> · prises, échecs, promotions et menaces de mat, y compris dans les suggestions du moteur et la réponse adverse calculée.</li>
+        <li><b>Stratégie</b> · les décisions calmes du milieu de partie, en dehors de ces situations tactiques.</li>
+        <li><b>Finales</b> · les positions où il reste au plus 26 points de matériel au total, hors pions et rois.</li>
+      </ul>
+      <p>Un coup peut compter dans plusieurs thèmes. Le tiret indique qu’il manque des données. La note reste provisoire en dessous de 8 coups ou de 2 parties. Ces repères servent à choisir tes exercices et ne remplacent pas ton classement Elo.</p>
+      <p>L’évolution en points compare deux séries successives de même taille, entièrement analysées et avec assez de coups dans ce thème.</p>
+    </details>
+    <div class="grade-sync">
+      <span class="small mut" id="gradeSyncStatus" role="status"></span>
+      <button type="button" class="text-action" id="gradeRefresh">Actualiser</button>
+    </div>
+  </div>
   <div class="progress-overview" data-pane="progress" role="group" aria-label="Résumé de progression">
     <button type="button" data-shortcut="puz"><b id="quickElo">—</b><span>Elo tactique interne</span></button>
     <button type="button" data-shortcut="progress/path"><b id="quickLessons">0 / 103</b><span>Leçons validées</span></button>
@@ -290,7 +325,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div id="personalStatsBody"></div>
   </div>
   <div class="progress-panel" data-pane="progress/games"><div class="ins progress-ins">
-    <div class="card" id="insGames"></div>
+    <div class="card"><div id="insGames"></div><p class="small mut" role="status" id="gamesSyncStatus"></p></div>
     <div class="card" id="insTraining">
       <h3>Contre Stockfish</h3>
       <p class="small" id="trainingStatus"></p>
@@ -367,7 +402,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
   <h3 class="portal-heading">Compte et amis</h3>
   <div class="portal-links">
     <a class="portal-link" href="amis.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg></span><span><b>Mon compte et mes amis</b><small>Invitations, partage et déconnexion</small></span><span aria-hidden="true">›</span></a>
-    <button class="portal-link" id="homeImport"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5m5 5a8 8 0 0 1-14 4l-2-3m0 5v-5h5"/></svg></span><span><b id="accountImportLabel">Importer mes parties</b><small>Importer tes parties pour le coach</small></span><span aria-hidden="true">›</span></button>
+    <button class="portal-link" id="homeImport"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5m5 5a8 8 0 0 1-14 4l-2-3m0 5v-5h5"/></svg></span><span><b id="accountImportLabel">Importer mes parties</b><small id="accountSyncStatus">Importer tes parties pour le coach</small></span><span aria-hidden="true">›</span></button>
   </div>
   <h3 class="portal-heading">Mes réglages</h3><div class="portal-links">
     <button type="button" class="portal-link" id="profileBoard"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM3 9h18M3 15h18M9 3v18m6-18v18"/></svg></span><span><b>Échiquier et son</b><small>Pièces, couleurs et déplacements</small></span><span aria-hidden="true">›</span></button>
@@ -1151,13 +1186,13 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
   <section class="card skill-report" id="ciSkillReport" aria-labelledby="skillHeading">
     <h3 id="skillHeading">Mes 50 dernières parties</h3>
     <p class="small mut" id="skillCount"></p>
-    <p>Coups sans erreur majeure</p>
+    <p>Notes sur 10 · coups sans erreur majeure</p>
     <div id="skillRows"></div>
     <p class="small" id="skillPriority" aria-live="polite"></p>
     <div class="skill-actions"><button class="btn hide" id="skillTrain"></button><button class="btn sec" id="skillAnalyze">Compléter le bilan</button></div>
     <div class="lab-suggest"><button id="labCompareReport">Comparer à mon niveau</button><button id="labClockReport">Analyser ma pendule</button></div>
     <details class="ui-disclosure"><summary>Comment lire ces résultats ?</summary>
-    <p class="small">Le bilan porte sur tes 50 dernières parties terminées et importées, à partir de tes coups évalués. Une erreur ou une gaffe réduit le pourcentage. Une imprécision ne le réduit pas. Les anciennes analyses peuvent ne couvrir que l’ouverture et la finale.</p>
+    <p class="small">Le bilan porte sur tes 50 dernières parties terminées et importées, à partir de tes coups évalués. La note correspond au pourcentage de coups sans erreur majeure divisé par dix. Une erreur ou une gaffe réduit le pourcentage. Une imprécision ne le réduit pas. Les anciennes analyses peuvent ne couvrir que l’ouverture et la finale.</p>
     <p class="small">Les catégories se recoupent. Le coach repère les prises, échecs et promotions pour la tactique, les coups calmes de milieu de partie pour la stratégie et les déplacements du roi ou échecs subis ou permis pour sa sécurité. Il considère aussi le coup conseillé et la réponse calculée. Ces indicateurs servent à orienter les exercices.</p></details>
   </section>
   <details class="card ui-disclosure" id="ciDiagnosticDetails" data-full-open><summary>Mon diagnostic</summary>
@@ -1252,7 +1287,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
         <label for="fTarget">Elo visé (facultatif)</label>
         <input type="number" id="fTarget" inputmode="numeric" min="400" max="3000" step="50" placeholder="ex. 1500">
       </div>
-      <p class="small mut" id="onbUsernameHint">Le pseudo sert à retrouver tes parties. Laisse ce champ vide pour t’entraîner sans import.</p>
+      <p class="small mut" id="onbUsernameHint">Avec ton pseudo, le coach recherche tes parties publiques à chaque retour. Ce champ est facultatif.</p>
       </details>
       <p class="small" role="status" id="onbNotice"></p>
       <button class="btn" id="onbNext" style="width:100%;margin-top:14px">Commencer</button>
@@ -1308,25 +1343,25 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=16.0.0">
-<link rel="stylesheet" href="training-lab.css?v=16.0.0">
-<link rel="stylesheet" href="professor.css?v=16.0.0">
-<script src="professor.js?v=16.0.0"></script>
-<script src="professor-view.js?v=16.0.0"></script>
+<link rel="stylesheet" href="navigation.css?v=17.0.0">
+<link rel="stylesheet" href="training-lab.css?v=17.0.0">
+<link rel="stylesheet" href="professor.css?v=17.0.0">
+<script src="professor.js?v=17.0.0"></script>
+<script src="professor-view.js?v=17.0.0"></script>
 <script src="chess.js"></script>
-<script src="training-lab.js?v=16.0.0"></script>
-<script src="training-view.js?v=16.0.0"></script>
-<script src="arena.js?v=16.0.0"></script>
+<script src="training-lab.js?v=17.0.0"></script>
+<script src="training-view.js?v=17.0.0"></script>
+<script src="arena.js?v=17.0.0"></script>
 <script src="data.js"></script>
-<script src="core.js?v=16.0.0"></script>
-<script src="academy.js?v=16.0.0"></script>
-<script src="academy-deep.js?v=16.0.0"></script>
+<script src="core.js?v=17.0.0"></script>
+<script src="academy.js?v=17.0.0"></script>
+<script src="academy-deep.js?v=17.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=16.0.0"></script>
-<script src="social-api.js?v=16.0.0"></script>
-<script src="backup.js?v=16.0.0"></script>
-<script src="auth-gate.js?v=16.0.0"></script>
+<script src="social-config.js?v=17.0.0"></script>
+<script src="social-api.js?v=17.0.0"></script>
+<script src="backup.js?v=17.0.0"></script>
+<script src="auth-gate.js?v=17.0.0"></script>
 </body>
 </html>

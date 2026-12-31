@@ -26,9 +26,13 @@ root.createTrainingView=function(api){
  function route(route){
   serial++;eng.cancel('lab-chat');
   if(route!=='coach/lab')return;
-  const {state,profile,elo}=get();
+  const {state}=get();
   if(chatOwner!==state){clearChat();chatOwner=state;}
   $('labLog').querySelectorAll('[data-loading]').forEach(x=>x.remove());
+  refreshGoal();
+ }
+ function refreshGoal(){
+  const {profile,elo}=get();
   const {title,base,pace,g}=goal();
   $('labElo').textContent=title;$('labGap').textContent=base;
   $('labPace').textContent=pace+(g.gap?' Durée conseillée pour cet objectif · '+g.mins+' min.':'');
@@ -357,6 +361,6 @@ root.createTrainingView=function(api){
  $('labClock').onclick=$('labClockReport').onclick=()=>clock();
  $('labLine').onclick=()=>openings();
  $('ogGap').onclick=()=>openings(api.own());
- return {route,leaveDialog,personal,openings,clearChat};
+ return {route,refreshGoal,leaveDialog,personal,openings,clearChat};
 };
 })(globalThis);

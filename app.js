@@ -700,70 +700,176 @@ function parsePGN(txt) {
 function tcCat(tc) { if (!tc || tc.includes('/')) return 'daily'; const [b, i] = tc.split('+').map(Number); const t = b + 40 * (i || 0); return t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; }
 const CAT = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapide', daily: 'Journalier' };
 function userName() {
-  if (profile && profile.user) return profile.user.toLowerCase();
+  if (profile && profile.user) return C.userKey(profile.user);
   const cnt = Object.create(null); games.forEach(g => { cnt[g.w.toLowerCase()] = (cnt[g.w.toLowerCase()] || 0) + 1; cnt[g.b.toLowerCase()] = (cnt[g.b.toLowerCase()] || 0) + 1; });
   return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
 }
 const myGames = (includeUnfinished=false) => { const u = userName(); return games.filter(g => (includeUnfinished || C.result(g.r)) && (g.w.toLowerCase() === u || g.b.toLowerCase() === u)); };
 const myColor = g => g.w.toLowerCase() === userName() ? 'w' : 'b';
 const myRes = g => { const c = myColor(g); return g.r === '1/2-1/2' ? 'D' : (g.r === '1-0') === (c === 'w') ? 'W' : 'L'; };
-function addGames(list) {
+function mergeGames(list) {
   const next=games.slice(),idx = new Map(next.map((g, i) => [g.id, i])); let n = 0;
   list.forEach(g => { if(!C.safeGameId(g.id))return;if (idx.has(g.id)) next[idx.get(g.id)] = g; else { idx.set(g.id, next.length); next.push(g); n++; } });
-  if(next.length>10000)throw Error('Limite de 10 000 parties atteinte : aucune partie existante supprimée. Importe un lot plus petit.');
-  games=next.sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
-  // Conserver l'historique ; les erreurs de quota sont signalées au joueur.
-  store.set('games', games); return n;
+  if(next.length>10000)throw Object.assign(Error('Limite de 10 000 parties atteinte. Aucune partie supprimée.'),{limit:true});
+  if(list.length)next.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+  return {next,n};
+}
+function addGames(list) {
+  const {next,n}=mergeGames(list);
+  if(!store.set('games',next))throw Error('Enregistrement impossible sur cet appareil.');
+  games=next;return n;
 }
 
 /* ---------- Connexion directe à Chess.com (API publique) ---------- */
 const CC = 'https://api.chess.com/pub/player/';
-async function ccGet(url, tries = 3) {
+async function ccGet(url,tries=3,signal) {
   let last;
-  for (let i = 0; i < tries; i++) {
-    try {
-      const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),15000); let r; try { r=await fetch(url,{signal:controller.signal}); if(r.ok)return await r.json(); } finally {clearTimeout(timer);}
-      if (r.status === 404 || r.status === 410) { const e = new Error('introuvable'); e.nf = 1; throw e; }
-      
-      last = new Error('HTTP ' + r.status);
-    } catch (e) { if (e.nf) throw e; last = e; }
-    if (i < tries - 1) await sleep(1200 * (i + 1));
+  for(let i=0;i<tries;i++){
+    if(signal?.aborted)throw Error('Import annulé');
+    const controller=new AbortController(),abort=()=>controller.abort();
+    signal?.addEventListener('abort',abort,{once:true});
+    const timer=setTimeout(abort,15000);
+    try{
+      const r=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit'});
+      if(r.ok)return await r.json();
+      const nf=r.status===404||r.status===410;
+      last=Object.assign(Error('HTTP '+r.status),{nf,status:r.status});
+      if(r.status<500)break;
+    }catch(e){last=e;}
+    finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+    if(!signal?.aborted&&i<tries-1)await sleep(1200*(i+1));
   }
   throw last;
 }
-async function ccSync(user, onP, maxMonths = 6) {
-  const u = encodeURIComponent(user.trim().toLowerCase());
-  onP && onP('Recherche de ton compte…', .04);
-  const ar = (await ccGet(CC + u + '/games/archives', 2)).archives || [];
-  try {
-    const st = await ccGet(CC + u + '/stats', 2); const o = {};
-    [['chess_rapid', 'rapid'], ['chess_blitz', 'blitz'], ['chess_bullet', 'bullet'], ['chess_daily', 'daily']].forEach(([k, c]) => { if (st[k] && st[k].last) o[c] = st[k].last.rating; });
-    S.ccStats = o; save();
-  } catch (e) {}
-  const months = ar.slice(-maxMonths).reverse(), list = [];
-  for (let k = 0; k < months.length; k++) {
-    onP && onP(`Mois ${k + 1} sur ${months.length} · ${list.length} parties`, (k + 1) / (months.length + 1));
-    const archive=new URL(months[k]); if(archive.origin!=='https://api.chess.com'||!archive.pathname.startsWith('/pub/player/'+u+'/games/'))continue; const j = await ccGet(archive.href);
-    const txt = (j.games || []).filter(g => g.rules === 'chess' && g.pgn).map(g => g.pgn).join('\n\n');
-    list.push(...parsePGN(txt));
-    // Parcourir tous les mois demandés.
+// Une partie peut avoir un lien avec des paramètres différents dans un PGN.
+function ccLinkKey(link){
+ const found=typeof link==='string'&&link.match(/^https:\/\/(?:www\.)?chess\.com\/game\/(live|daily)\/(\d+)\/?(?:[?#].*)?$/i);
+ return found?'chess.com/'+found[1].toLowerCase()+'/'+found[2]:link;
+}
+async function ccSync(user,onP,silent,signal) {
+  const owner=C.userKey(user),u=encodeURIComponent(owner),path=CC+u+'/games/';
+  if(!u||u==='.'||u==='..')throw Object.assign(Error('Pseudo incorrect'),{nf:true});
+  const get=(url,tries=2)=>ccGet(url,silent?1:tries,signal);
+  onP?.('Recherche de ton compte…',.04);
+  const ar=(await get(path+'archives'))?.archives;
+  if(!Array.isArray(ar))throw Error('Réponse incomplète');
+  const pages=Array.from(new Set(ar.filter(x=>typeof x==='string'&&x.toLowerCase().startsWith(path.toLowerCase())&&/^\d{4}\/(0[1-9]|1[0-2])$/.test(x.slice(path.length))).map(x=>x.slice(path.length)))).sort().reverse();
+  if(ar.length&&!pages.length)throw Error('Archives indisponibles');
+  const last=Number.isFinite(S.lastSync)&&S.lastSync>0&&S.lastSync<=Date.now()?new Date(S.lastSync-86400000).toISOString().slice(0,7).replace('-','/'):null;
+  // Recouvrir la dernière journée pour les parties publiées tardivement près du changement de mois.
+  const months=pages.slice(0,silent&&last?Math.min(6,Math.max(1,pages.filter(m=>m>=last).length)):6);
+  const list=[],known=new Map(games.map(g=>[ccLinkKey(g.id),g])),seen=new Set();
+  let elapsed=Date.now();
+  for(let k=0;k<months.length;k++){
+    onP?.('Mois '+(k+1)+' sur '+months.length+' · '+list.length+' parties',(k+1)/(months.length+1));
+    const page=await get(path+months[k]);
+    if(!Array.isArray(page?.games))throw Error('Archive incomplète');
+    for(const item of page.games){
+      if(signal.aborted)throw Error('Import annulé');
+      if(!item||item.rules!=='chess'||typeof item.pgn!=='string'||item.pgn.length>512*1024)continue;
+      const link=item.pgn.match(/\[Link\s+"([^"]+)"\]/)?.[1]||item.url;
+      const key=ccLinkKey(link);
+      if(key&&(seen.has(key)||silent&&C.result(known.get(key)?.r)))continue;
+      if(Date.now()-elapsed>20){await sleep(0);elapsed=Date.now();}
+      const [g]=parsePGN(item.pgn);
+      if(!g||!C.result(g.r)||![g.w,g.b].some(name=>C.userKey(name)===owner))continue;
+      if(!g.url&&typeof item.url==='string'&&C.safeGameId(item.url)){
+        g.url=item.url;
+        if(!known.has(g.id))g.id=item.url;
+      }
+      const id=ccLinkKey(g.id),old=known.get(id);
+      if(old&&(C.userKey(old.w)!==C.userKey(g.w)||C.userKey(old.b)!==C.userKey(g.b)))continue;
+      if(seen.has(id)||old&&C.result(old.r)&&(silent||old.m.join(' ')!==g.m.join(' ')))continue;
+      if(old){g.id=old.id;if(!g.clocks&&old.clocks&&old.m.length===g.m.length)g.clocks=old.clocks;}
+      seen.add(id);list.push(g);
+    }
   }
-  S.lastSync = Date.now(); save();
-  return list;
+  let stats;
+  try{
+    const st=await get(CC+u+'/stats'),o={};
+    for(const c of ['rapid','blitz','bullet','daily']){
+      const rating=st?.['chess_'+c]?.last?.rating;
+      if(Number.isFinite(rating)&&rating>0&&rating<=5000)o[c]=rating;
+    }
+    if(Object.keys(o).length)stats=o;
+  }catch{} // L’Elo est facultatif. Une panne de ce service ne bloque pas les parties.
+  return {list,stats};
 }
 function initPzElo() { if (profile && !profile.pzInit) { const e = mainElo(); if (e) { S.pzElo = e; save(); profile.pzInit = 1; store.set('profile', profile); } } }
-let syncing = false;
-async function homeSync(silent) {
-  if (syncing || !profile?.user) return; syncing = true;
-  if (!silent) toast('Mise à jour depuis Chess.com…');
-  try {
-    const report=silent?null:(t,p)=>workMeter.update('import',t,p,1);
-    const n = addGames(await ccSync(profile.user, report, silent ? 2 : 6));
-    initPzElo(); op.line = null; renderHome();
-    if (!silent || n) toast(n ? `${n} nouvelle${n > 1 ? 's' : ''} partie${n > 1 ? 's' : ''} récupérée${n > 1 ? 's' : ''}` : 'Tes parties sont à jour');
-  } catch (e) { if (!silent) openOnb(2); }
-  finally { syncing=false;workMeter.end('import'); }
+let syncing=false,syncJob=null,syncMessage='',syncOwner='';
+function renderSyncStatus(){
+ const owner=C.userKey(profile?.user),registered=!!owner;
+ const last=Number.isFinite(S.lastSync)&&S.lastSync>0&&S.lastSync<=Date.now()?new Date(S.lastSync).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+ const status=!registered?'Ajoute ton pseudo Chess.com pour retrouver tes parties.':
+  syncing?'Recherche de tes dernières parties…':
+  (syncOwner===owner&&syncMessage?syncMessage:'Recherche à chaque retour dans l’application.')+(last?' · Vérifié le '+last:'');
+ $('accountImportLabel').textContent=registered?'Actualiser mes parties Chess.com':'Connecter Chess.com';
+ for(const id of ['accountSyncStatus','gradeSyncStatus','gamesSyncStatus']){
+  const node=$(id);if(node&&node.textContent!==status)node.textContent=status;
+ }
+ $('gradeRefresh').textContent=registered?'Actualiser':'Lier mon pseudo';
+ $('gradeAnalyze').disabled=syncing&&$('gradeAnalyze').dataset.action==='import';
+ $('gradeRefresh').hidden=!registered&&$('gradeAnalyze').dataset.action==='import';
+ for(const id of ['gradeRefresh','homeImport','impBtn']){const el=$(id);if(el)el.disabled=syncing;}
 }
+function syncFailure(e){
+ if(e.limit)return e.message;
+ if(e.storage)return 'Enregistrement impossible. Les parties précédentes sont conservées.';
+ if(e.nf)return 'Pseudo ou archive introuvable. Vérifie ton profil Chess.com.';
+ if(e.status===429)return 'Trop de demandes à Chess.com. Réessaie plus tard.';
+ if(navigator.onLine===false)return 'Hors ligne. Nouvelle recherche au retour de la connexion.';
+ return 'Chess.com est indisponible. Tes parties enregistrées restent accessibles.';
+}
+// Une seule requête d’import à la fois. N’appliquer les données qu’après
+// vérification du profil et enregistrement de l’ensemble en une écriture.
+function syncGames(silent,onP){
+ const owner=C.userKey(profile?.user);
+ if(syncJob)return syncJob.promise;
+ const job={controller:new AbortController(),silent};
+ syncJob=job;syncing=true;syncOwner=owner;syncMessage='';renderSyncStatus();
+ job.promise=(async()=>{
+  try{
+   if(navigator.onLine===false)throw Error('Hors ligne');
+   const {list,stats}=await ccSync(owner,onP,silent,job.controller.signal);
+   if(job.controller.signal.aborted||C.userKey(profile?.user)!==owner)throw Error('Import annulé');
+   const {next,n}=mergeGames(list),now=Date.now();
+   const patch={lastSync:now,...(stats?{ccStats:stats}:{})};
+   const changed=list.length>0||!!stats&&JSON.stringify(stats)!==JSON.stringify(S.ccStats);
+   // Sans changement, ne pas réécrire tous les PGN ni provoquer un conflit
+   // avec un autre onglet. La date sera incluse à la prochaine sauvegarde.
+   if(changed||!S.lastSync){
+    const bundle={...currentBundle(),games:next,state:{...S,...patch}};
+    if(!store.replace(bundle))throw Object.assign(Error('Stockage'),{storage:true});
+    games=next;
+   }
+   Object.assign(S,patch);
+   if(changed){privateBackup?.changed();if(!profile.pzInit&&!S.attempts.length&&!Object.keys(S.pzDone).length)initPzElo();}
+   syncMessage=n?(n===1?'1 nouvelle partie importée.':n+' nouvelles parties importées.'):'Aucune nouvelle partie disponible.';
+   if(changed){
+    if(view==='progress'||view==='home')renderHome();
+    if(currentRoute==='coach/report')ciDiagnosisRender();
+    if(currentRoute==='coach/lab')labView?.refreshGoal?.();
+   }
+   return {n,total:list.length};
+  }catch(e){syncMessage=job.controller.signal.aborted?'Recherche interrompue.':syncFailure(e);throw e;}
+ })().finally(()=>{if(syncJob===job){syncJob=null;syncing=false;renderSyncStatus();}});
+ return job.promise;
+}
+async function homeSync(silent) {
+ if(!C.userKey(profile?.user)||syncing)return;
+ try{
+  const report=silent?null:(t,p)=>workMeter.update('import',t,p,1);
+  const result=await syncGames(silent,report);
+  if(!silent||result.n&&['home','progress','account'].includes(view))toast(syncMessage);
+  return result;
+ }catch(e){if(!silent)toast(syncFailure(e));}
+ finally{if(!silent)workMeter.end('import');}
+}
+function checkRecentGames(){
+ if(document.hidden||!C.userKey(profile?.user)||manualImportBusy)return;
+ return homeSync(true);
+}
+$('gradeRefresh').onclick=()=>profile?.user?homeSync(false):openOnb(2);
 function ratings() {
   const out = {}; const mg = myGames();
   for (const g of mg) { const c = tcCat(g.tc); out[c] = { elo: myColor(g) === 'w' ? g.we : g.be, n: (out[c]?.n || 0) + 1 }; }
@@ -986,7 +1092,7 @@ function searchEntries() {
     ['home/dashboard','Synthèse','tableau de bord statistiques'],['train','Entraînement','pratique tous les exercices activités'],
     ['coach/prof','Mon cours particulier','prof professeur apprendre explications comprendre réviser carnet'],
     ['coach','Mon coach','séance corriger mes erreurs'],['coach/strategy','Stratégie','attaque défense plans'],
-    ['coach/report','Bilan du coach','diagnostic'],['coach/lab','Conseils du coach','adversaire duel elo pendule préparation temps comparer discussion'],['progress','Ma progression','activité statistiques elo'],
+    ['coach/report','Bilan du coach','diagnostic'],['coach/lab','Conseils du coach','adversaire duel elo pendule préparation temps comparer discussion'],['progress','Ma progression','notes niveau sur 10 activité statistiques elo'],
     ['progress/path','Mon parcours','compétences niveaux'],['progress/games','Mes parties','historique statistiques'],
     ['progress/goals','Défis','xp missions défi du jour amis'],['progress/awards','Trophées','récompenses badges'],
     ['account','Mon profil','compte amis google connexion déconnexion paramètres']
@@ -1151,6 +1257,7 @@ $('profileBoard').onclick=()=>openSettings('board');
 $('profileReading').onclick=()=>openSettings('reading');
 $('profileEdit').onclick=()=>openSettings('goals');
 function renderProfileCard(){
+  renderSyncStatus();
   const user=String(profile?.user||'');
   $('profileName').textContent=user||'Mon entraînement';
   $('profileInitial').textContent=Array.from(user||'C')[0].toLocaleUpperCase('fr');
@@ -1475,7 +1582,7 @@ function renderHome() {
   } else {
     const res = { W: 0, D: 0, L: 0 }, col = { w: { n: 0, s: 0 }, b: { n: 0, s: 0 } };
     mg.forEach(g => { const r = myRes(g); res[r]++; const c = col[myColor(g)]; c.n++; c.s += r === 'W' ? 1 : r === 'D' ? .5 : 0; });
-    const rv = Object.keys(S.reviewed).length;
+    const rv = mg.filter(g=>S.reviewed[g.id]).length;
     const cats = Object.entries(r.all).map(([k, v]) => `<div class="kv"><span>${CAT[k]}</span><b> ${esc(v.elo)} <span class="mut tiny">(${v.n} parties)</span></b></div>`).join('');
     $('insGames').innerHTML = `<h3>Parties Chess.com · ${mg.length}</h3>
       <div class="hbar"><span>Victoires</span><div class="bar"><i style="width:${res.W / mg.length * 100}%;background:var(--ok)"></i></div><b>${res.W}</b></div>
@@ -1489,7 +1596,7 @@ function renderHome() {
   }
   $('impBtn').onclick = () => profile?.user ? homeSync(false) : openOnb(2);
   if (mg.length && !ana.vs) $('reviewImported').onclick = () => { navigate('ana'); $('anaGames').click(); };
-  $('accountImportLabel').textContent=profile?.user?'Actualiser mes parties Chess.com':'Connecter Chess.com';
+  renderSyncStatus();
   // Ouvertures jouées
   const ops = {}; mg.forEach(g => { const k = g.on ? g.on.split(' ').slice(0, 4).join(' ') : g.eco; if (!k) return; const c = myColor(g); const key = (c === 'w' ? 'Blancs · ' : 'Noirs · ') + k; ops[key] = ops[key] || { n: 0, s: 0 }; ops[key].n++; const r2 = myRes(g); ops[key].s += r2 === 'W' ? 1 : r2 === 'D' ? .5 : 0; });
   const ol = Object.entries(ops).sort((a, b) => b[1].n - a[1].n).slice(0, 6);
@@ -1702,7 +1809,84 @@ $('personalStatsBody').addEventListener('click',e=>{
 });
 
 
+/* Quatre repères sur les coups joués. Les exercices et les parties du moteur
+   ont leur propre suivi. Une analyse se lance ici sans quitter les notes. */
+const gradeIcons={opening:'open',tactics:'puz',strategy:'coach/strategy',ending:'end'};
+const gradeTips={
+ opening:'Avant de rejouer une pièce, regarde si tu peux en développer une autre et préparer le roque.',
+ tactics:'Avant de jouer, vérifie les échecs et les captures possibles pour les deux camps.',
+ strategy:'Dans une position calme, repère ta pièce la moins active et cherche une meilleure case.',
+ ending:'Vérifie si ton roi peut se rapprocher des pions qui vont décider la partie.'
+};
+const gradeFormat=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
+const gradeNumber=x=>gradeFormat.format(x);
+const gradePlural=(n,word)=>n+' '+word+(n>1?'s':'');
+const gradeData=()=>C.playerGrades(S,games,userName(),+$('gradePeriod').value);
+let grading=false;
+function renderGrades(){
+ const data=gradeData(),{rows,total,analyzed,pending}=data;
+ $('gradePeriod').value=String(data.span);
+ $('gradeSample').textContent=total?analyzed+' / '+gradePlural(total,'partie')+' analysée'+(total>1?'s':'')+' · tes coups uniquement':
+  'Tes notes apparaîtront après l’analyse de tes premières parties terminées.';
+ $('gradeRows').innerHTML=rows.map(row=>{
+  const score=row.score===null?'—':gradeNumber(row.score);
+  const changes=row.change===null?'':row.change===0?'Stable':(row.change>0?'+':'−')+gradeNumber(Math.abs(row.change))+(Math.abs(row.change)>1?' points':' point');
+  const base=row.n?gradePlural(row.n,'coup')+' · '+gradePlural(row.count,'partie'):'Aucun coup évalué';
+  return '<div class="grade-cell"><h4>'+sectionIcon(gradeIcons[row.id])+row.label+'</h4>'+
+   '<div class="grade-score"><b>'+score+'</b> / 10</div>'+
+   '<span class="bar" aria-hidden="true"><i style="width:'+(row.percent||0)+'%"></i></span>'+
+   '<small>'+base+'</small>'+
+   (row.n?'<small>'+(row.e?gradePlural(row.e,'erreur')+' majeure'+(row.e>1?'s':''):'Aucune erreur majeure')+'</small>':'')+
+   (row.n&&!row.reliable?'<small>Provisoire</small>':'')+
+   (changes?'<small class="grade-delta">'+changes+' par rapport aux '+data.span+' précédentes</small>':'')+'</div>';
+ }).join('');
+ const weak=rows.filter(x=>x.reliable&&x.errorsIn>=2).sort((a,b)=>b.e/b.n-a.e/a.n||b.e-a.e)[0];
+ $('gradeAdvice').textContent=weak?'À travailler · '+weak.label+'. '+gradeTips[weak.id]:
+  pending.length?'Encore '+gradePlural(pending.length,'partie')+' à analyser pour compléter tes notes.':
+  total&&!rows.some(x=>x.reliable)?'Joue et analyse d’autres parties pour confirmer ces premiers résultats.':'';
+ $('gradeStop').hidden=!grading;
+ $('gradeReport').hidden=!total;
+ $('gradeAnalyze').hidden=grading||!!total&&!pending.length;
+ $('gradeAnalyze').dataset.action=total?'analyze':'import';
+ $('gradeAnalyze').textContent=total?'Analyser '+gradePlural(Math.min(5,pending.length),'partie'):'Importer mes parties';
+ $('gradePeriod').disabled=grading;
+ renderSyncStatus();
+}
+$('gradePeriod').onchange=()=>{$('gradeResult').textContent='';renderGrades();};
+$('gradeReport').onclick=()=>navigate('coach/report');
+$('gradeStop').onclick=()=>{if(grading){genStop=true;eng.cancel('rev');}};
+$('gradeAnalyze').onclick=async()=>{
+ if(grading)return;
+ const data=gradeData(),batch=data.pending.slice(0,5),note=$('gradeResult');
+ if(!data.total)return openOnb(2);
+ if(!batch.length)return renderGrades();
+ if(reviewBusy||ana.vs){note.textContent='Termine ta partie ou l’analyse en cours avant de lancer ce calcul.';return;}
+ if(!eng.ok){note.textContent='Attends que Stockfish soit prêt puis réessaie.';return;}
+ grading=reviewBusy=true;genStop=false;renderGrades();
+ let completed=0,failed=false;
+ try{
+  for(const g of batch){
+   if(genStop)break;
+   const label='Analyse de la partie '+(completed+1)+' sur '+batch.length;
+   note.textContent=label+'…';
+   const R=await reviewGame(g,10,(i,n)=>workMeter.update('grades',label,completed+i/n,batch.length));
+   if(genStop)break;
+   if(!R||!C.reviewSummary(R,myColor(g)).n){failed=true;break;}
+   if(!saveBatchReview(g,R).ok){failed=true;break;}
+   completed++;renderGrades();
+  }
+ }catch{failed=true;}
+ finally{
+  workMeter.end('grades');grading=reviewBusy=false;
+  note.textContent=(failed?'Analyse incomplète. Réessaie dans un instant. ':genStop?'Analyse arrêtée. ':'')+
+   (completed?'Notes actualisées après '+gradePlural(completed,'partie')+'.':'');
+  renderHome();
+  if(currentRoute==='coach/report')ciDiagnosisRender();
+ }
+};
+
 function renderPersonalStats(){
+ if(view==='progress'||grading)renderGrades();
  const s=C.personalStats(S,PREF.statsPeriod),r=s.current,calendar=C.activityCalendar(S,s.span),active=calendar.active;
  $('statsPeriod').value=PREF.statsPeriod;
  const rows=[['Problèmes','pz'],['Variantes','ln'],['Finales','eg'],['Analyses','an'],['Cours','academy'],['Coach','coach']];
@@ -2899,6 +3083,12 @@ function harvestTraining(g,R){
   S.mine.push({id,fen,moves:[x.best],rating:Math.max(400,Math.min(5000,Math.round(S.pzElo))),src:'entraînement Stockfish · '+new Date(g.at).toLocaleDateString('fr-FR')+' · demi-coup '+(i+1),mate:0,coachPriority:Math.round(x.loss),coachPhase:x.phase,coachEvidence:{played,best:x.best,before:x.before,after:x.after,ply:i+1}});n++;
  });return n;
 }
+// Même enregistrement pour les bilans du coach, les notes et les exercices.
+function saveBatchReview(g,R){
+ const made=S.reviewed[g.id]?0:harvest(g,R);
+ rememberCoach(g,R);S.reviewed[g.id]=1;
+ return {made,ok:save()};
+}
 let coachRefreshDetails=false;
 $('pzGen').onclick = async () => {
   const refreshDetails=coachRefreshDetails;coachRefreshDetails=false;
@@ -2908,7 +3098,8 @@ $('pzGen').onclick = async () => {
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
   const knownDetails=new Set((S.coachReviews||[]).filter(r=>r.diagnostic&&r.skills).map(r=>r.id));
-  const mg = comparisonBatch || (refreshDetails?C.recentPersonal(myGames()).filter(g=>!knownDetails.has(g.id)):myGames().filter(g=>!S.reviewed[g.id]).slice(-10).reverse());
+  const pendingDetails=refreshDetails?new Set(personalReport().pending.map(g=>g.id)):null;
+  const mg = comparisonBatch || (refreshDetails?C.recentPersonal(myGames()).filter(g=>pendingDetails.has(g.id)||!knownDetails.has(g.id)):myGames().filter(g=>!S.reviewed[g.id]).slice(-10).reverse());
   comparisonBatch=null;
   if (!mg.length) { $('pzGenTxt').textContent = games.length ? 'Toutes tes parties récentes sont déjà analysées.' : 'Importe tes parties depuis Profil pour analyser tes erreurs.'; if (!games.length) openOnb(2); return; }
   genStop = false; reviewBusy=true; $('pzGen').disabled = true; $('pzGenStop').classList.remove('hide'); $('pzGenBar').classList.remove('hide');
@@ -2917,8 +3108,9 @@ $('pzGen').onclick = async () => {
     const g = mg[k];
     const R = await reviewGame(g, 10, (i, n) => { workMeter.update('games','Partie '+(k+1)+' sur '+mg.length,k+i/n,mg.length);$('pzGenTxt').textContent = `Partie ${k + 1}/${mg.length} contre ${myColor(g) === 'w' ? g.b : g.w} · position ${i}/${n} · ${made} exercice${made > 1 ? 's' : ''} créé${made > 1 ? 's' : ''}`; $('pzGenBar').firstChild.style.width = ((k + i / n) / mg.length * 100) + '%'; });
     if (!R) {interrupted=true;break;}
-    if(!S.reviewed[g.id])made += harvest(g, R);
-    rememberCoach(g,R); S.reviewed[g.id] = 1;if(!save()){interrupted=true;break;} $('pzMineN').textContent = S.mine.length;
+    const saved=saveBatchReview(g,R);
+    if(!saved.ok){interrupted=true;break;}
+    made+=saved.made;$('pzMineN').textContent=S.mine.length;
   }}catch(e){interrupted=true;console.warn(e);}
   workMeter.end('games');reviewBusy=false; $('pzGen').disabled = false; $('pzGenStop').classList.add('hide'); $('pzGenBar').classList.add('hide');
   $('pzGenTxt').textContent = interrupted||genStop?`Analyse interrompue · ${made} exercice(s) enregistré(s).`: made > 1 ? `${made} nouveaux exercices tirés de tes parties.` : made ? '1 nouvel exercice tiré de tes parties.' : 'Aucune grosse erreur trouvée : pas de nouvel exercice.';
@@ -4320,7 +4512,7 @@ function refreshOnboarding(){
  $('onbNotice').textContent='';
  $('onbNext').textContent=user||required?'Continuer':profile?'Enregistrer':'Commencer';
  $('onbOptional').classList.toggle('hide',required);
- $('onbUsernameHint').textContent=required?'Utilise le pseudo qui apparaît dans tes parties.':'Renseigne ton pseudo pour importer tes parties. Tu peux aussi le faire plus tard.';
+ $('onbUsernameHint').textContent=required?'Avec ton pseudo Chess.com, le coach recherche tes parties publiques à chaque retour.':'Avec ton pseudo Chess.com, le coach recherche tes parties publiques à chaque retour. Tu peux aussi l’ajouter plus tard.';
  $('fUser').required=required;
  $('onb1').classList.toggle('just-import',onb.importing);
 }
@@ -4345,31 +4537,31 @@ function onbStep(n) {
   }
 }
 async function onbSync(u) {
-  if (syncing) return; syncing = true; syncOk = 0;
+  if(C.userKey(u)!==C.userKey(profile?.user))return;
+  syncOk=0;
   $('syncDot').className = 'dot busy'; $('syncT').textContent = 'Connexion à Chess.com…'; $('syncS').textContent = ''; $('syncBar').style.width = '3%'; $('syncRetry').classList.add('hide');
   try {
-    const list = await ccSync(u, (t, p) => { $('syncS').textContent = t+' · '+Math.floor(p*100)+' %'; $('syncBar').style.width = Math.round(p * 100) + '%'; });
-    const n = addGames(list); syncOk = 1; initPzElo();
+    const {n,total}=await syncGames(false,(t,p)=> { $('syncS').textContent = t+' · '+Math.floor(p*100)+' %'; $('syncBar').style.width = Math.round(p * 100) + '%'; });
+    initPzElo();
     $('syncDot').className = 'dot on'; $('syncT').textContent = '✓ Connecté à Chess.com'; $('syncBar').style.width = '100%';
-    $('syncS').textContent = list.length ? `${list.length} parties récupérées${n < list.length ? ' (' + n + ' nouvelles)' : ''}. Touche « Terminer ».` : 'Compte trouvé, mais aucune partie récente.';
+    $('syncS').textContent = total ? total+' partie(s) récupérée(s) dont '+n+' nouvelle(s). Touche « Terminer ».' : myGames().length?'Tes parties sont à jour. Touche « Terminer ».':'Compte trouvé, mais aucune partie récente.';
     syncOk = n || 1;
   } catch (e) {
     $('syncDot').className = 'dot';
     if (e.nf) { $('syncT').textContent = 'Compte introuvable'; $('syncS').textContent = `Aucun joueur « ${u} » sur Chess.com. Vérifie l'orthographe avec « Retour ».`; }
-    else { $('syncT').textContent = 'Chess.com ne répond pas'; $('syncS').textContent = 'Réessaie dans un instant, ou importe tes parties à la main ci-dessous.'; $('manBox').open = true; }
+    else { $('syncT').textContent = 'Import interrompu'; $('syncS').textContent = syncFailure(e); $('manBox').open = true; }
     $('syncRetry').classList.remove('hide');
   }
-  syncing = false;
 }
 $('syncRetry').onclick = () => onbSync(($('fUser').value || profile?.user || '').trim());
 function currentBundle(){return {profile,state:S,games,pref:PREF};}
 let manualImportBusy=false;
 function canChangeProfile(){
  if(ana.vs){toast('Arrête ou termine ton entraînement avant de changer de profil.');return false;}
- if(manualImportBusy||syncing||reviewBusy||opRepBuildBusy||eg.lock||ana.vsBusy||pz.lock&&pz.p){toast('Attends la fin du calcul ou de la synchronisation avant de changer de profil.');return false;}
+ if(manualImportBusy||(syncing&&!syncJob?.silent)||reviewBusy||opRepBuildBusy||eg.lock||ana.vsBusy||pz.lock&&pz.p){toast('Attends la fin du calcul ou de la synchronisation avant de changer de profil.');return false;}
  return true;
 }
-function reloadProfile(){mobile.halt();location.hash='home';location.reload();}
+function reloadProfile(){syncJob?.controller.abort();mobile.halt();location.hash='home';location.reload();}
 function saveProfile() {
   const t=+$('fTarget').value,user=$('fUser').value.trim();
   if(user.length>100||(!user&&(onb.creating||onb.importing||profile?.user))){
@@ -4635,7 +4827,7 @@ function openSettings(group) {
   let armed = false;
   $('setReset').onclick = () => {
     if (!armed) { armed = true; $('setReset').textContent = 'Touche encore pour confirmer : tout sera effacé'; return; }
-    if(canChangeProfile()&&store.reset()){mobile.halt();location.reload();}
+    if(canChangeProfile()&&store.reset()){syncJob?.controller.abort();mobile.halt();location.reload();}
   };
 }
 $('profChip').onclick = () => openSettings();
@@ -4672,7 +4864,7 @@ const acDeep=()=>S.academyDeep||{};
 const acDeepPassed=()=>A.lessons.filter(l=>acDeep()[l.id]?.best===D.TOTAL).length;
 const acDeepProgress=()=>Object.fromEntries(Object.entries(acDeep()).map(([id,p])=>[id,{...p,best:p.best===D.TOTAL?3:p.best>=8?2:p.best>0?1:0}]));
 function personalReport(){
- return C.skillReport(S,myGames());
+ return C.skillReport(S,myGames(),userName());
 }
 function skillLesson(priority){
  if(!priority||S.academyPath.category!=='auto')return null;
@@ -4692,9 +4884,9 @@ function renderSkillReport(){
  const r=personalReport(),weak=r.priority;
  $('skillCount').textContent=r.total?r.analyzed+' / '+r.total+' parties analysées · '+r.detailed+' bilans complets':'Importe tes parties pour construire ton bilan personnel.';
  $('skillRows').innerHTML=r.rows.map(s=>
-  '<div class="skill-row'+(s===weak?' focus':'')+'"><div><b>'+s.label+'</b><strong>'+(s.percent===null?'—':s.percent+' %')+'</strong></div>'+
+  '<div class="skill-row'+(s===weak?' focus':'')+'"><div><b>'+s.label+'</b><strong>'+(s.score===null?'— / 10':gradeNumber(s.score)+' / 10')+'</strong></div>'+
   '<span class="bar" aria-hidden="true"><i style="width:'+(s.percent||0)+'%"></i></span>'+
-  '<small>'+(s.n?s.e+' erreur'+(s.e===1?'':'s')+' sur '+s.n+' coup'+(s.n===1?'':'s')+' · '+s.count+' partie'+(s.count===1?'':'s')+(s.reliable?'':' · Provisoire'):'Aucun coup évalué')+'</small></div>').join('');
+  '<small>'+(s.n?s.percent+' % · '+s.e+' erreur'+(s.e===1?'':'s')+' sur '+s.n+' coup'+(s.n===1?'':'s')+' · '+s.count+' partie'+(s.count===1?'':'s')+(s.reliable?'':' · Provisoire'):'Aucun coup évalué')+'</small></div>').join('');
  $('skillPriority').textContent=weak?'Priorité du coach · '+weak.label+'. Des erreurs dans '+weak.errorsIn+' parties.':r.total?'Le coach attend au moins huit coups évalués et des erreurs dans deux parties avant de changer ta priorité.':'';
  $('skillTrain').classList.toggle('hide',!weak);
  $('skillTrain').textContent=weak?'Travailler · '+weak.label:'';
@@ -6492,13 +6684,18 @@ if(globalThis.createFriendArena){
  }});
 }
 
+// L’application est chargée par la porte de connexion après validation de la session.
+// Un retour sur une page conservée en mémoire déclenche déjà un rechargement dans auth-gate.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRecentGames();});
+addEventListener('online',checkRecentGames);
+addEventListener('pagehide',()=>syncJob?.controller.abort());
 function start(snap) {
   mergeMyRep();migrateTrophies();if(C.advanceAchievements(S).events.length)saveAchievements(false);
   mobile.read();
   const v = (snap && snap.view) || location.hash.slice(1);
   go(routes.has(v) ? v : 'home',true);
   if (!profile) openOnb(1);
-  else if (profile.user && Date.now() - (S.lastSync || 0) > 3 * 36e5) homeSync(true);
+  else checkRecentGames();
 }
 window.claude?.hot?.snapshot?.(() => ({ view: currentRoute }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

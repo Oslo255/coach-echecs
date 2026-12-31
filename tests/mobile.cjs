@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'
 const C=require('../core.js'),{Chess}=require('../chess.js'),A=require('../academy.js'),D=require('../academy-deep.js'),ST=require('../strategy.js'),EF=require('../finals.js');
 const source=read('app.js'),puzzles=JSON.parse(read('puzzles-db.json'));
 function memoryStorage(){const map=new Map();return {get length(){return map.size;},key:i=>[...map.keys()][i],getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k),map};}
-async function boot(ls,hash,uid="player-one"){
+async function boot(ls,hash,uid="player-one",network={}){
  class El {constructor(id=''){this.id=id;this.dataset={};this.style={};this.className='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};this.firstChild={style:{}};this.clientWidth=320;this.checked=true;this.value='';this._html='';this.cells=[];if(id==='labMeter')this.parentElement={};this.isConnected=true;this.childNodes=[];}
  set innerHTML(v){this._html=String(v);this.cells=[...this._html.matchAll(/data-sq="([a-h][1-8])"/g)].map(m=>{const el=new El();el.dataset.sq=m[1];return el;});}
  get innerHTML(){return this._html;} replaceChildren(){this.childNodes=[];} append(node){this.childNodes.push(node);node.remove=()=>this.childNodes.splice(this.childNodes.indexOf(node),1);} focus(){} click(){if(!this.disabled)return this.onclick?.();} addEventListener(){} setAttribute(){} querySelectorAll(q){return q==='.sq'?this.cells:[];} querySelector(q){if(q==='.mk'||q==='.cur')return null;if(q==='.move-quality')return this.badge||null;this.children??={};return this.children[q]??=new El();} appendChild(el){if(el.className==='move-quality'){this.badge=el;el.remove=()=>{this.badge=null;};}} scrollIntoView(){} }
@@ -15,13 +15,16 @@ async function boot(ls,hash,uid="player-one"){
   postMessage(m){if(m==='uci')queueMicrotask(()=>this.onmessage?.({data:'uciok'}));else if(m==='isready')queueMicrotask(()=>this.onmessage?.({data:'readyok'}));else if(m.startsWith('go '))queueMicrotask(()=>{this.onmessage?.({data:'info depth 15 multipv 1 score cp 20 pv e2e4 e7e5'});this.onmessage?.({data:'bestmove e2e4'});});else if(m==='stop')queueMicrotask(()=>this.onmessage?.({data:'bestmove e2e4'}));}
   terminate(){}
  }
- const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeDetails'),get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools'),get('opOptions'),get('tcMenu')]:[],addEventListener(){},createElement:()=>new El(),body:new El(),hidden:false};
- const listeners={};const loc={hash,protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({performance,setInterval,clearInterval,document:doc,window:{scrollTo(){},innerWidth:390},chessCoachLocalId:uid,location:loc,history:{replaceState(a,b,v){loc.hash=v;},pushState(a,b,v){loc.hash=v;}},navigator:{},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,CoachStrategy:ST,CoachFinals:EF,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async()=>{return {ok:true,json:async()=>puzzles};},setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener:(k,fn)=>{const prev=listeners[k];listeners[k]=(...args)=>{prev?.(...args);fn(...args);};},URL,AbortController,confirm:()=>true});
+ const docEvents={};
+ const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeDetails'),get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools'),get('opOptions'),get('tcMenu')]:[],addEventListener(k,f){(docEvents[k]??=[]).push(f);},createElement:()=>new El(),body:new El(),hidden:false};
+ const listeners={};const loc={hash,protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({performance,setInterval,clearInterval,document:doc,window:{scrollTo(){},innerWidth:390},chessCoachLocalId:uid,location:loc,history:{replaceState(a,b,v){loc.hash=v;},pushState(a,b,v){loc.hash=v;}},navigator:{onLine:network.online??true},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,CoachStrategy:ST,CoachFinals:EF,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async(url,opts)=>network.request&&String(url).startsWith('https://api.chess.com/')?network.request(url,opts):{ok:true,json:async()=>puzzles},setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener:(k,fn)=>{const prev=listeners[k];listeners[k]=(...args)=>{prev?.(...args);fn(...args);};},URL,AbortController,confirm:()=>true});
  for(const file of ['professor.js','professor-view.js','training-lab.js','training-view.js','arena.js'])vm.runInContext(read(file),ctx);
  vm.runInContext(read('data.js'),ctx);vm.runInContext(read('move-guide.js'),ctx);
-vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.app={go,eng,professor,labView,arenaView,addGames,parsePGN,rememberCoach,closeGen,mobile,workMeter,tcStart,tcStop,tcNext,tcFinish,tc:()=>tcSession,strategyStart,strategyAnswer,strategyMove,strategyHint,strategy:()=>strategy,anaChess,anaMove,vsStart,vsPause,vsResume,vsFinish,ana:()=>ana,board:()=>anaBoard,acStart,acMove,acNext,acAnswer,acExamStart,ac:()=>ac,ogMove,og:()=>og,pzNext,pzMove,pz:()=>pz,egStart,efAnswer,efQuizNext,eg:()=>eg,ciSessionStart,ciSessionResume,ciHint,ciMove,ci:()=>ci,state:()=>S,profile:()=>profile};\n}'),ctx);
+vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.app={go,eng,myGames,sync:()=>syncJob?.promise,homeSync,professor,labView,arenaView,addGames,parsePGN,rememberCoach,closeGen,mobile,workMeter,tcStart,tcStop,tcNext,tcFinish,tc:()=>tcSession,strategyStart,strategyAnswer,strategyMove,strategyHint,strategy:()=>strategy,anaChess,anaMove,vsStart,vsPause,vsResume,vsFinish,ana:()=>ana,board:()=>anaBoard,acStart,acMove,acNext,acAnswer,acExamStart,ac:()=>ac,ogMove,og:()=>og,pzNext,pzMove,pz:()=>pz,egStart,efAnswer,efQuizNext,eg:()=>eg,ciSessionStart,ciSessionResume,ciHint,ciMove,ci:()=>ci,state:()=>S,profile:()=>profile};\n}'),ctx);
  const app=ctx.app;await app.eng.ready;
- return {app,get,ls,leave:()=>listeners.pagehide(),ctx};
+ return {app,get,ls,leave:()=>listeners.pagehide(),ctx,
+  visible(flag){doc.hidden=!flag;for(const f of docEvents.visibilitychange||[])f();},
+  online(){ctx.navigator.onLine=true;listeners.online();}};
 }
 const key='cc_resume_v1:["player-one",""]';
 const sleep=t=>new Promise(r=>setTimeout(r,t));
@@ -424,4 +427,143 @@ test('Téléphone · le prof répond à une demande d’exemple et reprend la no
  const item=w.get('labLog').childNodes.at(-1);
  assert.match(item.innerHTML,/cavalier c7/);
  item.querySelector('button').click();assert.equal(w.app.state().classroom.active.id,'fourchette');
+});
+
+const archiveRoot='https://api.chess.com/pub/player/alice/games/';
+function publicGame(id,user='Alice'){
+ const url='https://www.chess.com/game/live/'+id;
+ return {rules:'chess',url,pgn:'[Link "'+url+'"]\n'+trainingPgn.replace('Alice',user)};
+}
+function chessService(list){
+ const calls=[],page=archiveRoot+'2026/12',resp=data=>({ok:true,json:async()=>data});
+ const server={list,calls,request:async(url,options)=>{
+  calls.push({url,options});
+  if(url===archiveRoot+'archives')return resp({archives:[page,page,'https://other.invalid/games/2026/11',archiveRoot+'bad']});
+  if(url===page)return resp({games:server.list});
+  if(url.endsWith('/stats'))return resp({chess_rapid:{last:{rating:1516}}});
+  throw Error('URL inattendue');
+ }};
+ return server;
+}
+async function synced(x){await x.app.sync()?.catch(()=>{});await new Promise(r=>setImmediate(r));}
+test('Retour · démarrage malgré une synchro récente, retour visible, deuxième connexion et aucun doublon',async()=>{
+ const ls=trainingAccount(),net=chessService([publicGame(1),publicGame(1),publicGame(2,'Bob'),{...publicGame(3),rules:'bughouse'},{...publicGame(4),pgn:publicGame(4).pgn.replaceAll('1-0','*')}]);
+ const x=await boot(ls,'#progress',undefined,net);await synced(x);
+ assert.deepEqual(net.calls.map(c=>c.url),[archiveRoot+'archives',archiveRoot+'2026/12','https://api.chess.com/pub/player/alice/stats']);
+ assert.ok(net.calls.every(c=>c.options.cache==='no-store'&&c.options.credentials==='omit'));
+ assert.equal(x.app.myGames().length,1);assert.equal(x.app.state().ccStats.rapid,1516);
+ assert.match(x.get('gradeSyncStatus').textContent,/1 nouvelle partie importée/);
+ assert.match(x.get('gradeAnalyze').textContent,/Analyser 1 partie/);
+ assert.equal(x.get('gradeRows').innerHTML.match(/Aucun coup évalué/g).length,4);
+ x.visible(false);assert.equal(net.calls.length,3);
+ net.list=[{...publicGame(1),pgn:publicGame(1).pgn.replace('/live/1','/live/1?ref=test')},publicGame(6)];
+ x.visible(true);x.online();await synced(x);assert.equal(net.calls.length,6);
+ assert.equal(x.app.myGames().length,2);assert.equal(x.get('gradePeriod').value,'50');
+ assert.equal(x.ctx.location.hash,'#progress');
+ const y=await boot(ls,'#coach/report',undefined,net);await synced(y);
+ assert.equal(net.calls.length,9);assert.equal(y.app.myGames().length,2);
+ assert.match(y.get('accountSyncStatus').textContent,/Aucune nouvelle partie/);
+ assert.match(y.get('skillCount').textContent,/0 \/ 2/);
+});
+test('Retour · hors ligne, reprise du réseau et aucun appel sans pseudo',async()=>{
+ const net=chessService([publicGame(11)]);net.online=false;
+ const x=await boot(trainingAccount(),'#progress',undefined,net);await synced(x);
+ assert.equal(net.calls.length,0);assert.match(x.get('gradeSyncStatus').textContent,/Hors ligne/);
+ x.online();await synced(x);assert.equal(x.app.myGames().length,1);
+ const y=await boot(memoryStorage(),'#progress',undefined,net);
+ y.online();y.visible(false);y.visible(true);await synced(y);assert.equal(net.calls.length,3);
+ assert.match(y.get('gradeRefresh').textContent,/pseudo/);
+});
+test('Retour · une panne temporaire ne modifie ni les données ni la date du dernier succès',async()=>{
+ const ls=trainingAccount(),net=chessService([publicGame(21)]),x=await boot(ls,'#progress/games',undefined,net);await synced(x);
+ const stamp=x.app.state().lastSync,stored=ls.getItem('cc_bundle_v2');
+ net.request=async()=>({ok:false,status:429});
+ x.visible(false);x.visible(true);await synced(x);
+ assert.equal(x.app.myGames().length,1);assert.equal(x.app.state().lastSync,stamp);assert.equal(ls.getItem('cc_bundle_v2'),stored);
+ assert.match(x.get('gamesSyncStatus').textContent,/Trop de demandes/);
+ assert.equal(x.get('impBtn').disabled,false);assert.equal(x.ctx.location.hash,'#progress/games');
+});
+test('Retour · changement de mois et d’année, aucune altération de l’ouverture en cours',async()=>{
+ const ls=trainingAccount();ls.setItem('cc_state',JSON.stringify({lastSync:Date.UTC(2025,11,30)}));
+ const calls=[],net={request:async url=>{
+  calls.push(url);
+  const archives=[archiveRoot+'2026/01',archiveRoot+'2025/11',archiveRoot+'2025/12'];
+  return {ok:true,json:async()=>url.endsWith('archives')?{archives}:url.endsWith('stats')?{}:{games:[publicGame(url.endsWith('01')?32:31)]}};
+ }};
+ const x=await boot(ls,'#open',undefined,net);
+ const opening=x.app.og(),fen=opening.c.fen();await synced(x);
+ assert.deepEqual(calls.slice(1,3),[archiveRoot+'2026/01',archiveRoot+'2025/12']);
+ assert.equal(calls.length,4);assert.equal(x.app.myGames().length,2);
+ assert.equal(x.app.og(),opening);assert.equal(opening.c.fen(),fen);assert.equal(x.ctx.location.hash,'#open');
+});
+test('Retour · une autre progression enregistrée pendant le téléchargement reste intacte',async()=>{
+ const ls=trainingAccount(),net=chessService([publicGame(77)]),get=net.request;
+ let unblock;const pause=new Promise(r=>{unblock=r;});
+ net.request=async(...args)=>{await pause;return get(...args);};
+ const x=await boot(ls,'#progress',undefined,net),stamp=x.app.state().lastSync;
+ const other=JSON.stringify({profile:{user:'Bob'},games:[],state:C.defaults()});ls.setItem('cc_bundle_v2',other);
+ unblock();await synced(x);
+ assert.equal(x.app.myGames().length,0);assert.equal(x.app.state().lastSync,stamp);
+ assert.equal(ls.getItem('cc_bundle_v2'),other);assert.match(x.get('gradeSyncStatus').textContent,/Enregistrement impossible/);
+});
+test('Niveau · analyse depuis Progrès, mise à jour des notes et reprise après fermeture',async()=>{
+ const ls=trainingAccount(),net=chessService([publicGame(51)]),x=await boot(ls,'#progress',undefined,net);await synced(x);
+ x.get('gradePeriod').value='10';x.get('gradePeriod').onchange();
+ const moves=['e2e4','e7e5','g1f3','b8c6','f1c4','g8f6','d2d3'];
+ let count=0;x.app.eng.run=async()=>{const best=moves[count++];return {best,lines:[{d:10,pv:[best],s:{cp:25}}]};};
+ await x.get('gradeAnalyze').onclick();
+ assert.equal(count,7);assert.equal(x.ctx.location.hash,'#progress');assert.equal(x.app.state().coachReviews.length,1);
+ assert.match(x.get('gradeRows').innerHTML,/<b>10<\/b> \/ 10/);assert.match(x.get('gradeRows').innerHTML,/Provisoire/);
+ assert.match(x.get('gradeRows').innerHTML,/Aucun coup évalué/);assert.equal(x.get('gradeAnalyze').hidden,true);
+ assert.match(x.get('gradeResult').textContent,/actualisées/);assert.equal(x.get('gradePeriod').value,'10');
+ x.get('gradeReport').onclick();assert.equal(x.ctx.location.hash,'#coach/report');assert.match(x.get('skillRows').innerHTML,/10 \/ 10/);
+ const y=await boot(ls,'#progress',undefined,net);await synced(y);
+ assert.match(y.get('gradeRows').innerHTML,/<b>10<\/b> \/ 10/);assert.equal(y.app.state().coachReviews.length,1);
+});
+test('Niveau · limiter chaque lot et pouvoir l’arrêter sans attribuer de note inventée',async()=>{
+ const x=await boot(trainingAccount(),'#progress',undefined,chessService(Array.from({length:7},(_,i)=>publicGame(i+62))));
+ await synced(x);assert.equal(x.get('gradeAnalyze').textContent,'Analyser 5 parties');
+ let cancel;x.app.eng.run=()=>new Promise(res=>{cancel=()=>res(null);});
+ const job=x.get('gradeAnalyze').onclick();assert.equal(x.get('gradeStop').hidden,false);
+ x.get('gradeStop').onclick();cancel();await job;
+ assert.equal(x.app.state().coachReviews.length,0);assert.equal(x.get('gradeAnalyze').hidden,false);
+ assert.equal(x.get('gradeStop').hidden,true);assert.match(x.get('gradeResult').textContent,/arrêtée/);
+});
+test('Niveau · Stockfish 18 évalue la partie des Noirs depuis le bouton de Progrès',async()=>{
+ const {spawn}=require('node:child_process'),{createInterface}=require('node:readline');
+ const g=publicGame(151);
+ g.pgn=g.pgn.replace('[White "Alice"]','[White "Rival"]').replace('[Black "Rival"]','[Black "Alice"]').split('\n\n')[0]+'\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0';
+ const x=await boot(trainingAccount(),'#progress',undefined,chessService([g]));await synced(x);
+ const processSF=spawn(process.execPath,['stockfish-18-lite-single.js'],{cwd:root,stdio:['pipe','pipe','pipe']});
+ const input=createInterface({input:processSF.stdout});
+ try{
+  x.ctx.setTimeout=setTimeout;
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Stockfish ne répond pas')),15000);
+   processSF.once('error',e=>{clearTimeout(timer);reject(e);});
+   input.on('line',line=>{if(line==='readyok'){clearTimeout(timer);resolve();}else x.app.eng.line(line);});
+   processSF.stdin.write('uci\nisready\n');
+  });
+  x.app.eng.w.postMessage=command=>processSF.stdin.write(command+'\n');
+  await x.get('gradeAnalyze').onclick();
+  const r=x.app.state().coachReviews[0];
+  assert.equal(r.side,'b');assert.equal(r.n,3);
+  assert.equal(r.skills.opening.n,3);assert.ok(r.skills.tactics.e>=1);
+  assert.equal(r.skills.ending.n,0);assert.ok(r.errors.includes(5));
+  assert.match(x.get('gradeRows').innerHTML,/6,7/);assert.match(x.get('gradeRows').innerHTML,/Aucun coup évalué/);
+  assert.ok(C.validateBackup(C.asBackup(JSON.parse(x.ls.getItem('cc_bundle_v2'))),Chess));
+ }finally{input.close();processSF.kill();}
+});
+test('Retour · remplacer une partie inachevée, actualiser à la main et garder le niveau tactique déjà travaillé',async()=>{
+ const net=chessService([publicGame(93)]),ls=trainingAccount();
+ ls.setItem('cc_state',JSON.stringify({lastSync:Date.now(),pzElo:1670,pzDone:{test:1}}));
+ const a=await boot(ls,'#progress',undefined,{online:false});await synced(a);
+ a.app.addGames(a.app.parsePGN(publicGame(93).pgn.replaceAll('1-0','*')));
+ const b=await boot(ls,'#progress',undefined,net);await synced(b);
+ assert.equal(b.app.myGames(true).length,1);assert.equal(b.app.myGames().length,1);
+ assert.equal(b.app.state().pzElo,1670);
+ net.list.push(publicGame(94));await b.get('gradeRefresh').onclick();
+ assert.equal(b.app.myGames().length,2);assert.equal(b.app.state().pzElo,1670);
+ assert.equal(b.get('gradeAnalyze').textContent,'Analyser 2 parties');
+ assert.equal(b.get('gradeRefresh').disabled,false);
 });
