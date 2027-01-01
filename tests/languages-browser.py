@@ -45,7 +45,7 @@ with sync_playwright() as p:
  pg.wait_for_selector('#entryModeNew')
  assert pg.evaluate('CoachLang.lang')=='fr'
  print('PASS login and signup, saved preference, fields and 360 px',flush=True)
- pg.goto(URL+'mise-a-jour.html?v=20.0.0#ana')
+ pg.goto(URL+'mise-a-jour.html?v=21.0.0#ana')
  pg.wait_for_selector('#check[data-state=ready]')
  pg.evaluate("""() => {window.plays=0; const fn=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(){if(this.buffer.duration>0.3)++plays;return fn.apply(this,arguments)};}""")
  for i,code in enumerate(codes):
@@ -96,7 +96,7 @@ with sync_playwright() as p:
  assert 'e4' in pg.locator('#anaMoves').inner_text()
  print('PASS live board, speech change and replay',flush=True)
  for name in ['home','progress','academy','coach/prof','open','puz','end','train','coach','account']:
-  pg.goto(URL+'?v=20.0.0&lang=en#'+name)
+  pg.goto(URL+'?v=21.0.0&lang=en#'+name)
   pg.evaluate("CoachLang.choose('en')")
   wait(pg,"CoachLang.lang==='en' && document.documentElement.dataset.coachEntry==='ready'")
   pg.wait_for_timeout(330)

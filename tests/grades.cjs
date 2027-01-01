@@ -48,7 +48,7 @@ test('Notes · classement d’une séquence avec ouverture, tactique, coup calme
  assert.deepEqual(skills.strategy,{n:1,e:0});assert.deepEqual(skills.ending,{n:1,e:1});
 });
 test('Mise à jour des notes · vérifie aussi le programme, le calcul et les styles de la version servie',async()=>{
- const root='https://example.test/coach/',hash='#progress',entry='./?v=20.0.0';
+ const root='https://example.test/coach/',hash='#progress',entry='./?v=21.0.0';
  for(const old of [null,'app.js','core.js','navigation.css','index.html']){
   const nodes={},get=id=>nodes[id]??={dataset:{}};
   vm.runInNewContext(read('mise-a-jour.js'),{document:{getElementById:get},location:{href:root+'mise-a-jour.html'+hash,hash},

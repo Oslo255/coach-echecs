@@ -5,13 +5,15 @@
 const byId=id=>document.getElementById(id);
 const panel=byId('check'),action=byId('action'),open=byId('open');
 const root=new URL('./',location.href).href,workerURL=new URL('sw.js',root).href;
+const discover=location.hash==='#decouverte';
 const grades=location.hash==='#progress';
 const prof=location.hash==='#coach/prof';
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='20.0.0',entry='./?v='+release;
+const release='21.0.0',entry='./?v='+release;
 open.href=entry+(grades?'#progress':prof?'#coach/prof':academy?'#academy':analysis?'#ana':home?'#home':'#open');
+if(discover)open.href='jouer.html?v='+release;
 let checking=false,requested=false;
 
 // L'exemple du cavalier est accessible avant la connexion et ne lit aucune partie du compte.
@@ -72,7 +74,7 @@ function show(state,label,title,message,button,handle){
  action.hidden=!button;
  action.textContent=button||'';
  action.onclick=handle||null;
- open.textContent=state==='waiting'?'Plus tard, ouvrir Chess Coach':grades?'Voir mes notes':prof?'Ouvrir mon cours particulier':analysis?'Ouvrir l’analyse':home?'Ouvrir Chess Coach':'Ouvrir mon échiquier';
+ open.textContent=discover?'Essayer sans compte':state==='waiting'?'Plus tard, ouvrir Chess Coach':grades?'Voir mes notes':prof?'Ouvrir mon cours particulier':analysis?'Ouvrir l’analyse':home?'Ouvrir Chess Coach':'Ouvrir mon échiquier';
 }
 function retry(){
  show('retry','Vérification incomplète','Réessaie dans un instant',
@@ -80,6 +82,7 @@ function retry(){
   'Vérifier à nouveau',check);
 }
 function available(){
+ if(discover)return show('ready','À jour','Chess Coach '+release+' est prêt','Premiers pas · Séance express · Défi du jour');
  if(grades)return show('ready','À jour','Chess Coach '+release+' est prêt',
   'Dans Progrès, touche une note sur 10 pour travailler avec le prof. Si une nouvelle partie apparaît, touche Analyser pour y retrouver tes erreurs.');
  if(analysis)return show('ready','À jour','Chess Coach '+release+' est prêt',
@@ -101,6 +104,7 @@ async function hasGuide(signal){
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
  if(!['playerGrades','gradeAnalyze','gradeSyncStatus','gradeLesson','gradeStart','profReplay','profFind'].every(id=>html.includes('id="'+id+'"')))return false;
  if(!['anaTalkListen','coachTalkListen','anaTalkGame'].every(id=>html.includes('id="'+id+'"'))||!html.includes('voice-coach.js?v='+release+'"'))return false;
+ if(!html.includes('id="fiveHome"')||!html.includes('dialogue.js?v='+release))return false;
  if(!html.includes('i18n.js?v='+release)||!html.includes('data-language-slot="account"'))return false;
  if(!html.includes('id="profRoom"')||!html.includes('id="homeProf"')||!['professor.js','professor-view.js','professor.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="labHub"')||!html.includes('id="arenaShow"')||!['arena.js','training-view.js','training-lab.js','training-lab.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;

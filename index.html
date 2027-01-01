@@ -2,16 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="20.0.0">
+<meta name="chess-coach-version" content="21.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en dix langues, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
 <meta name="description" content="Chess Coach personnalisé : ouvertures, problèmes tactiques, finales et analyse de parties avec Stockfish.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.chess.com https://nvsibpamvqzqmrlfonsy.supabase.co; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.chess.com https://lichess.org https://nvsibpamvqzqmrlfonsy.supabase.co; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
 <meta name="theme-color" content="#101615">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=20.0.0" as="style">
+<link rel="preload" href="navigation.css?v=21.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -37,8 +37,9 @@ html:not([data-coach-entry="ready"]) body> :not(#entryGate){display:none!importa
 #entryGate a,#entryGate button{display:inline-block;margin:5px;padding:12px 18px;font:inherit;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--panel)}
 html[data-coach-entry="ready"] #entryGate{display:none!important}
 </style>
-<link rel="stylesheet" href="i18n.css?v=20.0.0">
-<script src="i18n.js?v=20.0.0"></script>
+<link rel="stylesheet" href="i18n.css?v=21.0.0">
+<link rel="stylesheet" href="nouveautes.css?v=21.0.0">
+<script src="i18n.js?v=21.0.0"></script>
 </head>
 <body>
 <section id="entryGate" aria-live="polite">
@@ -155,6 +156,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
       </div>
       <details class="daily-detail ui-disclosure" id="dailyDetail"><summary><span id="dailySummary">Programme du jour</span><span id="dailyCount"></span></summary><div id="dailyTasks" class="daily-tasks"></div></details>
     </div>
+    <a class="sprint-link" href="jouer.html?mode=timer" id="fiveHome"><span aria-hidden="true">◷</span><strong>5 min</strong><span>Séance express</span><b id="fiveFocus"></b><span aria-hidden="true">›</span></a>
     <div class="home-actions">
       <button type="button" id="homeProf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14M5 9h4m-4 4h3m7-4h4m-4 4h3"/></svg><span><b id="homeProfTitle">Mon cours particulier</b><small id="homeProfHint">Apprendre avec le prof</small></span></button>
       <button id="homeAnalyse" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 12l3-4 3 2 2-3"/></svg><span><b>Analyser une partie</b><small id="homeAnalyseHint">Retrouver mes erreurs</small></span></button>
@@ -398,6 +400,12 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <button class="text-action" type="button" id="trainSearch" aria-haspopup="dialog">Rechercher</button>
   </div>
   <div id="trainResume" class="hide" aria-label="Activités en cours"></div>
+  <div class="shortcuts">
+   <a href="jouer.html?mode=first"><b>Premiers pas</b><small>12 missions</small></a>
+   <a href="jouer.html?mode=kids"><b>Enfants</b><small>★ 12</small></a>
+   <a href="jouer.html?mode=timer" id="fivePractice"><b>Séance express</b><small>5 min</small></a>
+   <a href="jouer.html?mode=challenge"><b>Défi du jour</b><small>Défier un ami</small></a>
+  </div>
   <h3 class="portal-heading">Apprendre</h3><div class="portal-links">
 <button type="button" class="portal-link" data-v="open" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5c3-1.5 5.5-1.5 8 0v15c-2.5-1.5-5-1.5-8 0zM20 5c-3-1.5-5.5-1.5-8 0v15c2.5-1.5 5-1.5 8 0z"/></svg></span><span><b>Ouvertures</b><small>Une ligne guidée, coup par coup</small></span><span aria-hidden="true">›</span></button><button type="button" class="portal-link" data-v="academy" ><span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 9l10-6 10 6-10 6zM6 12v5c3 3 9 3 12 0v-5M22 9v7"/></svg></span><span><b>Cours</b><small>Leçons et examens par niveau</small></span><span aria-hidden="true">›</span></button></div>
   <h3 class="portal-heading">Pratiquer</h3><div class="portal-links">
@@ -414,6 +422,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <a class="portal-link" href="amis.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0z"/></svg></span><span><b>Mon compte et mes amis</b><small>Invitations, partage et déconnexion</small></span><span aria-hidden="true">›</span></a>
     <button class="portal-link" id="homeImport"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-4l2 3m0-5v5h-5m5 5a8 8 0 0 1-14 4l-2-3m0 5v-5h5"/></svg></span><span><b id="accountImportLabel">Importer mes parties</b><small id="accountSyncStatus">Importer tes parties pour le coach</small></span><span aria-hidden="true">›</span></button>
   </div>
+  <div class="shortcuts">
+   <button id="liSettings" type="button"><b translate="no">Lichess</b><small id="liSummary">Mes parties</small></button>
+   <button id="clubSettings" type="button"><b>Mon club</b><small>Suivi des élèves</small></button>
+  </div>
   <div data-language-slot="account"></div>
   <h3 class="portal-heading">Mes réglages</h3><div class="portal-links">
     <button type="button" class="portal-link" id="profileBoard"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1ZM3 9h18M3 15h18M9 3v18m6-18v18"/></svg></span><span><b>Échiquier et son</b><small>Pièces, couleurs et déplacements</small></span><span aria-hidden="true">›</span></button>
@@ -428,6 +440,13 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </button>
     <a class="portal-link" href="confidentialite.html"><span class="portal-icon" aria-hidden="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg></span><span><b>Confidentialité</b><small>Utilisation et partage de tes données</small></span><span aria-hidden="true">›</span></a>
   </div>
+  <details class="plans-preview">
+   <summary>Gratuit et Premium</summary>
+   <p>Tous les outils sont gratuits pendant la bêta.</p>
+   <p><b>Premium en préparation</b></p>
+   <p class="amount"><bdi translate="no">4,99 €</bdi> <span>par mois</span> · <bdi translate="no">39,99 €</bdi> <span>par an</span></p>
+   <p class="small mut">Tarifs envisagés. Aucun achat ni prélèvement.</p>
+  </details>
   <p class="small mut">La progression d’entraînement est enregistrée sur cet appareil. Le partage avec tes amis est facultatif.</p>
 </section>
 
@@ -1083,6 +1102,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <div id="profChoices" role="group" aria-labelledby="profQuestion"></div>
         <button id="profFind" type="button" class="btn sec" hidden>Jouer la réponse sur l’échiquier</button>
         <button id="profMode" type="button" class="text-action" hidden>Afficher les choix écrits</button>
+        <div id="profVoiceQuestion" class="prof-commands"></div>
         <div id="profFeedback" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="prof-commands">
           <button type="button" id="profNext" class="btn" hidden>Continuer</button>
@@ -1401,26 +1421,30 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=20.0.0">
-<link rel="stylesheet" href="training-lab.css?v=20.0.0">
-<link rel="stylesheet" href="professor.css?v=20.0.0">
-<script src="voice-coach.js?v=20.0.0"></script>
-<script src="professor.js?v=20.0.0"></script>
-<script src="professor-view.js?v=20.0.0"></script>
+<link rel="stylesheet" href="navigation.css?v=21.0.0">
+<link rel="stylesheet" href="training-lab.css?v=21.0.0">
+<link rel="stylesheet" href="professor.css?v=21.0.0">
+<script src="voice-coach.js?v=21.0.0"></script>
+<script src="professor.js?v=21.0.0"></script>
+<script src="professor-view.js?v=21.0.0"></script>
 <script src="chess.js"></script>
-<script src="training-lab.js?v=20.0.0"></script>
-<script src="training-view.js?v=20.0.0"></script>
-<script src="arena.js?v=20.0.0"></script>
+<script src="training-lab.js?v=21.0.0"></script>
+<script src="training-view.js?v=21.0.0"></script>
+<script src="arena.js?v=21.0.0"></script>
 <script src="data.js"></script>
-<script src="core.js?v=20.0.0"></script>
-<script src="academy.js?v=20.0.0"></script>
-<script src="academy-deep.js?v=20.0.0"></script>
+<script src="core.js?v=21.0.0"></script>
+<script src="academy.js?v=21.0.0"></script>
+<script src="academy-deep.js?v=21.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=20.0.0"></script>
-<script src="social-api.js?v=20.0.0"></script>
-<script src="backup.js?v=20.0.0"></script>
-<script src="auth-gate.js?v=20.0.0"></script>
+<script src="social-config.js?v=21.0.0"></script>
+<script src="social-api.js?v=21.0.0"></script>
+<script src="backup.js?v=21.0.0"></script>
+<script src="parcours.js?v=21.0.0"></script>
+<script src="dialogue.js?v=21.0.0"></script>
+<script src="lichess.js?v=21.0.0"></script>
+<script src="club.js?v=21.0.0"></script>
+<script src="auth-gate.js?v=21.0.0"></script>
 </body>
 </html>

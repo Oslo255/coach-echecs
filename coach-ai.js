@@ -71,6 +71,18 @@ globalThis.attachChessMentor(function(api){
   field.type='text';field.maxLength=180;field.autocomplete='off';field.placeholder=placeholder;
   field.setAttribute('aria-label',label);field.enterKeyHint='send';send.type='submit';
   form.append(field,send);
+  globalThis.CoachDialogue?.attach(form,async q=>{
+   const page=location.hash,language=globalThis.CoachLang?.lang;
+   const owner=form===dialog.form?reply:form===during.form?$('ciAnswer'):journalAnswer;
+   const old=owner.firstChild;
+   await answer(q);
+   if(location.hash!==page||language!==globalThis.CoachLang?.lang||!form.isConnected||document.hidden)return;
+   if(owner.firstChild!==old||owner===$('ciAnswer')){
+    const focus=owner.querySelector?.('.mc-follow')||owner;
+    const text=Array.from(focus.querySelectorAll('h4,p')).map(n=>globalThis.CoachLang.sourceText(n)).join(' ');
+    api.reply?.(text||globalThis.CoachLang.sourceText(focus));
+   }
+  },api.quiet,field);
   form.onsubmit=e=>{
    e.preventDefault();const q=field.value.trim();
    if(!q){field.focus();return;}
@@ -575,7 +587,7 @@ globalThis.attachChessMentor(function(api){
 
  // Une seule discussion par position. Aucun texte saisi n'est persisté.
  const css=document.createElement('link');
- css.rel='stylesheet';css.href='coach-ai.css?v=20.0.0';document.head.append(css);
+ css.rel='stylesheet';css.href='coach-ai.css?v=21.0.0';document.head.append(css);
  const card=node('section','card mc-panel hide');card.id='coachAiCard';
  const header=node('div','mc-head'),title=node('h3','panel-title','Coach IA'),badge=node('span','mc-tag');
  title.id='coachAiTitle';card.setAttribute('aria-labelledby',title.id);

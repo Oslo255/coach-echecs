@@ -1,15 +1,16 @@
 /* Chess Coach — cache versionné et limité à cette application */
 const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
-const RELEASE='20.0.0';
+const RELEASE='21.0.0';
 const CACHE=PREFIX+'v'+RELEASE+'-parcours';
-const CORE=['./','index.html','app.js','interface.css','obsidian.css','navigation.css','knights.svg','knight.webp','core.js','academy.js','academy-deep.js','move-guide.js','strategy.js','finals.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','amis.html','social.css','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','coach-ai.js','coach-ai.css','i18n.js','i18n.css','voice-coach.js','professor.js','professor-view.js','professor.css','training-lab.js','training-view.js','training-lab.css','arena.js'];
+const DISCOVERY=['jouer.html','decouverte.js','decouverte.css','nouveautes.css','parcours.js','dialogue.js','lichess.js','club.js'];
+const CORE=[...DISCOVERY,'./','index.html','app.js','interface.css','obsidian.css','navigation.css','knights.svg','knight.webp','core.js','academy.js','academy-deep.js','move-guide.js','strategy.js','finals.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','amis.html','social.css','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','coach-ai.js','coach-ai.css','i18n.js','i18n.css','voice-coach.js','professor.js','professor-view.js','professor.css','training-lab.js','training-view.js','training-lab.css','arena.js'];
 // Téléchargement à la demande ou lors de la préparation complète hors ligne.
 const ENGINES=['stockfish-18-lite-single.js','stockfish-18-lite-single.wasm','stockfish.js','stockfish.wasm','stockfish.asm.js',
  'speech/worker.js','speech/engine.js','speech/espeak-ng.data','voix-fr/worker.js','voix-fr/ESpeak.js','voix-fr/index.js','voix-fr/mespeak_config.json','voix-fr/fr.json'];
 // Le premier chargement et le cache hors connexion demandent le même lot de fichiers.
 // Les paramètres de connexion ne sont jamais utilisés comme clés de cache.
 const PACKS=['source','en','zh','hi','es','ar','bn','pt','id','ur'].map(code=>'i18n/'+code+'.json');
-const versioned=new Set([...PACKS,'academy.js','academy-deep.js','./','index.html','amis.html','confidentialite.html','social.css','navigation.css','core.js','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','app.js','coach-ai.js','coach-ai.css','i18n.js','i18n.css','voice-coach.js','professor.js','professor-view.js','professor.css','training-lab.js','training-view.js','training-lab.css','arena.js'].map(p=>new URL(p,self.registration.scope).pathname));
+const versioned=new Set([...DISCOVERY,...PACKS,'academy.js','academy-deep.js','./','index.html','amis.html','confidentialite.html','social.css','navigation.css','core.js','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','app.js','coach-ai.js','coach-ai.css','i18n.js','i18n.css','voice-coach.js','professor.js','professor-view.js','professor.css','training-lab.js','training-view.js','training-lab.css','arena.js'].map(p=>new URL(p,self.registration.scope).pathname));
 const abs=p=>{
  const url=new URL(p,self.registration.scope);
  if(versioned.has(url.pathname))url.search='?v='+RELEASE;

@@ -20,6 +20,7 @@ const store = C.createStore(local, (err) => {
   storageWarning = true;
   const e = $('storageWarning'); if(e){e.classList.remove('hide');if(err?.code==='CONFLICT')e.textContent='Progression modifiée dans un autre onglet. Exporte cette progression puis recharge avant de continuer.';}
 },()=>privateBackup?.changed());
+let lichessLink=null;
 let profile = store.get('profile', null);
 let games = store.get('games', []).filter(g => g && typeof g.w === 'string' && typeof g.b === 'string' && Array.isArray(g.m));
 let S = Object.assign(C.defaults(), store.get('state', {}));
@@ -702,11 +703,12 @@ function tcCat(tc) { if (!tc || tc.includes('/')) return 'daily'; const [b, i] =
 const CAT = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapide', daily: 'Journalier' };
 function userName() {
   if (profile && profile.user) return C.userKey(profile.user);
+  const li=games.find(g=>C.gameAlias(g));if(li)return li.lichess;
   const cnt = Object.create(null); games.forEach(g => { cnt[g.w.toLowerCase()] = (cnt[g.w.toLowerCase()] || 0) + 1; cnt[g.b.toLowerCase()] = (cnt[g.b.toLowerCase()] || 0) + 1; });
   return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
 }
-const myGames = (includeUnfinished=false) => { const u = userName(); return games.filter(g => (includeUnfinished || C.result(g.r)) && (g.w.toLowerCase() === u || g.b.toLowerCase() === u)); };
-const myColor = g => g.w.toLowerCase() === userName() ? 'w' : 'b';
+const myGames = (includeUnfinished=false) => { const u = userName(); return games.filter(g => (includeUnfinished || C.result(g.r)) && C.gameSide(g,u)); };
+const myColor = g => C.gameSide(g,userName())||'b';
 const myRes = g => { const c = myColor(g); return g.r === '1/2-1/2' ? 'D' : (g.r === '1-0') === (c === 'w') ? 'W' : 'L'; };
 function mergeGames(list) {
   const next=games.slice(),idx = new Map(next.map((g, i) => [g.id, i])); let n = 0;
@@ -801,7 +803,7 @@ let syncing=false,syncJob=null,syncMessage='',syncOwner='';
 function renderSyncStatus(){
  const owner=C.userKey(profile?.user),registered=!!owner;
  const last=Number.isFinite(S.lastSync)&&S.lastSync>0&&S.lastSync<=Date.now()?new Date(S.lastSync).toLocaleString(globalThis.CoachLang?.locale||'fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
- const status=!registered?'Ajoute ton pseudo Chess.com pour retrouver tes parties.':
+ const status=!registered?(lichessLink?.linked()?'Lichess · Recherche à chaque retour dans l’application.':'Ajoute ton pseudo Chess.com pour retrouver tes parties.'):
   syncing?'Recherche de tes dernières parties…':
   (syncOwner===owner&&syncMessage?syncMessage:'Recherche à chaque retour dans l’application.')+(last?' · Vérifié le '+last:'');
  $('accountImportLabel').textContent=registered?'Actualiser mes parties Chess.com':'Connecter Chess.com';
@@ -867,12 +869,14 @@ async function homeSync(silent) {
  finally{if(!silent)workMeter.end('import');}
 }
 function checkRecentGames(){
- if(document.hidden||!C.userKey(profile?.user)||manualImportBusy)return;
+ if(document.hidden||manualImportBusy)return;
+ lichessLink?.sync();
+ if(!C.userKey(profile?.user))return;
  return homeSync(true);
 }
-$('gradeRefresh').onclick=()=>profile?.user?homeSync(false):openOnb(2);
+$('gradeRefresh').onclick=()=>{if(lichessLink?.linked())lichessLink.sync();if(profile?.user)return homeSync(false);if(lichessLink?.linked())return lichessLink.show();openOnb(2);};
 function ratings() {
-  const out = {}; const mg = myGames();
+  const out = {}; const mg = myGames().filter(g=>!profile?.user||!g.lichess);
   for (const g of mg) { const c = tcCat(g.tc); out[c] = { elo: myColor(g) === 'w' ? g.we : g.be, n: (out[c]?.n || 0) + 1 }; }
   for (const k in (S.ccStats || {})) out[k] = { elo: S.ccStats[k], n: out[k]?.n || 0 };
   let main = null; for (const k in out) if (!main || out[k].n > out[main].n) main = k;
@@ -977,6 +981,7 @@ function showPane(route) {
   if (route === 'coach/report') $('ciDiagnosticDetails').open = true;
 }
 function go(route, restore=false) {
+  globalThis.CoachDialogue?.cancel();
   if (!routes.has(route)) return;
   if(studyDesk)closeGen();
   const v = route.split('/')[0];
@@ -1258,7 +1263,17 @@ updateSoundControls();
 $('profileBoard').onclick=()=>openSettings('board');
 $('profileReading').onclick=()=>openSettings('reading');
 $('profileEdit').onclick=()=>openSettings('goals');
+function renderQuickLesson(){
+ const path=globalThis.CoachPath;
+ if(!path)return;
+ const focus=path.priority(C.playerGrades(S,games,userName(),25).rows)||({tac:'tactics',end:'end',open:'open'})[profile?.goal]||'';
+ const elo=mainElo()||profile?.baseElo||1000;
+ const link='jouer.html?mode=timer&niveau='+(elo<900?1:elo<1500?2:3)+(focus?'&theme='+focus:'');
+ $('fiveHome').href=$('fivePractice').href=link;
+ $('fiveFocus').textContent=focus?CoachAcademy.categories[focus]:'';
+}
 function renderProfileCard(){
+  renderQuickLesson();
   renderSyncStatus();
   const user=String(profile?.user||'');
   $('profileName').translate=!user;$('profileName').textContent=user||'Mon entraînement';
@@ -3056,7 +3071,7 @@ function classify(R) {
     return { k: 'ok', loss };
   });
 }
-const isPersonalGame=g=>!!(g&&userName()&&[g.w,g.b].some(n=>typeof n==='string'&&n.toLowerCase()===userName()));
+const isPersonalGame=g=>!!(g&&userName()&&C.gameSide(g,userName()));
 function rememberCoach(g,R){
   if(!isPersonalGame(g)||!C.result(g.r))return;
   const me=myColor(g);if(!g.id||!['w','b'].includes(me))return;
@@ -3781,14 +3796,16 @@ function anaLoadGame(g) {
   const c = new Chess(); const mv = [];
   for (const s of g.m) { const m = c.move(s); if (!m) break; mv.push({ from: m.from, to: m.to, promotion: m.promotion, san: m.san }); }
   ana = { start: START, mv, idx: mv.length, rev: null, vs: null, game: g };
-  anaBoard.flip(g.w.toLowerCase() === userName() || !userName() ? 'w' : myColor(g));
+  anaBoard.flip(C.gameSide(g,userName())||'w');
   $('anaRev').classList.add('hide'); anaRefresh();
 }
 function chooseAnalysisSource(){
  showGen('Analyser une partie','<div class="workshop-picker">'+
   '<button type="button" class="workshop-row" id="startGameImport">'+sectionIcon('board')+'<span><b>Mes parties Chess.com</b><small>Utiliser mon pseudo ou un fichier PGN</small></span>'+sectionIcon('forward')+'</button>'+
+  '<button type="button" class="workshop-row" id="startLichess"><span aria-hidden="true">♞</span><span translate="no">Lichess</span></button>'+
   '<button type="button" class="workshop-row" id="startPositionImport">'+sectionIcon('ana')+'<span><b>Coller une partie ou une position</b><small>Texte PGN ou code FEN</small></span>'+sectionIcon('forward')+'</button>'+
   '<button type="button" class="workshop-row" id="startFreeAnalysis">'+sectionIcon('play')+'<span><b>Jouer les coups moi-même</b><small>Continuer sur l’échiquier affiché</small></span>'+sectionIcon('forward')+'</button></div>');
+ if(lichessLink)$('startLichess').onclick=lichessLink.show;
  $('startGameImport').onclick=()=>{closeGen();openOnb(2);};
  $('startPositionImport').onclick=()=>{closeGen();$('anaPaste').click();};
  $('startFreeAnalysis').onclick=()=>{closeGen();$('anaBoard').scrollIntoView?.({block:'center'});};
@@ -3825,7 +3842,7 @@ $('anaVs').onclick=()=>{
  if(ana.vs){showGen('Arrêter l’entraînement ?', '<p>Les coups joués seront conservés sans résultat de victoire ou défaite.</p><button id="vsStop" class="btn">Arrêter et enregistrer</button>');$('vsStop').onclick=()=>{closeGen();vsFinish('abandon');};return;}
  if(reviewBusy)return toast('Attends la fin de la revue.');
  const current=anaChess().fen();
- showGen('Jouer contre Stockfish',`<div class="field"><label for="vsStartPos">Position de départ</label><select id="vsStartPos"><option value="initial">Position initiale</option><option value="current">Position affichée</option></select></div><div class="field"><label for="vsColor">Ta couleur</label><select id="vsColor"><option value="w">Blancs</option><option value="b">Noirs</option></select></div><div class="field"><label for="vsStyle">Style de jeu</label><select id="vsStyle">${Object.entries(lab?.styles||{classic:'Stockfish classique'}).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')}</select><p class="small mut" id="vsAbout"></p></div><div class="field"><label for="vsDifficulty">Difficulté indicative</label><select id="vsDifficulty">${Object.entries(VS_LEVELS).map(([v,l])=>`<option value="${v}"${v==='5'?' selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label for="vsMode">Mode</label><select id="vsMode"><option value="guided">Guidé (conseils et évaluation des coups)</option><option value="free">Sans aide pendant la partie</option></select></div><p class="small mut">Une partie depuis la position affichée démarre un nouvel historique. Aucun Elo Chess.com n’est modifié.</p><button class="btn" id="vsGo" style="width:100%">Commencer</button>`);
+ showGen('Jouer contre Stockfish',`<h3>Partenaires d’entraînement</h3><div class="bot-picks" id="botPicks"></div><p class="small mut">Le niveau proposé s’adapte à tes derniers résultats.</p><div class="field"><label for="vsStartPos">Position de départ</label><select id="vsStartPos"><option value="initial">Position initiale</option><option value="current">Position affichée</option></select></div><div class="field"><label for="vsColor">Ta couleur</label><select id="vsColor"><option value="w">Blancs</option><option value="b">Noirs</option></select></div><div class="field"><label for="vsStyle">Style de jeu</label><select id="vsStyle">${Object.entries(lab?.styles||{classic:'Stockfish classique'}).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('')}</select><p class="small mut" id="vsAbout"></p></div><div class="field"><label for="vsDifficulty">Difficulté indicative</label><select id="vsDifficulty">${Object.entries(VS_LEVELS).map(([v,l])=>`<option value="${v}"${v==='5'?' selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label for="vsMode">Mode</label><select id="vsMode"><option value="guided">Guidé (conseils et évaluation des coups)</option><option value="free">Sans aide pendant la partie</option></select></div><p class="small mut">Une partie depuis la position affichée démarre un nouvel historique. Aucun Elo Chess.com n’est modifié.</p><button class="btn" id="vsGo" style="width:100%">Commencer</button>`);
  if(lab){
   $('vsDifficulty').value=String(lab.skillFor(mainElo()));
   const describe=()=>{
@@ -3833,6 +3850,7 @@ $('anaVs').onclick=()=>{
    $('vsAbout').textContent=descriptions[$('vsStyle').value];
   };
   $('vsStyle').onchange=describe;describe();
+  globalThis.CoachClub?.rivals({$,skill:lab.skillFor(mainElo()),history:trainingList(),describe});
  }
  $('vsGo').onclick=()=>{const start=$('vsStartPos').value==='current'?current:START,user=$('vsColor').value==='b'?'b':'w',skill=Number($('vsDifficulty').value),mode=$('vsMode').value==='free'?'free':'guided',style=$('vsStyle')?.value;closeGen();vsStart(start,user,Object.hasOwn(VS_LEVELS,skill)?skill:5,mode,style);};
 };
@@ -4605,7 +4623,7 @@ function canChangeProfile(){
  if(manualImportBusy||(syncing&&!syncJob?.silent)||reviewBusy||opRepBuildBusy||eg.lock||ana.vsBusy||pz.lock&&pz.p){toast('Attends la fin du calcul ou de la synchronisation avant de changer de profil.');return false;}
  return true;
 }
-function reloadProfile(){syncJob?.controller.abort();mobile.halt();location.hash='home';location.reload();}
+function reloadProfile(){lichessLink?.stop();syncJob?.controller.abort();mobile.halt();location.hash='home';location.reload();}
 function saveProfile() {
   const t=+$('fTarget').value,user=$('fUser').value.trim();
   if(user.length>100||(!user&&(onb.creating||onb.importing||profile?.user))){
@@ -5778,6 +5796,7 @@ function ciLevel(){
 function ciVoiceAvailable(){return !!globalThis.ChessVoice?.available(globalThis);}
 function ciSilence(){narrator?.reset();}
 function ciSay(text,note){narrator?.say(text,note);}
+function ciReply(text){if(text&&!PREF.coachVoice)narrator?.say(text,null,true);}
 function ciPref(key,value){
  const next=C.validPref({...PREF,[key]:value});if(!store.set('pref',next)){toast('Réglage non enregistré');return false;}PREF=next;return true;
 }
@@ -6248,7 +6267,7 @@ if(globalThis.privateBackupRpc&&globalThis.ChessCoachBackup){
 globalThis.attachChessMentor = create => {
  delete globalThis.attachChessMentor;
  const api={
-  Chess,C,G,level:ciLevel,speak:ciSay,quiet:ciSilence,diagram:openMoveGuide,personal:q=>labView?.personal(q),
+  Chess,C,G,level:ciLevel,speak:ciSay,reply:ciReply,quiet:ciSilence,diagram:openMoveGuide,personal:q=>labView?.personal(q),
   orientation:()=>anaBoard.orient,predict:predictionBoard,
   position(current){
    if(view!=='ana'||ana.vs||ana.comparing||experiment)return null;
@@ -6695,6 +6714,14 @@ if(globalThis.ChessVoice)narrator=globalThis.ChessVoice.mount(globalThis,{
   return source('ciRecommendation')||'Choisis une position et je t’expliquerai le coup.';
  },toast
 });
+globalThis.CoachDialogue?.attach($('profVoiceQuestion'),q=>{
+ const words=globalThis.CoachLang?.question(q)||q;
+ const b=$(/indice|aide|montr|plus simple|help|hint/i.test(words)?'profHint':'profExplain');
+ if(!b.hidden&&!b.disabled)b.click();
+ const caption=$('profFeedback');
+ const text=globalThis.CoachLang.sourceText(caption)||globalThis.CoachLang.sourceText($('profQuestion'));
+ ciReply(text);
+},ciSilence);
 // Le cours particulier garde son propre état. Une séance classique, un cours
 // de l'Académie ou une partie en pause restent à leur place.
 if(globalThis.createProfessor&&globalThis.createProfessorView){
@@ -6716,7 +6743,7 @@ if(lab&&globalThis.createTrainingView){
  const context=()=>({games:myGames(),user:userName(),state:S,profile,cadence:ratings().main||'rapid',elo:mainElo()});
  labView=globalThis.createTrainingView({
   $,C,Chess,G,eng,esc,get:context,category:tcCat,showGen,closeGen,toast,go:navigate,
-  fetch:ccGet,parse:parsePGN,edit:openCoachGoals,opening:ogProfile,own:()=>ogSide,say:ciSay,
+  fetch:ccGet,parse:parsePGN,edit:openCoachGoals,opening:ogProfile,own:()=>ogSide,say:ciSay,reply:ciReply,quiet:ciSilence,
   lesson:(q,previous)=>professor?.question(q,previous),
   importGames(){closeGen();openOnb(2);},
   play(){navigate('ana');if(!ana.vs)$('anaVs').click();else toast('Tu as une partie en cours.');},
@@ -6747,6 +6774,13 @@ if(lab&&globalThis.createTrainingView){
    if(c.game_over()||c.turn()!==own)return toast('Cette position ne permet pas de continuer.');
    closeGen();navigate('ana');vsStart(c.fen(),own,lab.skillFor(mainElo()),'guided','auto');
   }
+ });
+}
+globalThis.CoachClub?.mount({$,local,owner:globalThis.chessCoachLocalId||'device',profile:()=>C.userKey(profile?.user),showGen,Chess,lessons:A.lessons});
+if(globalThis.CoachLichess){
+ lichessLink=globalThis.CoachLichess.mount({$,local,user:()=>C.userKey(profile?.user),uid:globalThis.chessCoachLocalId||'device',games:()=>games,
+  commit:list=>{try{addGames(list);}catch(e){throw Object.assign(e,{storage:true});}},
+  parse:parsePGN,showGen,refresh:()=>{renderSyncStatus();if(view==='home'||view==='progress')renderHome();if(currentRoute==='coach/report')ciDiagnosisRender();}
  });
 }
 if(globalThis.createFriendArena){

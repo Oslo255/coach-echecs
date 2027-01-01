@@ -15,7 +15,7 @@ function ui(){
   click:()=>events.push('click:'+key),focus:()=>events.push('focus:'+key),
   scrollIntoView:()=>events.push('scroll:'+key)
  });
- const x={$,nodes,events,ana:{vs:false},ac:null,view:'puz',profile:null,AC_LEVELS:['Niveau 1'],
+ const x={$,nodes,events,lichessLink:{show:()=>events.push('open:lichess')},ana:{vs:false},ac:null,view:'puz',profile:null,AC_LEVELS:['Niveau 1'],
   ciSessionCurrent:()=>x.session,dailyLaunch:kind=>events.push('daily:'+kind),
   C:{coachSessionSummary:s=>({total:s.items.length,finished:s.items.filter(i=>i.result!==null).length}),
    userKey:name=>name.toLowerCase()},
@@ -61,10 +61,10 @@ test('Reprendre distingue cours, séance et partie et retire chaque activité te
 });
 test('Analyse sans partie propose import, saisie et échiquier sans erreur de navigation',()=>{
  const x=ui();
- for(const button of ['startGameImport','startPositionImport','startFreeAnalysis']){
+ for(const button of ['startGameImport','startPositionImport','startFreeAnalysis','startLichess']){
   x.chooseAnalysisSource();assert.ok(x.$('genB').innerHTML.includes('id="'+button+'"'));x.$(button).onclick();
  }
- assert.deepEqual(x.events,['close','open:2','close','click:anaPaste','close','scroll:anaBoard']);
+ assert.deepEqual(x.events,['close','open:2','close','click:anaPaste','close','scroll:anaBoard','open:lichess']);
 });
 test('Le premier programme peut débuter sans pseudo puis accueillir un import sans changer de joueur',()=>{
  const x=ui();x.$('onbNext').onclick();assert.deepEqual(x.events,['finish:0']);

@@ -287,11 +287,11 @@
    $('ciVoice').checked=ready&&settings().coachVoice;
    $('ciVoice').disabled=!ready;
   }
-  function say(text,note=null){
+  function say(text,note=null,reply=false){
    if(!['ana','coach'].includes(view()))return;
    latest=note?.m?join([announce(note.m),text]):clean(text);
    stop();
-   if(!settings().coachVoice||!canPlay()||view()==='ana'&&session().vs?.mode==='free')return;
+   if((!reply&&!settings().coachVoice)||!canPlay()||view()==='ana'&&session().vs?.mode==='free')return;
    owner=view();voice.start(latest);
   }
   function coach(){

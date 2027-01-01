@@ -1,0 +1,17 @@
+{
+  "name": "chess-coach-mobile",
+  "private": true,
+  "version": "21.0.0",
+  "scripts": {
+    "bundle": "node prepare.mjs",
+    "android": "node prepare.mjs android",
+    "ios": "node prepare.mjs ios",
+    "both": "node prepare.mjs android ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/cli": "8.7.2",
+    "@capacitor/core": "8.7.2",
+    "@capacitor/ios": "8.7.2"
+  }
+}

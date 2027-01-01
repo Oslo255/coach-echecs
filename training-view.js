@@ -350,6 +350,11 @@ root.createTrainingView=function(api){
    waitNode.remove();post(raw,{title:tag,lead:rating+delta+idea+trail,position:p,action:run,label:'Revoir ce coup'});
   }catch{if(live()){waitNode.remove();post(raw,{title:tag,lead:'Le calcul n’a pas pu aboutir. Tu peux revoir la position et relancer l’analyse.',action:run,label:'Voir la position',position:p});}}
  }
+ root.CoachDialogue?.attach($('labForm'),async q=>{
+  const before=last,lang=root.CoachLang?.lang;
+  await ask(root.CoachLang?.question(q)||q);
+  if(last&&last!==before&&lang===root.CoachLang?.lang&&!document.hidden)api.reply?.(last.lead);
+ },api.quiet,$('labQ'));
  $('labForm').onsubmit=e=>{e.preventDefault();const q=$('labQ').value.trim();$('labQ').value='';if(q)ask(q);};
  $('labHub').querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>ask(b.dataset.ask));
  $('labClear').onclick=clearChat;

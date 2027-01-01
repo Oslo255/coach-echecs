@@ -11,7 +11,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const obj=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
 const coord=m=>m.from+m.to+(m.promotion||'');
 const playable=g=>g.r==='1-0'||g.r==='0-1'||g.r==='1/2-1/2';
-const side=(g,user)=>user&&g.w.toLowerCase()===user?'w':user&&g.b.toLowerCase()===user?'b':null;
+const side=(g,user)=>{if(g.lichess&&/^https:\/\/lichess\.org\/[a-zA-Z0-9]{8}$/.test(g.id))user=g.lichess;return user&&g.w.toLowerCase()===user?'w':user&&g.b.toLowerCase()===user?'b':null;};
 const result=(g,s)=>g.r==='1/2-1/2'?.5:(g.r==='1-0')===(s==='w')?1:0;
 const opposite=s=>s==='w'?'b':'w';
 const family={rapid:'Rapide',blitz:'Blitz',bullet:'Bullet',daily:'Journalier'};

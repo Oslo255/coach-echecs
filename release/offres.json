@@ -1,0 +1,10 @@
+{
+  "currency": "EUR",
+  "stage": "preview",
+  "checkoutEnabled": false,
+  "plans": [
+    {"id": "free", "cents": 0, "interval": null},
+    {"id": "coach_monthly", "cents": 499, "interval": "month"},
+    {"id": "coach_annual", "cents": 3999, "interval": "year"}
+  ]
+}
