@@ -30,7 +30,9 @@ button:active,a:active{filter:brightness(.92)}
 button:not([hidden])+a{background:transparent;color:var(--ink);border-color:var(--edge)}
 figure{display:flex;align-items:center;gap:clamp(.85rem,4vw,1.4rem);margin:0;padding:1.45rem 0;border-top:1px solid var(--edge)}
 figure svg{width:36%;max-width:9.5rem;flex:none;height:auto}
-figcaption{flex:1}
+figcaption{flex:1;min-width:0}
+#demoVoice{padding:.52rem .7rem;min-height:44px;background:transparent;color:var(--gold);font-size:.96rem;border-color:var(--edge);margin-top:.7rem}
+#demoStatus:not(:empty){font-size:.9rem;line-height:1.45;margin-bottom:1.15rem;color:var(--ink)}
 h2{font:500 1.45rem/1.18 Georgia,serif;margin:0 0 .45rem}
 figcaption strong{font-size:.94rem;color:var(--gold);display:block;margin-bottom:.3rem}
 details{border-top:1px solid var(--edge);color:var(--mut)}
@@ -39,7 +41,8 @@ details p{font-size:.95rem}
 @media(max-width:345px){figure{display:block}figure svg{width:7.5rem;float:left;margin:0 1rem .5rem 0}figure::after{content:"";display:block;clear:both}}
 @media(min-height:850px){main{padding-top:6vh}}
 </style>
-<script src="mise-a-jour.js?v=18.0.0" defer></script>
+<script src="voice-coach.js?v=19.0.0" defer></script>
+<script src="mise-a-jour.js?v=19.0.0" defer></script>
 </head>
 <body>
 <main>
@@ -83,8 +86,11 @@ details p{font-size:.95rem}
       <text x="41" y="164">e</text><text x="91" y="164">f</text><text x="141" y="164">g</text>
     </g>
   </svg>
-  <figcaption><strong>1. e4 e5 &nbsp;2. Cf3</strong><h2>Pourquoi ce coup ?</h2><p>Le cavalier attaque le pion e5 et libère la case g1 pour le petit roque.</p></figcaption>
+  <figcaption><strong>1. e4 e5 &nbsp;2. Cf3</strong><h2>Pourquoi ce coup ?</h2><p>Le cavalier attaque le pion e5 et libère la case g1 pour le petit roque.</p>
+    <button id="demoVoice" type="button" hidden>Écouter l’exemple</button>
+  </figcaption>
 </figure>
+<p id="demoStatus" role="status"></p>
 <details><summary>Tu joues sur ton téléphone ?</summary>
   <p>Ouvre ce lien dans le navigateur où tu joues habituellement. Si tu as installé Chess Coach sur ton écran d’accueil, termine ton exercice avant de fermer puis de rouvrir l’application.</p>
 </details>

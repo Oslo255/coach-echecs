@@ -18,9 +18,10 @@ async function boot(ls,hash,uid="player-one",network={}){
  const docEvents={};
  const doc={getElementById:get,documentElement:new El(),querySelectorAll:q=>q==='details[data-full-open],details.ac-group'?[get('homeDetails'),get('homeSummary'),get('weekPanel'),get('opExtraFilters'),get('pzPersonalTools'),get('opOptions'),get('tcMenu')]:[],addEventListener(k,f){(docEvents[k]??=[]).push(f);},createElement:()=>new El(),body:new El(),hidden:false};
  const listeners={};const loc={hash,protocol:'http:',hostname:'localhost'};const ctx=vm.createContext({performance,setInterval,clearInterval,document:doc,window:{scrollTo(){},innerWidth:390},chessCoachLocalId:uid,location:loc,history:{replaceState(a,b,v){loc.hash=v;},pushState(a,b,v){loc.hash=v;}},navigator:{onLine:network.online??true},localStorage:ls,CoachCore:C,CoachAcademy:A,CoachAcademyDeep:D,CoachStrategy:ST,CoachFinals:EF,Chess,console,Worker:WorkerMock,ResizeObserver:class{observe(){}},fetch:async(url,opts)=>network.request&&String(url).startsWith('https://api.chess.com/')?network.request(url,opts):{ok:true,json:async()=>puzzles},setTimeout:(fn,delay)=>setTimeout(fn,Math.min(delay,20)),clearTimeout,requestAnimationFrame:()=>{},addEventListener:(k,fn)=>{const prev=listeners[k];listeners[k]=(...args)=>{prev?.(...args);fn(...args);};},URL,AbortController,confirm:()=>true});
- for(const file of ['professor.js','professor-view.js','training-lab.js','training-view.js','arena.js'])vm.runInContext(read(file),ctx);
+ if(network.tts)Object.assign(ctx,network.tts,{setTimeout:(fn,d)=>setTimeout(fn,d===40000?d:Math.min(d,20))});
+ for(const file of ['voice-coach.js','professor.js','professor-view.js','training-lab.js','training-view.js','arena.js'])vm.runInContext(read(file),ctx);
  vm.runInContext(read('data.js'),ctx);vm.runInContext(read('move-guide.js'),ctx);
-vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.app={go,eng,myGames,sync:()=>syncJob?.promise,homeSync,professor,labView,arenaView,addGames,parsePGN,rememberCoach,closeGen,mobile,workMeter,tcStart,tcStop,tcNext,tcFinish,tc:()=>tcSession,strategyStart,strategyAnswer,strategyMove,strategyHint,strategy:()=>strategy,anaChess,anaMove,vsStart,vsPause,vsResume,vsFinish,ana:()=>ana,board:()=>anaBoard,acStart,acMove,acNext,acAnswer,acExamStart,ac:()=>ac,ogMove,og:()=>og,pzNext,pzMove,pz:()=>pz,egStart,efAnswer,efQuizNext,eg:()=>eg,ciSessionStart,ciSessionResume,ciHint,ciMove,ci:()=>ci,state:()=>S,profile:()=>profile};\n}'),ctx);
+vm.runInContext(source.replace(/\n}\s*$/,'\nglobalThis.app={go,eng,myGames,sync:()=>syncJob?.promise,homeSync,professor,labView,arenaView,addGames,parsePGN,rememberCoach,closeGen,mobile,workMeter,tcStart,tcStop,tcNext,tcFinish,tc:()=>tcSession,strategyStart,strategyAnswer,strategyMove,strategyHint,strategy:()=>strategy,anaChess,anaMove,vsStart,vsPause,vsResume,vsFinish,ana:()=>ana,board:()=>anaBoard,acStart,acMove,acNext,acAnswer,acExamStart,ac:()=>ac,ogMove,og:()=>og,pzNext,pzMove,pz:()=>pz,egStart,efAnswer,efQuizNext,eg:()=>eg,ciStart,ciSessionStart,ciSessionResume,ciHint,ciMove,ci:()=>ci,state:()=>S,profile:()=>profile};\n}'),ctx);
  const app=ctx.app;await app.eng.ready;
  return {app,get,ls,leave:()=>listeners.pagehide(),ctx,
   visible(flag){doc.hidden=!flag;for(const f of docEvents.visibilitychange||[])f();},
@@ -669,4 +670,86 @@ test('Prof · distinguer la partie d’une réplique possible quand l’adversai
  assert.equal(x.app.professor.source().c.get('f3').type,'q');
  x.get('profLine').value='1';x.get('profLine').onchange();x.get('profForward').click();
  assert.ok(x.app.professor.source().c.in_checkmate());assert.equal(x.app.state().classroom.active.answer,'g7g6');
+});
+function voiceTest(){
+ const queue=[];let current;
+ const tts={SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},speechSynthesis:{
+  getVoices:()=>[{lang:'fr-FR',localService:true}],speak:u=>{assert.equal(current,undefined);queue.push(u);current=u;},cancel:()=>{current=undefined;}
+ }};
+ return {tts,queue,now:()=>current,
+  next(){const u=current;current=undefined;u?.onend();},
+  finish(){let steps=0;while(current&&steps++<150)this.next();assert.ok(steps<150);}
+ };
+}
+test('Voix mobile · une partie commentée avance au fil des explications et garde les coups intacts',async()=>{
+ const v=voiceTest(),x=await boot(trainingAccount(),'#ana',undefined,v);
+ x.get('anaOn').checked=false;
+ const moves=['e2e4','e7e5','d1h5','b8c6','f1c4','g8f6','h5f7'];
+ for(const u of moves)x.app.anaMove(C.uciObj(u));
+ const a=x.app.ana(),saved=JSON.stringify(a.mv);
+ a.grades=[];a.grades[5]={k:'blunder',best:'g7g6',before:52,after:0,loss:52,phase:'op',reply:'h5f7',pv:['g7g6']};
+ assert.equal(v.queue.length,0);assert.equal(x.get('anaTalkPanel').hidden,false);assert.equal(x.get('anaTalkGame').hidden,false);
+ x.get('anaTalkGame').click();
+ assert.equal(a.idx,1);assert.match(v.now().text,/pion blanc.*e quatre/);
+ v.next();assert.match(v.now().text,/centrale/);assert.equal(a.idx,1);
+ x.get('anaTalkPause').click();assert.equal(v.now(),undefined);
+ assert.equal(x.get('anaTalkPause').textContent,'Reprendre');x.get('anaTalkPause').click();
+ v.finish();
+ assert.equal(a.idx,7);assert.equal(JSON.stringify(a.mv),saved);assert.ok(x.app.anaChess().in_checkmate());
+ const story=v.queue.map(u=>u.text).join(' ');
+ assert.match(story,/pion noir.*e cinq.*dame blanche.*ache cinq.*cavalier noir.*gé huit.*mater.*Stockfish.*gé six.*mat/i);
+ assert.doesNotMatch(story,/Dxf7|Cf6|#[0-9]?|[a-h][1-8]/);
+ assert.equal(x.get('anaTalkListen').hidden,false);assert.equal(x.get('anaTalkPause').hidden,true);
+});
+test('Voix mobile · avancer à la main, quitter la page ou ouvrir un dialogue annule la lecture',async()=>{
+ const v=voiceTest(),x=await boot(trainingAccount(),'#ana',undefined,v);
+ for(const u of ['e2e4','e7e5','g1f3'])x.app.anaMove(C.uciObj(u));
+ for(const action of ['manual','background','dialog','tab']){
+  x.get('anaFirst').click();x.get('anaTalkGame').click();const stale=v.now().onend;
+  if(action==='manual')x.get('anaNext').click();
+  if(action==='background')x.visible(false);
+  if(action==='dialog')x.get('anaPaste').click();
+  if(action==='tab')x.app.go('coach/prof');
+  stale();assert.equal(v.now(),undefined,action);assert.equal(x.app.ana().idx,action==='manual'?2:1,action);
+  if(action==='background')x.visible(true);
+  if(action==='dialog')x.app.closeGen();
+ }
+});
+test('Voix mobile · mode automatique, vitesse mémorisée, reprise et aucune réponse dévoilée dans un cours',async()=>{
+ const v=voiceTest(),ls=trainingAccount(),w=await boot(ls,'#coach/prof',undefined,v);
+ w.get('profStart').click();assert.equal(v.queue.length,0);
+ const state=w.app.state(),s=teacher.build(state.classroom.active,state).steps[0];
+ w.get('coachTalkListen').click();v.finish();assert.ok(v.queue.length);
+ assert.equal(state.classroom.active.answer,null);assert.deepEqual([...state.classroom.active.helped],[]);
+ assert.doesNotMatch(v.queue.map(u=>u.text).join(' '),/bonne réponse|solution/i);
+ assert.ok(s.quiz);
+ w.get('coachTalkAuto').checked=true;w.get('coachTalkAuto').onchange();
+ w.get('coachTalkRate').value='slow';w.get('coachTalkRate').onchange();
+ assert.equal(v.now().rate,.75);assert.equal(w.get('ciVoice').checked,true);
+ await answerProfessor(w);assert.ok(v.now());w.get('coachTalkStop').click();assert.equal(v.now(),undefined);
+ w.leave();const y=await boot(ls,'#ana',undefined,v);
+ assert.equal(y.get('anaTalkAuto').checked,true);assert.equal(y.get('anaTalkRate').value,'slow');
+ y.app.anaMove(C.uciObj('g1f3'));assert.match(v.now().text,/cavalier blanc/);assert.equal(v.now().rate,.75);
+ y.get('anaTalkAuto').checked=false;y.get('anaTalkAuto').onchange();assert.equal(v.now(),undefined);
+ y.app.anaMove(C.uciObj('d7d5'));assert.equal(v.now(),undefined);
+ y.get('anaTalkListen').click();v.finish();
+});
+test('Voix mobile · les analyses libres restent sans aide et l’app fonctionne sans voix système',async()=>{
+ const v=voiceTest(),x=await boot(trainingAccount(),'#ana',undefined,v);
+ x.get('anaTalkAuto').checked=true;x.get('anaTalkAuto').onchange();v.finish();
+ x.app.vsStart(C.START,'w',5,'free');assert.equal(x.get('anaTalkPanel').hidden,true);
+ const previous=v.queue.length;await x.app.anaMove(C.uciObj('e2e4'));
+ assert.equal(v.queue.length,previous);x.leave();
+ const u=await boot(trainingAccount(),'#coach/prof');
+ assert.equal(u.get('coachTalkPanel').hidden,true);assert.equal(u.get('ciVoice').disabled,true);
+ u.get('profStart').click();assert.ok(u.get('profQuestion').textContent);
+});
+test('Voix mobile · une séance explique le dernier échange sans annoncer le coup suivant',async()=>{
+ const v=voiceTest(),x=await boot(trainingAccount(),'#coach',undefined,v);
+ await x.app.ciStart({id:'c',fen:C.START,moves:['e2e4','e7e5','g1f3','b8c6','f1c4'],topic:'opening',src:'Essai'});
+ await x.app.ciMove(C.uciObj('e2e4'));x.get('coachTalkListen').click();v.finish();
+ const copy=v.queue.map(u=>u.text).join(' ');
+ assert.match(copy,/pion blanc.*e quatre.*centrale.*pion noir.*e cinq.*continuer/i);
+ assert.doesNotMatch(copy,/cavalier blanc quitte|[a-h][1-8]/);
+ assert.equal(x.app.ci().history.length,2);
 });

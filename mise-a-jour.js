@@ -10,9 +10,28 @@ const prof=location.hash==='#coach/prof';
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='18.0.0',entry='./?v='+release;
+const release='19.0.0',entry='./?v='+release;
 open.href=entry+(grades?'#progress':prof?'#coach/prof':academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
+
+// L'exemple du cavalier est accessible avant la connexion et ne lit aucune partie du compte.
+const V=globalThis.ChessVoice,listen=byId('demoVoice');
+if(V&&listen){
+ if(V.available(globalThis)){
+  listen.hidden=false;
+  const demo=V.player(globalThis,()=>'calm',s=>{
+   listen.textContent=s.playing?'Arrêter la voix':'Écouter l’exemple';
+   byId('demoStatus').textContent=s.message||s.line||'';
+  });
+  listen.onclick=()=>{
+   if(demo.active())return demo.stop();
+   const intro=V.announce({piece:'n',color:'w',from:'g1',to:'f3'});
+   demo.start(intro+' Le cavalier attaque le pion e5 et libère la case g1 pour le petit roque. Il contrôle aussi d4.');
+  };
+  window.addEventListener('pagehide',()=>demo.stop());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)demo.stop();});
+ }else byId('demoStatus').textContent='La voix est indisponible sur ce navigateur. Tu peux toujours lire les explications.';
+}
 
 function show(state,label,title,message,button,handle){
  panel.dataset.state=state;
@@ -32,10 +51,11 @@ function retry(){
 function available(){
  if(grades)return show('ready','À jour','Chess Coach '+release+' est prêt',
   'Dans Progrès, touche une note sur 10 pour travailler avec le prof. Si une nouvelle partie apparaît, touche Analyser pour y retrouver tes erreurs.');
+ if(analysis)return show('ready','À jour','Chess Coach '+release+' est prêt',
+  'Dans Analyse, joue ou sélectionne un coup et touche « Écouter ce coup ». Pour suivre tous les coups, choisis « Partie commentée ».');
  if(home)return show('ready','À jour','Chess Coach '+release+' est prêt',
-  prof?'Le prof te fait jouer la réponse adverse puis corriger ton coup. Tu peux aussi partir d’une de tes notes dans Progrès.':'Retrouve tes quatre notes sur 10 dans Progrès. Avec ton pseudo Chess.com, tes parties sont recherchées à chaque retour.');
+  prof?'Touche « Écouter le prof » pour entendre une explication. Dans Voix, tu peux activer la lecture automatique et choisir sa vitesse.':'Retrouve tes quatre notes sur 10 dans Progrès. Avec ton pseudo Chess.com, tes parties sont recherchées à chaque retour.');
  show('ready','Disponible ici','Les explications sont prêtes',
-  analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
 }
 
@@ -49,15 +69,17 @@ async function hasGuide(signal){
  const html=await read(entry);
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
  if(!['playerGrades','gradeAnalyze','gradeSyncStatus','gradeLesson','gradeStart','profReplay','profFind'].every(id=>html.includes('id="'+id+'"')))return false;
+ if(!['anaTalkListen','coachTalkListen','anaTalkGame'].every(id=>html.includes('id="'+id+'"'))||!html.includes('voice-coach.js?v='+release+'"'))return false;
  if(!html.includes('id="profRoom"')||!html.includes('id="homeProf"')||!['professor.js','professor-view.js','professor.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="labHub"')||!html.includes('id="arenaShow"')||!['arena.js','training-view.js','training-lab.js','training-lab.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="homeResume"')||!html.includes('id="thumbMenu"')||!html.includes('id="workMeter"'))return false;
  if(!html.includes('id="trainResume"')||!html.includes('id="homeAnalyse"')||!html.includes('id="acScene"')||!html.includes('src="academy-deep.js?v='+release+'"'))return false;
  if(!html.includes('id="uiSearch"')||!html.includes('href="navigation.css?v='+release+'"'))return false;
  if(!html.includes('id="anaWhatIf"')||!html.includes('id="ogWhyDiagram"')||!html.includes('src="move-guide.js"'))return false;
- const [guide,auth,prof,screen,style,app,core,css]=await Promise.all([read('move-guide.js'),read('auth-gate.js?v='+release),
+ const [guide,auth,prof,screen,style,app,core,css,voice]=await Promise.all([read('move-guide.js'),read('auth-gate.js?v='+release),
   read('professor.js?v='+release),read('professor-view.js?v='+release),read('professor.css?v='+release),
-  read('app.js?v='+release),read('core.js?v='+release),read('navigation.css?v='+release)]);
+  read('app.js?v='+release),read('core.js?v='+release),read('navigation.css?v='+release),read('voice-coach.js?v='+release)]);
+ if(!voice.includes('function readGame(')||!voice.includes('function spoken(')||!app.includes('ChessVoice.mount(')||!css.includes('.talk-panel'))return false;
  if(!app.includes('function checkRecentGames(')||!core.includes('function playerGrades(')||!css.includes('#gradeRows'))return false;
  if(!prof.includes('createProfessor=')||!screen.includes('createProfessorView=')||!style.includes('#profRoom'))return false;
  if(!app.includes('function renderGradeLesson(')||!core.includes('function skillAt(')||!css.includes('#gradeLesson'))return false;

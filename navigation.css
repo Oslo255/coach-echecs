@@ -1192,3 +1192,33 @@ html[data-coach-entry="login"] body {
 :root.large-text #gradeRows {grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
 @media (max-width:395px){.grade-cell .section-icon {display:none}#gradePeriod{width:100%}}
 @media (max-width:325px){#gradeRows {grid-template-columns:1fr}}
+
+/* Coach vocal · les commandes restent sous le plateau en analyse. */
+.talk-panel[hidden],.talk-panel [hidden],.talk-inline[hidden]{display:none!important}
+.talk-panel {padding:8px 10px;margin:10px auto 14px;min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+#anaTalkPanel {max-width:var(--board-max,520px)}
+.talk-main,.talk-options,.talk-options label,.talk-listen {display:flex;align-items:center;gap:8px}
+.talk-main,.talk-options {flex-wrap:wrap}
+.talk-main .btn {justify-content:center;flex:1 1 auto;padding:7px 10px;font-size:.94rem;line-height:1.26;white-space:normal;min-height:44px}
+.talk-main .talk-listen {color:var(--pri);background:var(--tint);border-color:var(--rule)}
+.talk-listen svg {width:20px;height:20px;flex-shrink:0}
+.talk-main .talk-settings {font-weight:600;color:var(--pri);padding:4px;min-height:44px;min-width:44px}
+.talk-settings[aria-expanded=true] {text-decoration:underline;text-underline-offset:4px}
+.talk-panel.speaking {border-color:var(--rule)}
+.talk-panel .talk-line {margin:8px 0 2px;padding:8px 10px;border-left:3px solid var(--pri);line-height:1.52;color:var(--ink);font-size:1rem;overflow-wrap:anywhere}
+.talk-options {margin-top:8px;border-top:1px solid var(--line);padding:10px 0 0;gap:8px 18px;font-size:.95rem}
+.talk-options label {min-height:44px;max-width:100%;flex-wrap:wrap}
+.talk-options input {width:21px;height:21px;accent-color:var(--pri)}
+.talk-options select {width:auto;min-height:44px;padding:6px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--panel);font:inherit}
+.talk-options p {margin:0;line-height:1.45}
+.talk-inline {min-height:44px;color:var(--pri)}
+.why-box .talk-inline::after {display:none}
+.why-box .talk-inline {font-weight:650}
+#coachTalkPanel:not([hidden])~#profRoom #profClass {scroll-margin-top:106px}
+@media (max-width:480px){
+ .talk-panel {padding:6px}
+ .talk-main {gap:5px}
+ .talk-main .btn {font-size:.875rem;flex-basis:100px;padding-inline:5px}
+ .talk-main .talk-listen {gap:5px}
+ .talk-main .talk-listen svg {width:17px}
+}

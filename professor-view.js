@@ -42,7 +42,7 @@
   }
   function recommend(p){return P.recommend(get(),api.level(),api.priority(),Date.now(),p);}
   function intro(){
-   stop();course=null;
+   api.silence();stop();course=null;
    let a=active(),draft=a&&P.build(a,get());
    if(a&&!draft){
     toast('La position d’origine est indisponible. Ton carnet est conservé.');
@@ -248,7 +248,10 @@
    paintPoints();controls();
    feedback();
    if(done){
-    feedback(...solvedText(s),'ok');
+    const [title,body]=solvedText(s);
+    feedback(title,body,'ok',false);
+    if(s.quiz)say(title+'. '+body);
+    else say(body,G.describe(s.fen,a.answer,'exercise'));
     $('profNext').focus?.({preventScroll:true});
    }else if(a.hint)clue(s);
    else if(focus)say([ctx,q].filter(Boolean).join(' '));
@@ -297,7 +300,7 @@
    const line=replay.lines[Number($('profLine').value)];
    if(!line)return;
    const s=step(),c=new Chess(s.fen),ply=Math.min(line.moves.length,Math.max(0,at));
-   replay.ply=ply;
+   const previous=replay.ply;replay.ply=ply;
    let last=null,before;
    for(const u of line.moves.slice(0,ply)){
     before=c.fen();last=c.move(C.uciObj(u));
@@ -309,10 +312,12 @@
    text('profPly',ply?ply+' / '+line.moves.length+' · '+P.san(last):'Avant le coup');
    if(!ply){
     board.arrows([{...C.uciObj(s.played),dash:true,color:'#ad422b'},C.uciObj(replay.alternative)]);
+    if(previous)say('Retour à la position avant ton coup. Le trait plein indique la correction.');
     text('profCaptionMove','Pointillés pour ton coup, trait plein pour la correction. Avance avec la flèche →.');
    }else{
     const note=G.describe(before,line.moves[ply-1],'exercise');
     text('profCaptionMove',P.colors[last.color]+' · '+note.lead);
+    say(note.lead,note);
    }
   }
   $('profLine').onchange=()=>showLine(1);

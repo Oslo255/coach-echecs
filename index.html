@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="18.0.0">
+<meta name="chess-coach-version" content="19.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#101615">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=18.0.0" as="style">
+<link rel="preload" href="navigation.css?v=19.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -536,7 +536,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <button type="button" class="btn hide" id="ogNext">Continuer</button>
         <button type="button" class="btn sec hide" id="ogHint">Voir le coup</button>
         <button type="button" class="btn sm sec desk-open" id="ogDesk" aria-haspopup="dialog">Question au coach</button>
-        <div id="ogWhyCard" class="why-box hide"><div id="ogWhyRead" class="why-read" aria-live="polite"></div><button id="ogWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+        <div id="ogWhyCard" class="why-box hide"><div id="ogWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="ogWhyListen" hidden>Écouter</button><button id="ogWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
         <details id="ogPlan" class="ui-disclosure hide"><summary>Le plan à retenir</summary>
           <p id="ogPlanIdea"></p><p id="ogPlanRisk" class="small mut"></p>
           <button type="button" class="btn sec sm hide" id="ogTrap">Piège à reconnaître</button>
@@ -587,7 +587,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     <div class="bwrap om-board-wrap"><div id="omBoard"></div></div>
     <div id="omFeedback" class="fb info" role="status" aria-live="polite"></div>
     <p class="small" id="omExplanation" aria-live="polite"></p>
-    <div id="omWhyCard" class="why-box hide"><div id="omWhyRead" class="why-read" aria-live="polite"></div><button id="omWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div><p id="omHistory" class="small mut"></p>
+    <div id="omWhyCard" class="why-box hide"><div id="omWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="omWhyListen" hidden>Écouter</button><button id="omWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div><p id="omHistory" class="small mut"></p>
     <div class="ci-actions"><button class="btn sec" id="omHint">Indice</button><button class="btn sec" id="omReplay">Rejouer en variant</button><button class="btn sec hide" id="omContinue">Jouer le milieu de partie</button></div>
     <p id="olScore" class="small hide" role="status"></p><button class="btn hide" id="olNext">Position suivante</button><div id="omTransition" class="hide"></div>
   </div>
@@ -629,7 +629,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
         <button id="opDepthRetry" class="btn sm sec hide">Relancer le calcul</button>
       </div>
       <div class="board-toolbar"><span class="board-turn" id="opBoardTurn">Trait —</span><button type="button" class="board-size-toggle btn sm ghost" data-board-view="op" aria-pressed="false" aria-label="Agrandir l’échiquier"><span aria-hidden="true">⛶</span> <span class="board-size-label">Agrandir</span></button></div><div class="bwrap"><div id="opBoard"></div></div>
-      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div><p id="opMoveExplain" class="ol-explain hide"></p><div id="opWhyCard" class="why-box hide"><div id="opWhyRead" class="why-read" aria-live="polite"></div><button id="opWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+      <div class="fb info" id="opFb" aria-live="polite">Choisis une variante ou commence une révision.</div><p id="opMoveExplain" class="ol-explain hide"></p><div id="opWhyCard" class="why-box hide"><div id="opWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="opWhyListen" hidden>Écouter</button><button id="opWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <div class="ctl" id="opTrainCtrl">
         <button class="btn sec sm" id="opHint">Indice</button>
         <button class="btn sec sm" id="opShow">Montrer</button>
@@ -713,7 +713,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
     <div style="display:grid;gap:12px">
         <button type="button" class="btn sm sec desk-open" id="pzDesk" aria-haspopup="dialog">Question au coach</button>
-        <div id="pzWhyCard" class="why-box hide"><div id="pzWhyRead" class="why-read" aria-live="polite"></div><button id="pzWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+        <div id="pzWhyCard" class="why-box hide"><div id="pzWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="pzWhyListen" hidden>Écouter</button><button id="pzWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <div id="pzLesson" class="card small hide" role="status"></div>
       <details class="card ui-disclosure" data-full-open><summary>Niveau, série et options</summary>
         <div class="row" style="justify-content:space-between"><span class="lbl">Niveau du problème</span><b id="pzRating">—</b></div>
@@ -783,7 +783,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
           <button class="btn sm" id="egRestart">Rejouer</button><button class="btn hide" id="efNext">Position suivante</button>
         </div>
         <button type="button" class="btn sm sec desk-open" id="egDesk" aria-haspopup="dialog">Question au coach</button>
-        <div id="egWhyCard" class="why-box hide"><div id="egWhyRead" class="why-read" aria-live="polite"></div><button id="egWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+        <div id="egWhyCard" class="why-box hide"><div id="egWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="egWhyListen" hidden>Écouter</button><button id="egWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       </div>
       <div style="display:grid;gap:12px">
         <div class="card">
@@ -830,6 +830,21 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <button class="btn sec sm" id="anaNext" aria-label="Coup suivant"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l11-7z"/></svg></button>
         <button class="btn sec sm" id="anaLast" aria-label="Fin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         <button class="btn sec sm" id="anaFlip" aria-label="Retourner l'échiquier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg></button>
+      </div>
+      <div class="talk-panel" id="anaTalkPanel" role="group" aria-label="Coach vocal" hidden>
+        <div class="talk-main">
+          <button type="button" class="btn sec sm talk-listen" id="anaTalkListen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z M16 8c2.4 2.4 2.4 5.6 0 8 M19 5c4 4 4 10 0 14"/></svg><span id="anaTalkLabel">Écouter ce coup</span></button>
+          <button type="button" class="btn sec sm" id="anaTalkGame" hidden>Partie commentée</button>
+          <button type="button" class="btn sec sm" id="anaTalkPause" hidden>Pause</button>
+          <button type="button" class="btn sec sm" id="anaTalkStop" hidden>Arrêter</button>
+          <button type="button" class="text-action talk-settings" id="anaTalkSettings" aria-controls="anaTalkOptions" aria-label="Réglages de la voix" aria-expanded="false">Voix</button>
+        </div>
+        <p class="talk-line" id="anaTalkLine" hidden></p>
+        <div class="talk-options" id="anaTalkOptions" hidden>
+          <label><input id="anaTalkAuto" type="checkbox">Voix automatique</label>
+          <label>Vitesse<select id="anaTalkRate"><option value="slow">Lente</option><option value="calm">Posée</option><option value="normal">Normale</option><option value="fast">Rapide</option></select></label>
+          <p class="small mut">La partie commentée démarre au coup affiché, ou au début si tu es au dernier coup. Pour inclure les évaluations de Stockfish, lance d’abord la revue complète. La voix dépend de ton appareil et peut utiliser Internet.</p>
+        </div>
       </div>
       <div id="anaGrade" class="board-grade hide">
         <span class="grade-icon" id="anaGradeIcon" aria-hidden="true"></span>
@@ -968,6 +983,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <div id="acFrame" class="small mut"></div>
         <h4 id="acIntent"></h4>
         <div id="acCaption" aria-live="polite"></div>
+        <button id="acExplainVoice" class="text-action talk-inline" type="button" hidden>Écouter</button>
         <div class="ac-lesson-tools"><button id="acPrevMove" class="btn sm sec" type="button">Précédent</button><button id="acNextMove" class="btn sm" type="button">Voir le coup</button></div>
         <button id="acCompare" type="button" class="btn sm sec hide" aria-pressed="false"></button>
         <button id="acOrigin" class="btn sm sec hide" type="button" aria-haspopup="dialog">Rejouer les coups précédents</button>
@@ -985,7 +1001,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div id="acQuiz" class="ac-quiz hide"></div>
       <div id="acFeedback" class="fb info ac-feedback" role="status" aria-live="polite"></div>
       <div class="ac-lesson-tools"><button id="acHint" class="btn sm sec">Indice</button><button id="acNext" class="btn sm" disabled>Continuer</button></div><button type="button" class="btn sm sec desk-open" id="acDesk" aria-haspopup="dialog">Question au coach</button>
-      <div id="acWhyCard" class="why-box hide"><div id="acWhyRead" class="why-read" aria-live="polite"></div><button id="acWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+      <div id="acWhyCard" class="why-box hide"><div id="acWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="acWhyListen" hidden>Écouter</button><button id="acWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
     </div>
     <div id="acResult" class="card ac-result hide" style="margin-top:12px"><h3 id="acResultTitle"></h3><b id="acResultScore"></b><p id="acResultText" class="small"></p><div id="acReview" class="hide">
         <p id="acTakeaway"></p>
@@ -1004,6 +1020,21 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
     <button type="button" data-route="coach/report">Bilan</button>
     <button type="button" data-route="coach/lab">Conseils</button>
   </nav>
+      <div class="talk-panel" id="coachTalkPanel" role="group" aria-label="Coach vocal" hidden>
+        <div class="talk-main">
+          <button type="button" class="btn sec sm talk-listen" id="coachTalkListen"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z M16 8c2.4 2.4 2.4 5.6 0 8 M19 5c4 4 4 10 0 14"/></svg><span>Écouter le prof</span></button>
+          <button type="button" class="btn sec sm" id="coachTalkPause" hidden>Pause</button>
+          <button type="button" class="btn sec sm" id="coachTalkStop" hidden>Arrêter</button>
+          <button type="button" class="text-action talk-settings" id="coachTalkSettings" aria-controls="coachTalkOptions" aria-label="Réglages de la voix" aria-expanded="false">Voix</button>
+        </div>
+        <p class="talk-line" id="coachTalkLine" hidden></p>
+        <div class="talk-options" id="coachTalkOptions" hidden>
+          <label><input id="coachTalkAuto" type="checkbox">Voix automatique</label>
+          <label>Vitesse<select id="coachTalkRate"><option value="slow">Lente</option><option value="calm">Posée</option><option value="normal">Normale</option><option value="fast">Rapide</option></select></label>
+          <p class="small mut">Le prof lit les consignes et les corrections. Active la voix automatique pour l’écouter à chaque étape. La voix dépend de ton appareil et peut utiliser Internet.</p>
+        </div>
+      </div>
+  <p id="coachNoVoice" class="small mut" hidden>Ce navigateur ne propose pas de lecture vocale. Les explications restent disponibles par écrit.</p>
   <div data-pane="coach/prof" id="profRoom" hidden>
     <div class="card" id="profIntro">
       <div class="prof-welcome">
@@ -1171,7 +1202,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <div class="fb info" id="ciAnswer" role="status" aria-live="polite">Choisis une question.</div>
       </div>
       <button type="button" class="btn sm sec desk-open" id="ciDesk" aria-haspopup="dialog">Tester un coup sur une copie</button>
-      <div id="ciWhyCard" class="why-box hide"><div id="ciWhyRead" class="why-read" aria-live="polite"></div><button id="ciWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+      <div id="ciWhyCard" class="why-box hide"><div id="ciWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="ciWhyListen" hidden>Écouter</button><button id="ciWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
     </div>
   </div>
   </div>
@@ -1201,7 +1232,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <p id="stPrompt"></p>
       <div id="stChoices" class="ci-questions"></div>
       <div id="stFeedback" class="fb info" role="status" aria-live="polite"></div>
-      <p id="stExplain" class="small"></p><div id="stWhyCard" class="why-box hide"><div id="stWhyRead" class="why-read" aria-live="polite"></div><button id="stWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
+      <p id="stExplain" class="small"></p><div id="stWhyCard" class="why-box hide"><div id="stWhyRead" class="why-read" aria-live="polite"></div><button type="button" class="why-link talk-inline" id="stWhyListen" hidden>Écouter</button><button id="stWhyDiagram" class="why-link" type="button" aria-haspopup="dialog">Voir l’idée sur l’échiquier</button></div>
       <div class="ci-actions"><button id="stHint" class="btn sec hide">Indice</button><button id="stReplay" class="btn sec">Recommencer</button><button id="stNext" class="btn hide">Autre position</button><button id="stContinue" class="btn sec hide">Continuer contre Stockfish</button></div>
       <p class="tiny mut">Variante pédagogique : d’autres réponses légales peuvent exister. Le résultat ne mesure pas ton Elo.</p>
     </div>
@@ -1367,25 +1398,26 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=18.0.0">
-<link rel="stylesheet" href="training-lab.css?v=18.0.0">
-<link rel="stylesheet" href="professor.css?v=18.0.0">
-<script src="professor.js?v=18.0.0"></script>
-<script src="professor-view.js?v=18.0.0"></script>
+<link rel="stylesheet" href="navigation.css?v=19.0.0">
+<link rel="stylesheet" href="training-lab.css?v=19.0.0">
+<link rel="stylesheet" href="professor.css?v=19.0.0">
+<script src="voice-coach.js?v=19.0.0"></script>
+<script src="professor.js?v=19.0.0"></script>
+<script src="professor-view.js?v=19.0.0"></script>
 <script src="chess.js"></script>
-<script src="training-lab.js?v=18.0.0"></script>
-<script src="training-view.js?v=18.0.0"></script>
-<script src="arena.js?v=18.0.0"></script>
+<script src="training-lab.js?v=19.0.0"></script>
+<script src="training-view.js?v=19.0.0"></script>
+<script src="arena.js?v=19.0.0"></script>
 <script src="data.js"></script>
-<script src="core.js?v=18.0.0"></script>
-<script src="academy.js?v=18.0.0"></script>
-<script src="academy-deep.js?v=18.0.0"></script>
+<script src="core.js?v=19.0.0"></script>
+<script src="academy.js?v=19.0.0"></script>
+<script src="academy-deep.js?v=19.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=18.0.0"></script>
-<script src="social-api.js?v=18.0.0"></script>
-<script src="backup.js?v=18.0.0"></script>
-<script src="auth-gate.js?v=18.0.0"></script>
+<script src="social-config.js?v=19.0.0"></script>
+<script src="social-api.js?v=19.0.0"></script>
+<script src="backup.js?v=19.0.0"></script>
+<script src="auth-gate.js?v=19.0.0"></script>
 </body>
 </html>

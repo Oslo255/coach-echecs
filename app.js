@@ -11,7 +11,7 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /* ---------- Stockage local ---------- */
 const C = CoachCore;
 const G = CoachMoveGuide(Chess,C,CoachAcademyDeep);
-let mentor=null,professor=null,labView=null,arenaView=null,comparisonBatch=null;
+let narrator=null,mentor=null,professor=null,labView=null,arenaView=null,comparisonBatch=null;
 const lab=globalThis.TrainingLab;
 let storageWarning = false, privateBackup=null;
 let local;try{local=localStorage;}catch(e){local={getItem(){throw Error('Stockage local indisponible');},setItem(){throw Error('Stockage local indisponible');}};}
@@ -980,7 +980,7 @@ function go(route, restore=false) {
   if(studyDesk)closeGen();
   const v = route.split('/')[0];
   const sameView = view === v && !!currentRoute;
-  if (view === 'coach' && v === 'coach' && route !== currentRoute) ciSilence();
+  if(route!==currentRoute)narrator?.reset();
   if(view==='puz'&&v!=='puz'&&tcSession)tcStop(false);
   if(view==='coach'&&v!=='coach'){strategyClose();ciExit();}
   if(view==='end'&&v!=='end'&&eg.mode!=='legacy'&&eg.d)egClose();
@@ -3335,10 +3335,12 @@ async function vsAfterMove(before,m){
    const x=C.analyseMoves({fens:[before,after],mvs:[m],ev:[convert(a),convert(b)]})[0];
    if(x.k!=='unknown'){(ana.grades??=[])[ana.idx-1]=x;setAnalysisBadge();}
    vs.advice=x.k==='unknown'?'Évaluation du coup indisponible.':x.k==='blunder'||x.k==='mistake'?'Coup à revoir : indice '+Math.round(x.before)+' → '+Math.round(x.after)+'/100. Cherche les échecs, captures et menaces.':x.k==='best'?'Ton coup correspond au meilleur coup proposé par Stockfish.':'Coup joué. Vérifie la réponse et les menaces adverses.';
+   const idea=G.describe(before,m,'exercise');
+   if(idea)vs.advice=idea.lead+' '+vs.advice;
    const detail=C.coachMoveFacts(Chess,before,m.from+m.to+(m.promotion||''),x.best,convert(b)?.pv?.[0],x.phase);if(detail?.threats.length)vs.advice+=' '+detail.threats[0];if(x.k!=='unknown'&&x.best&&x.best!==m.from+m.to+(m.promotion||'')&&detail?.alternatives.length)vs.advice+=' Alternative : '+detail.alternatives.join(' ');
   }catch{if(vsCurrent(session,vs,ticket))vs.advice='Évaluation du coup indisponible.';}
  }
- if(vsCurrent(session,vs,ticket)){if(vs.mode==='guided')ciSay(vs.advice);return anaVsReply();}
+ if(vsCurrent(session,vs,ticket)){if(vs.mode==='guided')ciSay(vs.advice,G.describe(before,m,'exercise'));return anaVsReply();}
 }
 async function anaVsReply(){
  const session=ana,vs=ana.vs;if(!vs||vs.paused)return;
@@ -3514,7 +3516,7 @@ $('anaCompare').onclick=()=>{
  const ctx=coachContext(ana.idx-1);if(!ctx?.x?.best||ctx.x.k==='unknown')return;
  const before=new Chess(ctx.fen),best=new Chess(ctx.fen).move(uciObj(ctx.x.best)),played=ctx.move;
  if(!best||best.san===played.san)return;
- cancelLiveAnalysis();ana.comparing=true;mentor?.onBoard();
+ narrator?.stop();cancelLiveAnalysis();ana.comparing=true;mentor?.onBoard();
  anaBoard.setChess(before,null,null,true);
  anaBoard.arrows([{from:played.from,to:played.to,color:'#ae392b',w:.135,op:.9,dash:true},{from:best.from,to:best.to,color:'#006844',w:.145,op:.94}]);
  $('anaBoardTurn').textContent='Avant le coup · '+(played.color==='w'?'Blancs':'Noirs');
@@ -3563,7 +3565,7 @@ function anaRefresh() {
   $('anaVs').classList.toggle('stop-playing',!!ana.vs);
   renderVsPanel();
   if (ana.rev) {anaGraph();renderReviewFocus();}renderCoachLesson();
-  if(view==='ana')mentor?.onBoard(c);
+  if(view==='ana'){mentor?.onBoard(c);narrator?.position();}
   if (view === 'ana'&&!ana.vs) anaEval(c);else if(ana.vs){eng.cancel('ana');$('anaDepth').textContent='';$('anaBar').style.width='50%';}
 }
 const COACH_MOVE_NAMES={blunder:'Gaffe',mistake:'Erreur',inacc:'Imprécision',best:'Meilleur coup proposé',ok:'Bon coup',unknown:'Non évalué'};
@@ -3798,7 +3800,7 @@ $('anaReview').onclick = async () => {
   if(reviewBusy)return toast('Une revue de partie est déjà en cours.');
   if (!ana.mv.length) return toast('Charge d\'abord une partie ou joue des coups.');
   if (!eng.ok) return toast('Le moteur n\'est pas prêt.');
-  eng.cancel('ana'); $('anaReview').disabled = true; $('anaReviewDepth').disabled=true;$('anaReviewStop').classList.remove('hide');genStop = false;reviewBusy=true;mentor?.onBoard();
+  narrator?.stop();eng.cancel('ana'); $('anaReview').disabled = true; $('anaReviewDepth').disabled=true;$('anaReviewStop').classList.remove('hide');genStop = false;reviewBusy=true;mentor?.onBoard();
   const session=ana; const g = { start:ana.start,m:ana.mv.map(m=>m.san) };const stamp=JSON.stringify(g.m);
   workMeter.update('review','Analyse des positions',0,g.m.length+1);
   const btn = $('anaReview'),depth=[12,15,18].includes(+$('anaReviewDepth').value)?+$('anaReviewDepth').value:12;
@@ -3834,11 +3836,13 @@ $('anaVs').onclick=()=>{
 function whyPanel(key,steps=[],options={}){
  const box=$(key+'WhyCard'),read=$(key+'WhyRead'),button=$(key+'WhyDiagram');
  const list=steps.filter(Boolean);
+ if(!list.length&&key!=='ana')narrator?.sample($(key+'WhyListen'),[]);
  box.classList.toggle('hide',!list.length);
  if(!list.length){read.innerHTML='';button.onclick=null;return;}
  const index=Math.max(0,Math.min(list.length-1,options.index??list.length-1)),current=list[index];
  const pair=options.pair&&current.m.color!==options.side&&list[index-1]?.m.color===options.side;
  const selected=pair?[list[index-1],current]:[current];
+ if(key!=='ana')narrator?.sample($(key+'WhyListen'),selected);
  const title=x=>x.label||(options.side?x.m.color===options.side?'Ton coup':'Réponse adverse':x.theme);
  read.innerHTML=options.compact?'':selected.map(x=>
   '<div class="why-row"><strong>'+esc(title(x))+' · '+esc(x.san)+'</strong><p>'+esc(x.lead)+'</p></div>'
@@ -3856,6 +3860,7 @@ function openMoveGuide(list,index,orientation){
   '<div class="why-position"><div id="whyBoard"></div></div>'+
   '<div class="seg why-phase" role="group" aria-label="Position du diagramme">'+
   '<button id="whyBefore" type="button">Avant</button><button id="whyAfter" type="button">Après</button></div>'+
+  '<button class="btn sec sm talk-inline" type="button" id="whyListen" hidden>Écouter</button>'+
   '<div id="whyCopy" aria-live="polite" aria-atomic="true"></div></div>');
  const board=new Board($('whyBoard'),{canMove:()=>false});
  // Diagramme temporaire, retiré de la liste des échiquiers permanents.
@@ -3865,6 +3870,7 @@ function openMoveGuide(list,index,orientation){
  for(const id of ['whyPrev','whyNext'])$(id).classList.toggle('hide',!nav);
  function draw(before=false){
   const step=list[index],m=step.m;
+  narrator?.sample($('whyListen'),[step]);
   const label=step.label||(m.color==='w'?'Blancs':'Noirs');
   $('whyLabel').textContent=label+' · '+step.san;
   $('whyCount').textContent=(nav?(index+1)+' / '+list.length+' · ':'')+step.theme;
@@ -4490,6 +4496,7 @@ for(const key of ['ana','ci','ac','og','eg','pz'])$(key+'Desk').onclick=()=>open
 /* ---------- Fenêtres ---------- */
 let genReturnFocus=null;
 function showGen(t, html) {
+ narrator?.stop();
  arenaView?.stop();labView?.leaveDialog();deskClose();
  if(experiment)disposeExperiment();
  if($('mGen').classList.contains('hide'))genReturnFocus=document.activeElement;
@@ -4497,6 +4504,7 @@ function showGen(t, html) {
  $('genT').textContent=t;$('genB').innerHTML=html;$('genB').onclick=null;$('mGen').classList.remove('hide');$('genT').focus?.({preventScroll:true});
 }
 function closeGen() {
+ narrator?.stop();
  arenaView?.stop();labView?.leaveDialog();
  const resumeDesk=studyDesk?.key==='ana';deskClose();
  if(resumeDesk&&view==='ana'&&!ana.vs&&!document.hidden)anaEval(anaChess());
@@ -5063,6 +5071,8 @@ function acDemo(){
  $('acFrame').textContent=i?'Coup '+i+' sur '+frames.length:'Position de départ';
  $('acIntent').textContent=ac.compare?alternative.title:(i?frame.intent:seq.prompts[0]);
  $('acCaption').textContent=i?frame.caption:'Observe la flèche. Avant de jouer, imagine ce que l’adversaire pourrait répondre.';
+ const shown=i&&G.describe(i>1?frames[i-2].fen:seq.fen,frame.m,'exercise');
+ narrator?.sample($('acExplainVoice'),shown?[{...shown,lead:frame.caption,extra:''}]:[]);
  $('acOrigin').classList.toggle('hide',!seq.setup?.length);
  $('acPrevMove').disabled=!i;$('acNextMove').textContent=i===frames.length?'Revoir du début':i?'Coup suivant':'Voir le coup';
 }
@@ -5070,7 +5080,7 @@ function acToggleExample(){
  if(ac?.reflecting)return;
  if(ac?.mode==='memory'&&!ac.answered)ac.independent=false;
  if(!ac||ac.mode==='exam'||ac.finished||ac.replying)return;
- ac.example=!ac.example;ac.compare=false;ac.frames=null;ac.frame=0;$('acNote').open=false;
+ narrator?.stop();ac.example=!ac.example;ac.compare=false;ac.frames=null;ac.frame=0;$('acNote').open=false;
  renderAcStep();acScroll(ac.example?'acDemo':'acPractice');
 }
 $('acSee').onclick=$('acPlay').onclick=acToggleExample;
@@ -5759,18 +5769,26 @@ const ciBoard=new Board($('ciBoard'),{canMove:()=>view==='coach'&&ci?.mode==='pr
 function ciLevel(){
  return PREF.coachLevel==='auto'?(mainElo()==null?'intermediate':mainElo()<1000?'beginner':mainElo()<1600?'intermediate':'advanced'):PREF.coachLevel;
 }
-function ciVoiceAvailable(){return typeof globalThis.speechSynthesis?.speak==='function'&&typeof globalThis.SpeechSynthesisUtterance==='function';}
-function ciSilence(){if(ciVoiceAvailable())try{globalThis.speechSynthesis.cancel();}catch{}}
-function ciSay(text){
- if(!PREF.coachVoice||!ciVoiceAvailable()||!['coach','ana'].includes(view))return;
- try{ciSilence();const u=new globalThis.SpeechSynthesisUtterance(String(text).slice(0,600));u.lang='fr-FR';const voice=globalThis.speechSynthesis.getVoices?.().find(v=>/^fr[-_]/i.test(v.lang));if(voice)u.voice=voice;globalThis.speechSynthesis.speak(u);}catch{}
-}
+function ciVoiceAvailable(){return !!globalThis.ChessVoice?.available(globalThis);}
+function ciSilence(){narrator?.reset();}
+function ciSay(text,note){narrator?.say(text,note);}
 function ciPref(key,value){
  const next=C.validPref({...PREF,[key]:value});if(!store.set('pref',next)){toast('Réglage non enregistré');return false;}PREF=next;return true;
 }
 function ciExit(){eng.cancel('ci');ciSilence();ci=null;ciQueueOpen=false;}
 function ciCurrent(session){return ci===session&&view==='coach';}
-function ciMsg(kind,msg,speak=true){setFb('ciFeedback',kind,esc(msg));if(speak)ciSay(msg);}
+function ciMsg(kind,msg,speak=true,review=null){
+ setFb('ciFeedback',kind,esc(msg));
+ if(!speak)return;
+ // Ne lire que les coups déjà joués. Les indices et la suite restent à la demande.
+ if(review?.history.length&&globalThis.ChessVoice){
+  const steps=G.series(review.p.fen,review.history,review.done?'exercise':'practice');
+  const last=steps.slice(steps.at(-1)?.m.color===review.side?-1:-2);
+  const words=last.map(step=>ChessVoice.announce(step.m)+' '+step.lead);
+  return ciSay([...words,msg].join(' '));
+ }
+ ciSay(msg);
+}
 function ciTopic(p){if(p.topic&&Object.hasOwn(C.COACH_LABELS,p.topic))return p.topic;const e=p.coachEvidence;if(e){const detail=C.coachMoveFacts(Chess,p.fen,e.played,e.best,null,p.coachPhase);if(detail)return detail.topic;}return p.coachPhase==='op'?'opening':p.coachPhase==='end'?'ending':'calculation';}
 function ciPriority(){
  const due=C.coachPracticeQueue(S).find(r=>r.status!=='later');if(due)return ciTopic(due.p);
@@ -5947,7 +5965,7 @@ async function ciPrepare(s){
  if(!line){ciFinish(s,false,'Suite indisponible. Aucune maîtrise supplémentaire enregistrée.');return;}
  s.ref=line;s.lock=false;ciRenderPractice();
  if(s.resumeHints){const n=s.resumeHints;delete s.resumeHints;for(let i=0;i<n;i++)ciHint();return;}
- ciMsg('info',(s.moves?'À toi de continuer. ':'Trouve un bon coup. ')+(line.d?'Variante Stockfish, profondeur 15.':'Variante enregistrée ; les autres coups seront vérifiés si le moteur répond.'));
+ ciMsg('info',(s.moves?'À toi de continuer. ':'Trouve un bon coup. ')+(line.d?'Variante Stockfish, profondeur 15.':'Variante enregistrée. Les autres coups seront vérifiés si le moteur répond.'),true,s);
 }
 function ciHint(){
  const s=ci;if(!s||s.mode!=='practice'||s.done||s.lock||!s.ref||s.hint>=4)return;
@@ -5989,7 +6007,7 @@ async function ciMove(mv){
  if(!reply){ciFinish(s,false,'La suite adverse n’est pas disponible. La position reste à revoir.');return;}
  const om=s.c.move(uciObj(reply));if(!om){ciFinish(s,false,'Suite interrompue : réponse adverse non valide.');return;}
  s.history.push(om.san);s.lastMove=om;s.fallback=chosen.pv[1]===reply?chosen.pv.slice(2):[];ciRenderPractice();
- ciMsg('ok',(alternative?'Bon coup alternatif vérifié. ':'Coup juste. ')+'Réponse adverse · '+C.frenchSan(om.san)+'.');
+ ciMsg('ok',(alternative?'Bon coup alternatif vérifié. ':'Coup juste. ')+'Réponse adverse · '+C.frenchSan(om.san)+'.',false);
  if(s.c.game_over()){ciFinish(s,true,'La variante a atteint une position terminale.');return;}
  return ciPrepare(s);
 }
@@ -6002,7 +6020,7 @@ function ciFinish(s,complete,msg){
  const ses=ciSessionCurrent();if(result&&s.sessionKey&&ses?.started===s.sessionStarted)C.coachSessionResult(ses,s.sessionKey,kind);
  const saved=!!result&&saveDaily(complete?'coach':null);if(!saved){S.coachPractice=old.practice;S.coachBadges=old.badges;S.coachSession=old.session;S.coachPracticeLog=old.log;S.lessonMemory=previousMemory;}ciSessionRender();ciDiagnosisRender();
  ciRenderPractice();ciProfile();if(ciQueueOpen)ciQueueRender();
- ciMsg(complete?'ok':'info',msg+(complete?(s.assisted?' Réussite avec accompagnement.':' Réussite sans aide.'):'')+(saved?' Révision planifiée selon ton résultat.':' Résultat non enregistré.')+(saved&&result.earned?' 🏆 Trophée du coach gagné !':''));
+ ciMsg(complete?'ok':'info',msg+(complete?(s.assisted?' Réussite avec accompagnement.':' Réussite sans aide.'):'')+(saved?' Révision planifiée selon ton résultat.':' Résultat non enregistré.')+(saved&&result.earned?' 🏆 Trophée du coach gagné !':''),true,s);
  mentor?.onFinish(s,saved?result.entry:null,complete);
  if(saved&&result.earned)celebrate(['Trophée du coach : '+C.COACH_LABELS[s.topic]]);
 }
@@ -6194,7 +6212,7 @@ $('ciDiagAnalyze').onclick=()=>{if(reviewBusy){toast('Une revue de partie est d�
 for(const id of ['ciDiagTopics','ciSkills'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-ci-focus]');if(b)ciFocusTheme(b.dataset.ciFocus);});
 $('ciGuidedGame').onclick=()=>{go('ana');if(ana.vs){toast('Reprends ta partie d’entraînement en cours.');return;}if(reviewBusy){toast('Attends la fin de la revue.');return;}$('anaVs').click();if(!$('vsDifficulty')||!$('vsMode'))return;$('vsDifficulty').value=String({beginner:0,intermediate:5,advanced:10}[ciLevel()]);$('vsMode').value='guided';};
 $('ciLevel').onchange=()=>{if(ciPref('coachLevel',$('ciLevel').value))ciEnter();};
-$('ciVoice').onchange=()=>{if(ciPref('coachVoice',$('ciVoice').checked)){if(PREF.coachVoice)ciSay('Coach vocal activé.');else ciSilence();}ciEnter();};
+
 $('ciHint').onclick=ciHint;
 $('ciRetry').onclick=()=>{if(ci){const ses=ciSessionCurrent(),pending=ses?.items.find(x=>x.key===ci.sessionKey&&x.result===null);ciStart(ci.p,pending&&ses.started===ci.sessionStarted?{key:pending.key,started:ses.started}:null);}};
 $('ciRelatedLesson').onclick=()=>{const l=ci&&A.lessons.find(x=>x.id===(ci.p.lessonId||CI_TOPICS[ci.topic]?.[0]));if(l){go('academy');acStart(l.id);}};
@@ -6656,6 +6674,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)mobile.writ
 document.addEventListener('click',mobile.soon);
 document.addEventListener('change',mobile.soon);
 
+// La lecture avance uniquement le curseur d'analyse. L'entraînement libre
+// reste silencieux et les questions du prof ne révèlent pas les solutions.
+if(globalThis.ChessVoice)narrator=globalThis.ChessVoice.mount(globalThis,{
+ $,G,settings:()=>PREF,level:ciLevel,save:ciPref,view:()=>view,session:()=>ana,
+ current:()=>coachContext(ana.idx-1),moveTo:i=>{ana.idx=i;anaRefresh();},
+ blocked:()=>reviewBusy||!!experiment||!!studyDesk||document.hidden,
+ intro:()=>{
+  if(currentRoute==='coach/prof')return !$('profIntro').hidden?[$('profTitle').textContent,$('profReason').textContent].join('. '):$('profQuestion').textContent;
+  if(currentRoute==='coach/report')return [$('ciDiagPriority').textContent,$('ciDiagEvidence').textContent].join('. ');
+  if(currentRoute==='coach/strategy')return $('stPrompt').textContent||'Choisis un exercice de stratégie pour commencer.';
+  if(currentRoute==='coach/lab')return 'Pose-moi une question et je pourrai te lire mon conseil.';
+  return $('ciRecommendation').textContent||'Choisis une position et je t’expliquerai le coup.';
+ },toast
+});
 // Le cours particulier garde son propre état. Une séance classique, un cours
 // de l'Académie ou une partie en pause restent à leur place.
 if(globalThis.createProfessor&&globalThis.createProfessorView){
