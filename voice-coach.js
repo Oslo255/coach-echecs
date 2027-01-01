@@ -90,15 +90,21 @@
  const systemVoice=host=>typeof host.speechSynthesis?.speak==='function'&&typeof host.SpeechSynthesisUtterance==='function';
  const canSynthesize=host=>typeof host.Worker==='function'&&typeof (host.AudioContext||host.webkitAudioContext)==='function';
  const available=host=>systemVoice(host)||canSynthesize(host);
- function bestVoice(voices){
-  const score=v=>(v.localService?8:0)+(/^fr[-_]FR$/i.test(v.lang)?4:0)+(v.default?1:0);
-  return [...voices].filter(v=>/^fr(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>score(b)-score(a))[0];
+ function bestVoice(voices,locale='fr-FR'){
+  const normalize=s=>String(s).replaceAll('_','-').toLowerCase();
+  const tag=normalize(locale),lang=tag.split('-')[0];
+  const score=v=>(v.localService?8:0)+(normalize(v.lang)===tag?4:0)+(v.default?1:0);
+  return [...voices].filter(v=>{
+   const actual=normalize(v.lang);
+   if(lang==='zh')return /^(zh|cmn)(-|$)/.test(actual)&&!/(yue|hk|cantones)/.test(actual);
+   return actual.split('-')[0]===lang;
+  }).sort((a,b)=>score(b)-score(a))[0];
  }
  const rates={slow:.75,calm:.9,normal:1,fast:1.15};
  // Synthèse de secours sur l'appareil. Le programme et son dictionnaire ne
  // sont demandés qu'en cas de besoin, jamais pendant une lecture système.
  function localReader(host){
-  let audio,worker,source,idle,lastId=0;
+  let audio,worker,source,idle,lastId=0,mode='';
   function prepare(){
    if(!audio||audio.state==='closed')audio=new (host.AudioContext||host.webkitAudioContext)();
    if(audio.state==='suspended'||audio.state==='interrupted')audio.resume()?.catch?.(()=>{});
@@ -127,7 +133,10 @@
    const failed=()=>{if(id===lastId){cancel();close();fail();}};
    try{
     prepare();
-    if(!worker)worker=new host.Worker('voix-fr/worker.js');
+    const lang=host.CoachLang?.lang||'fr',next=lang==='fr'?'fr':'multi';
+    if(worker&&mode!==next){worker.terminate();worker=null;}
+    if(!worker)worker=next==='fr'?new host.Worker('voix-fr/worker.js'):new host.Worker('speech/worker.js',{type:'module'});
+    mode=next;
     worker.onerror=failed;
     worker.onmessage=async({data})=>{
      if(id!==lastId||id!==data.id)return;
@@ -146,7 +155,7 @@
       source.start();
      }catch{failed();}
     };
-    worker.postMessage({id,text,rate});
+    worker.postMessage({id,text,rate,lang});
    }catch{failed();}
   }
   return {play,cancel,prepare};
@@ -177,10 +186,12 @@
     current.parts=phrases(text);
     if(!current.parts.length)return stop();
    }
-   const line=current.parts[0],text=spoken(line),speed=rates[rate()]||1;
+   const line=current.parts[0],language=host.CoachLang,locale=language?.locale||'fr-FR';
+   const text=language&&language.lang!=='fr'?language.spoken(language.t(line)):spoken(line);
+   const speed=rates[rate()]||1;
    const stamp=++token;
    const live=()=>token===stamp&&job===current&&!current.paused;
-   const fail=()=>{if(live())stop('Lecture indisponible. Vérifie la voix française de ton appareil et réessaie.');};
+   const fail=()=>{if(live())stop('Lecture vocale indisponible.');};
    const done=()=>{
     if(!live())return;
     ++token;clearTimeout(watch);current.utterance=null;current.parts.shift();speak();
@@ -197,11 +208,11 @@
    }
    try{
     const synth=host.speechSynthesis,u=new host.SpeechSynthesisUtterance(text);
-    const voices=synth.getVoices?.()||[],voice=bestVoice(voices);
+    const voices=synth.getVoices?.()||[],voice=bestVoice(voices,locale);
     if(local&&!voice&&voices.length)return fallback();
     // Sur mobile la liste est parfois vide jusqu'au premier appel à speak.
     if(local&&!voice){try{local.prepare();}catch{}}
-    u.lang=voice?.lang?.replace('_','-')||'fr-FR';
+    u.lang=voice?.lang?.replace('_','-')||locale;
     if(voice)u.voice=voice;
     u.rate=speed;
     current.utterance=u;
@@ -229,6 +240,7 @@
    cancel();job.paused=true;change({paused:true,line:job.parts[0]});
   }
   function restart(){if(job&&!job.paused){cancel();speak();}}
+  host.addEventListener?.('coachlanguagechanging',()=>{if(job)stop();preferLocal=false;});
   return {start,pause,stop,restart,active:()=>!!job};
  }
  function mount(host,api){

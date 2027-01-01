@@ -27,6 +27,7 @@ function ui(){
   playOrResume:()=>events.push('play'),sectionIcon:()=>'',esc:s=>s.replaceAll('<','&lt;')
  };
  vm.runInNewContext([
+  section('const confirmChoice=', 'const esc ='),
   section('const activities = [','...activities.map(([id])=>id)')+'...activities.map(([id])=>id)]);',
   section('const workshopCopy=',"$('trainSearch').onclick="),
   section('function chooseAnalysisSource()', "$('anaGames').onclick ="),

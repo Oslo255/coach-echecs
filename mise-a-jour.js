@@ -10,7 +10,7 @@ const prof=location.hash==='#coach/prof';
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='19.0.1',entry='./?v='+release;
+const release='20.0.0',entry='./?v='+release;
 open.href=entry+(grades?'#progress':prof?'#coach/prof':academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
@@ -24,6 +24,9 @@ if(listen&&typeof Audio==='function'){
   listen.textContent='Écouter l’enregistrement';status.textContent='';
  }
  function recording(){
+  if(globalThis.CoachLang?.lang&&globalThis.CoachLang.lang!=='fr'){
+   listen.textContent='Écouter l’exemple';status.textContent='Lecture vocale indisponible.';return;
+  }
   stopClip();
   status.textContent='La lecture des coups est indisponible ici. Tu peux écouter cet exemple enregistré.';
   listen.onclick=()=>{
@@ -43,14 +46,21 @@ if(listen&&typeof Audio==='function'){
   listen.textContent=s.playing?'Arrêter la voix':'Écouter l’exemple';
   status.textContent=s.line?(s.local?'Voix intégrée · ':'')+s.line:'';
  });
- if(demo)listen.onclick=()=>{
+ const playDemo=()=>{
   if(demo.active())return demo.stop();
   const intro=V.announce({piece:'n',color:'w',from:'g1',to:'f3'});
   demo.start(intro+' Il attaque le pion e5 et libère la case g1 pour le petit roque. Il contrôle aussi d4.');
  };
- else recording();
+ if(demo)listen.onclick=playDemo;else recording();
  const silence=()=>{if(demo&&demo.active())demo.stop();if(clip)stopClip();};
  window.addEventListener('pagehide',silence);
+ window.addEventListener('coachlanguagechanging',silence);
+ window.addEventListener('coachlanguagechange',()=>{
+  status.textContent='';
+  if(demo){listen.onclick=playDemo;listen.textContent='Écouter l’exemple';}
+  else if(globalThis.CoachLang.lang==='fr')recording();
+  else{listen.onclick=null;listen.textContent='Lecture vocale indisponible.';}
+ });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
 }
 
@@ -91,6 +101,7 @@ async function hasGuide(signal){
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
  if(!['playerGrades','gradeAnalyze','gradeSyncStatus','gradeLesson','gradeStart','profReplay','profFind'].every(id=>html.includes('id="'+id+'"')))return false;
  if(!['anaTalkListen','coachTalkListen','anaTalkGame'].every(id=>html.includes('id="'+id+'"'))||!html.includes('voice-coach.js?v='+release+'"'))return false;
+ if(!html.includes('i18n.js?v='+release)||!html.includes('data-language-slot="account"'))return false;
  if(!html.includes('id="profRoom"')||!html.includes('id="homeProf"')||!['professor.js','professor-view.js','professor.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="labHub"')||!html.includes('id="arenaShow"')||!['arena.js','training-view.js','training-lab.js','training-lab.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="homeResume"')||!html.includes('id="thumbMenu"')||!html.includes('id="workMeter"'))return false;

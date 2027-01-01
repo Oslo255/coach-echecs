@@ -86,7 +86,7 @@ test('V15 · les outils sont disponibles hors connexion et les identifiants sont
  assert.equal(new Set(ids).size,ids.length);
  for(const id of ['labQ','labCompare','labForm','labEdit','arenaShow','labScout','labClock','labPlay','ogGap','labLine'])assert.ok(ids.includes(id));
  for(const file of ['training-lab.js','training-view.js','training-lab.css','arena.js']){
-  assert.ok(html.includes(file+'?v=19.0.1'));assert.equal(read('sw.js').split("'"+file+"'").length,3);
+  assert.ok(html.includes(file+'?v=20.0.0'));assert.equal(read('sw.js').split("'"+file+"'").length,3);
  }
 });
 

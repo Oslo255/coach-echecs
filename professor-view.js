@@ -2,11 +2,12 @@
 (function(root){
  'use strict';
  root.createProfessorView=function(api){
+const confirmChoice=message=>confirm(globalThis.CoachLang?.t(message)??message);
   const {$,C,D,A,G,Chess,eng,esc,get,go,say,toast}=api;
   const P=root.createProfessor(api),text=(id,copy)=>{$(id).textContent=copy||'';};
   const hide=(id,flag)=>{$(id).hidden=!!flag;};
   const levels=['','Pas à pas','Intermédiaire','Avancé'];
-  const date=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const date=t=>new Date(t).toLocaleString(globalThis.CoachLang?.locale||'fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const lessonName=id=>P.byId(id)?.title||'Cours particulier';
   const scope=()=>get().classroom;
   let board=null,course=null,pick=null,serial=0,busy=false,wrong=new Set(),preview=null;
@@ -71,7 +72,7 @@
   function begin(id,p=null,level=api.level(),resume=false,focus=null){
    const old=active(),l=P.byId(id);
    if(!l||p&&!P.eligible(p))return toast('Cet exemple est indisponible.');
-   if(old&&!resume&&!confirm('Changer de cours ? La position en cours sera remplacée. Tes cours terminés resteront dans le carnet.'))return;
+   if(old&&!resume&&!confirmChoice('Changer de cours ? La position en cours sera remplacée. Tes cours terminés resteront dans le carnet.'))return;
    const a=old&&resume?old:P.seed(get(),id,level,p,focus);
    const plan=P.build(a,get());
    if(!plan)return toast('Cette position n’est plus disponible.');
@@ -92,7 +93,7 @@
    if(!plan)return null;
    const {row,p,side,counter,id}=plan,a=active();
    const resume=a?.focus===focus&&a.id===id&&(p?a.origin===P.originOf(p):!a.key);
-   const score=row.score===null?'À découvrir':row.score.toLocaleString('fr-FR')+' / 10'+(row.reliable?'':' · provisoire');
+   const score=row.score===null?'À découvrir':row.score.toLocaleString(globalThis.CoachLang?.locale||'fr-FR')+' / 10'+(row.reliable?'':' · provisoire');
    const title=row.label+' · '+score;
    const total=row.n?(row.n-row.e)+' coup'+(row.n-row.e>1?'s':'')+' sans erreur majeure sur '+row.n+'. ':'';
    let detail,source;

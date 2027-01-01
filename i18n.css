@@ -1,0 +1,31 @@
+[data-language-slot]{min-width:0}
+.cc-language{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 .94rem/1.45 system-ui,sans-serif;letter-spacing:normal;color:inherit;text-align:start}
+.cc-language svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;flex:none;color:var(--pri,#efcd8c)}
+.cc-language span{flex:1;min-width:min(100%,130px)}
+.cc-language small:not(:empty){width:100%;font-weight:500;line-height:1.45;color:inherit}
+.cc-language small:empty{display:none}
+body .cc-language select{flex:0 1 auto;min-width:0;width:auto;max-width:100%;min-height:44px;background:var(--soft,#252625);color:var(--ink,#f5f0e5);border:1px solid var(--line,#655636);border-radius:11px;padding:8px 11px;margin:0;font:500 1rem/1.35 system-ui,sans-serif;letter-spacing:normal;cursor:pointer}
+.cc-language select:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.cc-language select[aria-busy=true]{cursor:progress;opacity:.72}
+[data-language-slot=page]{margin:16px 0 0;padding-block:4px 12px;border-bottom:1px solid var(--line,#ffffff29)}
+[data-language-slot=account]{margin-bottom:12px;padding:12px 16px;border-radius:16px;background:var(--panel)}
+#entryGate [data-language-slot]{margin-block-end:13px}
+#entryGate .cc-language{justify-content:flex-end;gap:8px;font-size:.86rem}
+#entryGate .cc-language span{font-size:.87rem;font-weight:500;color:var(--mut)}
+#entryGate .cc-language select{font-size:.95rem;min-height:42px}
+#entryGate.access-screen .entry-panel{padding-block-start:14px}
+@media(min-width:900px){#entryGate.access-screen .entry-panel{padding-block-start:22px}}
+#genBody [data-language-slot]{margin-bottom:16px}
+:root[dir=rtl] :is(#entryGate,.entry-panel,.entry-auth,.portal-link,.profile-summary,.card,.find-item,.lesson-row,.mc-answer,.prof-choice,.talk-panel,main,details,summary,.gi,.day-btn){text-align:start}
+:root[dir=rtl] :is(.board,.sq,.bwrap,.board-settings-preview,.settings-preview,.moves,.move-list,.chessboard,.piece,.notation,.mini-board,.board-wrap,[data-sq],.chart,.evbar,.promo,.cal-day,input[type=email],input[type=url],input[type=number],input[type=password],#friendCode,#inviteCode,#entryPassword,#anaPgn,textarea[spellcheck=false],#opMoves,#omHistory,#ogMoves,#anaMoves,figure svg){direction:ltr;unicode-bidi:isolate}
+:root[dir=rtl] :is(.board,.sq){text-align:center}
+:root[dir=rtl] :is(.field label,.talk-line,.entry-help,.mut,.small){text-align:start}
+:root[dir=rtl] .entry-secret input{direction:ltr!important;text-align:left!important}
+:root[dir=rtl] :is(#entryPassword,#entryNew,#entryRepeat){padding-left:12px!important;padding-right:88px!important}
+:root:not(:lang(fr)) :is(button,.btn,.nav-label,.chip,.entry-panel .entry-modes button,.talk-panel,.prof-actions,.portal-link,.cc-language,main p,main h1,main h2,main h3,summary){overflow-wrap:anywhere;letter-spacing:normal}
+:root:not(:lang(fr)) :is(.btn,.entry-actions button,.entry-modes button,.text-action,.nav-label){white-space:normal;line-height:1.38;height:auto}
+:root:is(:lang(hi),:lang(bn),:lang(ur),:lang(ar)) :is(h1,h2,h3,button,.btn,p,label,summary,.small,.mut,.nav-label,.talk-line){line-height:1.62;font-family:system-ui,sans-serif}
+@media(max-width:430px){
+ #entryGate .cc-language{display:grid;grid-template-columns:20px minmax(0,1fr);row-gap:5px}
+ #entryGate .cc-language select,#entryGate .cc-language small{grid-column:1/-1;width:100%}
+}

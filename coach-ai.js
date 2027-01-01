@@ -25,7 +25,7 @@ globalThis.attachChessMentor(function(api){
  const pieceCode={pion:'p',cavalier:'n',fou:'b',tour:'r',dame:'q',roi:'k'};
  const grades={best:'Premier choix',ok:'Bon coup',inacc:'Imprécision',mistake:'Erreur',blunder:'Gaffe'};
  const errorGrade=x=>['inacc','mistake','blunder'].includes(x?.k);
- const normal=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').toLowerCase().replace(/['’]/g,' ').replace(/\s+/g,' ').trim();
+ const normal=t=>String(globalThis.CoachLang?.question(t||'')??(t||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').toLowerCase().replace(/['’]/g,' ').replace(/\s+/g,' ').trim();
  const cap=t=>t?t[0].toUpperCase()+t.slice(1):'';
  const plain=t=>t?.match(/^.*?[.!?](?=\s|$)/)?.[0]||t||'';
  const phaseLabel=p=>p==='op'?'opening':p==='end'?'ending':'middlegame';
@@ -239,7 +239,7 @@ globalThis.attachChessMentor(function(api){
   const first=G.describe(s.p.fen,s.history[0]),e=s.p.coachEvidence;
   const context=e&&first?G.describe(s.p.fen,e.played):null;
   const comparison=context&&G.contrast(context,first);
-  const reminder=record&&record.due>Date.now()?'À revoir le '+new Date(record.due).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'';
+  const reminder=record&&record.due>Date.now()?'À revoir le '+new Date(record.due).toLocaleString(globalThis.CoachLang?.locale||'fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.':'';
   practiceText.textContent=compact([first&&complete?'Avec '+first.san+' · '+(comparison||first.lead):'',habit[s.topic],reminder]);
   practiceActions.replaceChildren();practiceBox.hidden=false;
   if(first&&context&&uci(first.m)!==uci(context.m)){
@@ -575,7 +575,7 @@ globalThis.attachChessMentor(function(api){
 
  // Une seule discussion par position. Aucun texte saisi n'est persisté.
  const css=document.createElement('link');
- css.rel='stylesheet';css.href='coach-ai.css?v=19.0.1';document.head.append(css);
+ css.rel='stylesheet';css.href='coach-ai.css?v=20.0.0';document.head.append(css);
  const card=node('section','card mc-panel hide');card.id='coachAiCard';
  const header=node('div','mc-head'),title=node('h3','panel-title','Coach IA'),badge=node('span','mc-tag');
  title.id='coachAiTitle';card.setAttribute('aria-labelledby',title.id);

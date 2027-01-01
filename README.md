@@ -2,18 +2,31 @@
 
 **Historique** — [navigation simplifiée en V5.4](CHANGELOG-V5.4.md) — [connexion à l’entrée](CHANGELOG-V5.3.md) — [comptes et amis](CHANGELOG-V5.2.md) — [profondeur selon Elo](CHANGELOG-V5.1.md) — [programme quotidien](CHANGELOG-V5.0.md) — [maîtrise des ouvertures](CHANGELOG-V4.9.md) — [séances tactiques](CHANGELOG-V4.8.md) — [parcours de finales](CHANGELOG-V4.7.md) — [stratégie du milieu de partie](CHANGELOG-V4.6.md) — [ouvertures surprises](CHANGELOG-V4.5.md) — [diagnostic personnalisé](CHANGELOG-V4.4.md) — [séances personnalisées](CHANGELOG-V4.3.md) — [coach interactif](CHANGELOG-V4.2.md) — [cohérence pédagogique](CHANGELOG-V4.1.md) — [cours approfondis](CHANGELOG-V4.0.md) — [interface simplifiée](CHANGELOG-V3.9.md) — [personnalisation et statistiques](CHANGELOG-V3.8.md) — [100 leçons, parcours et examens](CHANGELOG-V3.7.md) — [rangs, missions et collection de badges](CHANGELOG-V3.6.md) — [ouvertures expliquées et examens](CHANGELOG-V3.5.md) — [coach explicatif et revue approfondie](CHANGELOG-V3.4.md) — [symboles de qualité des coups](CHANGELOG-V3.3.md) — [trophées et académie enrichie](CHANGELOG-V3.2.md) — [refonte de l’interface](CHANGELOG-V3.1.md), [changements V3.0](CHANGELOG-V3.0.md), [audit](AUDIT-V3.0.md), [kit de préparation Android](android/README.md). La version Android n'est pas encore construite ni publiée.
 
-## Écouter le coach dans Chess Coach 19.0
+## Texte et voix dans Chess Coach 20.0
 
-Pour [tester la voix](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=19.0.1#ana), touche **Écouter l’exemple** sous le diagramme. La démonstration du cavalier ne nécessite pas de connexion au compte.
+Choisis **Langue du texte et de la voix** dès la connexion ou dans **Profil**. Pour [essayer le coach sans compte](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=20.0.0#ana), choisis une langue, puis touche le bouton sous le diagramme. Tu entendras pourquoi le cavalier se développe en f3.
+
+- Le français, l’anglais, le chinois simplifié avec voix mandarine, l’hindi, l’espagnol, l’arabe, le bengali, le portugais, l’indonésien et l’ourdou sont proposés. Au premier lancement, l’application utilise la langue du navigateur si elle est disponible. Sinon, elle commence en français. Le choix reste sur cet appareil. Un lien avec `?lang=es` permet par exemple de sélectionner l’espagnol.
+- Changer de langue arrête la lecture en cours. La position et le formulaire restent en place. En arabe et en ourdou, les textes se lisent de droite à gauche et le plateau garde son orientation. Les coups utilisent la notation française en français et les initiales internationales dans les autres langues.
+- Le navigateur privilégie une voix locale dans la langue choisie. Si nécessaire, il charge la [synthèse intégrée](speech/README.md) ou le [moteur français](voix-fr/README.md). La première utilisation d’une nouvelle langue nécessite Internet. Le téléchargement complet depuis les réglages prépare les dix langues et les voix de secours pour le jeu hors connexion.
+- Les catalogues ont été préparés avec un lexique échiquéen, des phrases écrites pour le coach et des traductions automatiques (OPUS-MT et IndicTrans2). Certains libellés, conseils et passages de cours restent à relire. Les questions libres du coach sont reconnues par thème et peuvent ne pas être comprises. La traduction ne transmet aucune partie à un service externe.
+
+### Mise à jour des traductions
+
+Les textes sources se trouvent dans `i18n/source.json`. Chaque tableau `values` suit le même ordre. Conserver les cases, les coups et les paramètres des phrases à compléter lors des corrections. Lancer `node --test tests/languages.cjs` pour contrôler les catalogues, le choix des voix, les coups et le son produit dans les dix langues.
+
+## Écouter le coach
+
+Pour [tester la voix](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=20.0.0#ana), touche **Écouter l’exemple** sous le diagramme. La démonstration du cavalier ne nécessite pas de connexion au compte.
 
 - Dans **Pratique → Analyse**, sélectionne un coup ou joue-le, puis touche **Écouter ce coup**. Le prof nomme la pièce et explique ce que le coup change. Une erreur évaluée permet de présenter une réponse possible, le coup proposé par Stockfish et un conseil. Seules les informations disponibles au moment de la lecture sont utilisées. Lance **Revue complète** pour faire évaluer toute la partie avant l’écoute.
 - **Partie commentée** suit le curseur à partir du coup affiché. Au début ou au dernier coup, elle repart du premier. Chaque explication se termine avant le coup suivant. **Pause** puis **Reprendre** recommence la phrase en cours. **Arrêter**, le passage en arrière-plan ou un changement manuel de coup interrompent la lecture. Aucun coup enregistré n’est modifié.
 - Dans **Coach → Prof**, touche **Écouter le prof**. Dans **Voix**, sélectionne une vitesse ou active la lecture automatique des consignes, des corrections et des coups en analyse. Ces réglages sont communs. Les diagrammes expliqués des ouvertures, cours, exercices et finales proposent aussi **Écouter**.
-- La lecture est facultative. Le coach s’appuie sur Stockfish, le moteur d’explications de Chess Coach et la synthèse vocale française du système. Si celle-ci est absente ou échoue, la [voix intégrée](voix-fr/README.md) synthétise les explications dans le navigateur. Son premier chargement nécessite une connexion, sauf si le téléchargement hors ligne est terminé. La démo propose également un enregistrement de secours si les deux méthodes échouent. Les exercices gardent les explications écrites. Aucun micro ni clé de service d’IA ne sont nécessaires.
+- La lecture est facultative. Le coach s’appuie sur Stockfish, le moteur d’explications de Chess Coach et la synthèse vocale du système. Si celle-ci est absente ou échoue, la voix intégrée synthétise les explications dans le navigateur. Son premier chargement nécessite une connexion, sauf si le téléchargement hors ligne est terminé. En français, la démo propose également un enregistrement de secours si les deux méthodes échouent. Les exercices gardent les explications écrites. Aucun micro ni clé de service d’IA ne sont nécessaires.
 
 ## Travailler une note avec le prof dans Chess Coach 18.0
 
-Dans [Progrès](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=19.0.1#progress), touche **Ouvertures**, **Tactique**, **Stratégie** ou **Finales**. Le prof reprend la période affichée. Dans **Coach → Conseils**, tu peux aussi demander « Pourquoi ma note en tactique ? » ou « Fais-moi travailler mes finales ».
+Dans [Progrès](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=20.0.0#progress), touche **Ouvertures**, **Tactique**, **Stratégie** ou **Finales**. Le prof reprend la période affichée. Dans **Coach → Conseils**, tu peux aussi demander « Pourquoi ma note en tactique ? » ou « Fais-moi travailler mes finales ».
 
 1. Le prof recherche une erreur majeure de ton camp et vérifie la position et le coup dans la partie. Les révisions arrivées à échéance passent en premier, puis les positions inédites. Si la position manque ou si le thème est incertain, il propose un exemple guidé.
 2. Choisis **Rejouer ce moment**. Si la réplique a été enregistrée par le moteur, joue du côté adverse puis reprends tes pièces pour corriger ton coup. Sur les analyses plus anciennes, le prof peut retrouver un mat immédiat ou une réponse unique. Sinon il pose une question sur les menaces. Touche **Jouer la réponse sur l’échiquier** pour demander à Stockfish de calculer uniquement cette position.
@@ -22,7 +35,7 @@ Dans [Progrès](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=19.0.1
 
 ## Mes notes dans Chess Coach 17.0
 
-Dans [Progrès → Activité](https://oslo255.github.io/coach-echecs/?v=19.0.1#progress), **Mon niveau en partie** affiche une note sur 10 en ouvertures, tactique, stratégie et finales. Sur mobile, la [page de mise à jour](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=19.0.1#progress) permet de retrouver cet écran.
+Dans [Progrès → Activité](https://oslo255.github.io/coach-echecs/?v=20.0.0#progress), **Mon niveau en partie** affiche une note sur 10 en ouvertures, tactique, stratégie et finales. Sur mobile, la [page de mise à jour](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=20.0.0#progress) permet de retrouver cet écran.
 
 - Choisis les 10, 25 ou 50 dernières parties terminées du joueur. Les analyses existantes sont réutilisées. Touche **Analyser** pour compléter les plus récentes, par lots de cinq au maximum. Tu peux interrompre le calcul et reprendre les parties restantes plus tard.
 - La note est la part de tes coups évalués sans erreur ni gaffe, multipliée par dix et arrondie au dixième. Ainsi, 17 coups sur 20 donnent 8,5 sur 10. Les positions peuvent relever de plusieurs thèmes. Les coups calmes de milieu de partie donnent une indication sur la stratégie.
@@ -31,7 +44,7 @@ Dans [Progrès → Activité](https://oslo255.github.io/coach-echecs/?v=19.0.1#p
 
 ## Cours particulier dans Chess Coach 16.0
 
-Ouvre **Mon cours particulier** sur l’accueil ou [Coach → Prof](https://oslo255.github.io/coach-echecs/?v=19.0.1#coach/prof). En cas d’ancienne version, utilise la [mise à jour mobile](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=19.0.1#coach/prof).
+Ouvre **Mon cours particulier** sur l’accueil ou [Coach → Prof](https://oslo255.github.io/coach-echecs/?v=20.0.0#coach/prof). En cas d’ancienne version, utilise la [mise à jour mobile](https://oslo255.github.io/coach-echecs/mise-a-jour.html?v=20.0.0#coach/prof).
 
 1. Le prof reprend d’abord le cours interrompu, puis une révision du carnet arrivée à échéance, puis une correction disponible. Sans partie analysée, il propose un thème selon le niveau et les priorités du profil. **Changer de thème ou de niveau** donne accès aux 103 cours. Un bouton **Avec le prof** est aussi disponible depuis une leçon.
 2. Sur une correction, observe la position après le coup joué. Repère les échecs et les captures disponibles, puis reviens au moment du choix. Cette question vérifie ce qui est légal. La cause exacte d’une baisse d’évaluation peut être plus profonde. Depuis la revue, **Étudier avec le prof** permet de choisir le coup à travailler.
@@ -43,7 +56,7 @@ Dans **Coach → Conseils**, essaie « Explique-moi la fourchette » puis « Un 
 
 ## Entraînement personnalisé
 
-Dans [Coach → Conseils](https://oslo255.github.io/coach-echecs/?v=19.0.1#coach/lab), les outils utilisent les parties terminées et le profil sélectionné. Toutes les fonctions sont accessibles sans paiement.
+Dans [Coach → Conseils](https://oslo255.github.io/coach-echecs/?v=20.0.0#coach/lab), les outils utilisent les parties terminées et le profil sélectionné. Toutes les fonctions sont accessibles sans paiement.
 
 - **Modifier** règle le niveau sans import, le classement visé, la durée et les jours d’entraînement. Les parties importées ou le compte lié donnent la priorité à la cadence principale. Le planning varie avec les résultats de la semaine précédente. Les paliers de 50 points sont des repères, sans promesse de gain.
 - **Parle au coach** accepte des questions courantes en français. Essaie « Quelles erreurs depuis un mois ? », « Quel plan au coup 14 ? » ou « Et si je joue Cf3 ? ». Les réponses reposent sur les statistiques, les règles pédagogiques et Stockfish local. Le dernier exemple reste disponible pour la question suivante. Pour une autre position, utilise le plateau d’analyse. Il n’y a pas d’appel à un modèle de langage distant.
@@ -52,13 +65,13 @@ Dans [Coach → Conseils](https://oslo255.github.io/coach-echecs/?v=19.0.1#coach
 - **Ma pendule** estime les durées à partir des annotations %clk des PGN, en tenant compte de l’incrément. Sans horodatage par coup, réimporte les parties. Les séries donnent 10 secondes en bullet, 20 en blitz et 45 en rapide par position. Le temps continue après fermeture.
 - **Mon ouverture** repère le premier écart adverse dans les huit premiers coups. Les lignes sorties du répertoire avant le coup adverse sont ignorées. Une seule suite est proposée. Rejoue-la sans aide pour l’inscrire dans tes révisions. Les délais passent à 1, 3, 7, 14 puis 30 jours.
 - **Adversaires** propose les profils actif, défensif, stratégique et imprévisible, un style adapté au niveau et le moteur classique. Le choix se fait parmi cinq coups calculés par Stockfish. Le style adapté tient compte des erreurs d’adversaires proches quand la catégorie dispose d’au moins 24 coups adverses et trois adversaires. Les niveaux sont indicatifs.
-- **Défier un ami** ouvre le même salon que [Progrès → Défis → Duels](https://oslo255.github.io/coach-echecs/?v=19.0.1#progress/goals). Les deux comptes choisissent un pseudo et deviennent amis dans Mes amis. Ouvrez le salon tous les deux. Choisissez une durée et un niveau, puis acceptez le défi. Le chrono démarre cinq secondes après acceptation. Une fermeture ne suspend pas le temps. Le serveur compare le premier coup proposé à la solution de référence de chaque problème. En cas de coup non retenu, le coup attendu est indiqué. Les duels comptent pour un championnat entre amis du lundi au dimanche, heure de Paris. Les résultats restent ludiques et ne modifient aucun classement officiel.
+- **Défier un ami** ouvre le même salon que [Progrès → Défis → Duels](https://oslo255.github.io/coach-echecs/?v=20.0.0#progress/goals). Les deux comptes choisissent un pseudo et deviennent amis dans Mes amis. Ouvrez le salon tous les deux. Choisissez une durée et un niveau, puis acceptez le défi. Le chrono démarre cinq secondes après acceptation. Une fermeture ne suspend pas le temps. Le serveur compare le premier coup proposé à la solution de référence de chaque problème. En cas de coup non retenu, le coup attendu est indiqué. Les duels comptent pour un championnat entre amis du lundi au dimanche, heure de Paris. Les résultats restent ludiques et ne modifient aucun classement officiel.
 
 Les duels utilisent la migration [arena-v15.sql](supabase/arena-v15.sql) après la création des profils sociaux. Les positions proviennent de la sélection de problèmes Lichess intégrée. Le [test transactionnel](supabase/arena-test.sql) utilise trois profils fictifs et annule ses ajouts à la fin.
 
 ## Se repérer dans Chess Coach 19.0
 
-Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=19.0.1#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le menu **Tous les exercices et mes progrès** donne accès aux raccourcis et à tes résultats.
+Les cinq onglets se trouvent en bas de l’écran sur téléphone et à gauche sur grand écran. Sur l’[accueil](https://oslo255.github.io/coach-echecs/?v=20.0.0#home), tu peux continuer ton entraînement, analyser tes parties ou jouer contre le coach. Le menu **Tous les exercices et mes progrès** donne accès aux raccourcis et à tes résultats.
 
 Pour commencer, connecte-toi à Chess Coach ou choisis **Créer un compte**. Le pseudo Chess.com est facultatif pour le premier programme. Si tu veux importer tes parties, tu pourras le renseigner plus tard depuis **Profil**.
 
@@ -86,7 +99,7 @@ Dans une analyse, un cours, une ouverture guidée, un problème, une finale ou u
 
 ### Bilan personnel
 
-Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=19.0.1#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
+Dans [Coach → Bilan](https://oslo255.github.io/coach-echecs/?v=20.0.0#coach/report), **Compléter le bilan** lance l’analyse des parties manquantes parmi tes 50 dernières parties personnelles terminées et importées. Tu peux arrêter puis reprendre. Les parties terminées par le moteur sont enregistrées au fil du calcul. Les analyses plus anciennes peuvent déjà donner les chiffres d’ouverture et de finale.
 
 Chaque ligne indique la part de tes coups évalués sans erreur ni gaffe. Un même coup peut relever de plusieurs catégories. Les prises, échecs et promotions signalent la tactique, les coups calmes de milieu de partie la stratégie et les mouvements du roi ou échecs subis ou permis la sécurité du roi. Ces indicateurs tiennent aussi compte du coup conseillé et de la réponse calculée. Le coach ne privilégie un thème que si au moins huit coups ont été évalués et si des erreurs apparaissent dans deux parties différentes. Les choix explicites de parcours, les séances en cours et les révisions échues restent prioritaires.
 
@@ -128,7 +141,7 @@ Dans **Progrès → Défis**, tout le monde reçoit le même problème jusqu’�
 
 ## Apprendre avec les cours
 
-Les [103 cours](https://oslo255.github.io/coach-echecs/?v=19.0.1#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
+Les [103 cours](https://oslo255.github.io/coach-echecs/?v=20.0.0#academy) sont répartis en trois niveaux. La recherche accepte aussi un nom de joueur, d’ouverture ou d’étude, avec ou sans accents. Essaie « Opéra », « Saavedra » ou « Lucena ».
 
 Une question d’observation précède les 12 étapes notées. Le cours te demande ensuite d’expliquer des coups et d’appliquer le plan sur une position différente. **Passer à l’exercice** permet d’aller directement à la pratique.
 
