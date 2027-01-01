@@ -87,9 +87,9 @@ test('Mise à jour · l’ancien écran sans recherche reste à actualiser',asyn
   const get=id=>nodes[id]??={dataset:{}},nodes={},root='https://example.test/coach/';
   vm.runInNewContext(read('mise-a-jour.js'),{document:{getElementById:get},location:{href:root+'mise-a-jour.html#home',hash:'#home'},
    window:{addEventListener(){}},navigator:{},AbortController,URL,setTimeout,clearTimeout,
-   fetch:async url=>({ok:true,text:async()=>url===root+'?v=19.0.0'?old?html.replace('id="uiSearch"',''):html:read(url.slice(root.length).split('?')[0])})});
+   fetch:async url=>({ok:true,text:async()=>url===root+'?v=19.0.1'?old?html.replace('id="uiSearch"',''):html:read(url.slice(root.length).split('?')[0])})});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(get('check').dataset.state,old?'retry':'ready');
-  assert.equal(get('open').href,'./?v=19.0.0#home');
+  assert.equal(get('open').href,'./?v=19.0.1#home');
  }
 });

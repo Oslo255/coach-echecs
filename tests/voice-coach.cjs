@@ -72,3 +72,61 @@ test('Voix · dégradation explicite si la synthèse est absente ou échoue',()=
  }
  assert.doesNotMatch(read('voice-coach.js'),/fetch\(|getUserMedia|SpeechRecognition|XMLHttpRequest/);
 });
+
+test('Voix intégrée · le vrai moteur français produit du son pour deux explications différentes',async()=>{
+ const vm=require('node:vm'),results=[],loads=[];
+ const ctx=vm.createContext({
+  console:{warn(){},log(){}},
+  importScripts:p=>vm.runInContext(read('voix-fr/'+p),ctx),
+  fetch:async p=>{loads.push(p);return {ok:true,json:async()=>JSON.parse(read('voix-fr/'+p))};},
+  self:{postMessage:m=>results.push(m)}
+ },{codeGeneration:{strings:false,wasm:false}});
+ vm.runInContext(read('voix-fr/worker.js'),ctx);
+ for(const [id,text] of [V.announce({piece:'n',color:'w',from:'g1',to:'f3'}),'La dame prend en f7. Échec et mat.'].entries()){
+  await ctx.self.onmessage({data:{id,text:V.spoken(text),rate:.9}});
+  const r=results.at(-1),bytes=Buffer.from(r.wav);
+  assert.equal(r.id,id);assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WAVE');
+  assert.ok(bytes.length>44100);assert.ok(bytes.subarray(44).some(b=>b!==0));
+ }
+ assert.notEqual(results[0].wav.byteLength,results[1].wav.byteLength);
+ assert.deepEqual(loads,['./mespeak_config.json','./fr.json']);
+ assert.ok(fs.statSync(path.join(__dirname,'..','voix-fr','cavalier.mp3')).size>30000);
+});
+test('Voix intégrée · démarrage à la demande, reprise du bon coup et arrêt sans lecture tardive',async()=>{
+ let native,worker,pausedStop=0,stopped=0,closed=0;
+ const audio=[],packets=[],changes=[];
+ const host={document:{hidden:false},SpeechSynthesisUtterance:class {},
+  speechSynthesis:{speak:u=>native=u,cancel(){},getVoices:()=>[{lang:'fr-FR',localService:true}]},
+  Worker:class {
+   constructor(url){assert.equal(url,'voix-fr/worker.js');worker=this;}
+   postMessage(msg){packets.push(msg);}
+   terminate(){closed++;}
+  },
+  AudioContext:class {
+   state='running';async decodeAudioData(p){return p;}
+   createBufferSource(){return {connect(){},disconnect(){},start(){audio.push(this);},stop(){stopped++;}};}
+   close(){pausedStop++;}
+  }
+ };
+ const p=V.player(host,()=>'slow',s=>changes.push(s));
+ p.start('Cf3. Le cavalier attaque e5.');
+ assert.equal(worker,undefined);
+ const late=native.onend;native.onerror();late();
+ assert.equal(packets.length,1);assert.equal(packets[0].text,'cavalier en effe trois.');
+ assert.equal(packets[0].rate,.75);assert.ok(changes.at(-1).local);
+ const send=packet=>worker.onmessage({data:{...packet,wav:'sample'}});
+ await send(packets[0]);assert.equal(audio.length,1);
+ const ended=audio[0].onended;p.pause();ended();
+ assert.equal(stopped,1);assert.ok(changes.at(-1).paused);
+ p.pause();await send(packets[0]);assert.equal(audio.length,1);
+ await send(packets[1]);audio[1].onended();
+ assert.equal(packets[2].text,'Le cavalier attaque e cinq.');
+ const inFlight=send(packets[2]);host.document.hidden=true;p.stop();await inFlight;
+ assert.equal(audio.length,2);assert.equal(p.active(),false);assert.equal(closed,1);assert.equal(pausedStop,1);
+});
+test('Voix intégrée · compatible sans synthèse système, erreur réseau signalée sans répétition',()=>{
+ const changes=[];let calls=0;
+ const host={Worker:class{postMessage(m){calls++;this.onmessage({data:{id:m.id,failed:true}});}terminate(){}},AudioContext:class{}};
+ const p=V.player(host,()=>'calm',s=>changes.push(s));p.start('Cf3.');
+ assert.equal(calls,1);assert.equal(p.active(),false);assert.match(changes.at(-1).message,/indisponible/);
+});

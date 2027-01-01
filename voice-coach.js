@@ -87,16 +87,76 @@
   }
   return parts;
  }
- const available=host=>typeof host.speechSynthesis?.speak==='function'&&typeof host.SpeechSynthesisUtterance==='function';
+ const systemVoice=host=>typeof host.speechSynthesis?.speak==='function'&&typeof host.SpeechSynthesisUtterance==='function';
+ const canSynthesize=host=>typeof host.Worker==='function'&&typeof (host.AudioContext||host.webkitAudioContext)==='function';
+ const available=host=>systemVoice(host)||canSynthesize(host);
  function bestVoice(voices){
   const score=v=>(v.localService?8:0)+(/^fr[-_]FR$/i.test(v.lang)?4:0)+(v.default?1:0);
   return [...voices].filter(v=>/^fr(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>score(b)-score(a))[0];
  }
  const rates={slow:.75,calm:.9,normal:1,fast:1.15};
+ // Synthèse de secours sur l'appareil. Le programme et son dictionnaire ne
+ // sont demandés qu'en cas de besoin, jamais pendant une lecture système.
+ function localReader(host){
+  let audio,worker,source,idle,lastId=0;
+  function prepare(){
+   if(!audio||audio.state==='closed')audio=new (host.AudioContext||host.webkitAudioContext)();
+   if(audio.state==='suspended'||audio.state==='interrupted')audio.resume()?.catch?.(()=>{});
+  }
+  function close(){
+   clearTimeout(idle);
+   worker?.terminate();worker=null;
+   if(audio)audio.close?.()?.catch?.(()=>{});
+   audio=null;
+  }
+  function cancel(){
+   ++lastId;
+   if(source){
+    source.onended=null;
+    try{source.stop();source.disconnect();}catch{}
+    source=null;
+   }
+   if(worker)worker.onmessage=worker.onerror=null;
+   clearTimeout(idle);
+   if(host.document?.hidden)close();
+   else if(worker||audio)idle=setTimeout(close,20000);
+  }
+  function play(text,rate,done,fail){
+   clearTimeout(idle);
+   const id=++lastId;
+   const failed=()=>{if(id===lastId){cancel();close();fail();}};
+   try{
+    prepare();
+    if(!worker)worker=new host.Worker('voix-fr/worker.js');
+    worker.onerror=failed;
+    worker.onmessage=async({data})=>{
+     if(id!==lastId||id!==data.id)return;
+     if(data.failed)return failed();
+     try{
+      const buffer=await audio.decodeAudioData(data.wav);
+      if(id!==lastId)return;
+      if(audio.state==='suspended'||audio.state==='interrupted')return failed();
+      source=audio.createBufferSource();
+      source.buffer=buffer;
+      source.connect(audio.destination);
+      source.onended=()=>{
+       if(id!==lastId)return;
+       source.disconnect();source=null;done();
+      };
+      source.start();
+     }catch{failed();}
+    };
+    worker.postMessage({id,text,rate});
+   }catch{failed();}
+  }
+  return {play,cancel,prepare};
+ }
  function player(host,rate,change){
-  let token=0,job=null,watch=null;
+  const local=canSynthesize(host)?localReader(host):null;
+  let token=0,job=null,watch=null,preferLocal=false;
   function cancel(){
    ++token;clearTimeout(watch);
+   local?.cancel();
    if(job?.utterance){
     job.utterance.onend=job.utterance.onerror=null;
     job.utterance=null;
@@ -117,25 +177,45 @@
     current.parts=phrases(text);
     if(!current.parts.length)return stop();
    }
-   const line=current.parts[0],stamp=++token;
-   const fail=()=>{if(token===stamp)stop('Lecture indisponible. Vérifie la voix française de ton appareil et réessaie.');};
+   const line=current.parts[0],text=spoken(line),speed=rates[rate()]||1;
+   const stamp=++token;
+   const live=()=>token===stamp&&job===current&&!current.paused;
+   const fail=()=>{if(live())stop('Lecture indisponible. Vérifie la voix française de ton appareil et réessaie.');};
+   const done=()=>{
+    if(!live())return;
+    ++token;clearTimeout(watch);current.utterance=null;current.parts.shift();speak();
+   };
+   function fallback(){
+    if(!live())return;
+    if(!local)return fail();
+    cancel();preferLocal=true;speak();
+   }
+   if(local&&(preferLocal||!systemVoice(host))){
+    change({playing:true,line,local:true});
+    watch=setTimeout(fail,40000);
+    return local.play(text,speed,done,fail);
+   }
    try{
-    const synth=host.speechSynthesis,u=new host.SpeechSynthesisUtterance(spoken(line));
-    const voice=bestVoice(synth.getVoices?.()||[]);
+    const synth=host.speechSynthesis,u=new host.SpeechSynthesisUtterance(text);
+    const voices=synth.getVoices?.()||[],voice=bestVoice(voices);
+    if(local&&!voice&&voices.length)return fallback();
+    // Sur mobile la liste est parfois vide jusqu'au premier appel à speak.
+    if(local&&!voice){try{local.prepare();}catch{}}
     u.lang=voice?.lang?.replace('_','-')||'fr-FR';
     if(voice)u.voice=voice;
-    u.rate=rates[rate()]||1;
+    u.rate=speed;
     current.utterance=u;
-    u.onend=()=>{
-     if(stamp!==token||job!==current||current.paused)return;
-     ++token;clearTimeout(watch);current.utterance=null;current.parts.shift();speak();
+    u.onstart=()=>{
+     if(!live())return;
+     clearTimeout(watch);watch=setTimeout(fail,40000);
     };
-    u.onerror=fail;
+    u.onend=done;
+    u.onerror=fallback;
     change({playing:true,line});
-    watch=setTimeout(fail,40000);
+    watch=local&&!voice?setTimeout(fallback,4500):setTimeout(fail,40000);
     if(synth.paused)synth.resume?.();
     synth.speak(u);
-   }catch{fail();}
+   }catch{fallback();}
   }
   function start(text,next){
    cancel();job=null;
@@ -158,7 +238,7 @@
   const ui=(id,field)=>$(id+'Talk'+field);
   const onBoard=()=>view()==='ana'&&!session().vs&&!blocked();
   const canPlay=()=>ready&&!host.document.hidden;
-  function paint({playing=false,paused=false,line='',message=''}={}){
+  function paint({playing=false,paused=false,line='',message='',local=false}={}){
    const active=playing||paused;
    for(const id of panels){
     const here=owner===id;
@@ -167,7 +247,7 @@
     ui(id,'Pause').hidden=ui(id,'Stop').hidden=!busy;
     ui(id,'Pause').textContent=paused?'Reprendre':'Pause';
     ui(id,'Line').hidden=!here||!line&&!message;
-    ui(id,'Line').textContent=here?(message||line):'';
+    ui(id,'Line').textContent=here?(message||(local?'Voix intégrée · ':'')+line):'';
     ui(id,'Panel').classList.toggle('speaking',busy);
     if(id==='ana')ui(id,'Game').hidden=busy||session().mv.length<2||!!session().vs||!ready;
    }

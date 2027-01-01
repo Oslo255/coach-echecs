@@ -10,27 +10,48 @@ const prof=location.hash==='#coach/prof';
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='19.0.0',entry='./?v='+release;
+const release='19.0.1',entry='./?v='+release;
 open.href=entry+(grades?'#progress':prof?'#coach/prof':academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
 // L'exemple du cavalier est accessible avant la connexion et ne lit aucune partie du compte.
 const V=globalThis.ChessVoice,listen=byId('demoVoice');
-if(V&&listen){
- if(V.available(globalThis)){
-  listen.hidden=false;
-  const demo=V.player(globalThis,()=>'calm',s=>{
-   listen.textContent=s.playing?'Arrêter la voix':'Écouter l’exemple';
-   byId('demoStatus').textContent=s.message||s.line||'';
-  });
+if(listen&&typeof Audio==='function'){
+ const status=byId('demoStatus');
+ let clip=null;
+ function stopClip(){
+  if(clip){clip.pause();clip=null;}
+  listen.textContent='Écouter l’enregistrement';status.textContent='';
+ }
+ function recording(){
+  stopClip();
+  status.textContent='La lecture des coups est indisponible ici. Tu peux écouter cet exemple enregistré.';
   listen.onclick=()=>{
-   if(demo.active())return demo.stop();
-   const intro=V.announce({piece:'n',color:'w',from:'g1',to:'f3'});
-   demo.start(intro+' Le cavalier attaque le pion e5 et libère la case g1 pour le petit roque. Il contrôle aussi d4.');
+   if(clip)return stopClip();
+   const track=clip=new Audio('./voix-fr/cavalier.mp3');
+   listen.textContent='Arrêter la voix';status.textContent='Exemple enregistré · Cavalier en f3';
+   track.onended=()=>{if(track===clip)stopClip();};
+   track.play().catch(()=>{
+    if(track!==clip)return;
+    stopClip();status.textContent='Impossible de lire l’enregistrement. Vérifie ta connexion et réessaie.';
+   });
   };
-  window.addEventListener('pagehide',()=>demo.stop());
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)demo.stop();});
- }else byId('demoStatus').textContent='La voix est indisponible sur ce navigateur. Tu peux toujours lire les explications.';
+ }
+ listen.hidden=false;
+ const demo=V?.available(globalThis)&&V.player(globalThis,()=>'calm',s=>{
+  if(s.message)return recording();
+  listen.textContent=s.playing?'Arrêter la voix':'Écouter l’exemple';
+  status.textContent=s.line?(s.local?'Voix intégrée · ':'')+s.line:'';
+ });
+ if(demo)listen.onclick=()=>{
+  if(demo.active())return demo.stop();
+  const intro=V.announce({piece:'n',color:'w',from:'g1',to:'f3'});
+  demo.start(intro+' Il attaque le pion e5 et libère la case g1 pour le petit roque. Il contrôle aussi d4.');
+ };
+ else recording();
+ const silence=()=>{if(demo&&demo.active())demo.stop();if(clip)stopClip();};
+ window.addEventListener('pagehide',silence);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
 }
 
 function show(state,label,title,message,button,handle){

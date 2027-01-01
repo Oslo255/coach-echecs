@@ -125,7 +125,7 @@ function showAuth(client,message=''){
  const status=el('p',message);status.id='entryAuthStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const google=el('button','Continuer avec Google');google.id='entryGoogle';google.type='button';google.setAttribute('aria-label','Continuer avec Google');
  const privacy=el('a','Confidentialité');privacy.href='confidentialite.html';
- const update=el('a','Vérifier la mise à jour');update.href='mise-a-jour.html?v=19.0.0';
+ const update=el('a','Vérifier la mise à jour');update.href='mise-a-jour.html?v=19.0.1';
  let mode='signin';
  function selectMode(next){
   const signup=next==='signup';mode=next;
@@ -182,8 +182,8 @@ function launch(client){
  globalThis.chessCoachLocalId=client.localPlayerId?.()||null;
  window.addEventListener('storage',e=>{if(e.key===client.sessionKey&&!client.sameLogin(e.newValue))location.reload();});
  if(globalThis.CHESS_COACH_PRIVATE_BACKUPS===true)globalThis.privateBackupRpc=args=>client.rpc('backup',args);
- const script=document.createElement('script');script.src='app.js?v=19.0.0';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
- script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js?v=19.0.0';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
+ const script=document.createElement('script');script.src='app.js?v=19.0.1';script.onerror=()=>{started=false;failure('Impossible de charger l’entraînement. Réessaie.');};
+ script.onload=()=>{const ai=document.createElement('script');ai.src='coach-ai.js?v=19.0.1';ai.onerror=()=>console.warn('Coach IA indisponible.');document.body.append(ai);};
  document.body.append(script);
 }
 async function check(){
