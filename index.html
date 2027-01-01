@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="chess-coach-version" content="17.0.0">
+<meta name="chess-coach-version" content="18.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chess Coach</title>
 <meta name="claude:search" content="Application mobile d'entraînement aux échecs en français, avec un tableau de bord et quatre espaces : répertoire d'ouvertures à réviser, problèmes tactiques classés par niveau, finales théoriques à jouer contre le moteur et échiquier d'analyse avec Stockfish. Les parties Chess.com importées en PGN servent à choisir le répertoire et à créer des exercices. Ressemble à un coach d'échecs de poche, avec un échiquier en bois clair et des onglets en bas.">
@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#101615">
 <link rel="preload" href="interface.css" as="style">
 <link rel="preload" href="obsidian.css" as="style">
-<link rel="preload" href="navigation.css?v=17.0.0" as="style">
+<link rel="preload" href="navigation.css?v=18.0.0" as="style">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -290,6 +290,14 @@ main{max-width:1100px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))
     </div>
     <p id="gradeSample" class="small mut"></p>
     <div id="gradeRows"></div>
+    <div id="gradeLesson" hidden>
+      <div aria-live="polite">
+        <b id="gradeTopic"></b>
+        <p id="gradeWhy"></p>
+        <span class="small mut" id="gradeSource"></span>
+      </div>
+      <button type="button" class="btn" id="gradeStart">Commencer le cours</button>
+    </div>
     <p class="small" id="gradeAdvice"></p>
     <div class="grade-actions">
       <button type="button" class="btn sm" id="gradeAnalyze">Analyser mes parties</button>
@@ -1022,6 +1030,16 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div class="prof-board">
         <div class="prof-row"><b id="profStage" class="prof-kicker"></b><span id="profBoardTurn" class="small mut"></span></div>
         <div class="bwrap"><div id="profBoard"></div></div>
+        <div id="profReplay" hidden>
+          <select id="profLine" aria-label="Suite à revoir"></select>
+          <div class="prof-row">
+            <button type="button" class="btn sec sm" id="profPrev" aria-label="Coup précédent">←</button>
+            <b id="profPly" aria-live="polite"></b>
+            <button type="button" class="btn sec sm" id="profForward" aria-label="Coup suivant">→</button>
+          </div>
+          <p id="profCaptionMove" class="small" role="status"></p>
+          <button type="button" class="text-action" id="profReset">Revoir les deux flèches</button>
+        </div>
         <p id="profRef" class="small mut"></p>
       </div>
       <div class="prof-teach">
@@ -1029,6 +1047,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
         <h3 id="profQuestion" tabindex="-1"></h3>
         <div id="profPoint" hidden><span id="profPointText" role="status"></span><button type="button" class="btn sm" id="profValidate" disabled>Valider</button></div>
         <div id="profChoices" role="group" aria-labelledby="profQuestion"></div>
+        <button id="profFind" type="button" class="btn sec" hidden>Jouer la réponse sur l’échiquier</button>
         <button id="profMode" type="button" class="text-action" hidden>Afficher les choix écrits</button>
         <div id="profFeedback" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="prof-commands">
@@ -1048,6 +1067,10 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
       <div id="profSkills"></div>
       <div class="prof-memo"><b>Dans ta prochaine partie</b><p id="profHabit"></p></div>
       <p id="profDue"></p>
+      <div id="profGradeEnd" hidden>
+        <p class="small mut">Tes notes évoluent avec tes parties analysées. Cet exercice compte dans ton carnet.</p>
+        <button type="button" id="profGrades" class="text-action">Retour à mes notes</button>
+      </div>
       <div class="prof-commands"><button type="button" id="profAgain" class="btn">Encore une fois</button><button type="button" id="profMore" class="btn sec">Cours suivant</button></div>
     </div>
     <details class="card" id="profBook" hidden>
@@ -1073,6 +1096,7 @@ textarea,input[type=text],input[type=number],select{width:100%;border:1px solid 
      </form>
      <div class="lab-suggest">
       <button data-ask="Quelles erreurs ai-je répétées depuis un mois ?">Mes erreurs</button>
+      <button data-ask="Pourquoi ma note en tactique ?">Ma note en tactique</button>
       <button data-ask="Explique-moi la fourchette">La fourchette</button>
       <button data-ask="Quel était mon meilleur plan ?">Mon plan</button>
       <button data-ask="Comment gérer mon temps en blitz ?">Mon temps</button>
@@ -1343,25 +1367,25 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 
 <link rel="stylesheet" href="interface.css">
 <link rel="stylesheet" href="obsidian.css">
-<link rel="stylesheet" href="navigation.css?v=17.0.0">
-<link rel="stylesheet" href="training-lab.css?v=17.0.0">
-<link rel="stylesheet" href="professor.css?v=17.0.0">
-<script src="professor.js?v=17.0.0"></script>
-<script src="professor-view.js?v=17.0.0"></script>
+<link rel="stylesheet" href="navigation.css?v=18.0.0">
+<link rel="stylesheet" href="training-lab.css?v=18.0.0">
+<link rel="stylesheet" href="professor.css?v=18.0.0">
+<script src="professor.js?v=18.0.0"></script>
+<script src="professor-view.js?v=18.0.0"></script>
 <script src="chess.js"></script>
-<script src="training-lab.js?v=17.0.0"></script>
-<script src="training-view.js?v=17.0.0"></script>
-<script src="arena.js?v=17.0.0"></script>
+<script src="training-lab.js?v=18.0.0"></script>
+<script src="training-view.js?v=18.0.0"></script>
+<script src="arena.js?v=18.0.0"></script>
 <script src="data.js"></script>
-<script src="core.js?v=17.0.0"></script>
-<script src="academy.js?v=17.0.0"></script>
-<script src="academy-deep.js?v=17.0.0"></script>
+<script src="core.js?v=18.0.0"></script>
+<script src="academy.js?v=18.0.0"></script>
+<script src="academy-deep.js?v=18.0.0"></script>
 <script src="move-guide.js"></script>
 <script src="strategy.js"></script>
 <script src="finals.js"></script>
-<script src="social-config.js?v=17.0.0"></script>
-<script src="social-api.js?v=17.0.0"></script>
-<script src="backup.js?v=17.0.0"></script>
-<script src="auth-gate.js?v=17.0.0"></script>
+<script src="social-config.js?v=18.0.0"></script>
+<script src="social-api.js?v=18.0.0"></script>
+<script src="backup.js?v=18.0.0"></script>
+<script src="auth-gate.js?v=18.0.0"></script>
 </body>
 </html>

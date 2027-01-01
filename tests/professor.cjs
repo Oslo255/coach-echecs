@@ -135,9 +135,78 @@ test('Prof · mise à jour et lien direct, y compris si un ancien cache ne conti
   const html=old?read('index.html').replace('professor-view.js','old.js'):read('index.html');
   vm.runInNewContext(read('mise-a-jour.js'),{document:{getElementById:get},location:{href:root+'mise-a-jour.html'+hash,hash},
    window:{addEventListener(){}},navigator:{},AbortController,URL,setTimeout,clearTimeout,
-   fetch:async url=>({ok:true,text:async()=>url===root+'?v=17.0.0'?html:read(url.slice(root.length).split('?')[0])})});
+   fetch:async url=>({ok:true,text:async()=>url===root+'?v=18.0.0'?html:read(url.slice(root.length).split('?')[0])})});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(get('check').dataset.state,old?'retry':'ready');
-  assert.equal(get('open').href,'./?v=17.0.0#coach/prof');
+  assert.equal(get('open').href,'./?v=18.0.0#coach/prof');
  }
+});
+function gradedExample(reply='Qxf7#'){
+ const state=C.defaults(),game={id:'g1',d:'2026-12-01',t:'10:00:00',w:'Bob',b:'Alice',r:'1-0',m:['e4','e5','Qh5','Nc6','Bc4','Nf6',reply]};
+ const p={...blunder,id:'g1:5',coachPriority:42,coachEvidence:{...blunder.coachEvidence,tactical:true,reply:'h5f7'}};
+ const review={id:game.id,side:'b',at:time,n:3,major:1,quality:65,errors:[5],
+  phases:{op:{n:3,e:1},mid:{n:0,e:0},end:{n:0,e:0}},
+  skills:{opening:{n:3,e:1},tactics:{n:1,e:1},strategy:{n:0,e:0},ending:{n:0,e:0},king:{n:1,e:1}}};
+ state.mine.push(p);state.coachReviews.push(review);
+ const plan=(focus='tactics',games=[game],span=10)=>P.gradePlan(state,C.playerGrades(state,games,'Alice',span),focus,2,time);
+ return {state,game,p,review,plan};
+}
+test('Prof · la note sélectionne une erreur du bon camp, du bon thème et de la bonne période',()=>{
+ const {game,p,plan,review}=gradedExample();
+ assert.equal(plan().p,p);assert.equal(plan('opening').p,p);
+ assert.equal(plan('strategy').p,null);assert.equal(plan('ending').p,null);
+ const games=[game,...Array.from({length:10},(_,i)=>({...game,id:'r'+i,d:'2026-12-11'}))];
+ assert.equal(plan('tactics',games,10).p,null);assert.equal(plan('tactics',games,25).p,p);
+ for(const patch of [{r:'*'},{b:'Mallory'},{b:'Bob',w:'Alice'},{m:game.m.slice(0,5)},{m:[...game.m.slice(0,5),'g6']},{m:['a4',...game.m.slice(1)]}])
+  assert.equal(plan('tactics',[{...game,...patch}]).p,null);
+ review.errors=[1];assert.equal(plan().p,null);
+});
+test('Prof · isoler la partie exacte, distinguer la réplique calculée de la suite jouée et reprendre sans indice',()=>{
+ const {game,state,p,plan}=gradedExample('Qf3');
+ const duplicate={...p,id:'g2:5',src:'autre partie'};
+ state.mine.unshift(duplicate);
+ const pick=plan(),a=P.seed(state,pick.id,2,pick.p,pick.focus);
+ assert.equal(a.id,'mat');assert.equal(a.counter,'h5f7');
+ assert.deepEqual(P.gameLine(p,game),['g8f6','h5f3']);
+ assert.deepEqual(P.gameLine(duplicate,game),[]);
+ const course=P.build(a,state),[spot,fix]=course.steps;
+ assert.equal(course.p,p);assert.equal(spot.side,'w');assert.equal(fix.side,'b');
+ const c=new Chess(fix.fen);c.move(C.uciObj(fix.played));assert.equal(c.fen(),spot.fen);
+ assert.ok(c.move(C.uciObj(spot.expected)));assert.ok(c.in_checkmate());
+ assert.doesNotMatch(spot.prompt,/Dxf7/);assert.match(P.hintFor(spot,3,course.l),/Dxf7/);
+ assert.equal(P.build({...a,counter:'a8h8'},state),null);
+ assert.ok(P.build({...a,answer:'h5f7'},state));
+ state.mine.pop();assert.equal(P.build(a,state),null);
+});
+test('Prof · les anciennes analyses restent utilisables et les données de cours invalides sont refusées',()=>{
+ const {state,p,plan}=gradedExample();
+ const backup=()=>C.validateBackup({app:'coach-echecs',v:2,games:[],profile:null,state},Chess);
+ const a=P.seed(state,'mat',2,p,'tactics');state.classroom.active=a;assert.ok(backup());
+ for(const patch of [{focus:'king'},{origin:'X'},{counter:'Qxf7#'},{origin:null},{key:null}]){
+  state.classroom.active={...a,...patch};assert.throws(backup,/carnet/);
+ }
+ state.classroom.active=null;
+ const original=p.coachEvidence;
+ for(const patch of [{reply:'h5a8'},{reply:'zzzz'},{tactical:1}]){
+  p.coachEvidence={...original,...patch};assert.throws(backup,/exercices/);
+ }
+ p.coachEvidence={...blunder.coachEvidence};assert.ok(backup());
+ assert.equal(plan().p,p);assert.equal(plan().counter,'h5f7');
+ assert.ok(P.build(P.seed(state,'mat',2,p),state).steps[0].quiz);
+});
+test('Prof · une décision calme du milieu de partie ne peut pas être confondue avec une tactique',()=>{
+ const s=C.defaults(),mid=C.START.slice(0,-1)+'14',c=new Chess(mid),m=c.move('a4');
+ const g={id:'test',m:['a4','e5'],start:mid,w:'Alice',b:'Bob',r:'0-1',d:'2026-12-11',t:'13:00'};
+ const p={id:'test:0',fen:mid,src:'position test',moves:['e2e4'],coachPhase:'mid',coachEvidence:{before:60,after:35,played:'a2a4',best:'e2e4',ply:1,tactical:false,reply:'e7e5'}};
+ const r={mvs:[m],coach:[{k:'mistake',best:'e2e4'}],fens:[mid,c.fen()],ev:[{}, {pv:['e7e5']}]};
+ s.mine=[p];s.coachReviews=[{n:1,major:1,at:1,side:'w',id:g.id,errors:[0],skills:C.gameSkills(Chess,r,'w')}];
+ const data=C.playerGrades(s,[g],'alice'),plan=P.gradePlan(s,data,'strategy',3);
+ assert.equal(plan.p,p);assert.equal(P.byId(plan.id).category,'strategy');
+ assert.equal(P.gradePlan(s,data,'tactics',3).p,null);
+ assert.equal(P.build(P.seed(s,plan.id,3,p,plan.focus),s).steps[0].expected,'e7e5');
+});
+test('Prof · les demandes de note ou de pratique ciblée restent distinctes des demandes de théorie',()=>{
+ for(const [q,focus] of [['Pourquoi ma note en tactique ?','tactics'],['travaille mes ouvertures','opening'],['Je veux progresser en stratégie','strategy'],['Comment améliorer mes finales ?','ending']])
+  assert.equal(P.gradeRequest(q),focus);
+ for(const q of ['Quel plan au coup 14 ?','Mes finales','Explique la fourchette','Ma note en ouverture et en finale','Et si je joue e4 ?'])assert.equal(P.gradeRequest(q),null);
 });

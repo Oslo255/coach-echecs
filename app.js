@@ -1822,7 +1822,26 @@ const gradeFormat=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
 const gradeNumber=x=>gradeFormat.format(x);
 const gradePlural=(n,word)=>n+' '+word+(n>1?'s':'');
 const gradeData=()=>C.playerGrades(S,games,userName(),+$('gradePeriod').value);
-let grading=false;
+let grading=false,gradeFocus=null;
+function renderGradeLesson(data){
+ const plan=!grading&&gradeFocus&&professor?.planGrade(gradeFocus,data);
+ $('gradeLesson').hidden=!plan;
+ $('gradeAdvice').hidden=!!plan;
+ $('gradeRows').querySelectorAll('[data-grade]').forEach(b=>b.setAttribute('aria-expanded',String(!!plan&&b.dataset.grade===gradeFocus)));
+ if(!plan)return;
+ $('gradeTopic').textContent=plan.title;
+ $('gradeWhy').textContent=plan.detail;
+ $('gradeSource').textContent=plan.source;
+ $('gradeStart').textContent=plan.label;
+}
+$('gradeRows').onclick=e=>{
+ const id=e.target.closest('[data-grade]')?.dataset.grade;
+ if(grading||!Object.hasOwn(gradeIcons,id))return;
+ gradeFocus=id===gradeFocus?null:id;
+ renderGradeLesson(gradeData());
+ if(gradeFocus)$('gradeLesson').scrollIntoView?.({block:'nearest'});
+};
+$('gradeStart').onclick=()=>{if(!grading&&gradeFocus)professor?.studyGrade(gradeFocus);};
 function renderGrades(){
  const data=gradeData(),{rows,total,analyzed,pending}=data;
  $('gradePeriod').value=String(data.span);
@@ -1832,13 +1851,15 @@ function renderGrades(){
   const score=row.score===null?'—':gradeNumber(row.score);
   const changes=row.change===null?'':row.change===0?'Stable':(row.change>0?'+':'−')+gradeNumber(Math.abs(row.change))+(Math.abs(row.change)>1?' points':' point');
   const base=row.n?gradePlural(row.n,'coup')+' · '+gradePlural(row.count,'partie'):'Aucun coup évalué';
-  return '<div class="grade-cell"><h4>'+sectionIcon(gradeIcons[row.id])+row.label+'</h4>'+
-   '<div class="grade-score"><b>'+score+'</b> / 10</div>'+
+  return '<button type="button" class="grade-cell" data-grade="'+row.id+'" aria-expanded="false" aria-controls="gradeLesson"'+(grading||!professor?' disabled':'')+'>'+
+   '<span class="grade-title">'+sectionIcon(gradeIcons[row.id])+row.label+'</span>'+
+   '<span class="grade-score"><b>'+score+'</b> / 10</span>'+
    '<span class="bar" aria-hidden="true"><i style="width:'+(row.percent||0)+'%"></i></span>'+
    '<small>'+base+'</small>'+
    (row.n?'<small>'+(row.e?gradePlural(row.e,'erreur')+' majeure'+(row.e>1?'s':''):'Aucune erreur majeure')+'</small>':'')+
    (row.n&&!row.reliable?'<small>Provisoire</small>':'')+
-   (changes?'<small class="grade-delta">'+changes+' par rapport aux '+data.span+' précédentes</small>':'')+'</div>';
+   (changes?'<small class="grade-delta">'+changes+' par rapport aux '+data.span+' précédentes</small>':'')+
+   (professor?'<span class="grade-link">Avec le prof <span aria-hidden="true">›</span></span>':'')+'</button>';
  }).join('');
  const weak=rows.filter(x=>x.reliable&&x.errorsIn>=2).sort((a,b)=>b.e/b.n-a.e/a.n||b.e-a.e)[0];
  $('gradeAdvice').textContent=weak?'À travailler · '+weak.label+'. '+gradeTips[weak.id]:
@@ -1850,6 +1871,7 @@ function renderGrades(){
  $('gradeAnalyze').dataset.action=total?'analyze':'import';
  $('gradeAnalyze').textContent=total?'Analyser '+gradePlural(Math.min(5,pending.length),'partie'):'Importer mes parties';
  $('gradePeriod').disabled=grading;
+ renderGradeLesson(data);
  renderSyncStatus();
 }
 $('gradePeriod').onchange=()=>{$('gradeResult').textContent='';renderGrades();};
@@ -3065,8 +3087,17 @@ function harvest(g, R) {
     if(!C.legalLine(Chess,R.fens[i],moves,true))return;
     const mark=coach[i],played=R.mvs[i].from+R.mvs[i].to+(R.mvs[i].promotion||'');
     const evidence=mark.before>=mark.after&&played!==moves[0]?{played,best:moves[0],before:mark.before,after:mark.after,ply:i+1}:null;
+    if(evidence){
+      const {forcing,reply}=C.skillAt(Chess,R,mark,i);
+      evidence.tactical=forcing;
+      if(reply)evidence.reply=reply;
+    }
     const existing=S.mine.find(p=>p.id===id);
-    if(existing){if(existing.fen===R.fens[i]&&evidence&&existing.moves[0]===moves[0]){existing.coachEvidence=evidence;existing.coachPriority=Math.round(mark.loss||0);existing.coachPhase=mark.phase;}return;}
+    if(existing){
+      if(existing.fen===R.fens[i]&&evidence)Object.assign(existing,{moves,mate:isMate?1:0,coachEvidence:evidence,
+        coachPriority:Math.round(mark.loss||0),coachPhase:mark.phase});
+      return;
+    }
 
     const elo = (me === 'w' ? g.we : g.be) || Math.round(S.pzElo);
     S.mine.push({ id, fen: R.fens[i], moves, rating: elo + (x.k === 'blunder' ? -50 : 100), src: `ta partie contre ${opp} (${g.d}), coup ${Math.floor(i / 2) + 1}`, mate: isMate ? 1 : 0, coachPriority: Math.round(coach[i].loss||0), coachPhase:coach[i].phase,...(evidence?{coachEvidence:evidence}:{}) });
@@ -3085,7 +3116,7 @@ function harvestTraining(g,R){
 }
 // Même enregistrement pour les bilans du coach, les notes et les exercices.
 function saveBatchReview(g,R){
- const made=S.reviewed[g.id]?0:harvest(g,R);
+ const made=harvest(g,R);
  rememberCoach(g,R);S.reviewed[g.id]=1;
  return {made,ok:save()};
 }
@@ -6630,6 +6661,7 @@ document.addEventListener('change',mobile.soon);
 if(globalThis.createProfessor&&globalThis.createProfessorView){
  professor=globalThis.createProfessorView({
   $,C,D,A,G,Chess,eng,esc,get:()=>S,routeNow:()=>currentRoute,go:navigate,
+  grades:gradeData,games:myGames,grading:()=>grading,
   makeBoard:(el,o)=>new Board(el,o),diagram:strategyDiagram,
   level:()=>({beginner:1,intermediate:2,advanced:3})[ciLevel()],priority:ciPriority,
   say:ciSay,silence:ciSilence,desk:()=>openDesk('prof'),toast,save,finish:()=>saveDaily('coach')

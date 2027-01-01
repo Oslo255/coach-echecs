@@ -1159,7 +1159,19 @@ html[data-coach-entry="login"] body {
 #gradePeriod {width:auto;min-width:0;max-width:100%;padding:8px 10px;font-size:1rem}
 #gradeRows {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-block:14px}
 .grade-cell {border:1px solid var(--line);border-radius:14px;padding:clamp(10px,1.5vw,16px);min-width:0;background:var(--soft);overflow-wrap:anywhere}
-.grade-cell h4 {margin:0;display:flex;align-items:center;gap:7px;line-height:1.35;font-size:1rem}
+.grade-cell {display:flex;flex-direction:column;align-items:stretch;color:var(--ink);font:inherit;text-align:left;white-space:normal;line-height:1.5}
+.grade-cell:not(:disabled) {cursor:pointer}
+.grade-cell:is(:hover,:focus-visible,[aria-expanded=true]) {border-color:var(--pri);background:var(--tint)}
+.grade-cell[aria-expanded=true] {box-shadow:inset 0 0 0 1px var(--pri)}
+.grade-title {margin:0;display:flex;align-items:center;gap:7px;line-height:1.35;font-size:1rem;font-weight:650}
+.grade-link {margin-top:auto;padding-top:10px;color:var(--pri);font-weight:600;font-size:.95rem;display:flex;align-items:center;gap:6px}
+.grade-link span {font-size:1.3em;line-height:1}
+.grade-cell[aria-expanded=true] .grade-link span {transform:rotate(90deg)}
+#gradeLesson {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 16px;background:var(--tint);border-radius:14px;margin-bottom:14px;scroll-margin-block:14px 100px;overflow-wrap:anywhere}
+#gradeLesson>div {flex:1 1 270px;min-width:0}
+#gradeLesson b {color:var(--pri)}
+#gradeStart {flex:1 1 auto;white-space:normal}
+#gradeLesson #gradeWhy {margin:5px 0}
 .grade-cell .section-icon {display:block;width:19px;height:19px;flex:none;color:var(--pri)}
 .grade-score {display:flex;align-items:baseline;color:var(--mut);gap:5px;font-size:1rem;font-variant-numeric:tabular-nums}
 .grade-score b {font-weight:650;font-size:clamp(1.7rem,3.8vw,2.25rem);color:var(--ink);letter-spacing:-.03em}

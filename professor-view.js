@@ -10,13 +10,13 @@
   const lessonName=id=>P.byId(id)?.title||'Cours particulier';
   const scope=()=>get().classroom;
   let board=null,course=null,pick=null,serial=0,busy=false,wrong=new Set(),preview=null;
-  let points=null,written=false,chosen=[];
+  let points=null,written=false,chosen=[],replay=null;
   const active=()=>scope().active;
   const step=()=>course?.steps[active()?.step];
   const live=()=>api.routeNow()==='coach/prof'&&!!course&&!!active()&&!$('profClass').hidden;
   const canPlay=()=>live()&&!busy&&!preview&&!active().answer&&!step()?.quiz;
   function stop(){
-   serial++;eng.cancel('prof');busy=false;preview=null;
+   serial++;eng.cancel('prof');busy=false;preview=null;replay=null;hide('profReplay',true);
    board?.cancelDrag();board?.finishFlight();
   }
   function persist(a){
@@ -68,11 +68,11 @@
    }
    intro();
   }
-  function begin(id,p=null,level=api.level(),resume=false){
+  function begin(id,p=null,level=api.level(),resume=false,focus=null){
    const old=active(),l=P.byId(id);
    if(!l||p&&!P.eligible(p))return toast('Cet exemple est indisponible.');
    if(old&&!resume&&!confirm('Changer de cours ? La position en cours sera remplacée. Tes cours terminés resteront dans le carnet.'))return;
-   const a=old&&resume?old:P.seed(get(),id,level,p);
+   const a=old&&resume?old:P.seed(get(),id,level,p,focus);
    const plan=P.build(a,get());
    if(!plan)return toast('Cette position n’est plus disponible.');
    if(api.routeNow()!=='coach/prof')go('coach/prof');
@@ -84,9 +84,41 @@
   function correction(p){
    if(!P.eligible(p))return toast('Choisis un coup avec une erreur évaluée.');
    const plan=recommend(p);
-   begin(plan.id,p,api.level(),active()?.key===P.keyOf(p));
+   begin(plan.id,p,api.level(),active()?.key===P.keyOf(p)&&(!active().origin||active().origin===P.originOf(p)));
   }
   function teach(id){begin(id,null,api.level(),active()?.id===id&&!active()?.key);}
+  function planGrade(focus,data=api.grades()){
+   const plan=P.gradePlan(get(),data,focus,api.level());
+   if(!plan)return null;
+   const {row,p,side,counter,id}=plan,a=active();
+   const resume=a?.focus===focus&&a.id===id&&(p?a.origin===P.originOf(p):!a.key);
+   const score=row.score===null?'À découvrir':row.score.toLocaleString('fr-FR')+' / 10'+(row.reliable?'':' · provisoire');
+   const title=row.label+' · '+score;
+   const total=row.n?(row.n-row.e)+' coup'+(row.n-row.e>1?'s':'')+' sans erreur majeure sur '+row.n+'. ':'';
+   let detail,source;
+   if(p){
+    const m=new Chess(p.fen).move(C.uciObj(p.coachEvidence.played));
+    detail=total+'Tu as joué '+P.san(m)+' avec les '+P.colors[side]+'. '+
+     (counter?'Joue la réponse adverse, puis corrige ton coup.':'Repère le danger, puis corrige ton coup.');
+    source='Position de '+p.src;
+   }else{
+    detail=total+(!row.n?'Aucun coup évalué pour ce thème. ':row.e?'Je ne peux pas relier cette note à une position vérifiée. ':'')+
+     'Essaie une position guidée, puis retrouve le plan sur un autre échiquier.';
+    source='Exemple du prof · '+lessonName(id);
+   }
+   return {...plan,title,detail,source,resume,label:resume?'Reprendre le cours':p?'Rejouer ce moment':'Essayer le cours'};
+  }
+  function studyGrade(focus){
+   if(api.grading())return toast('Attends la fin de l’analyse ou arrête-la dans Progrès.');
+   const plan=planGrade(focus);
+   if(plan)begin(plan.id,plan.p,api.level(),plan.resume,focus);
+  }
+  function actualLine(){
+   const p=course?.p;
+   if(!p)return [];
+   const game=api.games().find(g=>p.id===g.id+':'+(p.coachEvidence.ply-1));
+   return P.gameLine(p,game);
+  }
   function feedback(title='',body='',tone='info',voice=true){
    const box=$('profFeedback');
    box.dataset.tone=tone;
@@ -105,9 +137,10 @@
    text('profHint',a.hint===0?'Un indice':a.hint===1&&!s.quiz?'Quelle pièce ?':'Voir la solution');
    hide('profShow',done||busy||preview||a.hint<(s.quiz?2:3));
    text('profShow',s.quiz?'Valider avec le prof':'Jouer avec le prof');
-   hide('profExplain',busy||preview||!done&&a.hint>0);
+   hide('profExplain',busy||preview||replay||!done&&a.hint>0);
    text('profExplain',done?(s.played?'Comparer les suites':'Pourquoi ?'):'Je bloque');
    hide('profDesk',busy||preview);
+   hide('profFind',busy||done||!s.quiz||s.skill!=='spot'||!!a.hint||new Chess(s.fen).game_over());
    text('profHelpStatus',done?'':a.helped.includes(s.skill)?'Étape accompagnée. Prends le temps de réessayer.':
     'Un indice, une question ou une correction compte comme une aide.');
   }
@@ -136,6 +169,13 @@
    const a=active();
    if(s.quiz)return [s.quiz.choices[s.quiz.correct],s.quiz.explanation];
    const u=a.answer,m=new Chess(s.fen).move(C.uciObj(u)),name=P.san(m),idea=G.describe(s.fen,u,'exercise');
+   if(s.counter){
+    const actual=actualLine()[1];
+    const played=actual===u?'Ton adversaire a joué ce coup.':actual?
+     'Dans la partie, ton adversaire a joué '+P.san(new Chess(s.fen).move(C.uciObj(actual)))+'.':'';
+    const result=m.san.endsWith('#')?'Échec et mat':u===s.expected?'Réponse trouvée':'Autre solution validée';
+    return [name+' · '+result,[idea.lead,played].filter(Boolean).join(' ')];
+   }
    if(s.played){
     const played=G.describe(s.fen,s.played,'exercise'),contrast=G.contrast(played,idea);
     const alt=u!==s.expected;
@@ -184,7 +224,7 @@
   };
   function render(focus=false){
    const a=active(),s=step(),done=!!a.answer;
-   preview=null;
+   preview=null;replay=null;hide('profReplay',true);
    text('profCount',(a.step+1)+' / '+course.steps.length+' · '+(s.quiz?'Question':'Échiquier'));
    text('profStage',s.stage);
    $('profTrack').innerHTML=course.steps.map((_,i)=>'<i class="'+(i<a.step||i===a.step&&done?'past':i===a.step?'now':'')+'"></i>').join('');
@@ -196,7 +236,8 @@
    else if(s.skill==='apply'&&!s.ply)ctx='Nouvelle position. À toi de retrouver l’idée sans flèche.';
    else if(s.skill==='see'&&!s.last)ctx=(course.p?'Exemple complémentaire · ':'')+course.l.title;
    else if(s.skill==='choose'&&a.level===1)ctx=course.l.theory;
-   else if(s.skill==='fix')ctx='Joue pour les '+P.colors[s.side]+'.';
+   else if(s.skill==='fix')ctx=(a.counter?'Tu reprends les ':'Joue pour les ')+P.colors[s.side]+'.';
+   else if(s.counter)ctx='Changement de camp. Tu joues les '+P.colors[s.side]+'.';
    else if(s.skill==='spot'&&s.last)ctx='Regarde la position du point de vue adverse.';
    text('profContext',done?'':ctx);
    $('profChoices').innerHTML=!done&&s.quiz?s.quiz.choices.map((v,i)=>'<button type="button" class="btn sec" data-option="'+i+'"'+
@@ -227,6 +268,57 @@
    persist(P.aided(a,s,Math.min(s.quiz?2:3,a.hint+1)));
    render();
   }
+  // Les anciennes analyses ne conservaient pas la réplique. Recalculer
+  // uniquement cette position et laisser le questionnaire si le calcul échoue.
+  $('profFind').onclick=async()=>{
+   if(!live()||busy||$('profFind').hidden)return;
+   const state=get(),a=active(),s=step(),job=++serial,depth=12;
+   if(!eng.ok)return feedback('Le moteur est indisponible','Essaie à nouveau dans un instant ou réponds à la question.');
+   busy=true;controls();hide('profChoices',true);
+   feedback('Je cherche une réponse avec Stockfish…','','info',false);
+   let line;
+   try{
+    const result=await eng.run(s.fen,{key:'prof',depth,urgent:true});
+    line=C.coachEngineLine(Chess,s.fen,result,depth);
+   }catch{}
+   if(job!==serial||!live()||state!==get()||a!==active())return;
+   busy=false;
+   const next=line&&{...a,origin:P.originOf(course.p),counter:line.pv[0]};
+   const plan=next&&P.build(next,state);
+   if(!plan){
+    controls();hide('profChoices',false);
+    return feedback('Calcul incomplet','La question reste disponible. Tu peux aussi relancer le calcul.');
+   }
+   course=plan;wrong.clear();persist(next);render(true);
+  };
+  // Ces variantes sont en lecture seule. La correction validée reste enregistrée.
+  function showLine(at){
+   if(!live()||!replay)return;
+   const line=replay.lines[Number($('profLine').value)];
+   if(!line)return;
+   const s=step(),c=new Chess(s.fen),ply=Math.min(line.moves.length,Math.max(0,at));
+   replay.ply=ply;
+   let last=null,before;
+   for(const u of line.moves.slice(0,ply)){
+    before=c.fen();last=c.move(C.uciObj(u));
+   }
+   board.setChess(c,last,c.in_checkmate()?'mate':null,!ply);
+   $('profPrev').disabled=ply===0;
+   $('profForward').disabled=ply===line.moves.length;
+   hide('profReset',!ply);
+   text('profPly',ply?ply+' / '+line.moves.length+' · '+P.san(last):'Avant le coup');
+   if(!ply){
+    board.arrows([{...C.uciObj(s.played),dash:true,color:'#ad422b'},C.uciObj(replay.alternative)]);
+    text('profCaptionMove','Pointillés pour ton coup, trait plein pour la correction. Avance avec la flèche →.');
+   }else{
+    const note=G.describe(before,line.moves[ply-1],'exercise');
+    text('profCaptionMove',P.colors[last.color]+' · '+note.lead);
+   }
+  }
+  $('profLine').onchange=()=>showLine(1);
+  $('profForward').onclick=()=>{if(replay)showLine(replay.ply+1);};
+  $('profPrev').onclick=()=>{if(replay)showLine(replay.ply-1);};
+  $('profReset').onclick=()=>showLine(0);
   async function compareCorrection(s){
    const a=active(),state=get(),job=++serial;
    const valid=()=>job===serial&&live()&&state===get()&&a===active();
@@ -243,18 +335,28 @@
     const list=moves.map(x=>P.san(c.move(C.uciObj(x))));
     const after=G.describe(s.fen,start,'exercise');
     const reply=moves[1]&&G.describe(after.after,moves[1],'exercise');
-    return [list.join(' → '),reply?.lead||after.lead];
+    return {moves,san:list.join(' → '),note:reply?.lead||after.lead};
    };
-   const lead=similar===true?'À cette profondeur, les évaluations sont proches.':
+   const lead=similar===true?'À cette profondeur, le moteur ne montre pas de perte nette sur ton coup.':
     similar===false?'Stockfish préfère la deuxième suite. Voici deux exemples de jeu.':
     'Sans comparaison complète, observons les effets des coups.';
-   const first=branch(s.played,line),second=branch(u,reference);
+   const played=actualLine(),fallback=a.counter?[s.played,a.counter]:[s.played];
+   const first=branch(s.played,line.length>1?line:fallback),second=branch(u,reference);
+   const same=played.join()===first.moves.join();
+   const lines=[];
+   if(played.length&&!same)lines.push({...branch(s.played,played),label:'Partie jouée'});
+   lines.push({...first,label:same?'Partie jouée':first.moves.length>1?'Réponse possible':'Coup joué'},
+    {...second,label:'Autre idée'});
+   replay={lines,alternative:u,ply:0};
+   controls();
    feedback('Deux idées à comparer',lead+(reason?' '+reason:''));
-   const show=(label,row)=>'<p><strong>'+esc(label+' · '+row[0])+'</strong><br>'+esc(row[1])+'</p>';
-   $('profFeedback').innerHTML+=show('Dans la partie',first)+show('Autre idée',second);
-   text('profContext','Avant le coup. Le trait pointillé montre le coup joué, le trait plein montre l’autre idée.');
-   board.setChess(new Chess(s.fen),null,null,true);
-   board.arrows([{...C.uciObj(s.played),dash:true,color:'#ad422b'},C.uciObj(u)]);
+   $('profFeedback').innerHTML+=lines.map(row=>'<p><strong>'+esc(row.label+' · '+row.san)+'</strong><br>'+esc(row.note)+'</p>').join('');
+   text('profQuestion','Que change la correction ?');
+   text('profContext','Sélectionne une suite sous le plateau pour la rejouer.');
+   $('profLine').innerHTML=lines.map((row,i)=>'<option value="'+i+'">'+esc(row.label+' · '+row.san)+'</option>').join('');
+   $('profLine').value='0';hide('profReplay',false);showLine(0);
+   $('profLine').focus?.({preventScroll:true});
+   $('profReplay').scrollIntoView?.({block:'end'});
   }
   function explain(){
    if(!live()||busy||preview)return;
@@ -262,7 +364,7 @@
    if(s.played&&active().answer)return compareCorrection(s);
    if(!active().answer){
     help();
-    const copy=s.quiz?(s.quiz.hint||l.method):s.played?'Commence par les échecs et les captures adverses. '+s.guide:
+    const copy=s.quiz?(s.quiz.hint||l.method):s.counter?s.guide:s.played?'Commence par les échecs et les captures adverses. '+s.guide:
      s.skill==='apply'?'Rappelle-toi la méthode. '+l.method:l.theory+' '+l.trap;
     feedback('Reprenons pas à pas',copy);
    }else{
@@ -326,7 +428,7 @@
     'Je ne peux pas départager les coups ici.';
    const body=[intro,note.lead,
     counter?'Réponse possible · '+counter.san+'. '+counter.lead:'',
-    s.played?'Reviens à la position et cherche une autre idée.':'Pour poursuivre cet exemple, reprends la consigne du cours.'].filter(Boolean).join(' ');
+    s.played||s.counter?'Reviens à la position et cherche une autre idée.':'Pour poursuivre cet exemple, reprends la consigne du cours.'].filter(Boolean).join(' ');
    preview={s,u,reply,reference};
    board.setChess(c,m);
    if(reply)board.arrows([{...C.uciObj(reply),color:'#b13f28'}]);
@@ -370,14 +472,14 @@
    const s=step(),c=new Chess(s.fen),m=c.move(mv);
    if(!m)return;
    const u=P.code(m);
-   if(u===s.expected||s.played&&c.in_checkmate()||s.seq&&D.accepts(Chess,s.seq,s.ply,s.fen,u))return solve(u);
+   if(u===s.expected||(s.played||s.counter)&&c.in_checkmate()||s.seq&&D.accepts(Chess,s.seq,s.ply,s.fen,u))return solve(u);
    const job=++serial,state=get(),a=active();
    const valid=()=>job===serial&&live()&&state===get()&&a===active();
    busy=true;controls();feedback('Je vérifie ton idée…','', 'info',false);
    const {line,similar,reference}=await compare(s,u,valid);
    if(!valid())return;
    busy=false;
-   if(s.played&&similar===true)return solve(u);
+   if((s.played||s.counter)&&similar===true)return solve(u);
    showTry(s,u,line,similar,reference);
   }
   function finish(){
@@ -410,6 +512,7 @@
    text('profHabit',a.helped.includes('predict')?'Avant de jouer, imagine la meilleure réponse adverse. '+l.trap:
     a.helped.includes('see')?'Repère d’abord les échecs et les prises des deux camps. '+l.method:l.method);
    text('profDue','Prochaine révision · '+date(record.due));
+   hide('profGradeEnd',!a.focus);
    text('profAgain',P.transfers(l).length>1?'Changer de position':'Refaire ce cours');
    $('profAgain').onclick=()=>begin(l.id,null,a.level);
    $('profMore').onclick=()=>{intro();$('profTitle').focus?.();};
@@ -435,9 +538,15 @@
    solve(s.quiz?'ok':s.expected);
   };
   $('profNext').onclick=next;
+  $('profGrades').onclick=()=>go('progress');
   $('profFeedback').onclick=e=>inspect(e.target.closest('[data-try]')?.dataset.try);
   $('homeProf').onclick=()=>go('coach/prof');
   function question(q,previous){
+   const focus=P.gradeRequest(q);
+   if(focus){
+    const plan=planGrade(focus);
+    return {title:plan.title,lead:plan.detail+' '+plan.source+'.',action:()=>studyGrade(focus),label:plan.label};
+   }
    const follow=previous&&/^(et )?(pourquoi|un exemple|montre moi|explique autrement|je (n ai pas compris|ne comprends pas|comprends pas)|quel piege)\b/.test(root.TrainingLab.norm(q));
    const l=P.request(q)||(follow?P.byId(previous):null);
    if(!l){
@@ -448,6 +557,6 @@
    const lead=follow?l.trap+' Regarde cet exemple. '+l.study.notes[0]:l.theory+' '+l.method;
    return {title:l.title,lead,lesson:l.id,action:()=>teach(l.id),label:'Pratiquer avec le prof'};
   }
-  return {route,correction,teach,question,help,source:()=>live()&&!busy&&!preview?board:null,free:()=>!!active()?.answer};
+  return {route,correction,teach,question,help,planGrade,studyGrade,source:()=>live()&&!busy&&!preview?board:null,free:()=>!!active()?.answer};
  };
 })(globalThis);

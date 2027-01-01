@@ -10,7 +10,7 @@ const prof=location.hash==='#coach/prof';
 const academy=location.hash==='#academy';
 const analysis=location.hash==='#ana';
 const home=!analysis&&location.hash!=='#open';
-const release='17.0.0',entry='./?v='+release;
+const release='18.0.0',entry='./?v='+release;
 open.href=entry+(grades?'#progress':prof?'#coach/prof':academy?'#academy':analysis?'#ana':home?'#home':'#open');
 let checking=false,requested=false;
 
@@ -31,9 +31,9 @@ function retry(){
 }
 function available(){
  if(grades)return show('ready','À jour','Chess Coach '+release+' est prêt',
-  'Ouvre Progrès pour voir tes notes sur 10. Avec ton pseudo Chess.com, tes dernières parties sont recherchées à chaque retour. Touche Analyser pour les inclure dans les notes.');
+  'Dans Progrès, touche une note sur 10 pour travailler avec le prof. Si une nouvelle partie apparaît, touche Analyser pour y retrouver tes erreurs.');
  if(home)return show('ready','À jour','Chess Coach '+release+' est prêt',
-  prof?'Ouvre Mon cours particulier sur l’accueil ou va dans Coach puis Prof. Le prof te fait observer, jouer et expliquer ton coup avant de te proposer une autre position.':'Retrouve tes quatre notes sur 10 dans Progrès. Avec ton pseudo Chess.com, tes parties sont recherchées à chaque retour.');
+  prof?'Le prof te fait jouer la réponse adverse puis corriger ton coup. Tu peux aussi partir d’une de tes notes dans Progrès.':'Retrouve tes quatre notes sur 10 dans Progrès. Avec ton pseudo Chess.com, tes parties sont recherchées à chaque retour.');
  show('ready','Disponible ici','Les explications sont prêtes',
   analysis?'Sélectionne un coup dans ta partie puis touche « Et si… » pour tester une autre idée. En cas d’erreur, tu peux aussi voir la réponse adverse.':
   'Dans « Mon ouverture », touche « Pourquoi ce coup ? » sous l’échiquier. Alterne entre « Avant » et « Après » pour voir ce qui change.');
@@ -48,7 +48,7 @@ async function hasGuide(signal){
  };
  const html=await read(entry);
  if(!html.includes('name="chess-coach-version" content="'+release+'"')||!html.includes('id="homeDuel"'))return false;
- if(!['playerGrades','gradeAnalyze','gradeSyncStatus'].every(id=>html.includes('id="'+id+'"')))return false;
+ if(!['playerGrades','gradeAnalyze','gradeSyncStatus','gradeLesson','gradeStart','profReplay','profFind'].every(id=>html.includes('id="'+id+'"')))return false;
  if(!html.includes('id="profRoom"')||!html.includes('id="homeProf"')||!['professor.js','professor-view.js','professor.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="labHub"')||!html.includes('id="arenaShow"')||!['arena.js','training-view.js','training-lab.js','training-lab.css'].every(p=>html.includes(p+'?v='+release+'"')))return false;
  if(!html.includes('id="homeResume"')||!html.includes('id="thumbMenu"')||!html.includes('id="workMeter"'))return false;
@@ -60,6 +60,8 @@ async function hasGuide(signal){
   read('app.js?v='+release),read('core.js?v='+release),read('navigation.css?v='+release)]);
  if(!app.includes('function checkRecentGames(')||!core.includes('function playerGrades(')||!css.includes('#gradeRows'))return false;
  if(!prof.includes('createProfessor=')||!screen.includes('createProfessorView=')||!style.includes('#profRoom'))return false;
+ if(!app.includes('function renderGradeLesson(')||!core.includes('function skillAt(')||!css.includes('#gradeLesson'))return false;
+ if(!prof.includes('function gradePlan(')||!screen.includes('function showLine(')||!style.includes('#profReplay'))return false;
  return guide.includes('function explainMistake(')&&auth.includes('entryModeNew')&&auth.includes('entryRecover')&&auth.includes('entryResend');
 }
 const ours=r=>r?.scope===root&&(!r.active||r.active.scriptURL===workerURL);

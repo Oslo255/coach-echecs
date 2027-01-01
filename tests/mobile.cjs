@@ -376,7 +376,16 @@ test('Téléphone · correction d’un vrai motif de mat, réplique, retour et d
  assert.match(w.get('profFeedback').innerHTML,/De7/);
  assert.equal(w.app.professor.source().arr.length,2);
  assert.equal(w.app.professor.source().arr[0].dash,true);
+ assert.equal(w.get('profReplay').hidden,false);
+ w.get('profForward').click();w.get('profForward').click();
+ assert.ok(w.app.professor.source().c.in_checkmate());assert.equal(w.get('profForward').disabled,true);
+ w.get('profPrev').click();assert.equal(w.app.professor.source().c.turn(),'w');
+ w.get('profLine').value='1';w.get('profLine').onchange();
+ assert.match(w.get('profPly').textContent,/De7/);
+ w.get('profReset').click();assert.equal(w.app.professor.source().c.fen(),p.fen);
+ assert.equal(s.classroom.active.answer,'d8e7');
  w.get('profNext').click();
+ assert.equal(w.get('profReplay').hidden,true);
  while(s.classroom.active){await answerProfessor(w);assert.ok(s.classroom.active.answer);w.get('profNext').click();}
  assert.equal(s.classroom.book.mat.box,0);assert.equal(s.coachPractice[teacher.keyOf(p)].last,'assisted');
  assert.equal(s.coachPracticeLog.length,1);
@@ -551,8 +560,57 @@ test('Niveau · Stockfish 18 évalue la partie des Noirs depuis le bouton de Pro
   assert.equal(r.skills.opening.n,3);assert.ok(r.skills.tactics.e>=1);
   assert.equal(r.skills.ending.n,0);assert.ok(r.errors.includes(5));
   assert.match(x.get('gradeRows').innerHTML,/6,7/);assert.match(x.get('gradeRows').innerHTML,/Aucun coup évalué/);
+  const before=JSON.stringify(r),pick=key=>x.get('gradeRows').onclick(profEvent('grade',key));
+  pick('ending');assert.match(x.get('gradeSource').textContent,/Exemple du prof/);
+  pick('tactics');assert.match(x.get('gradeWhy').textContent,/Cf6 avec les Noirs/);
+  assert.match(x.get('gradeSource').textContent,/Rival.*coup 3/);
+  assert.doesNotMatch(x.get('gradeWhy').textContent,/Dxf7/);
+  const p=x.app.state().mine.find(p=>p.coachEvidence?.ply===6);
+  assert.equal(p.coachEvidence.reply,'h5f7');assert.equal(p.coachEvidence.tactical,true);
+  x.get('gradeStart').click();
+  assert.equal(x.ctx.location.hash,'#coach/prof');
+  assert.equal(x.app.professor.source().orient,'w');
+  assert.match(x.get('profQuestion').textContent,/Blancs/);
+  await answerProfessor(x);
+  assert.match(x.get('profFeedback').innerHTML,/Dxf7#.*Ton adversaire a joué ce coup/);
+  assert.ok(x.app.professor.source().c.in_checkmate());
   assert.ok(C.validateBackup(C.asBackup(JSON.parse(x.ls.getItem('cc_bundle_v2'))),Chess));
+  x.leave();
+  const y=await boot(x.ls,'#coach/prof',undefined,{online:false});
+  y.get('profStart').click();
+  assert.equal(y.app.state().classroom.active.answer,'h5f7');
+  y.get('profNext').click();
+  assert.equal(y.app.professor.source().orient,'b');assert.equal(y.app.professor.source().c.fen(),p.fen);
+  await answerProfessor(y);y.app.eng.ok=false;
+  await y.get('profExplain').click();
+  assert.match(y.get('profLine').innerHTML,/Partie jouée · Cf6 → Dxf7#/);
+  y.get('profForward').click();y.get('profForward').click();
+  assert.ok(y.app.professor.source().c.in_checkmate());
+  y.get('profNext').click();
+  while(y.app.state().classroom.active){await answerProfessor(y);assert.ok(y.app.state().classroom.active.answer);y.get('profNext').click();}
+  assert.equal(y.get('profGradeEnd').hidden,false);y.get('profGrades').click();
+  assert.equal(y.ctx.location.hash,'#progress');assert.equal(JSON.stringify(y.app.state().coachReviews[0]),before);
+  assert.equal(y.app.state().coachPracticeLog.length,1);
+  assert.ok(C.validateBackup(C.asBackup(JSON.parse(y.ls.getItem('cc_bundle_v2'))),Chess));
  }finally{input.close();processSF.kill();}
+});
+test('Prof · choisir une note sans données et demander un cours de finales dans les conseils',async()=>{
+ const w=await boot(trainingAccount(),'#progress',undefined,{online:false});
+ for(const [focus,category] of Object.entries({opening:'open',tactics:'tactics',strategy:'strategy',ending:'end'})){
+  w.get('gradeRows').onclick(profEvent('grade',focus));
+  assert.equal(w.get('gradeLesson').hidden,false);
+  assert.equal(teacher.byId(w.app.professor.planGrade(focus).id).category,category);
+  assert.match(w.get('gradeWhy').textContent,/Aucun coup évalué/);
+  w.get('gradeRows').onclick(profEvent('grade',focus));
+  assert.equal(w.get('gradeLesson').hidden,true);
+ }
+ w.app.go('coach/lab');w.get('labQ').value='Fais-moi travailler mes finales';
+ w.get('labForm').onsubmit({preventDefault(){}});
+ const bubble=w.get('labLog').childNodes.at(-1);
+ assert.match(bubble.innerHTML,/Finales.*Exemple du prof/);
+ bubble.querySelector('button').click();
+ const a=w.app.state().classroom.active;
+ assert.equal(a.focus,'ending');assert.equal(a.key,null);assert.equal(teacher.byId(a.id).category,'end');
 });
 test('Retour · remplacer une partie inachevée, actualiser à la main et garder le niveau tactique déjà travaillé',async()=>{
  const net=chessService([publicGame(93)]),ls=trainingAccount();
@@ -566,4 +624,49 @@ test('Retour · remplacer une partie inachevée, actualiser à la main et garder
  assert.equal(b.app.myGames().length,2);assert.equal(b.app.state().pzElo,1670);
  assert.equal(b.get('gradeAnalyze').textContent,'Analyser 2 parties');
  assert.equal(b.get('gradeRefresh').disabled,false);
+});
+test('Prof · recalculer une seule réplique sur une ancienne analyse, sans la dévoiler ni compter une aide',async()=>{
+ const w=await boot(trainingAccount(),'#home'),p=profError(w),s=w.app.state();
+ assert.equal(w.get('profFind').hidden,false);
+ const searched=[];
+ w.app.eng.run=async(fen,opt)=>{
+  searched.push([fen,opt.key,opt.depth]);
+  return {best:'h5f7',lines:[{pv:['h5f7'],s:{mate:1},d:12}]};
+ };
+ await w.get('profFind').click();
+ assert.equal(searched.length,1);assert.equal(searched[0][0],w.app.professor.source().c.fen());
+ assert.deepEqual(searched[0].slice(1),['prof',12]);
+ assert.equal(s.classroom.active.counter,'h5f7');assert.equal(s.classroom.active.helped.length,0);
+ assert.equal(p.coachEvidence.reply,undefined);assert.equal(w.app.professor.source().orient,'w');
+ assert.equal(w.get('profFind').hidden,true);assert.doesNotMatch(w.get('profQuestion').textContent,/Dxf7/);
+ await answerProfessor(w);w.get('profNext').click();assert.equal(w.app.professor.source().c.fen(),p.fen);
+});
+test('Prof · calcul de réplique incomplet ou interrompu, conserver la question et ignorer la réponse tardive',async()=>{
+ const w=await boot(trainingAccount(),'#home');profError(w);
+ w.app.eng.run=async()=>({best:'h5f7',lines:[{pv:['h5f7'],s:{mate:1},d:5}]});
+ await w.get('profFind').click();
+ assert.equal(w.get('profChoices').hidden,false);assert.equal(w.get('profFind').hidden,false);
+ assert.equal(w.app.state().classroom.active.counter,undefined);
+ let resolve;w.app.eng.run=()=>new Promise(r=>resolve=r);
+ const job=w.get('profFind').click();w.get('profPause').click();
+ resolve({best:'h5f7',lines:[{pv:['h5f7'],s:{mate:1},d:12}]});await job;
+ w.get('profStart').click();assert.equal(w.get('profFind').hidden,false);
+ assert.equal(w.app.state().classroom.active.counter,undefined);
+});
+test('Prof · distinguer la partie d’une réplique possible quand l’adversaire a manqué le mat',async()=>{
+ const data=publicGame(171);
+ data.pgn=data.pgn.replace('[White "Alice"]','[White "Bob"]').replace('[Black "Rival"]','[Black "Alice"]').split('\n\n')[0]+'\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qf3 d6 1-0';
+ const x=await boot(trainingAccount(),'#progress',undefined,chessService([data]));await synced(x);
+ const g=x.app.myGames()[0],c=new Chess();for(const m of g.m.slice(0,5))c.move(m);
+ const p={id:g.id+':5',src:'ta partie contre Bob',fen:c.fen(),moves:['g7g6'],rating:1500,coachPhase:'op',coachEvidence:{best:'g7g6',played:'g8f6',before:56,after:0,ply:6,reply:'h5f7',tactical:true}};
+ x.app.state().mine.push(p);x.app.professor.correction(p);
+ await answerProfessor(x);
+ assert.match(x.get('profFeedback').innerHTML,/Dxf7#.*adversaire a joué Df3/);
+ x.get('profNext').click();await answerProfessor(x);x.app.eng.ok=false;
+ await x.get('profExplain').click();
+ assert.match(x.get('profLine').innerHTML,/Partie jouée · Cf6 → Df3 → d6.*Réponse possible · Cf6 → Dxf7#.*Autre idée · g6/);
+ x.get('profForward').click();x.get('profForward').click();
+ assert.equal(x.app.professor.source().c.get('f3').type,'q');
+ x.get('profLine').value='1';x.get('profLine').onchange();x.get('profForward').click();
+ assert.ok(x.app.professor.source().c.in_checkmate());assert.equal(x.app.state().classroom.active.answer,'g7g6');
 });

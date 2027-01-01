@@ -84,3 +84,10 @@
 #profMode {justify-self:start;color:var(--pri);text-align:left;padding:4px 0}
 #profClass :is(#profNext,#profFeedback,#profHint) {scroll-margin-bottom:100px}
 #profFeedback p {padding-top:12px}
+#profReplay {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;padding:10px;background:var(--tint);border-radius:12px;scroll-margin-block:6px 94px}
+#profLine {min-width:0;max-width:100%;width:100%;color:var(--ink);background:var(--panel);min-height:44px;font:inherit;border:1px solid var(--line);border-radius:9px;padding-inline:9px}
+#profReplay .prof-row {display:grid;grid-template-columns:48px minmax(0,1fr) 48px;text-align:center;gap:8px;align-items:center}
+#profReplay .btn {padding:4px;font-size:1.25rem}
+#profReplay .btn:disabled {opacity:.5}
+#profReplay #profReset {padding:0;color:var(--pri);text-align:left}
+#profGradeEnd button {color:var(--pri);text-align:left}

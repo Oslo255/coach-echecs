@@ -14,6 +14,8 @@
  const code=m=>m.from+m.to+(m.promotion||'');
  const san=m=>C.frenchSan(m.san);
  const keyOf=p=>C.coachPracticeKey(C.coachPositionId(p));
+ // Une position peut revenir dans plusieurs parties avec des coups différents.
+ const originOf=p=>C.coachPracticeKey(JSON.stringify([p.id,p.coachEvidence.played,p.coachEvidence.best]));
  const squares=Array.from('abcdefgh',f=>Array.from('12345678',r=>f+r)).flat();
  const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
  const paths={
@@ -115,9 +117,97 @@
   const id=pick(topic),signal=d.topics.find(t=>t.id===topic&&t.recurring);
   return {id,p:null,why:signal?signal.count+' erreurs sur '+signal.games+' parties dans le thème « '+C.COACH_LABELS[topic]+' ».':book[id]?'Tu peux refaire un cours avant la date de révision.':'Je te propose un exemple à ton niveau, puis une autre position pour vérifier ton raisonnement.'};
  }
- function seed(state,id,level,p=null){
+ const subjects={
+  opening:{category:'open',first:['developpement','open-cavalier-proteger','open-tension-d4']},
+  tactics:{category:'tactics',first:['prise','fourchette','clouage']},
+  strategy:{category:'strategy',first:['defendre-piece','chaine','avant-poste']},
+  ending:{category:'end',first:['roi-actif','opposition','tour-derriere']}
+ };
+ function gradeRequest(text){
+  const q=norm(text);
+  if(/\b(coup \d+|[a-h][1-8]|si je)\b/.test(q)||!(/\b(notes?|niveau|scores?)\b/.test(q)||
+    /(?:travaill|amelior|progresser|entraine|revoir|revis|renforc).*\b(ma|mes|mon|en|sur)\b/.test(q)))return null;
+  const parts=[[/\bouvertures?\b/,'opening'],[/\btactiques?\b/,'tactics'],[/\bstrategies?\b/,'strategy'],[/\bfinales?\b/,'ending']].filter(([re])=>re.test(q));
+  return parts.length===1?parts[0][1]:null;
+ }
+ // Seuls les coups rejoués depuis le PGN sont décrits comme réellement joués.
+ function gameLine(p,g){
+  const e=p?.coachEvidence,i=e?.ply-1;
+  if(!Array.isArray(g?.m)||!Number.isInteger(i)||i<0||i>=g.m.length||p.id!==g.id+':'+i)return [];
+  const c=new Chess();
+  if(g.start&&!c.load(g.start))return [];
+  for(let j=0;j<i;j++)if(!c.move(g.m[j]))return [];
+  if(c.fen()!==p.fen)return [];
+  const line=[];
+  for(const u of g.m.slice(i,i+3)){
+   const m=c.move(u);if(!m)return [];
+   line.push(code(m));
+  }
+  return line[0]===e.played?line:[];
+ }
+ function belongsTo(p,r,focus){
+  const phase=C.phaseOf(p.fen),e=p.coachEvidence;
+  if(focus==='opening'||focus==='ending')return phase===(focus==='opening'?'op':'end');
+  if(focus==='strategy'&&phase!=='mid')return false;
+  // Les premiers bilans ne distinguaient pas toujours les coups d'un même thème.
+  let tactical=e.tactical;
+  if(tactical===undefined){
+   const n=r.skills?.tactics.e;
+   if(n===0||n===r.major)tactical=n>0;
+   else{
+    const c=new Chess(p.fen);
+    if(c.in_check()||[e.best,e.played].some(u=>/[x+#=]/.test(new Chess(p.fen).move(C.uciObj(u)).san)))tactical=true;
+   }
+  }
+  return tactical===(focus==='tactics');
+ }
+ function counterFor(p,legacy){
+  const e=p.coachEvidence,c=new Chess(p.fen);
+  c.move(C.uciObj(e.played));
+  if(c.game_over())return null;
+  if(C.validUci(e.reply)&&c.move(C.uciObj(e.reply)))return e.reply;
+  if(!legacy)return null;
+  const moves=c.moves({verbose:true}),mate=moves.find(m=>m.san.endsWith('#'));
+  return mate?code(mate):moves.length===1?code(moves[0]):null;
+ }
+ function gradePlan(state,data,focus,level,now=Date.now()){
+  const row=data.rows.find(x=>x.id===focus);
+  if(!row||!Object.hasOwn(subjects,focus))return null;
+  const {category,first}=subjects[focus],book=state.classroom.book;
+  const lessonsHere=A.lessons.filter(l=>l.category===category).map(l=>l.id);
+  const path=[...new Set([first[level-1],...first,...lessonsHere])];
+  const fallback=path.find(id=>book[id]?.due<=now)||path.find(id=>!book[id])||path[0];
+  const base={row,focus,id:fallback,p:null,span:data.span};
+  if(!row.e)return base;
+  const positions=new Map(state.mine.map(p=>[p.id,p])),pool=[];
+  for(const {review:r,game:g} of data.sources){
+   const count=r.skills?.[focus]||r.phases?.[{opening:'op',ending:'end'}[focus]];
+   if(!count?.e)continue;
+   for(const i of r.errors||[]){
+    const p=positions.get(g.id+':'+i);
+    if(!p||p.coachEvidence?.ply!==i+1||p.fen.split(' ')[1]!==r.side)continue;
+    const rec=state.coachPractice?.[keyOf(p)];
+    pool.push({p,r,g,rank:!rec?1:rec.due<=now?0:2});
+   }
+  }
+  pool.sort((a,b)=>a.rank-b.rank||(b.p.coachPriority||0)-(a.p.coachPriority||0));
+  for(const {p,r,g} of pool){
+   if(!eligible(p)||!belongsTo(p,r,focus)||!gameLine(p,g).length)continue;
+   const theme=errorTheme(p),id=byId(theme.id)?.category===category?theme.id:fallback;
+   return {...base,id,p,counter:counterFor(p,true),side:r.side};
+  }
+  return base;
+ }
+ function seed(state,id,level,p=null,focus=null){
   const turn=state.classroom.book[id]?.n||0;
-  return {id,level,turn,key:eligible(p)?keyOf(p):null,step:0,hint:0,helped:[],answer:null};
+  const a={id,level,turn,key:eligible(p)?keyOf(p):null,step:0,hint:0,helped:[],answer:null};
+  if(focus)a.focus=focus;
+  if(a.key){
+   a.origin=originOf(p);
+   const counter=counterFor(p,!!focus);
+   if(counter)a.counter=counter;
+  }
+  return a;
  }
  function options(prompt,values,correct,explanation,hint,shift=0){
   const choices=values.slice(shift).concat(values.slice(0,shift));
@@ -201,8 +291,9 @@
  }
  function build(active,state){
   const l=byId(active.id);if(!l)return null;
-  const p=active.key?state.mine.find(x=>keyOf(x)===active.key&&eligible(x)):null;
+  const p=active.key?state.mine.find(x=>keyOf(x)===active.key&&eligible(x)&&(!active.origin||originOf(x)===active.origin)):null;
   if(active.key&&!p)return null;
+  if(active.counter&&(!p||!C.legalLine(Chess,p.fen,[p.coachEvidence.played,active.counter],true)))return null;
   const examples=transfers(l);
   if(!examples.length)return null;
   const previous=state.classroom.book[l.id];
@@ -218,7 +309,17 @@
   };
   if(p){
    const c=new Chess(p.fen),e=p.coachEvidence,played=c.move(C.uciObj(e.played));
-   quiz('Ta partie','spot',c.fen(),p.src,played.color,danger(c,played),played);
+   if(active.counter){
+    const reply=new Chess(c.fen()).move(C.uciObj(active.counter));
+    const guide=reply.san.endsWith('#')?'Cherche un échec qui ne laisse aucune fuite, prise ou interposition.':
+     c.in_check()?'Il faut d’abord parer l’échec. Compare les défenses possibles.':
+     reply.san.endsWith('+')?'Cherche un échec et vérifie les réponses possibles.':
+     reply.captured?'Compare les prises. Que peut reprendre l’autre camp ?':
+     'Cherche une façon d’améliorer une pièce ou de créer une menace. Vérifie la réponse de l’autre camp.';
+    steps.push({stage:'Dans le camp adverse',skill:'spot',fen:c.fen(),side:c.turn(),ref:p.src,last:played,
+     expected:active.counter,counter:true,guide,
+     prompt:'Tu viens de jouer '+san(played)+'. Quelle réponse trouverais-tu avec les '+colors[c.turn()]+' ?'});
+   }else quiz('Ta partie','spot',c.fen(),p.src,played.color,danger(c,played),played);
    steps.push({stage:'Ta partie',skill:'fix',fen:p.fen,side:played.color,ref:p.src,expected:e.best,played:e.played,
     prompt:'Revenons un coup en arrière. Que jouerais-tu à la place de '+san(played)+' ?',guide:errorTheme(p).why});
   }
@@ -239,7 +340,7 @@
   const step=steps[active.step];
   if(active.answer){
    if(step.quiz?active.answer!=='ok':!C.validUci(active.answer)||!new Chess(step.fen).move(C.uciObj(active.answer)))return null;
-   if(!step.quiz&&!step.played&&!D.accepts(Chess,step.seq,step.ply,step.fen,active.answer))return null;
+   if(!step.quiz&&!step.played&&!step.counter&&!D.accepts(Chess,step.seq,step.ply,step.fen,active.answer))return null;
   }
   return {l,p,steps,transfer};
  }
@@ -294,5 +395,5 @@
   const due=assisted?now+3600000:advance?now+[0,1,3,7,14,30][box]*86400000:old.due;
   return {n:Math.min(999999,active.turn+1),at:now,box,due,helped:active.helped.slice(),key:active.key};
  }
- return {byId,labels,colors,pointChoices,reflect,request,build,eligible,errorTheme,keyOf,transfers,seed,recommend,forecast,aided,hintFor,result,san,code};
+ return {byId,labels,colors,pointChoices,reflect,request,gradeRequest,gradePlan,gameLine,build,eligible,errorTheme,keyOf,originOf,transfers,seed,recommend,forecast,aided,hintFor,result,san,code};
 });
