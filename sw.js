@@ -1,7 +1,7 @@
 /* Chess Coach — cache versionné et limité à cette application */
 const PREFIX='coach-echecs:'+new URL(self.registration.scope).pathname+':';
 const RELEASE='21.0.0';
-const CACHE=PREFIX+'v'+RELEASE+'-parcours';
+const CACHE=PREFIX+'v'+RELEASE+'-parcours2';
 const DISCOVERY=['jouer.html','decouverte.js','decouverte.css','nouveautes.css','parcours.js','dialogue.js','lichess.js','club.js'];
 const CORE=[...DISCOVERY,'./','index.html','app.js','interface.css','obsidian.css','navigation.css','knights.svg','knight.webp','core.js','academy.js','academy-deep.js','move-guide.js','strategy.js','finals.js','data.js','chess.js','puzzles-db.json','manifest.webmanifest','icon-192.png','icon-180.png','icon-512.png','confidentialite.html','amis.html','social.css','social-config.js','social-api.js','social-ui.js','backup.js','auth-gate.js','coach-ai.js','coach-ai.css','i18n.js','i18n.css','voice-coach.js','professor.js','professor-view.js','professor.css','training-lab.js','training-view.js','training-lab.css','arena.js'];
 // Téléchargement à la demande ou lors de la préparation complète hors ligne.

@@ -221,8 +221,7 @@ for(const b of document.querySelectorAll('#modes button'))b.onclick=()=>{
  history.replaceState(null,'',link);startMode(b.dataset.mode);
 };
 async function send(value,link){
- const item=link?{title:'Chess Coach',url:value}:{text:value};
- if(navigator.share){try{await navigator.share(item);return;}catch(e){if(e.name==='AbortError')return;}}
+ if(link&&navigator.share){try{await navigator.share({title:'Chess Coach',url:value});return;}catch(e){if(e.name==='AbortError')return;}}
  try{await navigator.clipboard.writeText(value);$('shareInfo').textContent='Copié !';}
  catch{$('url').hidden=false;$('url').value=value;$('url').select();$('shareInfo').textContent='Copie ce texte.';}
 }

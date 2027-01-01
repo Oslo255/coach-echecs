@@ -1,12 +1,13 @@
 """Recette Chromium locale : serveur HTTP sur 8765, CHROMIUM_PATH facultatif."""
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from auth_browser_fixture import attach
 import os
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
-    ctx=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+    ctx=browser.new_context(locale='fr-FR',viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
     ctx.add_init_script("""if(!localStorage.getItem('cc_bundle_v2')) {localStorage.setItem('cc_profile', JSON.stringify({user:'',time:30,goal:'elo',target:1600}));localStorage.setItem('cc_state',JSON.stringify({lastSync:Date.now()}));}""")
     attach(ctx)
+    ctx.add_init_script("""Object.defineProperty(window,'SpeechRecognition',{value:class{start(){window.listener=this}stop(){}abort(){}}})""")
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
@@ -25,24 +26,28 @@ with sync_playwright() as p:
     page.locator('#ciSessionFocus').select_option('mate')
     page.locator('#ciSessionSize').select_option('3')
     page.locator('#ciSessionStart').click()
-    page.wait_for_function("!document.getElementById('ciHint').disabled")
+    page.locator('#ciHint:enabled').wait_for()
     assert page.locator('#ciSessionItems li').count()==3
     page.reload()
     page.locator('#ciSessionResume').click()
-    page.wait_for_function("!document.getElementById('ciHint').disabled")
+    page.locator('#ciHint:enabled').wait_for()
     page.locator('#ciSessionSkip').click()
     assert '1 / 3' in page.locator('#ciSessionCount').inner_text()
     page.on('dialog',lambda dialog:dialog.accept())
     page.locator('#ciSessionReset').click()
     page.locator('#ciTrain').click()
-    page.wait_for_function("!document.getElementById('ciHint').disabled")
+    page.locator('#ciHint:enabled').wait_for()
     for step in range(4): page.locator('#ciHint').click()
     assert 'Solution' in page.locator('#ciFeedback').inner_text()
     assert page.locator('#ciBoard .sq').count()==64
     page.locator('#ciAskShow').click()
     page.locator('[data-ci-q=trade]').click()
     assert 'dame' in page.locator('#ciAnswer').inner_text()
-    page.screenshot(path='/tmp/coach42-mobile.png',full_page=True)
+    before=page.locator('#ciAnswer').inner_text()
+    page.locator('#ciPractice .mc-form .cc-mic').click()
+    page.evaluate("listener.onresult({results:[[{transcript:'Pourquoi ce coup ?'}]]})")
+    expect(page.locator('#ciAnswer')).not_to_have_text(before)
+    assert page.locator('#ciAnswer').inner_text()
     for width in [320,390,768,1280]:
         page.set_viewport_size({'width':width,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
@@ -51,8 +56,14 @@ with sync_playwright() as p:
     page.locator('#anaBoard [data-sq=e2]').click()
     page.locator('#anaBoard [data-sq=e4]').click()
     page.locator('#anaCoachOpen').click()
-    assert page.locator('#ciPractice').is_visible()
-    assert 'Position' in page.locator('#ciPositionInfo').inner_text()
+    page.locator('#coachAiForm').wait_for(timeout=4000)
+    page.locator('#coachAiReply h4').first.wait_for(timeout=17000)
+    expect(page.locator('#coachAiReply')).to_contain_text('e4')
+    page.locator('#coachAiForm .cc-mic').click()
+    page.evaluate("listener.onresult({results:[[{transcript:'Quel est le meilleur coup ?'}]]})")
+    expect(page.locator('#coachAiForm .cc-heard')).to_contain_text('meilleur coup')
+    expect(page.locator('#coachAiReply h4').first).to_contain_text('Coup conseillé',timeout=20000)
+    assert not errors
     page.locator('#tabs [data-v=train]').click()
     page.locator('#v-train [data-v=open]').click()
     page.locator('#ogTools > summary').click()
@@ -112,5 +123,5 @@ with sync_playwright() as p:
     assert not page.locator('#egHint').is_visible()
     page.locator('#egBack').click()
     assert not errors,errors
-    print('Chromium: navigation, 4 indices, question, 64 cases, analyse vers coach, absence de débordement à 320/390/768/1280 px; aucune erreur JS.')
+    print('Chromium: navigation, 4 indices, dictée simulée, 64 cases, réponse du coach en analyse, absence de débordement à 320/390/768/1280 px; aucune erreur JS.')
     browser.close()

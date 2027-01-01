@@ -76,6 +76,11 @@ with sync_playwright() as pw:
  assert token=='CC1/pion-double/e2e4.d2d4/0'
  p.click('#share')
  assert p.evaluate('navigator.clipboard.readText()')==URL+'jouer.html?defi=pion-double'
+ p.evaluate("Object.defineProperty(navigator,'share',{value:data=>{window.shared=data}})")
+ p.click('#copyReport')
+ assert p.evaluate('navigator.clipboard.readText()')==token and p.evaluate('!window.shared')
+ p.click('#share')
+ assert p.evaluate('window.shared.url')==URL+'jouer.html?defi=pion-double'
  c.close()
  c,p=run(True)
  calls=[]
